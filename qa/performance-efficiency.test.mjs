@@ -27,6 +27,8 @@ assert(deploy.includes('@neisCodeAssets path *.js *.css'),
   'Caddy must scope revalidation to JavaScript and CSS');
 assert(deploy.includes('header @neisCodeAssets Cache-Control "no-cache"'),
   'Caddy must keep code fresh while allowing ETag revalidation');
+assert(deploy.includes('If-None-Match') && deploy.includes('ETAG_CONDITIONAL_REQUEST_NOT_304'),
+  'Deployment must verify conditional HTTP 304 responses using ETag');
 for(const token of [
   'caddy","validate','caddy","reload','CADDYFILE_BACKUP',
   'CACHE_EFFICIENCY_ROLLBACK','CADDY_CONTAINER_RESTARTED=NO',
