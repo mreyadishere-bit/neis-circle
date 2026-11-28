@@ -134,6 +134,7 @@ jobs:
               assert response.status==200
           assert '.gallery-masonry.gallery-latest-grid' in gallery_css
           assert 'grid-template-columns:repeat(5,minmax(0,1fr))' in gallery_css
+          assert 'column-gap:15px' in gallery_css
           assert '.gallery-post-lightbox' in gallery_css
           assert '.gallery-batch-preview .gallery-batch-editable' in gallery_css
           print('PUBLIC_GALLERY_CAROUSEL_AND_CROP_RELEASE=PASS')

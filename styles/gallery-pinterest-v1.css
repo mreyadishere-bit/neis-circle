@@ -103,7 +103,7 @@
   grid-template-columns:repeat(5,minmax(0,1fr));
   gap:15px;
   columns:unset;
-  column-gap:unset;
+  column-gap:15px;
   column-fill:unset;
   align-items:start;
 }

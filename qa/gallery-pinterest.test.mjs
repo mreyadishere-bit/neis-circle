@@ -57,6 +57,7 @@ assert.doesNotMatch(script,/data-feature-gallery|Featured|Unfeature/,'Feature co
 assert.match(css,/\.gallery-masonry\{columns:/,'Gallery must use masonry columns');
 assert.match(script,/gallerySortOrder==='latest'\?'gallery-masonry gallery-latest-grid'/,'Latest upload mode must use a row-first horizontal grid');
 assert.match(css,/\.gallery-masonry\.gallery-latest-grid\{[\s\S]*display:grid[\s\S]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/,'Latest uploads must display horizontally in desktop grid rows');
+assert.match(css,/\.gallery-masonry\.gallery-latest-grid\{[\s\S]*column-gap:15px/,'Latest horizontal grid must preserve visible desktop column spacing');
 assert.match(css,/@media\(max-width:760px\)[\s\S]*gallery-masonry\.gallery-latest-grid\{grid-template-columns:repeat\(3/,'Latest upload grid must adapt horizontally on tablets');
 assert.match(css,/@media\(max-width:480px\)[\s\S]*gallery-masonry\.gallery-latest-grid\{grid-template-columns:repeat\(2/,'Latest upload grid must adapt horizontally on phones');
 assert.match(css,/@media\(max-width:760px\)/,'Tablet layout breakpoint must exist');
