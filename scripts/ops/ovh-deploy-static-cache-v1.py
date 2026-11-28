@@ -243,6 +243,8 @@ def main():
     os.chmod(BACKUP/"neis-pwa-sw.js.before",0o600)
     if not (BACKUP/"Caddyfile.before").stat().st_size or not (BACKUP/"neis-pwa-sw.js.before").stat().st_size:
         raise RuntimeError("ROLLBACK_BACKUP_FAILED")
+    print("CADDYFILE_BACKUP=VERIFIED")
+    print("SERVICE_WORKER_BACKUP=VERIFIED")
     print("CACHE_EFFICIENCY_BACKUPS=VERIFIED")
 
     if caddy_after!=caddy_before:
