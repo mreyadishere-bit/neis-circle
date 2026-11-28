@@ -216,7 +216,7 @@ self.addEventListener("fetch", (event) => {
 
     if (isCode) {
       try {
-        const response = await fetch(request, { cache: "no-store" });
+        const response = await fetch(request, { cache: "no-cache" });
         if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
         return response;
       } catch (_) {
