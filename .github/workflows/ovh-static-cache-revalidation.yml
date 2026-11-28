@@ -1,0 +1,89 @@
+
+name: OVH Static Cache Revalidation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'neis-pwa-sw.js'
+      - 'qa/performance-efficiency.test.mjs'
+      - 'scripts/ops/ovh-deploy-static-cache-v1.py'
+      - '.github/workflows/ovh-static-cache-revalidation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-frontend-caddy-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate cache behavior and all existing unit contracts
+        run: |
+          set -euo pipefail
+          node --check neis-pwa-sw.js
+          node --check qa/performance-efficiency.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-static-cache-v1.py
+          node qa/performance-efficiency.test.mjs
+          npm run qa:static
+          npm run qa:unit
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage Service Worker and guarded deployment script
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$OVH_HOST"
+          stage="/home/ubuntu/neis-backups/static-cache-$RUN_ID"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes neis-pwa-sw.js scripts/ops/ovh-deploy-static-cache-v1.py "$target:$stage/"
+      - name: Apply ETag revalidation with atomic rollback and graceful Caddy reload
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$OVH_HOST"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock env NEIS_PERF_RUN_ID='$RUN_ID' python3 -" < scripts/ops/ovh-deploy-static-cache-v1.py
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Measure desktop/mobile and repeated-visit performance after cache revalidation
+        env:
+          NEIS_PERF_URL: https://neiscircle.site/
+        run: node qa/live-performance-audit.mjs
