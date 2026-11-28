@@ -142,7 +142,7 @@ def main():
             stdin=stream,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
     require(check.returncode==0,"DATABASE_BACKUP_INVALID")
     digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-    (backup/"SHA256").write_text(digest+"  pre-gallery-owner-delete.dump\\n")
+    (backup/"SHA256").write_text(digest+"  pre-gallery-owner-delete.dump\n")
     os.chmod(dump,0o600)
     os.chmod(backup/"SHA256",0o600)
     print("GALLERY_OWNER_DELETE_DB_BACKUP=VERIFIED_PRIVATE")
