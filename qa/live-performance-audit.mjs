@@ -115,7 +115,31 @@ for (const device of devices) {
     failureKinds: [...new Set(failedRequests)].slice(0, 5),
     ...result
   };
-  console.log('NEIS_PERFORMANCE_RESULT=' + JSON.stringify(summary));
+  let warm = {};
+  try {
+    const warmStarted = Date.now();
+    await page.reload({ waitUntil: 'load', timeout: 60000 });
+    await page.waitForTimeout(500);
+    warm = await page.evaluate(() => {
+      const navigation = performance.getEntriesByType('navigation')[0];
+      const resources = performance.getEntriesByType('resource');
+      const local = resources.filter(item => {
+        try { return new URL(item.name).origin === location.origin; }
+        catch (_) { return false; }
+      });
+      return {
+        reloadWallMs: navigation ? Math.round(navigation.loadEventEnd) : 0,
+        localTransferKB: Math.round(local.reduce((sum,item)=>sum+(item.transferSize||0),0)/1024),
+        localDecodedKB: Math.round(local.reduce((sum,item)=>sum+(item.decodedBodySize||0),0)/1024),
+        localResourceCount: local.length
+      };
+    });
+    warm.wallTimeMs = Date.now() - warmStarted;
+  } catch (error) {
+    warm.error = String(error?.name || 'Error');
+  }
+
+  console.log('NEIS_PERFORMANCE_RESULT=' + JSON.stringify({ ...summary, warmReload: warm }));
   if (!navigationStatus || navigationStatus >= 500 || !result.hasAppRoot) failed = true;
   await context.close();
 }
