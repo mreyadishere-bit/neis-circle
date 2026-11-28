@@ -29,6 +29,7 @@ jobs:
           node --check neis-pwa-sw.js
           node --check qa/performance-efficiency.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-static-cache-v1.py
+          npm install --no-save --ignore-scripts
           node qa/performance-efficiency.test.mjs
           npm run qa:static
           npm run qa:unit
