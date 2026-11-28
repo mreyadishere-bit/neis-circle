@@ -270,7 +270,23 @@
       select.onchange=()=>{state.gallerySortOrder=select.value==='oldest'?'oldest':'latest';render()};
     });
     document.querySelectorAll('[data-gallery-open]').forEach(button=>{
-      button.onclick=()=>openGalleryImage(button.dataset.galleryOpen);
+      button.onclick=()=>{
+        const card=button.closest('.gallery-pin');
+        const isMobileTouch=!!window.matchMedia&&window.matchMedia(
+          '(max-width: 760px) and (hover: none), (max-width: 760px) and (pointer: coarse)'
+        ).matches;
+        if(isMobileTouch&&card){
+          const alreadyVisible=card.classList.contains('gallery-actions-visible');
+          document.querySelectorAll('.gallery-pin.gallery-actions-visible').forEach(item=>{
+            item.classList.remove('gallery-actions-visible');
+          });
+          if(!alreadyVisible){
+            card.classList.add('gallery-actions-visible');
+            return;
+          }
+        }
+        openGalleryImage(button.dataset.galleryOpen);
+      };
     });
     document.querySelectorAll('[data-approve-gallery]').forEach(button=>{
       button.onclick=()=>window.moderateGallery?.(button.dataset.approveGallery,{approved:true});
@@ -283,5 +299,5 @@
     });
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.4.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.5.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
 })();
