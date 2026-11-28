@@ -84,6 +84,10 @@ def main():
     migration=migration_path.read_text()
     require("gallery-pin-meta" in js and "item.created_at" in js and "author.branch" in js,
             "GALLERY_METADATA_CONTRACT")
+    require("post-gallery-lightbox gallery-post-lightbox" in js and
+            "NEISImageEditor?.editFile" in js and "data-gallery-crop" in js and
+            "item.cropState" in js and "uploadMedia(item.file,'gallery')" in js,
+            "GALLERY_VIEWER_CROPPER_CONTRACT")
     require(".gallery-masonry{columns:" in gallery_css and ".gallery-pin-meta" in gallery_css,
             "GALLERY_STYLE_CONTRACT")
     require(".nav-btn.active" in navigation_css and "background: var(--accent)" in navigation_css
@@ -224,8 +228,14 @@ def main():
                 "LIVE_FRONTEND_HTML_MISMATCH")
         require("gallery-pin-meta" in live_js and "item.created_at" in live_js,
                 "LIVE_GALLERY_SCRIPT_MISMATCH")
+        require("post-gallery-lightbox gallery-post-lightbox" in live_js and
+                "NEISImageEditor?.editFile" in live_js and "data-gallery-crop" in live_js,
+                "LIVE_GALLERY_VIEWER_CROPPER_MISMATCH")
         require(".gallery-pin-meta" in live_gallery_css and ".gallery-masonry{columns:" in live_gallery_css,
                 "LIVE_GALLERY_STYLE_MISMATCH")
+        require(".gallery-post-lightbox" in live_gallery_css and
+                ".gallery-batch-preview .gallery-batch-editable" in live_gallery_css,
+                "LIVE_GALLERY_VIEWER_CROPPER_STYLE_MISMATCH")
         require(".nav-btn.active" in live_nav_css and "background: var(--accent)" in live_nav_css
                 and "fill: none" in live_nav_css,"LIVE_NAVIGATION_STYLE_MISMATCH")
 
