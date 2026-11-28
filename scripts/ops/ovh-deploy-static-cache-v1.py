@@ -3,6 +3,7 @@
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 ROOT=Path("/home/ubuntu/neis-supabase")
 BACKUPS=Path("/home/ubuntu/neis-backups")
@@ -184,6 +185,22 @@ def public_check(url,required_header=True):
         if required_header and not etag:raise RuntimeError("PUBLIC_ETAG_MISSING")
         return response.status,cache,bool(etag),len(body)
 
+def verify_etag_revalidation(url):
+    first=Request(url,headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"NEIS-ETag-Probe/1.0"})
+    with urlopen(first,timeout=20) as response:
+        etag=response.headers.get("ETag")
+        if response.status!=200 or not etag:
+            raise RuntimeError("ETAG_FIRST_RESPONSE_INVALID")
+    second=Request(url,headers={"Accept-Encoding":"identity","If-None-Match":etag,"User-Agent":"NEIS-ETag-Probe/1.0"})
+    try:
+        with urlopen(second,timeout=20) as response:
+            status=response.status
+    except HTTPError as error:
+        status=error.code
+    if status!=304:
+        raise RuntimeError("ETAG_CONDITIONAL_REQUEST_NOT_304")
+    return status
+
 def rollback():
     global caddy_changed,worker_changed
     issues=[]
@@ -270,6 +287,11 @@ def main():
         raise RuntimeError("PUBLIC_JS_CSS_CACHE_HEADERS_NOT_ACTIVE")
     if "no-cache" not in checks[2][2].lower():
         raise RuntimeError("PUBLIC_SERVICE_WORKER_CACHE_HEADER_NOT_ACTIVE")
+    for asset in ("scripts/05-social.js","styles/app.css"):
+        url=public_asset_url(release_html,asset)
+        status=verify_etag_revalidation(url)
+        print("ETAG_REVALIDATION="+asset+";STATUS="+str(status))
+        if status!=304:raise RuntimeError("ETAG_CONDITIONAL_REVALIDATION_FAILED")
     worker_public_url="https://neiscircle.site/"+SW_NAME
     with urlopen(Request(worker_public_url,headers={"Cache-Control":"no-cache"}),timeout=20) as response:
         public_worker=response.read().decode("utf-8","replace")
