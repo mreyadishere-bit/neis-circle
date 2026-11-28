@@ -89,7 +89,7 @@ def main():
     require(".nav-btn.active" in navigation_css and "background: var(--accent)" in navigation_css
             and "fill: none" in navigation_css,"NAVIGATION_ACCENT_CONTRACT")
     require("public.delete_gallery_item(p_gallery_id bigint)" in migration and
-            "gi.author_id=caller" in migration and
+            "gi.author_id = caller" in migration and
             "mreyadishere@gmail.com" in migration,
             "GALLERY_OWNER_DELETE_MIGRATION_CONTRACT")
     run(["node","--check",str(STAGE/"gallery-pinterest-v1.js")],timeout=20)
