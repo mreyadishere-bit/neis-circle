@@ -74,6 +74,8 @@ assert.match(storageDeleteMigration,/neis_community_media_delete_main_admin_gall
 assert.match(storageDeleteMigration,/name like '%\/gallery\/%'/i,'Storage permission must be scoped to Gallery paths');
 assert.match(storageDeleteMigration,/mreyadishere@gmail\.com/i,'Storage permission must use the established main-admin identity');
 assert.match(deployScript,/GALLERY_STORAGE_ADMIN_POLICIES=VERIFIED/,'Deployment must verify storage policies before reporting success');
+assert.match(deployScript,/GALLERY_VIEWER_CROPPER_CONTRACT/,'Deployment must verify the Gallery carousel and crop integration before activation');
+assert.match(deployScript,/LIVE_GALLERY_VIEWER_CROPPER_MISMATCH/,'Deployment must verify the live Gallery carousel and crop integration');
 assert.match(ownerDeleteMigration,/create or replace function public\.delete_gallery_item\(p_gallery_id bigint\)/i,'Owner-aware Gallery delete RPC must exist');
 assert.match(ownerDeleteMigration,/gi\.author_id\s*=\s*caller/i,'The Gallery delete RPC must permit only the image owner');
 assert.match(ownerDeleteMigration,/mreyadishere@gmail\.com/i,'The Gallery delete RPC must retain the main-admin override');
