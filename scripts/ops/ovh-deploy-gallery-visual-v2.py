@@ -90,10 +90,11 @@ def main():
             "GALLERY_VIEWER_CROPPER_CONTRACT")
     require(".gallery-masonry{columns:" in gallery_css and ".gallery-pin-meta" in gallery_css,
             "GALLERY_STYLE_CONTRACT")
-    require("gallery-latest-grid" in js and ".gallery-masonry.gallery-latest-grid" in gallery_css and
-            "grid-template-columns:repeat(5,minmax(0,1fr))" in gallery_css and
-            "column-gap:15px" in gallery_css,
-            "GALLERY_LATEST_HORIZONTAL_GRID_CONTRACT")
+    require("galleryMasonryColumnCount" in js and "galleryMasonryMarkup(items)" in js and
+            "columns[index%count].push(item)" in js and
+            ".gallery-masonry-column" in gallery_css and
+            "flex-direction:column" in gallery_css and "gap:15px" in gallery_css,
+            "GALLERY_PINTEREST_WATERFALL_CONTRACT")
     require(".nav-btn.active" in navigation_css and "background: var(--accent)" in navigation_css
             and "fill: none" in navigation_css,"NAVIGATION_ACCENT_CONTRACT")
     require("public.delete_gallery_item(p_gallery_id bigint)" in migration and
@@ -237,11 +238,11 @@ def main():
                 "LIVE_GALLERY_VIEWER_CROPPER_MISMATCH")
         require(".gallery-pin-meta" in live_gallery_css and ".gallery-masonry{columns:" in live_gallery_css,
                 "LIVE_GALLERY_STYLE_MISMATCH")
-        require("gallery-latest-grid" in live_js and
-                ".gallery-masonry.gallery-latest-grid" in live_gallery_css and
-                "grid-template-columns:repeat(5,minmax(0,1fr))" in live_gallery_css and
-                "column-gap:15px" in live_gallery_css,
-                "LIVE_GALLERY_LATEST_HORIZONTAL_GRID_MISMATCH")
+        require("galleryMasonryMarkup(items)" in live_js and
+                "columns[index%count].push(item)" in live_js and
+                ".gallery-masonry-column" in live_gallery_css and
+                "flex-direction:column" in live_gallery_css and "gap:15px" in live_gallery_css,
+                "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH")
         require(".gallery-post-lightbox" in live_gallery_css and
                 ".gallery-batch-preview .gallery-batch-editable" in live_gallery_css,
                 "LIVE_GALLERY_VIEWER_CROPPER_STYLE_MISMATCH")

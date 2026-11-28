@@ -126,15 +126,17 @@ jobs:
           assert 'post-gallery-lightbox gallery-post-lightbox' in js
           assert 'NEISImageEditor?.editFile' in js and 'data-gallery-crop' in js
           assert "event.key==='ArrowLeft'" in js and "event.key==='ArrowRight'" in js
-          assert "gallerySortOrder==='latest'?'gallery-masonry gallery-latest-grid'" in js
+          assert 'galleryMasonryMarkup(items)' in js
+          assert 'columns[index%count].push(item)' in js
           css_match=re.search(r'href="(styles/gallery-pinterest-v1[.]css[?]v=gallery-[^"]+)"',html)
           assert css_match, 'PUBLIC_GALLERY_CSS_LINK_MISSING'
           with urllib.request.urlopen(base+css_match.group(1),timeout=25) as response:
               gallery_css=response.read().decode('utf8','replace')
               assert response.status==200
           assert '.gallery-masonry.gallery-latest-grid' in gallery_css
-          assert 'grid-template-columns:repeat(5,minmax(0,1fr))' in gallery_css
-          assert 'column-gap:15px' in gallery_css
+          assert '.gallery-masonry-column' in gallery_css
+          assert 'flex-direction:column' in gallery_css
+          assert 'gap:15px' in gallery_css
           assert '.gallery-post-lightbox' in gallery_css
           assert '.gallery-batch-preview .gallery-batch-editable' in gallery_css
           print('PUBLIC_GALLERY_CAROUSEL_AND_CROP_RELEASE=PASS')
