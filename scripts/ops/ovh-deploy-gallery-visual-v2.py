@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Atomic frontend-only NEIS Gallery visual release. No database or service changes."""
-import json, os, re, shutil, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT=Path("/home/ubuntu/neis-supabase")
@@ -20,7 +20,7 @@ ASSETS=(
     "styles/gallery-pinterest-v1.css",
     "styles/navigation-accent-v1.css",
 )
-MIGRATION="20261128170000_main_admin_gallery_delete_storage.sql"
+MIGRATION="20261128171000_owner_gallery_delete.sql"
 phase="preflight"
 
 def run(argv,timeout=90,check=True,input_data=None):
@@ -88,9 +88,10 @@ def main():
             "GALLERY_STYLE_CONTRACT")
     require(".nav-btn.active" in navigation_css and "background: var(--accent)" in navigation_css
             and "fill: none" in navigation_css,"NAVIGATION_ACCENT_CONTRACT")
-    require("neis_community_media_select_main_admin_gallery_v1" in migration and
-            "neis_community_media_delete_main_admin_gallery_v1" in migration,
-            "GALLERY_STORAGE_MIGRATION_CONTRACT")
+    require("public.delete_gallery_item(p_gallery_id bigint)" in migration and
+            "gi.author_id=caller" in migration and
+            "mreyadishere@gmail.com" in migration,
+            "GALLERY_OWNER_DELETE_MIGRATION_CONTRACT")
     run(["node","--check",str(STAGE/"gallery-pinterest-v1.js")],timeout=20)
 
     require(ROOT.is_dir() and OVERLAY.is_file() and FRONTENDS.is_dir() and BACKUPS.is_dir(),
@@ -123,6 +124,29 @@ def main():
       and to_regprocedure('public.admin_delete_moderation_content(text,text)') is not null""")
     require(storage_ready=="t","GALLERY_STORAGE_BASELINE_UNEXPECTED")
 
+    phase="database_backup"
+    backup=BACKUPS/("gallery-visual-release-"+RUN_ID)
+    backup.mkdir(mode=0o700)
+    database_bytes=int(sql("select pg_database_size('postgres')"))
+    require(shutil.disk_usage(BACKUPS).free>int(database_bytes*1.3)+536870912,
+            "LOW_DATABASE_BACKUP_SPACE")
+    dump=backup/"pre-gallery-owner-delete.dump"
+    with dump.open("wb") as stream:
+        result=subprocess.run(COMPOSE+["exec","-T","db","pg_dump","-U","postgres","-d","postgres",
+            "--format=custom","--no-owner","--no-acl"],cwd=ROOT,stdout=stream,
+            stderr=subprocess.PIPE,timeout=300)
+    require(result.returncode==0 and dump.is_file() and dump.stat().st_size>0,
+            "DATABASE_BACKUP_FAILED")
+    with dump.open("rb") as stream:
+        check=subprocess.run(COMPOSE+["exec","-T","db","pg_restore","--list"],cwd=ROOT,
+            stdin=stream,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+    require(check.returncode==0,"DATABASE_BACKUP_INVALID")
+    digest=hashlib.sha256(dump.read_bytes()).hexdigest()
+    (backup/"SHA256").write_text(digest+"  pre-gallery-owner-delete.dump\\n")
+    os.chmod(dump,0o600)
+    os.chmod(backup/"SHA256",0o600)
+    print("GALLERY_OWNER_DELETE_DB_BACKUP=VERIFIED_PRIVATE")
+
     phase="database_migration"
     run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1",
         "--single-transaction","-U","postgres","-d","postgres"],
@@ -136,11 +160,15 @@ def main():
         and coalesce(qual,'') like '%/gallery/%'
         and coalesce(qual,'') like '%neis_main_admin_gallery_delete_allowed%'""")
     require(policies=="t","GALLERY_STORAGE_POLICY_VERIFY_FAILED")
+    rpc=sql("""select
+      to_regprocedure('public.delete_gallery_item(bigint)') is not null
+      and has_function_privilege('authenticated','public.delete_gallery_item(bigint)','EXECUTE')
+      and not has_function_privilege('anon','public.delete_gallery_item(bigint)','EXECUTE')""")
+    require(rpc=="t","GALLERY_OWNER_DELETE_RPC_VERIFY_FAILED")
     print("GALLERY_STORAGE_ADMIN_POLICIES=VERIFIED")
+    print("GALLERY_OWNER_DELETE_RPC=VERIFIED")
 
     phase="prepare_frontend"
-    backup=BACKUPS/("gallery-visual-release-"+RUN_ID)
-    backup.mkdir(mode=0o700)
     overlay_backup=backup/"frontend-overlay.before"
     overlay_backup.write_text(original_overlay)
     os.chmod(overlay_backup,0o600)
@@ -225,8 +253,9 @@ if __name__=="__main__":
     except Exception as error:
         safe={
             "INVALID_RUN_ID","MISSING_STAGE_FILE","MISSING_STORAGE_MIGRATION","GALLERY_METADATA_CONTRACT",
-            "GALLERY_STORAGE_MIGRATION_CONTRACT","GALLERY_STORAGE_BASELINE_UNEXPECTED",
-            "GALLERY_STORAGE_POLICY_VERIFY_FAILED",
+            "GALLERY_OWNER_DELETE_MIGRATION_CONTRACT","GALLERY_STORAGE_BASELINE_UNEXPECTED",
+            "GALLERY_STORAGE_POLICY_VERIFY_FAILED","GALLERY_OWNER_DELETE_RPC_VERIFY_FAILED",
+            "LOW_DATABASE_BACKUP_SPACE","DATABASE_BACKUP_FAILED","DATABASE_BACKUP_INVALID",
             "GALLERY_STYLE_CONTRACT","NAVIGATION_ACCENT_CONTRACT","OVH_FRONTEND_ROOT_MISSING",
             "ACTIVE_FRONTEND_MOUNT_UNEXPECTED","ACTIVE_FRONTEND_INCOMPLETE",
             "FRONTEND_OVERLAY_MISMATCH","TARGET_RELEASE_ALREADY_EXISTS","LOW_FRONTEND_DISK_SPACE",

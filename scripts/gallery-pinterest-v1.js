@@ -49,8 +49,11 @@
     catch(_){return date.toLocaleDateString()}
   }
 
-  function canDeleteGallery(){
-    return !!(state.isAdmin&&authUser&&String(authUser.id)===MAIN_ADMIN_ID);
+  function canDeleteGallery(item){
+    if(!item||!authUser)return false;
+    const isOwner=String(item.author_id||'')===String(authUser.id);
+    const isMainAdmin=!!(state.isAdmin&&String(authUser.id)===MAIN_ADMIN_ID);
+    return isOwner||isMainAdmin;
   }
 
   function galleryCard(item){
@@ -70,12 +73,14 @@
     const metadata='<div class="gallery-pin-meta"><b class="gallery-pin-meta-name">'+esc(authorName)+'</b>'+
       (details.length?'<div class="gallery-pin-meta-details">'+details.join('<span class="gallery-pin-meta-separator" aria-hidden="true">·</span>')+'</div>':'')+
       '</div>';
-    const actions=state.isAdmin
-      ? '<div class="gallery-pin-tools">'+
-        (!item.approved?'<button type="button" data-approve-gallery="'+item.id+'" aria-label="Approve image">'+t('Approve','موافقة')+'</button>':'')+
-        (canDeleteGallery()?'<button type="button" class="gallery-delete-button" data-delete-gallery="'+item.id+'" aria-label="Delete image">'+t('Delete','حذف')+'</button>':'')+
-        '</div>'
-      : '';
+    const actionButtons=[];
+    if(state.isAdmin&&!item.approved){
+      actionButtons.push('<button type="button" data-approve-gallery="'+item.id+'" aria-label="Approve image">'+t('Approve','موافقة')+'</button>');
+    }
+    if(canDeleteGallery(item)){
+      actionButtons.push('<button type="button" class="gallery-delete-button" data-delete-gallery="'+item.id+'" aria-label="Delete image">'+t('Delete','حذف')+'</button>');
+    }
+    const actions=actionButtons.length?'<div class="gallery-pin-tools">'+actionButtons.join('')+'</div>':'';
     return '<article class="gallery-pin" data-gallery-pin="'+item.id+'">'+
       '<button type="button" class="gallery-pin-open" data-gallery-open="'+item.id+'" aria-label="Open image">'+
       '<img src="'+esc(item.image_url)+'" alt="" loading="lazy" decoding="async"></button>'+
@@ -115,7 +120,7 @@
         '<div class="gallery-lightbox-stage"><button type="button" data-gallery-prev aria-label="Previous image" '+(index===0?'disabled':'')+'>‹</button>'+
         '<img src="'+esc(item.image_url)+'" alt="" decoding="async">'+
         '<button type="button" data-gallery-next aria-label="Next image" '+(index===visible.length-1?'disabled':'')+'>›</button></div>'+
-        (canDeleteGallery()?'<div class="gallery-lightbox-actions"><button type="button" class="gallery-delete-button" data-delete-gallery-modal="'+item.id+'">'+t('Delete image','حذف الصورة')+'</button></div>':'')+
+        (canDeleteGallery(item)?'<div class="gallery-lightbox-actions"><button type="button" class="gallery-delete-button" data-delete-gallery-modal="'+item.id+'">'+t('Delete image','حذف الصورة')+'</button></div>':'')+
         '</div>',true);
       const prev=document.querySelector('[data-gallery-prev]');
       const next=document.querySelector('[data-gallery-next]');
@@ -198,9 +203,8 @@
   }
 
   async function deleteGalleryImage(id){
-    if(!canDeleteGallery()||!sb)return;
     const item=(state.gallery||[]).find(row=>String(row.id)===String(id));
-    if(!item)return;
+    if(!item||!canDeleteGallery(item)||!sb)return;
     const confirmed=window.confirm(t(
       'Delete this image permanently from the Gallery? This cannot be undone.',
       'هل تريد حذف هذه الصورة نهائيًا من المعرض؟ لا يمكن التراجع عن هذا الإجراء.'
@@ -212,9 +216,12 @@
     buttons.forEach(button=>{button.disabled=true;button.textContent=t('Deleting…','جارٍ الحذف…')});
 
     try{
-      const {data,error}=await sb.rpc('admin_delete_moderation_content',{
-        content_type_input:'gallery',
-        content_id_input:String(id)
+      const galleryId=Number(item.id);
+      if(!Number.isSafeInteger(galleryId)||galleryId<=0){
+        throw new Error(t('Invalid gallery image ID.','معرّف الصورة غير صالح.'));
+      }
+      const {data,error}=await sb.rpc('delete_gallery_item',{
+        p_gallery_id:galleryId
       });
       if(error)throw error;
       if(data!==true)throw new Error(t('The image was not found or was already deleted.','لم يتم العثور على الصورة أو أنها حُذفت بالفعل.'));
@@ -276,5 +283,5 @@
     });
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.3.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.4.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
 })();

@@ -10,7 +10,7 @@ on:
       - 'styles/navigation-accent-v1.css'
       - 'qa/gallery-pinterest.test.mjs'
       - 'scripts/ops/ovh-deploy-gallery-visual-v2.py'
-      - 'supabase/migrations/20261128170000_main_admin_gallery_delete_storage.sql'
+      - 'supabase/migrations/20261128171000_owner_gallery_delete.sql'
       - '.github/workflows/ovh-gallery-visual-v2.yml'
   push:
     branches: [main]
@@ -21,7 +21,7 @@ on:
       - 'styles/navigation-accent-v1.css'
       - 'qa/gallery-pinterest.test.mjs'
       - 'scripts/ops/ovh-deploy-gallery-visual-v2.py'
-      - 'supabase/migrations/20261128170000_main_admin_gallery_delete_storage.sql'
+      - 'supabase/migrations/20261128171000_owner_gallery_delete.sql'
       - '.github/workflows/ovh-gallery-visual-v2.yml'
   workflow_dispatch:
 permissions:
@@ -83,7 +83,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/gallery-visual-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 /home/ubuntu/neis-backups/locks '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/gallery-pinterest-v1.js styles/gallery-pinterest-v1.css styles/navigation-accent-v1.css supabase/migrations/20261128170000_main_admin_gallery_delete_storage.sql scripts/ops/ovh-deploy-gallery-visual-v2.py "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/gallery-pinterest-v1.js styles/gallery-pinterest-v1.css styles/navigation-accent-v1.css supabase/migrations/20261128171000_owner_gallery_delete.sql scripts/ops/ovh-deploy-gallery-visual-v2.py "$target:$stage/"
       - name: Atomically activate frontend-only release
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -121,7 +121,7 @@ jobs:
               js=response.read().decode('utf8','replace')
               assert response.status==200
           assert '.nav-btn.active' in css and 'fill: none' in css
-          assert 'data-gallery-uploader-filter' in js and 'admin_delete_moderation_content' in js
+          assert 'data-gallery-uploader-filter' in js and "sb.rpc('delete_gallery_item'" in js and 'canDeleteGallery(item)' in js
           assert 'data-feature-gallery' not in js
           assert 'gallery-pinterest-v1.css?v=gallery-' in html
           print('PUBLIC_GALLERY_ADMIN_FILTER_SORT_RELEASE=PASS')
