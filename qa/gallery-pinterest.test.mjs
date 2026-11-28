@@ -47,6 +47,10 @@ assert.match(css,/@media\(max-width:760px\)/,'Tablet layout breakpoint must exis
 assert.match(css,/@media\(max-width:480px\)/,'Mobile layout breakpoint must exist');
 assert.match(css,/\.gallery-pin img\{display:block;width:100%;height:auto/,'Gallery images must preserve intrinsic aspect ratio');
 assert.match(css,/\.gallery-pin-meta/,'Gallery metadata must remain compact beneath the image');
+assert.match(script,/gallery-actions-visible/,'Tapping a mobile Gallery image must reveal its own action buttons');
+assert.match(script,/isMobileTouch/,'Action reveal behavior must be limited to mobile touch devices');
+assert.ok(css.includes('.gallery-pin-tools{opacity:0;pointer-events:none}'),'Gallery action buttons must be hidden on mobile before tapping an image');
+assert.ok(css.includes('.gallery-pin.gallery-actions-visible .gallery-pin-tools{opacity:1;pointer-events:auto}'),'Gallery action buttons must appear only on the tapped mobile image');
 assert.match(navigationCss,/\.nav-btn\.active/,'Active desktop navigation must have an explicit theme override');
 assert.match(navigationCss,/background: var\(--accent\)/,'Active navigation must use the currently selected accent');
 assert.match(navigationCss,/fill: none/,'Active navigation icons must preserve outline geometry');
