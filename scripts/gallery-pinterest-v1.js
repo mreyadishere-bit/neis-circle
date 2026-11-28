@@ -307,6 +307,75 @@
     };
   }
 
+  function galleryStoragePath(imageUrl){
+    try{
+      const url=new URL(String(imageUrl||''));
+      const marker='/storage/v1/object/public/community-media/';
+      const index=url.pathname.indexOf(marker);
+      if(index<0)return '';
+      const encoded=url.pathname.slice(index+marker.length);
+      if(!encoded)return '';
+      return encoded.split('/').map(segment=>decodeURIComponent(segment)).join('/');
+    }catch(_){return ''}
+  }
+
+  async function deleteGalleryImage(id){
+    const item=(state.gallery||[]).find(row=>String(row.id)===String(id));
+    if(!item||!canDeleteGallery(item)||!sb)return;
+    const confirmed=window.confirm(t(
+      'Delete this image permanently from the Gallery? This cannot be undone.',
+      'هل تريد حذف هذه الصورة نهائيًا من المعرض؟ لا يمكن التراجع عن هذا الإجراء.'
+    ));
+    if(!confirmed)return;
+
+    const safeId=String(id).replace(/[^0-9]/g,'');
+    const buttons=Array.from(document.querySelectorAll('[data-delete-gallery="'+safeId+'"],[data-delete-gallery-modal="'+safeId+'"]'));
+    buttons.forEach(button=>{button.disabled=true;button.textContent=t('Deleting…','جارٍ الحذف…')});
+
+    try{
+      const galleryId=Number(item.id);
+      if(!Number.isSafeInteger(galleryId)||galleryId<=0){
+        throw new Error(t('Invalid gallery image ID.','معرّف الصورة غير صالح.'));
+      }
+      const {data,error}=await sb.rpc('delete_gallery_item',{
+        p_gallery_id:galleryId
+      });
+      if(error)throw error;
+      if(data!==true)throw new Error(t('The image was not found or was already deleted.','لم يتم العثور على الصورة أو أنها حُذفت بالفعل.'));
+
+      state.gallery=(state.gallery||[]).filter(row=>String(row.id)!==String(id));
+      window.NEISSecondaryData?.invalidate?.('gallery');
+      if(closeGalleryLightbox){closeGalleryLightbox();closeGalleryLightbox=null}
+      closeModal();
+
+      const path=galleryStoragePath(item.image_url);
+      let cleanupError=null;
+      if(path){
+        const {error:storageError}=await sb.storage.from('community-media').remove([path]);
+        if(storageError)cleanupError=storageError;
+      }else{
+        cleanupError=new Error('Storage URL was not a recognized community-media public URL');
+      }
+
+      try{
+        if(window.NEISSecondaryData)await window.NEISSecondaryData.loadGallery({force:true,useCache:false});
+      }catch(loadError){
+        console.warn('[NEIS gallery] refresh after delete failed',loadError);
+      }
+      render();
+      if(cleanupError){
+        console.warn('[NEIS gallery] database row removed but Storage cleanup failed',cleanupError);
+        toast(t('Image removed from the Gallery. Storage cleanup needs attention.','تم حذف الصورة من المعرض، لكن تنظيف ملف التخزين يحتاج إلى مراجعة.'));
+      }else{
+        toast(t('Image deleted from the Gallery.','تم حذف الصورة من المعرض.'));
+      }
+    }catch(error){
+      console.error('[NEIS gallery delete]',error);
+      buttons.forEach(button=>{button.disabled=false;button.textContent=t('Delete','حذف')});
+      toast(t('Could not delete this image: ','تعذر حذف الصورة: ')+String(error?.message||error).slice(0,170));
+    }
+  }
+
   const previousBind=bindDynamic;
   bindDynamic=function(){
     previousBind();
