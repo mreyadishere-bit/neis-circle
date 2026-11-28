@@ -12,6 +12,7 @@
   state.gallerySortOrder=state.gallerySortOrder==='oldest'?'oldest':'latest';
   const categories=[{id:'photograph',en:'Photograph',ar:'تصوير فوتوغرافي',desc:'Photography, places, people and moments.'},{id:'art',en:'Art',ar:'فن',desc:'Illustrations, sketches, paintings and creative work.'}];
   const categoryLabel=id=>{const item=categories.find(x=>x.id===id)||categories[0];return t(item.en,item.ar)};
+  let closeGalleryLightbox=null;
   const t=(en,ar)=>state.lang==='ar'?ar:en;
   const canSee=item=>!!(item.approved||isMine(item)||state.isAdmin);
 
@@ -113,25 +114,90 @@
     const visible=galleryVisibleItems(activeCategory);
     let index=visible.findIndex(item=>String(item.id)===String(id));
     if(index<0)return;
-    const show=()=>{
+
+    if(closeGalleryLightbox){closeGalleryLightbox();closeGalleryLightbox=null}
+    let touchStartX=0,touchStartY=0,touchTracking=false;
+    const previousFocus=document.activeElement;
+    const layer=document.createElement('div');
+    layer.className='image-lightbox post-gallery-lightbox gallery-post-lightbox';
+    layer.setAttribute('role','dialog');
+    layer.setAttribute('aria-modal','true');
+    layer.setAttribute('aria-label',t('Gallery image viewer','عارض صور الجاليري'));
+    layer.innerHTML=
+      '<button type="button" class="image-lightbox-close" data-gallery-viewer-close aria-label="'+t('Close gallery','إغلاق المعرض')+'">×</button>'+
+      '<button type="button" class="post-gallery-nav prev" data-gallery-prev aria-label="'+t('Previous image','الصورة السابقة')+'">‹</button>'+
+      '<div class="post-gallery-stage"><img data-gallery-image src="" alt=""><div class="post-gallery-counter" data-gallery-counter></div></div>'+
+      '<button type="button" class="post-gallery-nav next" data-gallery-next aria-label="'+t('Next image','الصورة التالية')+'">›</button>'+
+      '<button type="button" class="gallery-lightbox-delete" data-delete-gallery-modal hidden>'+t('Delete image','حذف الصورة')+'</button>';
+    document.body.appendChild(layer);
+    document.body.classList.add('image-lightbox-open');
+
+    const image=layer.querySelector('[data-gallery-image]');
+    const counter=layer.querySelector('[data-gallery-counter]');
+    const prev=layer.querySelector('[data-gallery-prev]');
+    const next=layer.querySelector('[data-gallery-next]');
+    const closeButton=layer.querySelector('[data-gallery-viewer-close]');
+    const deleteButton=layer.querySelector('[data-delete-gallery-modal]');
+    const preload=src=>{if(!src)return;const img=new Image();img.src=src};
+    const renderImage=()=>{
       const item=visible[index];
-      openModal('<div class="gallery-lightbox">'+
-        '<div class="gallery-lightbox-top"><span>'+(index+1)+' / '+visible.length+'</span><button type="button" class="close" data-close aria-label="Close">×</button></div>'+
-        '<div class="gallery-lightbox-stage"><button type="button" data-gallery-prev aria-label="Previous image" '+(index===0?'disabled':'')+'>‹</button>'+
-        '<img src="'+esc(item.image_url)+'" alt="" decoding="async">'+
-        '<button type="button" data-gallery-next aria-label="Next image" '+(index===visible.length-1?'disabled':'')+'>›</button></div>'+
-        (canDeleteGallery(item)?'<div class="gallery-lightbox-actions"><button type="button" class="gallery-delete-button" data-delete-gallery-modal="'+item.id+'">'+t('Delete image','حذف الصورة')+'</button></div>':'')+
-        '</div>',true);
-      const prev=document.querySelector('[data-gallery-prev]');
-      const next=document.querySelector('[data-gallery-next]');
-      const deleteButton=document.querySelector('[data-delete-gallery-modal]');
-      if(deleteButton)deleteButton.onclick=()=>deleteGalleryImage(deleteButton.dataset.deleteGalleryModal);
-      if(prev)prev.onclick=()=>{if(index>0){index--;show()}};
-      if(next)next.onclick=()=>{if(index<visible.length-1){index++;show()}};
-      const stage=document.querySelector('.gallery-lightbox-stage');
-      if(stage){let touchStart=0;stage.ontouchstart=event=>{touchStart=event.changedTouches[0]?.clientX||0};stage.ontouchend=event=>{const delta=(event.changedTouches[0]?.clientX||0)-touchStart;if(Math.abs(delta)>55){if(delta<0&&index<visible.length-1){index++;show()}else if(delta>0&&index>0){index--;show()}}};}
+      image.src=item.image_url;
+      image.alt=(item.title||t('Gallery image','صورة من الجاليري'))+' — '+(index+1)+' / '+visible.length;
+      counter.textContent=(index+1)+' / '+visible.length;
+      prev.disabled=index===0;
+      next.disabled=index===visible.length-1;
+      prev.setAttribute('aria-disabled',String(index===0));
+      next.setAttribute('aria-disabled',String(index===visible.length-1));
+      deleteButton.hidden=!canDeleteGallery(item);
+      deleteButton.dataset.deleteGalleryModal=String(item.id);
+      preload(visible[index-1]?.image_url);
+      preload(visible[index+1]?.image_url);
     };
-    show();
+    const go=step=>{
+      const target=index+step;
+      if(target<0||target>=visible.length)return;
+      index=target;
+      renderImage();
+    };
+    const close=()=>{
+      if(!layer.isConnected)return;
+      layer.remove();
+      document.body.classList.remove('image-lightbox-open');
+      document.removeEventListener('keydown',onKey);
+      if(closeGalleryLightbox===close)closeGalleryLightbox=null;
+      if(previousFocus?.focus)previousFocus.focus({preventScroll:true});
+    };
+    const onKey=event=>{
+      if(event.key==='Escape'){event.preventDefault();close();return}
+      if(event.key==='ArrowLeft'){event.preventDefault();go(-1);return}
+      if(event.key==='ArrowRight'){event.preventDefault();go(1)}
+    };
+    prev.onclick=event=>{event.stopPropagation();go(-1)};
+    next.onclick=event=>{event.stopPropagation();go(1)};
+    closeButton.onclick=event=>{event.stopPropagation();close()};
+    deleteButton.onclick=event=>{
+      event.stopPropagation();
+      deleteGalleryImage(deleteButton.dataset.deleteGalleryModal);
+    };
+    layer.addEventListener('click',event=>{if(event.target===layer)close()});
+    layer.addEventListener('touchstart',event=>{
+      const touch=event.changedTouches?.[0];
+      if(!touch)return;
+      touchStartX=touch.clientX;touchStartY=touch.clientY;touchTracking=true;
+    },{passive:true});
+    layer.addEventListener('touchend',event=>{
+      if(!touchTracking)return;
+      touchTracking=false;
+      const touch=event.changedTouches?.[0];
+      if(!touch)return;
+      const dx=touch.clientX-touchStartX,dy=touch.clientY-touchStartY;
+      if(Math.abs(dx)<48||Math.abs(dx)<=Math.abs(dy)*1.15)return;
+      if(dx<0)go(1);else go(-1);
+    },{passive:true});
+    document.addEventListener('keydown',onKey);
+    closeGalleryLightbox=close;
+    renderImage();
+    closeButton.focus({preventScroll:true});
   }
 
   function newGallery(){
@@ -143,36 +209,87 @@
       '<span class="gallery-dropzone-icon">＋</span><b>'+t('Choose images','اختر الصور')+'</b>'+
       '<small>'+t('JPG, PNG, WebP or other image formats · up to 8 MB each','صور JPG وPNG وWebP وغيرها · حتى 8 ميجابايت للصورة')+'</small></label>'+
       '<input id="galleryBatchFiles" class="gallery-file-input" type="file" accept="image/*" multiple>'+
-      '<div id="galleryBatchPreview" class="gallery-batch-preview"></div>'+
+      '<p class="post-image-edit-hint">'+t('Tap any selected image to crop it before uploading. Each image can be cropped separately.','اضغط على أي صورة مختارة لقصّها قبل الرفع. يمكنك قص كل صورة بشكل منفصل.')+'</p>'+
+      '<div id="galleryBatchPreview" class="gallery-batch-preview post-upload-preview-grid"></div>'+
       '<div class="modal-actions"><button type="button" class="secondary" data-close>'+t('Cancel','إلغاء')+'</button>'+
       '<button type="submit" class="primary" id="galleryBatchSubmit" disabled>'+t('Upload images','رفع الصور')+'</button></div></form>');
     const input=document.getElementById('galleryBatchFiles');
     const preview=document.getElementById('galleryBatchPreview');
     const submit=document.getElementById('galleryBatchSubmit');
     let chosen=[],previewUrls=[];
-    input.onchange=()=>{
-      previewUrls.forEach(url=>URL.revokeObjectURL(url));
+    const releasePreviewUrls=()=>{
+      previewUrls.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});
       previewUrls=[];
-      chosen=Array.from(input.files||[]).slice(0,MAX_FILES);
-      if((input.files||[]).length>MAX_FILES)toast(t('You can upload up to 20 images at once.','يمكنك رفع 20 صورة كحد أقصى في المرة الواحدة.'));
-      preview.innerHTML=chosen.map((file,index)=>{
-        const valid=file.type.startsWith('image/')&&file.size>0&&file.size<=MAX_BYTES;
-        const previewUrl=URL.createObjectURL(file);previewUrls.push(previewUrl);
-        return '<div class="gallery-batch-item '+(valid?'':'invalid')+'"><img src="'+previewUrl+'" alt="">'+
-          '<span>'+(valid?'Ready':(file.size>MAX_BYTES?'Over 8 MB':'Invalid image'))+'</span></div>';
-      }).join('');
-      submit.disabled=!chosen.length||chosen.some(file=>!file.type.startsWith('image/')||!file.size||file.size>MAX_BYTES);
     };
+    const updateSubmit=()=>{
+      submit.disabled=!chosen.length||chosen.some(item=>
+        !item.file?.type?.startsWith('image/')||!item.file.size||item.file.size>MAX_BYTES
+      );
+    };
+    const renderChosen=()=>{
+      releasePreviewUrls();
+      preview.innerHTML=chosen.map((item,index)=>{
+        const file=item.file;
+        const valid=file?.type?.startsWith('image/')&&file.size>0&&file.size<=MAX_BYTES;
+        const previewUrl=URL.createObjectURL(file);
+        previewUrls.push(previewUrl);
+        if(!valid){
+          const reason=file.size>MAX_BYTES?t('Over 8 MB','أكبر من 8 ميجابايت'):t('Invalid image','صورة غير صالحة');
+          return '<div class="gallery-batch-item invalid"><img src="'+previewUrl+'" alt=""><span>'+reason+'</span></div>';
+        }
+        return '<button type="button" class="post-upload-preview-item post-upload-editable gallery-batch-editable" data-gallery-crop="'+index+'" aria-label="'+t('Crop image','قص الصورة')+' '+(index+1)+'">'+
+          '<img src="'+previewUrl+'" alt=""><span>'+(index+1)+'</span><em>'+t('Crop','قص')+'</em></button>';
+      }).join('');
+      preview.querySelectorAll('[data-gallery-crop]').forEach(button=>{
+        button.onclick=async()=>{
+          const index=Number(button.dataset.galleryCrop),item=chosen[index];
+          if(!item||!window.NEISImageEditor?.editFile){
+            toast(t('The image editor is still loading. Please try again.','محرر الصور ما زال قيد التحميل. حاول مرة أخرى.'));
+            return;
+          }
+          button.disabled=true;
+          let result=null;
+          try{
+            result=await window.NEISImageEditor.editFile(item.file,'natural',item.cropState||null);
+          }catch(error){
+            console.error('[NEIS gallery crop]',error);
+          }
+          if(result?.file){
+            if(result.file.size>MAX_BYTES){
+              toast(t('The cropped image is still over 8 MB. Try a smaller crop.','الصورة بعد القص ما زالت أكبر من 8 ميجابايت. جرّب قصًّا أصغر.'));
+            }else{
+              item.file=result.file;
+              item.cropState=result.state||null;
+            }
+          }
+          renderChosen();
+          updateSubmit();
+        };
+      });
+      updateSubmit();
+    };
+    input.onchange=()=>{
+      releasePreviewUrls();
+      const files=Array.from(input.files||[]);
+      chosen=files.slice(0,MAX_FILES).map(file=>({file,cropState:null}));
+      input.value='';
+      if(files.length>MAX_FILES)toast(t('You can upload up to 20 images at once.','يمكنك رفع 20 صورة كحد أقصى في المرة الواحدة.'));
+      renderChosen();
+    };
+    document.querySelectorAll('#galleryBatchForm [data-close]').forEach(button=>{
+      button.addEventListener('click',releasePreviewUrls,{once:true});
+    });
     document.getElementById('galleryBatchForm').onsubmit=async event=>{
       event.preventDefault();
       if(!chosen.length||submit.disabled)return;
       submit.disabled=true;
       input.disabled=true;
+      preview.querySelectorAll('[data-gallery-crop]').forEach(button=>{button.disabled=true});
       const selectedCategory=document.getElementById('galleryUploadCategory').value==='art'?'art':'photograph';
       state.galleryCategory=selectedCategory;
       let uploaded=0,failed=0;
-      for(const file of chosen){
-        const image_url=await uploadMedia(file,'gallery');
+      for(const item of chosen){
+        const image_url=await uploadMedia(item.file,'gallery');
         if(!image_url){failed++;continue}
         const {error}=await sb.from('gallery_items').insert({
           author_id:authUser.id,image_url,category:selectedCategory,caption_en:'',caption_ar:'',tags:[],approved:state.isAdmin
@@ -180,7 +297,7 @@
         if(error){console.error('[NEIS gallery insert]',error);failed++}
         else uploaded++;
       }
-      previewUrls.forEach(url=>URL.revokeObjectURL(url));
+      releasePreviewUrls();
       closeModal();
       if(window.NEISSecondaryData)await window.NEISSecondaryData.loadGallery({force:true,useCache:false});
       nav('gallery');
@@ -188,74 +305,6 @@
         ?t(uploaded+' image(s) uploaded; '+failed+' failed.','تم رفع '+uploaded+' صورة؛ فشل رفع '+failed+'.')
         :t(uploaded+' image(s) added to the gallery.','تمت إضافة '+uploaded+' صورة إلى المعرض.'));
     };
-  }
-
-  function galleryStoragePath(imageUrl){
-    try{
-      const url=new URL(String(imageUrl||''));
-      const marker='/storage/v1/object/public/community-media/';
-      const index=url.pathname.indexOf(marker);
-      if(index<0)return '';
-      const encoded=url.pathname.slice(index+marker.length);
-      if(!encoded)return '';
-      return encoded.split('/').map(segment=>decodeURIComponent(segment)).join('/');
-    }catch(_){return ''}
-  }
-
-  async function deleteGalleryImage(id){
-    const item=(state.gallery||[]).find(row=>String(row.id)===String(id));
-    if(!item||!canDeleteGallery(item)||!sb)return;
-    const confirmed=window.confirm(t(
-      'Delete this image permanently from the Gallery? This cannot be undone.',
-      'هل تريد حذف هذه الصورة نهائيًا من المعرض؟ لا يمكن التراجع عن هذا الإجراء.'
-    ));
-    if(!confirmed)return;
-
-    const safeId=String(id).replace(/[^0-9]/g,'');
-    const buttons=Array.from(document.querySelectorAll('[data-delete-gallery="'+safeId+'"],[data-delete-gallery-modal="'+safeId+'"]'));
-    buttons.forEach(button=>{button.disabled=true;button.textContent=t('Deleting…','جارٍ الحذف…')});
-
-    try{
-      const galleryId=Number(item.id);
-      if(!Number.isSafeInteger(galleryId)||galleryId<=0){
-        throw new Error(t('Invalid gallery image ID.','معرّف الصورة غير صالح.'));
-      }
-      const {data,error}=await sb.rpc('delete_gallery_item',{
-        p_gallery_id:galleryId
-      });
-      if(error)throw error;
-      if(data!==true)throw new Error(t('The image was not found or was already deleted.','لم يتم العثور على الصورة أو أنها حُذفت بالفعل.'));
-
-      state.gallery=(state.gallery||[]).filter(row=>String(row.id)!==String(id));
-      window.NEISSecondaryData?.invalidate?.('gallery');
-      closeModal();
-
-      const path=galleryStoragePath(item.image_url);
-      let cleanupError=null;
-      if(path){
-        const {error:storageError}=await sb.storage.from('community-media').remove([path]);
-        if(storageError)cleanupError=storageError;
-      }else{
-        cleanupError=new Error('Storage URL was not a recognized community-media public URL');
-      }
-
-      try{
-        if(window.NEISSecondaryData)await window.NEISSecondaryData.loadGallery({force:true,useCache:false});
-      }catch(loadError){
-        console.warn('[NEIS gallery] refresh after delete failed',loadError);
-      }
-      render();
-      if(cleanupError){
-        console.warn('[NEIS gallery] database row removed but Storage cleanup failed',cleanupError);
-        toast(t('Image removed from the Gallery. Storage cleanup needs attention.','تم حذف الصورة من المعرض، لكن تنظيف ملف التخزين يحتاج إلى مراجعة.'));
-      }else{
-        toast(t('Image deleted from the Gallery.','تم حذف الصورة من المعرض.'));
-      }
-    }catch(error){
-      console.error('[NEIS gallery delete]',error);
-      buttons.forEach(button=>{button.disabled=false;button.textContent=t('Delete','حذف')});
-      toast(t('Could not delete this image: ','تعذر حذف الصورة: ')+String(error?.message||error).slice(0,170));
-    }
   }
 
   const previousBind=bindDynamic;
