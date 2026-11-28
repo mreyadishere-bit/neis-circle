@@ -1,0 +1,56 @@
+
+name: NEIS Circle Safe Performance Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa/live-performance-audit.mjs'
+      - 'scripts/ops/ovh-site-performance-audit.py'
+      - '.github/workflows/ovh-safe-performance-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: neis-safe-performance-audit
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Measure public desktop and mobile startup
+        env:
+          NEIS_PERF_URL: https://neiscircle.site/
+        run: node qa/live-performance-audit.mjs
+  ovh-readonly:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          KEY: \${{ secrets.OVH_SSH_KEY }}
+          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Read-only production asset and Caddy audit
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" 'python3 -' < scripts/ops/ovh-site-performance-audit.py
