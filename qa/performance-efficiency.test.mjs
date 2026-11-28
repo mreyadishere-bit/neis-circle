@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-const fs=require('node:fs');
-const path=require('node:path');
+import fs from 'node:fs';
+import path from 'node:path';
 const root=process.cwd();
 const sw=fs.readFileSync(path.join(root,'neis-pwa-sw.js'),'utf8');
 const deploy=fs.readFileSync(path.join(root,'scripts/ops/ovh-deploy-static-cache-v1.py'),'utf8');
