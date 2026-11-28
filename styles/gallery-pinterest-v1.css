@@ -97,31 +97,38 @@
 }
 
 
-/* Latest uploads use row-first horizontal ordering; older uploads retain Pinterest masonry. */
+/* True Pinterest waterfall masonry with newest images across the top row. */
 .gallery-masonry.gallery-latest-grid{
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
   gap:15px;
   columns:unset;
-  column-gap:15px;
-  column-fill:unset;
   align-items:start;
+}
+.gallery-masonry.gallery-latest-grid .gallery-masonry-column{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:15px;
+  min-width:0;
 }
 .gallery-masonry.gallery-latest-grid .gallery-pin{
   display:block;
   width:100%;
   min-width:0;
   margin:0;
-  break-inside:auto;
+  break-inside:avoid;
+  align-self:stretch;
 }
 @media(max-width:1100px){
   .gallery-masonry.gallery-latest-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .gallery-masonry.gallery-latest-grid .gallery-masonry-column{gap:12px}
 }
 @media(max-width:760px){
   .gallery-masonry.gallery-latest-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .gallery-masonry.gallery-latest-grid .gallery-pin{margin:0}
+  .gallery-masonry.gallery-latest-grid .gallery-masonry-column{gap:10px}
 }
 @media(max-width:480px){
   .gallery-masonry.gallery-latest-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .gallery-masonry.gallery-latest-grid .gallery-pin{margin:0}
+  .gallery-masonry.gallery-latest-grid .gallery-masonry-column{gap:8px}
 }
