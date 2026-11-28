@@ -88,6 +88,42 @@
       metadata+actions+'</article>';
   }
 
+  function galleryMasonryColumnCount(){
+    const width=window.innerWidth||1280;
+    if(width<=480)return 2;
+    if(width<=760)return 3;
+    if(width<=1100)return 4;
+    return 5;
+  }
+
+  function galleryMasonryMarkup(items){
+    const count=Math.min(galleryMasonryColumnCount(),items.length);
+    const columns=Array.from({length:count},()=>[]);
+    items.forEach((item,index)=>columns[index%count].push(item));
+    return '<div class="gallery-masonry gallery-latest-grid" data-gallery-masonry data-gallery-columns="'+count+'">'+
+      columns.map((column,index)=>'<div class="gallery-masonry-column" data-gallery-column="'+index+'">'+column.map(galleryCard).join('')+'</div>').join('')+
+      '</div>';
+  }
+
+  let galleryMasonryResizeBound=false;
+  let galleryMasonryLastColumnCount=0;
+  function bindGalleryMasonryResize(){
+    if(galleryMasonryResizeBound||!window.addEventListener)return;
+    galleryMasonryResizeBound=true;
+    galleryMasonryLastColumnCount=galleryMasonryColumnCount();
+    window.addEventListener('resize',()=>{
+      const nextCount=galleryMasonryColumnCount();
+      if(nextCount===galleryMasonryLastColumnCount)return;
+      galleryMasonryLastColumnCount=nextCount;
+      if(!document.querySelector('[data-gallery-masonry]'))return;
+      if(window.requestAnimationFrame){
+        window.requestAnimationFrame(()=>{
+          if(document.querySelector('[data-gallery-masonry]'))render();
+        });
+      }else render();
+    },{passive:true});
+  }
+
   gallery=function(){
     const category=state.galleryCategory==='art'?'art':'photograph';
     const items=galleryVisibleItems(category);
@@ -105,7 +141,7 @@
       '<button class="primary" data-action="new-gallery">＋ '+t('Upload images','رفع الصور')+'</button>')+
       '<div class="gallery-category-switch" role="tablist" aria-label="Gallery category">'+tabs+'</div>'+
       '<div class="gallery-toolbar">'+controls+'<span class="gallery-count">'+items.length+' '+t('images','صور')+'</span></div>'+
-      (items.length?'<div class="'+(state.gallerySortOrder==='latest'?'gallery-masonry gallery-latest-grid':'gallery-masonry')+'">'+items.map(galleryCard).join('')+'</div>':
+      (items.length?galleryMasonryMarkup(items):
       '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>');
   };
 
@@ -415,7 +451,8 @@
     document.querySelectorAll('[data-delete-gallery-modal]').forEach(button=>{
       button.onclick=()=>deleteGalleryImage(button.dataset.deleteGalleryModal);
     });
+    bindGalleryMasonryResize();
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.5.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.6.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
 })();
