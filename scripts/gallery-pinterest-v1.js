@@ -105,7 +105,7 @@
       '<button class="primary" data-action="new-gallery">＋ '+t('Upload images','رفع الصور')+'</button>')+
       '<div class="gallery-category-switch" role="tablist" aria-label="Gallery category">'+tabs+'</div>'+
       '<div class="gallery-toolbar">'+controls+'<span class="gallery-count">'+items.length+' '+t('images','صور')+'</span></div>'+
-      (items.length?'<div class="gallery-masonry">'+items.map(galleryCard).join('')+'</div>':
+      (items.length?'<div class="'+(state.gallerySortOrder==='latest'?'gallery-masonry gallery-latest-grid':'gallery-masonry')+'">'+items.map(galleryCard).join('')+'</div>':
       '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>');
   };
 

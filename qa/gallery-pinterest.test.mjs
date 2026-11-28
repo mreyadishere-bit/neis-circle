@@ -55,6 +55,10 @@ assert.doesNotMatch(script,/admin_delete_moderation_content/,'Gallery deletion m
 assert.match(script,/storage\.from\('community-media'\)\.remove/,'Gallery deletion must clean up the matching Storage object');
 assert.doesNotMatch(script,/data-feature-gallery|Featured|Unfeature/,'Feature controls and badges must be removed');
 assert.match(css,/\.gallery-masonry\{columns:/,'Gallery must use masonry columns');
+assert.match(script,/gallerySortOrder==='latest'\?'gallery-masonry gallery-latest-grid'/,'Latest upload mode must use a row-first horizontal grid');
+assert.match(css,/\.gallery-masonry\.gallery-latest-grid\{[\s\S]*display:grid[\s\S]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/,'Latest uploads must display horizontally in desktop grid rows');
+assert.match(css,/@media\(max-width:760px\)[\s\S]*gallery-masonry\.gallery-latest-grid\{grid-template-columns:repeat\(3/,'Latest upload grid must adapt horizontally on tablets');
+assert.match(css,/@media\(max-width:480px\)[\s\S]*gallery-masonry\.gallery-latest-grid\{grid-template-columns:repeat\(2/,'Latest upload grid must adapt horizontally on phones');
 assert.match(css,/@media\(max-width:760px\)/,'Tablet layout breakpoint must exist');
 assert.match(css,/@media\(max-width:480px\)/,'Mobile layout breakpoint must exist');
 assert.match(css,/\.gallery-pin img\{display:block;width:100%;height:auto/,'Gallery images must preserve intrinsic aspect ratio');

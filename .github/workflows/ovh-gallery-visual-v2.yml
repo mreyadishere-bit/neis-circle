@@ -126,6 +126,9 @@ jobs:
           assert 'post-gallery-lightbox gallery-post-lightbox' in js
           assert 'NEISImageEditor?.editFile' in js and 'data-gallery-crop' in js
           assert "event.key==='ArrowLeft'" in js and "event.key==='ArrowRight'" in js
+          assert "gallerySortOrder==='latest'?'gallery-masonry gallery-latest-grid'" in js
+          assert '.gallery-masonry.gallery-latest-grid' in gallery_css
+          assert 'grid-template-columns:repeat(5,minmax(0,1fr))' in gallery_css
           css_match=re.search(r'href="(styles/gallery-pinterest-v1[.]css[?]v=gallery-[^"]+)"',html)
           assert css_match, 'PUBLIC_GALLERY_CSS_LINK_MISSING'
           with urllib.request.urlopen(base+css_match.group(1),timeout=25) as response:
