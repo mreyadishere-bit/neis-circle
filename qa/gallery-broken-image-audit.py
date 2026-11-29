@@ -118,7 +118,7 @@ def main():
               "id":item["id"],"created_at":item["created_at"],
               "status":item["status"],"mime":item["mime"],"bytes":item["bytes"]
             },separators=(",",":")))
-        if str(item["id"]) in ("63","68"):
+        if str(item["id"]) in ("22","27"):
             width,height,signature=image_dimensions(item["url"])
             item["dimensions"]=[width,height]
             item["signature"]=signature
