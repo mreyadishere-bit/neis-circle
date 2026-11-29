@@ -75,7 +75,7 @@ assert(listenerBlock.includes("state.onboardingComplete===null"),'an unresolved 
 assert(!listenerBlock.includes('if(lateInitialSession){'),'late session must not bypass the profile resolver');
 
 const wrapperStart=source.indexOf('let neisV4InitInFlight=null;');
-const wrapperEnd=source.indexOf('\\nv4Init();\\n})();',wrapperStart);
+const wrapperEnd=source.lastIndexOf('v4Init();');
 const wrapperBlock=source.slice(wrapperStart,wrapperEnd);
 assert(wrapperStart>=0&&wrapperEnd>wrapperStart,'v4Init must be coalesced and exposed to the late Auth handler');
 assert(wrapperBlock.includes('window.__NEISResumeAuthBootstrap=async function()'),'the late Auth resume callback must be registered before initial startup');
