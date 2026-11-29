@@ -320,6 +320,11 @@ async function resolveInitialSession(){
   // initSupabase already exchanged the OAuth PKCE code or restored the
   // persisted session. Re-reading it here can wait on the same Auth lock.
   if(authUser?.id)return {data:{session:{user:authUser}},error:null};
+  // The initial getSession call is owned by initSupabase. Never repeat it
+  // after it completed or timed out; a second read can deadlock on the same Auth lock.
+  if(window.__NEISInitialSessionRestoreCompleted===true){
+    return {data:{session:null},error:null};
+  }
   let first;
   try{
     first=await authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_timeout');
