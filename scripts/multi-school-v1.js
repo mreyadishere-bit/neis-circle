@@ -455,7 +455,27 @@
   }
   const viewRoot=document.getElementById('view');
   if(viewRoot&&'MutationObserver' in window){
-    new MutationObserver(()=>decorateInstitutionUi()).observe(viewRoot,{childList:true,subtree:true});
+    // Ignore unrelated feed, chat, and media mutations. Re-decorate only
+    // when profile cards, profile headers, or the Connections controls change.
+    const institutionSelector='.profile-hero, article[data-open-profile], #connectionSearch, .connections-tabs';
+    const containsInstitutionUi=node=>{
+      if(!node||node.nodeType!==1)return false;
+      return node.matches(institutionSelector)||!!node.querySelector?.(institutionSelector);
+    };
+    const needsInstitutionDecoration=records=>records.some(record=>{
+      const target=record.target?.nodeType===1?record.target:record.target?.parentElement;
+      if(target?.closest?.('#view .profile-hero, #view article[data-open-profile]'))return true;
+      return Array.from(record.addedNodes||[]).some(containsInstitutionUi);
+    });
+    const institutionObserver=new MutationObserver(records=>{
+      if(!needsInstitutionDecoration(records))return;
+      // Our own card decoration also changes child nodes. Pause observation
+      // while applying it so those writes cannot schedule another full scan.
+      institutionObserver.disconnect();
+      try{decorateInstitutionUi()}
+      finally{institutionObserver.observe(viewRoot,{childList:true,subtree:true})}
+    });
+    institutionObserver.observe(viewRoot,{childList:true,subtree:true});
   }
   document.addEventListener('click',event=>{if(event.target?.closest?.('[data-open-profile]'))setTimeout(decorateInstitutionUi,0)});
   document.addEventListener('input',event=>{if(event.target?.id==='connectionSearch')setTimeout(decorateInstitutionUi,0)});
