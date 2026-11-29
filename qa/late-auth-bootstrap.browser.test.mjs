@@ -49,7 +49,9 @@ const mockSupabase=`(()=> {
           }
         },
         from(){return query()},
-        rpc(){return Promise.resolve({data:{phone_validated:false,phone_verified:false},error:null})},
+        // Keep the synthetic identity gate satisfied so this regression
+        // isolates onboarding state rather than the separate phone step.
+        rpc(){return Promise.resolve({data:{phone_validated:true,phone_verified:true,phone_masked:'***'},error:null})},
         channel(){
           const channel={on(){return channel},subscribe(){return channel}};
           return channel;
