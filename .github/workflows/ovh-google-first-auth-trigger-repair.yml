@@ -1,0 +1,136 @@
+name: OVH Google-first Auth Trigger Repair
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-google-first-auth-trigger-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-google-first-auth-trigger-repair
+  cancel-in-progress: false
+jobs:
+  inspect-and-repair:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage the reviewed v17 migration privately
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes migration_v17.sql "$target:$stage/migration_v17.sql"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "chmod 600 '$stage/migration_v17.sql' && test -s '$stage/migration_v17.sql'"
+      - name: Inspect active auth trigger and apply v17 only if the legacy ticket guard is active
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "bash -s -- '$RUN_ID'" <<'REMOTE'
+          set -Eeuo pipefail
+          RUN_ID="$1"
+          ROOT=/home/ubuntu/neis-supabase
+          STAGE="/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID"
+          BACKUP="/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID-before"
+          cd "$ROOT"
+          dc=(sudo -n /usr/bin/docker compose
+            -f docker-compose.yml
+            -f docker-compose.security.yml
+            -f docker-compose.caddy.yml
+            -f docker-compose.frontend-public.yml
+            -f docker-compose.auth-public-direct.yml)
+          "${dc[@]}" config --quiet >/dev/null
+          test -s "$STAGE/migration_v17.sql"
+          state_sql="
+          WITH f AS (SELECT to_regprocedure('public.enforce_new_auth_identity()') AS id)
+          SELECT CASE
+            WHEN f.id IS NULL THEN 'FUNCTION_MISSING'
+            WHEN position('signup_identity_ticket_required' IN pg_get_functiondef(f.id))>0 THEN 'LEGACY_TICKET_REQUIRED'
+            WHEN position('google_sign_in_required' IN pg_get_functiondef(f.id))>0
+              AND EXISTS (
+                SELECT 1 FROM pg_trigger
+                WHERE tgrelid='auth.users'::regclass
+                  AND tgname='enforce_new_auth_identity_trigger'
+                  AND NOT tgisinternal AND tgenabled IN ('O','A')
+              ) THEN 'GOOGLE_FIRST_OK'
+            WHEN position('google_sign_in_required' IN pg_get_functiondef(f.id))>0 THEN 'GOOGLE_FIRST_TRIGGER_NOT_ENABLED'
+            ELSE 'UNKNOWN'
+          END
+          FROM f;"
+          state="$("${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "$state_sql")"
+          echo "AUTH_TRIGGER_BEFORE=$state"
+          case "$state" in
+            GOOGLE_FIRST_OK)
+              echo 'AUTH_TRIGGER_REPAIR=NOT_NEEDED'
+              ;;
+            LEGACY_TICKET_REQUIRED|GOOGLE_FIRST_TRIGGER_NOT_ENABLED)
+              missing="$("${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
+                SELECT string_agg(name, ',')
+                FROM (VALUES
+                  ('public.sync_private_identity()'),
+                  ('public.register_own_phone(text)'),
+                  ('public.identity_verification_status()')
+                ) AS required(name)
+                WHERE to_regprocedure(name) IS NULL
+              ")"
+              if [[ -n "$missing" ]]; then
+                echo "AUTH_TRIGGER_REPAIR=BLOCKED_MISSING_DEPENDENCIES:$missing"
+                exit 1
+              fi
+              install -d -m 700 "$BACKUP"
+              "${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
+                SELECT pg_get_functiondef('public.enforce_new_auth_identity()'::regprocedure) || E'\\n'
+                UNION ALL SELECT pg_get_functiondef('public.sync_private_identity()'::regprocedure) || E'\\n'
+                UNION ALL SELECT pg_get_functiondef('public.register_own_phone(text)'::regprocedure) || E'\\n'
+                UNION ALL SELECT pg_get_functiondef('public.identity_verification_status()'::regprocedure) || E'\\n';
+              " > "$BACKUP/functions-before.sql"
+              "${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
+                SELECT pg_get_triggerdef(oid) || ';'
+                FROM pg_trigger
+                WHERE tgrelid='auth.users'::regclass
+                  AND tgname IN ('enforce_new_auth_identity_trigger','sync_private_identity_trigger')
+                  AND NOT tgisinternal;
+              " > "$BACKUP/triggers-before.sql"
+              "${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
+                SELECT 'email_otp_signup_required='||coalesce(email_otp_signup_required::text,'NULL')
+                FROM public.platform_security_settings WHERE singleton=true;
+              " > "$BACKUP/security-setting-before.txt"
+              chmod 600 "$BACKUP/"*
+              echo 'AUTH_TRIGGER_BACKUP=PRIVATE_AND_VERIFIED'
+              "${dc[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$STAGE/migration_v17.sql"
+              state_after="$("${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "$state_sql")"
+              echo "AUTH_TRIGGER_AFTER=$state_after"
+              if [[ "$state_after" != 'GOOGLE_FIRST_OK' ]]; then
+                echo 'AUTH_TRIGGER_REPAIR=FAILED_POSTCHECK'
+                exit 1
+              fi
+              echo 'AUTH_TRIGGER_REPAIR=APPLIED_AND_VERIFIED'
+              ;;
+            *)
+              echo 'AUTH_TRIGGER_REPAIR=STOPPED_NO_UNSAFE_GUESS'
+              exit 1
+              ;;
+          esac
+          echo 'AUTH_DATABASE_OTHER_DATA=UNCHANGED'
+          echo 'OTHER_CONTAINERS_AND_SERVICES=UNCHANGED'
+          REMOTE
