@@ -27,7 +27,7 @@ def main():
     source = incoming.read_text()
     require(all(v in source for v in (
         "const name=state.profile?.name||'';",
-        "state.profile={name:'',username:'',grade:'',branch:'',campus:'',bio:'',interests:'',role:'student'};",
+        "state.profile={name:'',username:'',grade:'',branch:'',campus:'',school_name:'NEIS',bio:'',interests:'',role:'student'};",
         "name:p.full_name||'',",
         "if(profileCheckFinished && state.onboardingComplete!==true && profileLooksComplete())",
         "function authSessionWithTimeout(operation,ms,code){",
