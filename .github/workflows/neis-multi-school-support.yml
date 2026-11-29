@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'scripts/03-auth-i18n.js'
+      - 'about.html'
+      - 'qa/multi-school-support.test.mjs'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
@@ -32,6 +35,7 @@ jobs:
           node-version: '22'
       - run: |
           node --check scripts/multi-school-v1.js
+          node qa/multi-school-support.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
   deploy:
     if: github.ref == 'refs/heads/main'
@@ -62,7 +66,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html scripts/multi-school-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html scripts/03-auth-i18n.js scripts/multi-school-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py "$target:$stage/"
       - name: Apply additive migration and activate frontend atomically
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -79,5 +83,8 @@ jobs:
               html=r.read().decode('utf8','replace')
               assert r.status==200
           assert 'scripts/multi-school-v1.js?v=1.0' in html
+          with urllib.request.urlopen('https://neiscircle.site/about.html',timeout=25) as r:
+              about=r.read().decode('utf8','replace')
+              assert r.status==200 and 'from any school or university' in about
           print('PUBLIC_MULTI_SCHOOL_APP=PASS')
           PY
