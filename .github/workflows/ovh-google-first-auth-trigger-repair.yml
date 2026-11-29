@@ -61,6 +61,8 @@ jobs:
             -f docker-compose.auth-public-direct.yml)
           "${dc[@]}" config --quiet >/dev/null
           test -s "$STAGE/migration_v17.sql"
+          umask 077
+          exec > "$STAGE/repair-status.txt" 2>&1
           state_sql="
           WITH f AS (SELECT to_regprocedure('public.enforce_new_auth_identity()') AS id)
           SELECT CASE
@@ -134,3 +136,4 @@ jobs:
           echo 'AUTH_DATABASE_OTHER_DATA=UNCHANGED'
           echo 'OTHER_CONTAINERS_AND_SERVICES=UNCHANGED'
           REMOTE
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "cat '/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID/repair-status.txt'"
