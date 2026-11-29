@@ -51,6 +51,37 @@ def check_url(url):
     except Exception as error:
         return "NETWORK_"+type(error).__name__.upper(),"",0
 
+def image_dimensions(url):
+    try:
+        headers={"User-Agent":"NEIS-Gallery-ReadOnly-Audit/1.0","Range":"bytes=0-65535","Accept":"image/jpeg,image/png"}
+        with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=15) as response:
+            data=response.read(65536)
+        if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data)>=24:
+            width=int.from_bytes(data[16:20],"big")
+            height=int.from_bytes(data[20:24],"big")
+            return width,height,"PNG_HEADER"
+        if data.startswith(b"\xff\xd8"):
+            index=2
+            sof={0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf}
+            while index+4<=len(data):
+                while index<len(data) and data[index]!=0xff:index+=1
+                while index<len(data) and data[index]==0xff:index+=1
+                if index>=len(data):break
+                marker=data[index];index+=1
+                if marker in (0xd8,0xd9,0x01) or 0xd0<=marker<=0xd7:continue
+                if index+2>len(data):break
+                length=int.from_bytes(data[index:index+2],"big")
+                if length<2:break
+                if marker in sof and index+7<=len(data):
+                    height=int.from_bytes(data[index+3:index+5],"big")
+                    width=int.from_bytes(data[index+5:index+7],"big")
+                    return width,height,"JPEG_SOF"
+                index+=length
+            return 0,0,"JPEG_DIMENSION_NOT_FOUND_IN_FIRST_64KB"
+        return 0,0,"UNKNOWN_SIGNATURE"
+    except Exception as error:
+        return 0,0,"DIMENSION_"+type(error).__name__.upper()
+
 def main():
     rows=query("""select coalesce(json_agg(json_build_object(
       'id',id,'category',category,'created_at',created_at,'image_url',image_url
@@ -83,6 +114,9 @@ def main():
         print("GALLERY_IMAGE_SIZE_RANGE_BYTES="+str(min(sizes))+":"+str(max(sizes)))
     for item in results:
         if str(item["id"]) in ("63","68"):
+            width,height,signature=image_dimensions(item["url"])
+            item["dimensions"]=[width,height]
+            item["signature"]=signature
             print("GALLERY_TARGET_IMAGE="+json.dumps(item,separators=(",",":")))
         if item["status"]!="HTTP_IMAGE_OK":
             print("GALLERY_IMAGE_ISSUE="+json.dumps(item,separators=(",",":")))
