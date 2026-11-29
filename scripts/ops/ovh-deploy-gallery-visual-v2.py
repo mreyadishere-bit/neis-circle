@@ -94,7 +94,7 @@ def main():
             "columns[index%count].push({item,index})" in js and
             ".gallery-masonry-column" in gallery_css and
             "flex-direction:column" in gallery_css and "gap:15px" in gallery_css,
-            "GALLERY_PINTEREST_WATERFALL_CONTRACT","GALLERY_IMAGE_LOADING_RECOVERY_CONTRACT")
+            "GALLERY_PINTEREST_WATERFALL_CONTRACT")
     require("bindGalleryImageLoading" in js and "neis_image_retry" in js and
             "gallery-image-fallback" in js and "index<eagerCount" in js and
             ".gallery-image-fallback" in gallery_css,
@@ -246,7 +246,7 @@ def main():
                 "columns[index%count].push({item,index})" in live_js and
                 ".gallery-masonry-column" in live_gallery_css and
                 "flex-direction:column" in live_gallery_css and "gap:15px" in live_gallery_css,
-                "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH","LIVE_GALLERY_IMAGE_LOADING_RECOVERY_MISMATCH")
+                "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH")
         require("bindGalleryImageLoading" in live_js and "neis_image_retry" in live_js and
                 "gallery-image-fallback" in live_js and "index<eagerCount" in live_js and
                 ".gallery-image-fallback" in live_gallery_css,
@@ -282,7 +282,7 @@ if __name__=="__main__":
         safe={
             "INVALID_RUN_ID","MISSING_STAGE_FILE","MISSING_STORAGE_MIGRATION","GALLERY_METADATA_CONTRACT",
             "GALLERY_OWNER_DELETE_MIGRATION_CONTRACT","GALLERY_STORAGE_BASELINE_UNEXPECTED",
-            "GALLERY_STORAGE_POLICY_VERIFY_FAILED","GALLERY_OWNER_DELETE_RPC_VERIFY_FAILED",
+            "GALLERY_STORAGE_POLICY_VERIFY_FAILED","GALLERY_OWNER_DELETE_RPC_VERIFY_FAILED","GALLERY_IMAGE_LOADING_RECOVERY_CONTRACT","LIVE_GALLERY_IMAGE_LOADING_RECOVERY_MISMATCH",
             "LOW_DATABASE_BACKUP_SPACE","DATABASE_BACKUP_FAILED","DATABASE_BACKUP_INVALID",
             "GALLERY_STYLE_CONTRACT","NAVIGATION_ACCENT_CONTRACT","OVH_FRONTEND_ROOT_MISSING",
             "ACTIVE_FRONTEND_MOUNT_UNEXPECTED","ACTIVE_FRONTEND_INCOMPLETE",
