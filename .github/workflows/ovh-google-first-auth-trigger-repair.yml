@@ -26,8 +26,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Stage the reviewed v17 migration privately
         env:
@@ -99,10 +99,10 @@ jobs:
               fi
               install -d -m 700 "$BACKUP"
               "${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
-                SELECT pg_get_functiondef('public.enforce_new_auth_identity()'::regprocedure) || E'\\n'
-                UNION ALL SELECT pg_get_functiondef('public.sync_private_identity()'::regprocedure) || E'\\n'
-                UNION ALL SELECT pg_get_functiondef('public.register_own_phone(text)'::regprocedure) || E'\\n'
-                UNION ALL SELECT pg_get_functiondef('public.identity_verification_status()'::regprocedure) || E'\\n';
+                SELECT pg_get_functiondef('public.enforce_new_auth_identity()'::regprocedure) || E'\n'
+                UNION ALL SELECT pg_get_functiondef('public.sync_private_identity()'::regprocedure) || E'\n'
+                UNION ALL SELECT pg_get_functiondef('public.register_own_phone(text)'::regprocedure) || E'\n'
+                UNION ALL SELECT pg_get_functiondef('public.identity_verification_status()'::regprocedure) || E'\n';
               " > "$BACKUP/functions-before.sql"
               "${dc[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
                 SELECT pg_get_triggerdef(oid) || ';'
