@@ -7,9 +7,10 @@
   const text=(en,ar)=>state.lang==='ar'?ar:en;
   const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
   const schoolOf=p=>clean(p?.school_name||p?.schoolName)||DEFAULT_SCHOOL;
+  const schoolKey=value=>clean(value).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ');
+  const isNeisSchool=value=>['neis','nile egyptian international schools','nile egyptian international school'].includes(schoolKey(value));
   const branchOf=p=>clean(p?.branch||p?.campus);
   const gradeOf=p=>clean(p?.grade);
-  const setSchoolState=p=>{if(!p)return;p.school_name=schoolOf(p)};
   state.profile.school_name=schoolOf(state.profile);
 
   function schoolField(id,value,required=true){
@@ -20,7 +21,13 @@
   }
   function branchField(id,value){
     const branches=(window.NEIS_BRANCHES||[]).map(x=>`<option value="${esc(x)}"></option>`).join('');
-    return `<label class="field">${text('Branch / Campus (optional)','الفرع / الحرم الجامعي (اختياري)')}<input id="${id}" value="${esc(value||'')}" maxlength="100" list="neisBranchSuggestions" placeholder="${text('e.g. El-Sadat (leave blank if not applicable)','مثال: El-Sadat (اتركه فارغًا إن لم ينطبق)')}"><datalist id="neisBranchSuggestions">${branches}</datalist></label>`;
+    return `<label class="field">${text('Branch / Campus (optional)','الفرع / الحرم الجامعي (اختياري)')}<input id="${id}" value="${esc(value||'')}" maxlength="100" ${isNeisSchool(schoolOf(state.profile))?'list="neisBranchSuggestions"':''} placeholder="${text('e.g. El-Sadat, campus name, or leave blank','مثال: فرع السادات أو اسم الحرم الجامعي، أو اتركه فارغًا')}"><datalist id="neisBranchSuggestions">${branches}</datalist></label>`;
+  }
+  function bindSchoolSuggestions(prefix){
+    const school=document.getElementById(prefix+'School'),branch=document.getElementById(prefix+'Branch');
+    if(!school||!branch)return;
+    const update=()=>{if(isNeisSchool(school.value)){branch.setAttribute('list','neisBranchSuggestions')}else{branch.removeAttribute('list')}};
+    school.addEventListener('input',update);school.addEventListener('change',update);update();
   }
   function profilePayload(prefix){
     const school=clean(document.getElementById(prefix+'School')?.value)||DEFAULT_SCHOOL;
@@ -39,6 +46,7 @@
     authRoot.innerHTML=`<section class="onboard-shell"><div class="onboard-head"><div><span class="onboard-step">${text('STEP 2 OF 2','الخطوة ٢ من ٢')}</span><h1>${text('Complete your student profile','أكمل ملفك الشخصي')}</h1><p>${text('Join students from NEIS and other schools or universities.','انضم لطلاب NEIS والمدارس والجامعات الأخرى.')}</p></div><div class="auth-tools"><button data-auth-lang>${state.lang==='ar'?'EN':'AR'}</button><button data-onboard-signout>${text('Sign out','خروج')}</button></div></div><form id="onboardForm"><div class="onboard-grid"><label class="field">${text('Full name','الاسم الكامل')}<input id="obName" value="${esc(name)}" required maxlength="80"></label><label class="field">${text('Username','اسم المستخدم')}<input id="obUsername" value="${esc(state.profile.username||'')}" required maxlength="30" placeholder="eyad_ahmed" pattern="[A-Za-z0-9_]{3,30}"></label>${gradeField('obGrade',state.profile.grade)}${schoolField('obSchool',schoolOf(state.profile))}${branchField('obBranch',branchOf(state.profile))}<label class="field wide">${text('Interests','الاهتمامات')}<input id="obInterests" value="${esc(state.profile.interests||'')}" placeholder="Physics, Design, Robotics"></label></div><div id="onboardError" class="form-error hidden"></div><div class="modal-actions"><button id="completeProfile" class="primary">${text('Enter NEIS Circle','دخول NEIS Circle')}</button></div></form></section>`;
     authRoot.querySelector('[data-auth-lang]').onclick=()=>{state.lang=state.lang==='ar'?'en':'ar';applyPrefs();onboardingScreen()};
     authRoot.querySelector('[data-onboard-signout]').onclick=signOut;
+    bindSchoolSuggestions('ob');
     authRoot.querySelector('#onboardForm').onsubmit=saveOnboarding;
   };
 
@@ -60,6 +68,7 @@
   profile=function(){
     const p=state.profile;
     openModal(`<div class="modal-head"><div><div class="identity-line"><h2>${text('Your profile','ملفك الشخصي')}</h2>${state.isAdmin?'<span class="badge-admin">Administrator</span>':''}</div><p>${text('Your school, grade and campus help students connect across institutions.','تساعد المدرسة والصف والفرع الطلاب على التواصل بين المؤسسات التعليمية.')}</p></div><button class="close" data-close>×</button></div><form id="profileFormPlus"><div class="row"><label class="field">${text('Name','الاسم')}<input id="pfName" value="${esc(p.name)}" required></label><label class="field">${text('Username','اسم المستخدم')}<input id="pfUser" value="${esc(p.username)}" required pattern="[A-Za-z0-9_]{3,30}"></label></div><div class="row">${gradeField('pfGrade',p.grade)}${schoolField('pfSchool',schoolOf(p))}</div>${branchField('pfBranch',branchOf(p))}<label class="field">${text('Bio','نبذة')}<textarea id="pfBio" rows="4">${esc(p.bio)}</textarea></label><label class="field">${text('Interests','الاهتمامات')}<input id="pfInterests" value="${esc(p.interests)}"></label><div class="neis-avatar-profile-field"><div><b>${text('Profile illustration','الصورة الرمزية')}</b><small>${text('Choose from illustrations only — no photo uploads','اختر من الرسومات فقط — بدون رفع صور')}</small></div><button type="button" class="secondary" data-edit-illustration>${text('Browse illustrations','تصفح الرسومات')}</button></div><div class="modal-actions"><button type="button" class="secondary" data-close>${text('Cancel','إلغاء')}</button><button class="primary">${text('Save profile','حفظ الملف الشخصي')}</button></div></form>`);
+    bindSchoolSuggestions('pf');
     $('#profileFormPlus').onsubmit=async e=>{e.preventDefault();const username=$('#pfUser').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(username)){toast(text('Invalid username.','اسم المستخدم غير صالح.'));return}const extra=profilePayload('pf');if(!extra.grade){toast(text('Enter your grade or university year.','أدخل صفك أو سنتك الجامعية.'));return}const payload={full_name:$('#pfName').value.trim(),username,...extra,bio:$('#pfBio').value.trim(),interests:$('#pfInterests').value.split(',').map(x=>x.trim()).filter(Boolean),onboarding_complete:true};const {error}=await sb.from('profiles').update(payload).eq('id',authUser.id);if(error){toast(window.neisFriendlyError?.(error,'save your profile')||text('Could not save profile.','تعذر حفظ الملف الشخصي.'));return}try{window.NEISProfileCache?.clear?.(authUser.id)}catch(_){}updateOwnState(payload);state.profile={...state.profile,name:payload.full_name,username,grade:payload.grade,school_name:payload.school_name,branch:payload.branch,campus:payload.campus,bio:payload.bio,interests:payload.interests.join(', ')};closeModal();render();toast(text('Profile updated.','تم تحديث الملف الشخصي.'))};
   };
 
@@ -78,8 +87,7 @@
   function authorMeta(p){return [schoolOf(p),gradeOf(p),branchOf(p)].filter(Boolean).join(' · ')}
   window.authorMeta=authorMeta;
   window.NEISAuthorMeta=authorMeta;
-  const oldAuthorMeta=window.NEISAuthorMeta;
-  if(typeof authorMeta==='function')window.NEISAuthorMeta=authorMeta;
+  
   const oldProfileView=profileView;
   profileView=function(){
     const p=profileData(state.activeProfileId);
@@ -90,20 +98,46 @@
   };
   const baseDiscover=discover;
   discover=function(){
-    const originalFilter=state.discoverSchoolFilter||'All schools';
-    const schools=[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b));
+    const members=(state.members||[]).filter(p=>String(p.id)!==String(authUser?.id));
+    const schoolFilter=state.discoverSchoolFilter||'all';
+    const gradeFilter=state.discoverGrade||'all';
+    const branchFilter=state.discoverBranch||'all';
+    const schools=[...new Set(members.map(schoolOf))].sort((a,b)=>a.localeCompare(b));
+    const grades=[...new Set(members.map(gradeOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    const branches=[...new Set(members.map(branchOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     const query=normalizeSearch(state.query);
-    let people=(state.members||[]).filter(p=>matchesSearch(query,p.full_name,p.username,p.grade,p.branch,p.school_name,p.interests));
-    if(originalFilter!=='All schools')people=people.filter(p=>schoolOf(p)===originalFilter);
-    const options=['All schools',...schools].map(s=>`<option value="${esc(s)}" ${originalFilter===s?'selected':''}>${esc(s)}</option>`).join('');
-    return `${pageTitle(text('Discover students','اكتشف الطلاب'),text('Meet students from NEIS, other schools and universities.','تعرّف على طلاب NEIS والمدارس والجامعات الأخرى.'))}<div class="multi-school-filters"><label class="field"><span>${text('School / University','المدرسة / الجامعة')}</span><select id="discoverSchoolFilter">${options}</select></label></div><div class="grid-3" style="margin-top:18px">${people.length?people.map(p=>`<article class="module-card" data-open-profile="${esc(p.id)}">${profileAvatar(p,true)}<h3>${esc(p.full_name||'Student')}</h3><div class="identity-line"><span class="post-kind">${esc(gradeOf(p))}</span><span class="branch-tag">${esc(schoolOf(p))}</span></div>${branchOf(p)?`<small>${esc(branchOf(p))}</small>`:''}<p>${esc((p.interests||[]).join(' · '))}</p><button class="primary" data-v6-follow="${esc(p.id)}">${isFollowing(p.id)?text('Following ✓','تتم المتابعة ✓'):text('Follow student','متابعة الطالب')}</button></article>`).join(''):emptyState(text('No students match','لا يوجد طلاب مطابقون'),text('Try another search or school filter.','جرّب بحثًا أو فلتر مدرسة آخر.'))}</div>`;
+    let people=members.filter(p=>matchesSearch(query,p.full_name,p.username,p.grade,p.branch,p.campus,p.school_name,p.interests,p.bio));
+    if(schoolFilter!=='all')people=people.filter(p=>schoolKey(schoolOf(p))===schoolKey(schoolFilter));
+    if(gradeFilter!=='all')people=people.filter(p=>gradeOf(p)===gradeFilter);
+    if(branchFilter!=='all')people=people.filter(p=>branchOf(p)===branchFilter);
+    if(state.discoverFilter==='Same school')people=people.filter(p=>schoolKey(schoolOf(p))===schoolKey(schoolOf(state.profile)));
+    if(state.discoverFilter==='Programming')people=people.filter(p=>normalizeSearch(p.interests).includes('programming'));
+    const option=(value,selected)=>`<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(value)}</option>`;
+    return `${pageTitle(text('Discover students','اكتشف الطلاب'),text('Meet students from NEIS, other schools and universities.','تعرّف على طلاب NEIS والمدارس والجامعات الأخرى.'))}
+      <section class="discover-filter-panel multi-school-filters" aria-label="${text('Student filters','فلاتر الطلاب')}">
+        <label class="field"><span>${text('School / University','المدرسة / الجامعة')}</span><select id="discoverSchoolFilter">${`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`}${schools.map(s=>option(s,schoolFilter)).join('')}</select></label>
+        <label class="field"><span>${text('Grade / Year','الصف / السنة')}</span><select id="discoverGradeFilter"><option value="all">${text('All grades / years','كل الصفوف والسنوات')}</option>${grades.map(g=>option(g,gradeFilter)).join('')}</select></label>
+        <label class="field"><span>${text('Branch / Campus','الفرع / الحرم الجامعي')}</span><select id="discoverBranchFilter"><option value="all">${text('All branches / campuses','كل الفروع والأحرام')}</option>${branches.map(b=>option(b,branchFilter)).join('')}</select></label>
+        <button class="secondary discover-filter-reset" data-reset-discover type="button">${text('Reset filters','إعادة الضبط')}</button>
+      </section>
+      <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
+      <p class="discover-result-count">${people.length} ${text(people.length===1?'student':'students','طالب')}</p>
+      <div class="grid-3 discover-connections-grid" style="margin-top:18px">${people.length?people.map(personCard).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
   };
-  document.addEventListener('change',event=>{if(event.target?.id==='discoverSchoolFilter'){state.discoverSchoolFilter=event.target.value;render()}});
-  const oldConnectionsView=connectionsView;
-  connectionsView=function(){
-    const html=oldConnectionsView();
-    return html.replace(/p\.branch,p\.interests/g,'p.branch,p.school_name,p.interests');
-  };
+  document.addEventListener('change',event=>{
+    const id=event.target?.id;
+    if(id==='discoverSchoolFilter')state.discoverSchoolFilter=event.target.value;
+    else if(id==='discoverGradeFilter')state.discoverGrade=event.target.value;
+    else if(id==='discoverBranchFilter')state.discoverBranch=event.target.value;
+    else return;
+    render();
+  });
+  document.addEventListener('click',event=>{
+    const reset=event.target?.closest?.('[data-reset-discover]');
+    if(reset){state.discoverSchoolFilter='all';state.discoverGrade='all';state.discoverBranch='all';state.discoverFilter='Recommended';render();return}
+    const shortcut=event.target?.closest?.('[data-discover-filter]');
+    if(shortcut){state.discoverFilter=shortcut.dataset.discoverFilter;render()}
+  });
   const oldPostCard=postCard;
   postCard=function(post){const author=(state.members||[]).find(p=>String(p.id)===String(post.author_id));return oldPostCard({...post,meta:author?authorMeta(author):post.meta})};
   const oldArticleCard=articleCard;
