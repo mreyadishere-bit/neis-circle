@@ -35,5 +35,11 @@ jobs:
           OVH_HOST: \${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
-          target="ubuntu@$OVH_HOST"
+          host="${OVH_HOST//
+\\r'/}"
+          host="${host//
+\\n'/}"
+          host="$(printf '%s' "$host" | xargs)"
+          [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]]
+          target="ubuntu@$host"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < qa/gallery-broken-image-audit.py
