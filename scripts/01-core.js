@@ -281,6 +281,19 @@ const neisAuthStorage={
   }
 };
 
+function neisInitialSessionWithTimeout(client,ms=7000){
+  let timer=0;
+  return Promise.race([
+    Promise.resolve().then(()=>client.auth.getSession()),
+    new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        const error=new Error('auth_initial_session_timeout');
+        error.code='auth_initial_session_timeout';
+        reject(error);
+      },ms);
+    })
+  ]).finally(()=>clearTimeout(timer));
+}
 async function initSupabase(){
   try{
     localStorage.removeItem("neis-sb-key");
@@ -309,15 +322,25 @@ async function initSupabase(){
         }
       });
       let oauthSession=null;
+      window.__NEISInitialSessionRestoreCompleted=false;
+      window.__NEISInitialSessionRestoreTimedOut=false;
       if(neisOAuthCallbackTokens){
         oauthSession=await neisRecoverImplicitOAuth(sb);
       }else if(neisOAuthCallbackCode){
         oauthSession=await neisRecoverPKCEOAuth(sb);
       }else{
-        const initial=await sb.auth.getSession();
-        if(initial?.error)throw initial.error;
-        oauthSession=initial?.data?.session||null;
+        try{
+          const initial=await neisInitialSessionWithTimeout(sb,7000);
+          if(initial?.error)throw initial.error;
+          oauthSession=initial?.data?.session||null;
+        }catch(error){
+          if(error?.code!=='auth_initial_session_timeout')throw error;
+          window.__NEISInitialSessionRestoreTimedOut=true;
+          oauthSession=null;
+          console.warn('[NEIS] initial auth session restoration timed out; continuing with sign-in available');
+        }
       }
+      window.__NEISInitialSessionRestoreCompleted=true;
       authUser=oauthSession?.user||null;
       if(oauthSession?.user){
         window.__NEISOAuthCallbackPending=false;
@@ -330,8 +353,17 @@ async function initSupabase(){
           // Auth callback must be synchronous. Awaiting a Supabase query here
           // deadlocks auth initialization and can cause repeated Google sign-ins.
           if(session?.user){
+            const lateInitialSession=event==='INITIAL_SESSION'&&window.__NEISInitialSessionRestoreTimedOut===true;
             authUser=session.user;
             window.__NEISOAuthCallbackPending=false;
+            window.__NEISInitialSessionRestoreTimedOut=false;
+            if(lateInitialSession){
+              setTimeout(()=>{
+                Promise.resolve().then(()=>loadLiveData()).then(()=>{
+                  if(typeof render==='function')render();
+                }).catch(error=>console.error('[NEIS] late initial auth hydration failed',error));
+              },0);
+            }
           }else if(event==='SIGNED_OUT'){
             authUser=null;
           }
