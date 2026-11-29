@@ -61,5 +61,25 @@ const resolverStart2=source.indexOf('async function resolveInitialSession()');
 const resolverEnd2=source.indexOf('\nasync function v4Init()',resolverStart2);
 const resolverBlock2=source.slice(resolverStart2,resolverEnd2);
 assert(resolverBlock2.includes('window.__NEISInitialSessionRestoreCompleted===true'),'the profile bootstrap must not repeat the initial session read');
-console.log('First Auth session restore timeout tests passed.');
+
+// Regression: a delayed INITIAL_SESSION/SIGNED_IN event must restart the full
+// profile/onboarding resolver. Merely loading feed data and rendering with a
+// null onboarding state leaves "Preparing your account…" visible indefinitely.
+const listenerStart=initBlock.indexOf('const listener=sb.auth.onAuthStateChange');
+const listenerEnd=initBlock.indexOf('supabaseAuthSubscription=listener',listenerStart);
+const listenerBlock=initBlock.slice(listenerStart,listenerEnd);
+assert(listenerStart>=0&&listenerEnd>listenerStart,'the Auth state listener must exist');
+assert(listenerBlock.includes('shouldResumeAuthBootstrap'),'late Auth events must be recognized as a bootstrap case');
+assert(listenerBlock.includes('window.__NEISResumeAuthBootstrap'),'late Auth events must invoke the profile/onboarding bootstrap');
+assert(listenerBlock.includes("state.onboardingComplete===null"),'an unresolved onboarding gate must resume the Auth bootstrap');
+assert(!listenerBlock.includes("if(lateInitialSession){\\n              setTimeout(()=>{\\n                Promise.resolve().then(()=>loadLiveData())"),'late session must not bypass the profile resolver');
+
+const wrapperStart=source.indexOf('let neisV4InitInFlight=null;');
+const wrapperEnd=source.indexOf('v4Init();',wrapperStart);
+const wrapperBlock=source.slice(wrapperStart,wrapperEnd);
+assert(wrapperStart>=0&&wrapperEnd>wrapperStart,'v4Init must be coalesced and exposed to the late Auth handler');
+assert(wrapperBlock.includes('window.__NEISResumeAuthBootstrap=async function()'),'the late Auth resume callback must be registered before initial startup');
+assert(wrapperBlock.includes('await v4Init();'),'late sessions must re-run the profile/onboarding resolution');
+assert(wrapperBlock.includes('state.onboardingComplete!==true'),'incomplete accounts must stay on onboarding instead of entering live hydration');
+console.log('Auth session restore and late onboarding bootstrap tests passed.');
 
