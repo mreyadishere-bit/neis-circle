@@ -63,16 +63,25 @@ try{
   await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:15000});
   await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:16000});
   await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:12000});
+  // Let the delayed runtime-core recovery/hydration path run. This used to
+  // call render() again and replace onboarding with "Preparing your account…".
+  await page.waitForTimeout(9000);
+  // Simulate the home navigation requested by the incoming #/home deep link.
+  await page.evaluate(()=>{
+    if(typeof window.nav==='function')window.nav('home');
+  });
   const snapshot=await page.evaluate(()=>({
     lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
     resumeHandler:typeof window.__NEISResumeAuthBootstrap==='function',
     onboardingForm:!!document.querySelector('#onboardForm'),
     loading:!!document.querySelector('#authRoot .auth-loading'),
+    appReady:document.body.classList.contains('app-ready'),
     authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,500)
   }));
   console.log('LATE_AUTH_BOOTSTRAP_SNAPSHOT='+JSON.stringify(snapshot));
-  if(!snapshot.onboardingForm)throw new Error('Late Google session did not reach the new-student onboarding form');
+  if(!snapshot.onboardingForm)throw new Error('Onboarding disappeared after delayed runtime hydration/navigation');
   if(snapshot.loading)throw new Error('Late Google session left the app on Preparing your account');
+  if(snapshot.appReady)throw new Error('App became ready before new-student onboarding was completed');
   if(!snapshot.authText.includes('Complete your student profile'))throw new Error('Expected profile onboarding screen was not rendered');
   console.log('LATE_AUTH_BOOTSTRAP=PASS');
 }catch(error){
