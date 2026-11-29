@@ -6,6 +6,7 @@ on:
       - 'scripts/multi-school-v1.js'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
+      - 'scripts/ops/ovh-deploy-multi-school-v1.py'
       - '.github/workflows/neis-multi-school-support.yml'
   push:
     branches: [main]
@@ -13,15 +14,70 @@ on:
       - 'scripts/multi-school-v1.js'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
+      - 'scripts/ops/ovh-deploy-multi-school-v1.py'
       - '.github/workflows/neis-multi-school-support.yml'
 permissions:
   contents: read
+concurrency:
+  group: ovh-multi-school-release
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check scripts/multi-school-v1.js
+      - run: |
+          node --check scripts/multi-school-v1.js
+          python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage isolated multi-school release
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html scripts/multi-school-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py "$target:$stage/"
+      - name: Apply additive migration and activate frontend atomically
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock env NEIS_MULTI_SCHOOL_RUN_ID='$RUN_ID' python3 -" < scripts/ops/ovh-deploy-multi-school-v1.py
+      - name: Verify public application
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          req=urllib.request.Request('https://neiscircle.site/',headers={'Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=25) as r:
+              html=r.read().decode('utf8','replace')
+              assert r.status==200
+          assert 'scripts/multi-school-v1.js?v=1.0' in html
+          print('PUBLIC_MULTI_SCHOOL_APP=PASS')
+          PY
