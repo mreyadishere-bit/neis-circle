@@ -73,7 +73,10 @@ try{
   // call render() again and replace onboarding with "Preparing your account…".
   await page.waitForTimeout(9000);
   // Simulate the home navigation requested by the incoming #/home deep link.
-  await page.evaluate(()=>{
+  await page.evaluate(async()=>{
+    // Also exercise the ordinary live-data refresh path; a successful
+    // missing-profile lookup must keep the account in onboarding.
+    if(typeof window.loadLiveData==='function')await window.loadLiveData();
     if(typeof window.nav==='function')window.nav('home');
   });
   const snapshot=await page.evaluate(()=>({
