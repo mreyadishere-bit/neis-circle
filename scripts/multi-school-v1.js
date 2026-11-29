@@ -40,17 +40,18 @@
     (state.posts||[]).forEach(post=>{if(String(post.author_id)===String(authUser?.id))post.meta=authorMeta(own||state.profile)});
   }
 
-  onboardingScreen=function(){
+  window.NEISAuthHooks.onboardingScreen=function(){
     document.body.classList.remove('app-ready');
     const name=state.profile?.name||'';
+    const authRoot=window.NEISAuthHooks.root;
     authRoot.innerHTML=`<section class="onboard-shell"><div class="onboard-head"><div><span class="onboard-step">${text('STEP 2 OF 2','الخطوة ٢ من ٢')}</span><h1>${text('Complete your student profile','أكمل ملفك الشخصي')}</h1><p>${text('Join students from NEIS and other schools or universities.','انضم لطلاب NEIS والمدارس والجامعات الأخرى.')}</p></div><div class="auth-tools"><button data-auth-lang>${state.lang==='ar'?'EN':'AR'}</button><button data-onboard-signout>${text('Sign out','خروج')}</button></div></div><form id="onboardForm"><div class="onboard-grid"><label class="field">${text('Full name','الاسم الكامل')}<input id="obName" value="${esc(name)}" required maxlength="80"></label><label class="field">${text('Username','اسم المستخدم')}<input id="obUsername" value="${esc(state.profile.username||'')}" required maxlength="30" placeholder="eyad_ahmed" pattern="[A-Za-z0-9_]{3,30}"></label>${gradeField('obGrade',state.profile.grade)}${schoolField('obSchool',schoolOf(state.profile))}${branchField('obBranch',branchOf(state.profile))}<label class="field wide">${text('Interests','الاهتمامات')}<input id="obInterests" value="${esc(state.profile.interests||'')}" placeholder="Physics, Design, Robotics"></label></div><div id="onboardError" class="form-error hidden"></div><div class="modal-actions"><button id="completeProfile" class="primary">${text('Enter NEIS Circle','دخول NEIS Circle')}</button></div></form></section>`;
     authRoot.querySelector('[data-auth-lang]').onclick=()=>{state.lang=state.lang==='ar'?'en':'ar';applyPrefs();onboardingScreen()};
-    authRoot.querySelector('[data-onboard-signout]').onclick=signOut;
+    authRoot.querySelector('[data-onboard-signout]').onclick=()=>window.NEISAuthHooks.signOut();
     bindSchoolSuggestions('ob');
     authRoot.querySelector('#onboardForm').onsubmit=saveOnboarding;
   };
 
-  saveOnboarding=async function(event){
+  window.NEISAuthHooks.saveOnboarding=async function(event){
     event.preventDefault();
     const button=$('#completeProfile'),errorBox=$('#onboardError'),username=$('#obUsername').value.trim().toLowerCase();
     if(!/^[a-z0-9_]{3,30}$/.test(username)){errorBox.textContent=text('Username must be 3–30 letters, numbers or underscores.','اسم المستخدم يجب أن يكون من ٣ إلى ٣٠ حرفًا أو رقمًا أو شرطة سفلية.');errorBox.classList.remove('hidden');return}
