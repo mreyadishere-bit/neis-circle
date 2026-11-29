@@ -11,7 +11,9 @@ assert.ok(social.includes('>Join our WhatsApp Community</span>'), 'The CTA must 
 assert.ok(social.includes('src="/assets/whatsapp-mark.png"'), 'The WhatsApp CTA must use the self-hosted PNG logo asset.');
 assert.ok(social.includes('https://appy.neiscircle.site/') && social.includes('class="primary neis-home-appy-link"'), 'APPY must remain a visible Home action.');
 assert.ok(!social.includes('<svg width="20" height="20" viewBox="0 0 24 24"'), 'The handmade WhatsApp SVG must be removed.');
-assert.ok(social.includes('flex-wrap:wrap'), 'The Home hero actions must wrap on narrow screens.');
+assert.ok(social.includes('home-hero-actions') && social.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr)'), 'Mobile Home actions must use a balanced two-column layout.');
+assert.ok(social.includes('.hero-explore-cta{grid-column:1;grid-row:1') && social.includes('.neis-home-appy-link{grid-column:2;grid-row:1'), 'Explore Circles and APPY must share the first mobile row.');
+assert.ok(social.includes('.hero-whatsapp-cta{grid-column:1 / -1;grid-row:2'), 'WhatsApp must use the full second mobile row.');
 assert.ok(!social.includes('\\${t('), 'Explore Circles must not render a literal template expression.');
 assert.ok(deploy.includes('HOME_WHATSAPP_CTA_PREFLIGHT=PASS'), 'The isolated OVH deploy must preflight the existing release.');
 assert.ok(deploy.includes('HOME_WHATSAPP_DEPLOY=ROLLED_BACK'), 'The isolated OVH deploy must roll back on failed verification.');
