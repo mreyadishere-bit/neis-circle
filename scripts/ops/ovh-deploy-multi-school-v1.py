@@ -23,6 +23,35 @@ def run(args, data=None, timeout=120):
 def sql(statement):
     return run(COMPOSE+["exec","-T","db","psql","-X","-U","postgres","-d","postgres","-Atqc",statement])
 
+
+def patch_auth_profile(path):
+    source=path.read_text()
+    patches=[
+      ("""state.profile={name:'',username:'',grade:'',branch:'',campus:'',bio:'',interests:'',role:'student'};""",
+       """state.profile={name:'',username:'',grade:'',branch:'',campus:'',school_name:'NEIS',bio:'',interests:'',role:'student'};""", "initial_school"),
+      ("""state.profile?.branch?.trim()""", """state.profile?.school_name?.trim()""", "profile_completion"),
+      ("""select('onboarding_complete,full_name,username,grade,branch,campus,interests,role')""",
+       """select('onboarding_complete,full_name,username,grade,branch,campus,school_name,interests,role')""", "profile_select"),
+      ("""        campus:p.campus||'',
+        interests:""", """        campus:p.campus||'',
+        school_name:p.school_name||'NEIS',
+        interests:""", "profile_state"),
+      ("""select('onboarding_complete,username,grade,branch')""",
+       """select('onboarding_complete,username,grade,branch,school_name')""", "retry_select"),
+      ("""!!(p.username?.trim()&&p.grade?.trim()&&p.branch?.trim())""",
+       """!!(p.username?.trim()&&p.grade?.trim()&&p.school_name?.trim())""", "retry_complete")
+    ]
+    for old,new,label in patches:
+        if old in source:
+            if source.count(old)!=1:
+                raise RuntimeError("AUTH_PROFILE_PATCH_DUPLICATE:"+label)
+            source=source.replace(old,new,1)
+        elif new not in source:
+            raise RuntimeError("AUTH_PROFILE_PATCH_ANCHOR_MISMATCH:"+label)
+    if "state.profile?.school_name?.trim()" not in source or "school_name:p.school_name||'NEIS'" not in source:
+        raise RuntimeError("AUTH_PROFILE_PATCH_VERIFY_FAILED")
+    path.write_text(source)
+
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
     for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","20261129180000_multi_school_support.sql"):
@@ -82,6 +111,7 @@ def main():
         hooks=staged_auth[hook_start:hook_end+2]+chr(10)
         auth_source=auth_source.replace(anchor,hooks+anchor,1)
         auth_path.write_text(auth_source)
+    patch_auth_profile(auth_path)
     if "window.NEISAuthHooks" not in auth_path.read_text(): raise RuntimeError("AUTH_HOOK_PATCH_VERIFY_FAILED")
     if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
     tmp.rename(target)
