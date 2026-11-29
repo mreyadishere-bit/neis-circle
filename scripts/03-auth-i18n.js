@@ -429,6 +429,11 @@ async function v4Init(){
         interests:Array.isArray(p.interests)?p.interests.join(', '):(p.interests||''),
         role:state.isAdmin?'admin':'student'
       };
+    }else if(!profileCheck.error){
+      // A successful profile lookup that returns no row is a new account.
+      // Mark onboarding as incomplete explicitly so any later data hydration
+      // or render cannot replace the form with the generic loading screen.
+      state.onboardingComplete=false;
     }
   }catch(error){
     console.warn('[NEIS] quick profile check failed',error);
