@@ -36,9 +36,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned OVH SSH
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
-          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
@@ -48,8 +48,8 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Stage additive notification migration
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
           host="$(python3 -c 'import os; print(os.environ["OVH_HOST"].strip())')"
@@ -60,8 +60,8 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261129143000_admin_gallery_report_notifications.sql "$target:$remote_dir/migration.sql"
       - name: Apply migration atomically and verify notification triggers
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
           host="$(python3 -c 'import os; print(os.environ["OVH_HOST"].strip())')"
