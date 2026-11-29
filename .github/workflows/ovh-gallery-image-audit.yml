@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'qa/gallery-broken-image-audit.py'
+      - 'qa/gallery-target-images-browser-audit.mjs'
       - '.github/workflows/ovh-gallery-image-audit.yml'
   workflow_dispatch:
 permissions:
@@ -12,6 +13,20 @@ concurrency:
   group: neis-gallery-readonly-image-audit
   cancel-in-progress: false
 jobs:
+  browser-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Chromium runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Decode the two affected Gallery images in Chromium
+        run: node qa/gallery-target-images-browser-audit.mjs
   audit:
     runs-on: ubuntu-24.04
     environment: ovh-staging
