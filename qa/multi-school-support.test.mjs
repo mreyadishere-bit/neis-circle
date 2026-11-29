@@ -8,6 +8,7 @@ const about = read('about.html');
 const index = read('index.html');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
+const auth = read('scripts/03-auth-i18n.js');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=1\.0/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
@@ -16,6 +17,8 @@ assert.match(multi, /School \/ University/, 'Profile must expose a school/univer
 assert.match(multi, /NEIS is selected by default/, 'The default must be clearly communicated.');
 assert.match(multi, /school_name:school/, 'School must be persisted to the profile.');
 assert.match(multi, /bindSchoolSuggestions/, 'NEIS branch suggestions must be conditional on selecting NEIS.');
+assert.match(multi, /NEISAuthHooks\.onboardingScreen/, 'The onboarding extension must use the auth hook.');
+assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
 assert.match(multi, /Branch \/ Campus \(optional\)/, 'Campus/branch must remain optional for universities and schools without branches.');
 assert.match(multi, /discoverSchoolFilter/, 'Student discovery must include a school filter.');
 assert.match(multi, /discoverGradeFilter/, 'Student discovery must retain a grade/year filter.');
@@ -46,5 +49,7 @@ assert.match(about, /NEIS is simply the default institution—not an eligibility
 assert.match(deploy, /MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE/, 'Deployment must verify a private database backup before migration.');
 assert.match(deploy, /OTHER_SERVICES=UNCHANGED/, 'Deployment must leave unrelated services unchanged.');
 assert.match(deploy, /about\.html/, 'The public about page must be included in the isolated release.');
+assert.match(deploy, /AUTH_HOOK_PATCH_ANCHOR_MISMATCH/, 'Deployment must patch the live auth layer surgically.');
+assert.match(wf, /scripts\/03-auth-i18n\.js/, 'The workflow must stage the auth patch source.');
 assert.doesNotMatch(migration, /^begin;|^commit;/m, 'The migration must not nest transactions inside the deployer transaction.');
 console.log('MULTI_SCHOOL_SUPPORT_QA=PASS');
