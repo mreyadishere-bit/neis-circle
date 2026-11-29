@@ -9,6 +9,7 @@ const index = read('index.html');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
+const wf = read('.github/workflows/neis-multi-school-support.yml');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=1\.0/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
