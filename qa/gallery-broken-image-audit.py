@@ -21,7 +21,7 @@ def check_url(url):
     parsed=urlparse(url)
     if parsed.scheme!="https" or not parsed.hostname:
         return "INVALID_URL"
-    if parsed.hostname not in ("neiscircle.site","*.supabase.co") and not parsed.hostname.endswith(".supabase.co"):
+    if parsed.hostname not in ("neiscircle.site","supabase.neiscircle.site") and not parsed.hostname.endswith(".supabase.co"):
         return "UNEXPECTED_HOST"
     try:
         request=urllib.request.Request(url,method="HEAD",headers={"User-Agent":"NEIS-Gallery-ReadOnly-Audit/1.0","Accept":"image/*"})
