@@ -137,3 +137,8 @@ jobs:
           echo 'OTHER_CONTAINERS_AND_SERVICES=UNCHANGED'
           REMOTE
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "cat '/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID/repair-status.txt'"
+          if ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "test -s '/home/ubuntu/neis-backups/auth-trigger-repair-$RUN_ID-before/functions-before.sql'"; then
+            echo 'AUTH_TRIGGER_STATE=LEGACY_DETECTED_AND_V17_REPAIRED' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'AUTH_TRIGGER_STATE=GOOGLE_FIRST_WAS_ALREADY_ACTIVE' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
