@@ -76,6 +76,7 @@
   };
 
   function authorMeta(p){return [schoolOf(p),gradeOf(p),branchOf(p)].filter(Boolean).join(' · ')}
+  window.authorMeta=authorMeta;
   window.NEISAuthorMeta=authorMeta;
   const oldAuthorMeta=window.NEISAuthorMeta;
   if(typeof authorMeta==='function')window.NEISAuthorMeta=authorMeta;
