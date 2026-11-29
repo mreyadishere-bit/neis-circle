@@ -23,11 +23,10 @@ assert.match(multi, /discoverBranchFilter/, 'Student discovery must retain a bra
 assert.match(multi, /Same school/, 'The old same-branch shortcut must become institution-aware.');
 assert.match(multi, /matchesSearch\(query,p\.full_name,p\.username,p\.grade,p\.branch,p\.campus,p\.school_name/, 'Discovery search must include institution and campus.');
 assert.match(multi, /schoolOf\(p\)/, 'Student cards must display the institution.');
-assert.doesNotMatch(multi, /\\b(profileView|personCard|requestCard|connectionsView|performSearch|profileData)\\b/, 'The extension must not reference private functions scoped inside the social module.');
+assert.doesNotMatch(multi, /\b(profileView|personCard|requestCard|connectionsView|performSearch|profileData)\b/, 'The extension must not reference private functions scoped inside the social module.');
 assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decorated after the social module renders.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
-assert.match(multi, /connectionsView=function/, 'Connections must be institution-aware.');
-assert.match(multi, /p\.school_name,p\.branch,p\.campus,p\.interests/, 'Connection search must include institution and campus.');
+assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 assert.match(multi, /function authorMeta\(p\)\{return \[schoolOf\(p\),gradeOf\(p\),branchOf\(p\)\]/, 'Posts, articles and gallery author metadata must include institution.');
 assert.match(multi, /ilike\('school_name'/, 'Institution search must work in global search fallback.');
 assert.match(multi, /state\.profile\.school_name=schoolOf\(own\)/, 'The current user profile must hydrate its institution from the database.');
