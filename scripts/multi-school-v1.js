@@ -7,7 +7,7 @@
   const text=(en,ar)=>state.lang==='ar'?ar:en;
   const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
   const schoolOf=p=>clean(p?.school_name||p?.schoolName)||DEFAULT_SCHOOL;
-  const schoolKey=value=>clean(value).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ');
+  const schoolKey=value=>clean(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ');
   const isNeisSchool=value=>['neis','nile egyptian international schools','nile egyptian international school'].includes(schoolKey(value));
   const branchOf=p=>clean(p?.branch||p?.campus);
   const gradeOf=p=>clean(p?.grade);
@@ -143,6 +143,19 @@
     const reset=event.target?.closest?.('[data-reset-discover]');
     if(reset){state.discoverSchoolFilter='all';state.discoverGrade='all';state.discoverBranch='all';state.discoverFilter='Recommended';render()}
   });
+  connectionsView=function(){
+    const uid=authUser.id;
+    const tabs=[['following',text('Following','أتابعهم')],['followers',text('Followers','المتابعون')],['mutuals',text('Mutuals','متبادلون')],['requests',text('Requests','الطلبات')],['suggested',text('Suggested','مقترحون')]];
+    const followingIds=(state.follows||[]).filter(f=>String(f.follower_id)===String(uid)&&f.status==='accepted').map(f=>f.following_id);
+    const followerIds=(state.follows||[]).filter(f=>String(f.following_id)===String(uid)&&f.status==='accepted').map(f=>f.follower_id);
+    const pendingIds=(state.follows||[]).filter(f=>String(f.following_id)===String(uid)&&f.status==='pending').map(f=>f.follower_id);
+    const tab=state.connectionTab||'following';
+    const ids=tab==='following'?followingIds:tab==='followers'?followerIds:tab==='mutuals'?followingIds.filter(id=>followerIds.some(x=>String(x)===String(id))):tab==='requests'?pendingIds:(state.members||[]).filter(p=>String(p.id)!==String(uid)&&!followingIds.some(id=>String(id)===String(p.id))).map(p=>p.id);
+    let people=ids.map(profileData);
+    const q=normalizeSearch(state.connectionsQuery);
+    if(q)people=people.filter(p=>matchesSearch(q,p.full_name,p.username,p.grade,p.school_name,p.branch,p.campus,p.interests));
+    return `${pageTitle(text('Connections','العلاقات'),text('Students from every school and university in your network.','طلاب من مختلف المدارس والجامعات في شبكتك.'))}<label class="field" style="max-width:420px"><input id="connectionSearch" placeholder="${text('Search by name, school, or university…','ابحث بالاسم أو المدرسة أو الجامعة…')}" value="${esc(state.connectionsQuery)}"></label><div class="tabs connections-tabs">${tabs.map(([v,l])=>`<button class="${tab===v?'active':''}" data-connection-tab="${v}">${l} <b>${v==='following'?followingIds.length:v==='followers'?followerIds.length:v==='requests'?pendingIds.length:''}</b></button>`).join('')}</div><div class="grid-3" style="margin-top:18px">${people.length?people.map(p=>tab==='requests'?requestCard(p):personCard(p)).join(''):emptyState(text('Nobody here yet','لا يوجد أحد هنا بعد'),text('This list will update as you connect with more students.','ستتحدث هذه القائمة كلما تواصلت مع طلاب آخرين.'))}</div>`;
+  };
   const oldPostCard=postCard;
   postCard=function(post){const author=(state.members||[]).find(p=>String(p.id)===String(post.author_id));return oldPostCard({...post,meta:author?authorMeta(author):post.meta})};
   const oldArticleCard=articleCard;
