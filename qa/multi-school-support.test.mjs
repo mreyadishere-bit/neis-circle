@@ -48,7 +48,7 @@ assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const vm = await import('node:vm');
 const helperStart = multi.indexOf('  function normalizeSearch(');
-const helperEnd = multi.indexOf('  const schoolOf=', helperStart);
+const helperEnd = multi.indexOf('  const isNeisSchool=', helperStart);
 assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Discover search helpers must be defined before the discovery renderer.');
 const helperSource = multi.slice(helperStart, helperEnd);
 const searchHelpers = vm.runInNewContext(helperSource + '\n({ normalizeSearch, matchesSearch })');
