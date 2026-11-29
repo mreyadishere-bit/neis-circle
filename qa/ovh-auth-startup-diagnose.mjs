@@ -96,5 +96,55 @@ async function runCase(label, serviceWorkers) {
   await browser.close();
 }
 
+
+async function runStalledAuthLockCase() {
+  const browser=await chromium.launch({headless:true});
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(safeMessage(error.name+': '+error.message)));
+  await page.addInitScript(()=>{
+    let replaced=false;
+    const blockedRequest=()=>new Promise(()=>{});
+    try{
+      Object.defineProperty(navigator,'locks',{
+        configurable:true,
+        value:{request:blockedRequest}
+      });
+      replaced=true;
+    }catch(_){}
+    if(!replaced){
+      try{
+        Object.defineProperty(navigator.locks,'request',{
+          configurable:true,
+          value:blockedRequest
+        });
+        replaced=true;
+      }catch(_){}
+    }
+    window.__NEIS_DIAGNOSTIC_LOCK_BLOCKED=replaced;
+  });
+  await page.goto(target,{waitUntil:'domcontentloaded',timeout:35000});
+  await page.waitForTimeout(9500);
+  const snapshot=await page.evaluate(()=>({
+    lockBlocked:window.__NEIS_DIAGNOSTIC_LOCK_BLOCKED===true,
+    initialRestoreCompleted:window.__NEISInitialSessionRestoreCompleted===true,
+    initialRestoreTimedOut:window.__NEISInitialSessionRestoreTimedOut===true,
+    authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,240),
+    loadingText:!!document.querySelector('#authRoot .auth-loading'),
+    clientCreated:typeof sb!=='undefined'&&!!sb
+  }));
+  console.log('CASE=STALLED_WEB_LOCK');
+  console.log('SNAPSHOT='+JSON.stringify(snapshot));
+  console.log('BROWSER_ERRORS='+JSON.stringify(errors.slice(0,15)));
+  if(!snapshot.lockBlocked)throw new Error('Could not simulate a stalled browser Auth lock');
+  if(!snapshot.initialRestoreCompleted||!snapshot.initialRestoreTimedOut)throw new Error('Initial Supabase session restore did not time out');
+  if(snapshot.loadingText)throw new Error('The app remained on the initial loading screen after a stalled Auth lock');
+  if(!snapshot.authText.includes('Welcome to NEIS Circle'))throw new Error('The Google sign-in screen did not appear after the bounded timeout');
+  await context.close();
+  await browser.close();
+}
+
 await runCase('NORMAL_SERVICE_WORKER', 'allow');
 await runCase('SERVICE_WORKER_BLOCKED', 'block');
+await runStalledAuthLockCase();
