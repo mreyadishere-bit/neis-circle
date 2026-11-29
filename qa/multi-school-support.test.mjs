@@ -28,7 +28,7 @@ assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decor
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 assert.match(multi, /function authorMeta\(p\)\{return \[schoolOf\(p\),gradeOf\(p\),branchOf\(p\)\]/, 'Posts, articles and gallery author metadata must include institution.');
-assert.match(multi, /ilike\('school_name'/, 'Institution search must work in global search fallback.');
+assert.match(migration, /p\.full_name,p\.username,p\.grade,p\.school_name,p\.branch/, 'Global search must include institution names.');
 assert.match(multi, /state\.profile\.school_name=schoolOf\(own\)/, 'The current user profile must hydrate its institution from the database.');
 assert.match(multi, /state\.discoverSchoolFilter='all'/, 'Discovery reset must clear the institution filter.');
 
