@@ -9,7 +9,7 @@
   const schoolOf=p=>clean(p?.school_name||p?.schoolName)||DEFAULT_SCHOOL;
   const schoolKey=value=>clean(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ');
   function normalizeSearch(value){
-    return String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+    return String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   }
   function matchesSearch(query,...values){
     if(!query)return true;
