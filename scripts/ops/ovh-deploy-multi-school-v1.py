@@ -103,7 +103,7 @@ def main():
         check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
         if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
         digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-        (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\\n")
+        (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\n")
         os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
         print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
         run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
