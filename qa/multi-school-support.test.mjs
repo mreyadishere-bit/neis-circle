@@ -7,6 +7,7 @@ const migration = read('supabase/migrations/20261129180000_multi_school_support.
 const about = read('about.html');
 const index = read('index.html');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
+const social = read('scripts/05-social.js');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=1\.0/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
@@ -22,6 +23,9 @@ assert.match(multi, /discoverBranchFilter/, 'Student discovery must retain a bra
 assert.match(multi, /Same school/, 'The old same-branch shortcut must become institution-aware.');
 assert.match(multi, /matchesSearch\(query,p\.full_name,p\.username,p\.grade,p\.branch,p\.campus,p\.school_name/, 'Discovery search must include institution and campus.');
 assert.match(multi, /schoolOf\(p\)/, 'Student cards must display the institution.');
+assert.doesNotMatch(multi, /\\b(profileView|personCard|requestCard|connectionsView|performSearch|profileData)\\b/, 'The extension must not reference private functions scoped inside the social module.');
+assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decorated after the social module renders.');
+assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionsView=function/, 'Connections must be institution-aware.');
 assert.match(multi, /p\.school_name,p\.branch,p\.campus,p\.interests/, 'Connection search must include institution and campus.');
 assert.match(multi, /function authorMeta\(p\)\{return \[schoolOf\(p\),gradeOf\(p\),branchOf\(p\)\]/, 'Posts, articles and gallery author metadata must include institution.');
@@ -38,7 +42,10 @@ assert.match(migration, /grant execute on function public\.global_search\(text,i
 assert.doesNotMatch(migration, /\b(drop table|truncate|delete from public\.profiles)\b/i, 'Migration must not delete or truncate student data.');
 
 assert.match(about, /from any school or university/i, 'Public introduction must clearly welcome all institutions.');
+assert.match(social, /p\.branch\|\|'NEIS'/, 'The original social module remains unchanged; school identity is added by the extension.');
 assert.match(about, /NEIS is simply the default institution—not an eligibility requirement/i, 'NEIS must not be presented as an access restriction.');
 assert.match(deploy, /MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE/, 'Deployment must verify a private database backup before migration.');
 assert.match(deploy, /OTHER_SERVICES=UNCHANGED/, 'Deployment must leave unrelated services unchanged.');
+assert.match(deploy, /about\.html/, 'The public about page must be included in the isolated release.');
+assert.doesNotMatch(migration, /^begin;|^commit;/m, 'The migration must not nest transactions inside the deployer transaction.');
 console.log('MULTI_SCHOOL_SUPPORT_QA=PASS');
