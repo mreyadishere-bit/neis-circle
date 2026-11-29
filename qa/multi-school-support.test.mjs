@@ -19,6 +19,8 @@ assert.match(multi, /NEIS is selected by default/, 'The default must be clearly 
 assert.match(multi, /school_name:school/, 'School must be persisted to the profile.');
 assert.match(multi, /bindSchoolSuggestions/, 'NEIS branch suggestions must be conditional on selecting NEIS.');
 assert.match(multi, /NEISAuthHooks\.onboardingScreen/, 'The onboarding extension must use the auth hook.');
+assert.match(multi, /onsubmit=window\.NEISAuthHooks\.saveOnboarding/, 'The onboarding form must submit through the auth hook.');
+assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
 assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
 assert.match(multi, /Branch \/ Campus \(optional\)/, 'Campus/branch must remain optional for universities and schools without branches.');
 assert.match(multi, /discoverSchoolFilter/, 'Student discovery must include a school filter.');
@@ -51,6 +53,7 @@ assert.match(deploy, /MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE/, 'Deployment must
 assert.match(deploy, /OTHER_SERVICES=UNCHANGED/, 'Deployment must leave unrelated services unchanged.');
 assert.match(deploy, /about\.html/, 'The public about page must be included in the isolated release.');
 assert.match(deploy, /AUTH_HOOK_PATCH_ANCHOR_MISMATCH/, 'Deployment must patch the live auth layer surgically.');
+assert.match(deploy, /chr\(10\)/, 'The auth hook patch must insert a real newline into the active script.');
 assert.match(wf, /scripts\/03-auth-i18n\.js/, 'The workflow must stage the auth patch source.');
 assert.doesNotMatch(migration, /^begin;|^commit;/m, 'The migration must not nest transactions inside the deployer transaction.');
 console.log('MULTI_SCHOOL_SUPPORT_QA=PASS');
