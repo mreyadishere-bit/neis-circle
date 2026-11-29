@@ -16,8 +16,10 @@ function init(){
   const logo=rail.querySelector('button.logo[data-nav="home"]');
   if(!nav||!logo||nav.querySelectorAll('.nav-btn').length<5)return false;
   initialized=true;
+  // Sidebar pinning is session-only. Clear older persisted pins so a stale
+  // preference cannot leave the navigation expanded after a later visit.
   let pinned=false;
-  try{pinned=localStorage.getItem(KEY)==='true'}catch(_){}
+  try{localStorage.removeItem(KEY)}catch(_){}
   let over=false,focusByKeyboard=false,lastKeyboard=false;
   let enterTimer=null,exitTimer=null;
 
@@ -155,10 +157,22 @@ function init(){
     event.stopPropagation();
     if(!screen.matches)return;
     pinned=!pinned;
-    try{localStorage.setItem(KEY,String(pinned))}catch(_){}
     refreshLabels();
     expand();
   });
+
+  function releaseTransientExpansion(){
+    over=false;
+    focusByKeyboard=false;
+    clearTimers();
+    expand();
+  }
+  // Browsers can occasionally miss pointerleave while a tab loses focus.
+  // Reset transient hover/focus expansion when the page is backgrounded.
+  window.addEventListener('blur',releaseTransientExpansion,{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)releaseTransientExpansion();
+  },{passive:true});
 
   function viewportChanged(){
     clearTimers();
