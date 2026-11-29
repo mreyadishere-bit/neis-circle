@@ -77,11 +77,16 @@ def main():
     print("GALLERY_TOTAL_RECORDS="+str(len(results)))
     print("GALLERY_IMAGE_URL_STATUS_COUNTS="+json.dumps(counts,sort_keys=True))
     print("GALLERY_IMAGE_MIME_COUNTS="+json.dumps(mime_counts,sort_keys=True))
+    sizes=[item["bytes"] for item in results if item["bytes"]>0]
+    if sizes:
+        print("GALLERY_IMAGE_SIZE_RANGE_BYTES="+str(min(sizes))+":"+str(max(sizes)))
     for item in results:
         if item["status"]!="HTTP_IMAGE_OK":
             print("GALLERY_IMAGE_ISSUE="+json.dumps(item,separators=(",",":")))
         elif item["mime"] not in browser_safe:
             print("GALLERY_IMAGE_FORMAT_REVIEW="+json.dumps(item,separators=(",",":")))
+        elif item["bytes"] and item["bytes"]<1024:
+            print("GALLERY_IMAGE_TINY_FILE="+json.dumps(item,separators=(",",":")))
     print("GALLERY_IMAGE_AUDIT=READ_ONLY_COMPLETE")
 if __name__=="__main__":
     main()
