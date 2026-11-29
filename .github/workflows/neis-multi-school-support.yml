@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'scripts/desktop-hover-rail-v1.js'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
