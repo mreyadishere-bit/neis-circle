@@ -132,3 +132,18 @@
   .gallery-masonry.gallery-latest-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .gallery-masonry.gallery-latest-grid .gallery-masonry-column{gap:8px}
 }
+
+
+/* Never leave uploader metadata floating alone if a thumbnail request fails. */
+.gallery-pin-open{position:relative;overflow:hidden;background:var(--soft)}
+.gallery-pin-open img[hidden]{display:none!important}
+.gallery-image-fallback{
+  display:grid;place-content:center;justify-items:center;gap:8px;
+  width:100%;min-height:170px;aspect-ratio:4/3;padding:18px;
+  background:linear-gradient(145deg,var(--soft),var(--card));
+  color:var(--muted);line-height:1.4;text-align:center
+}
+.gallery-image-fallback[hidden]{display:none!important}
+.gallery-image-fallback>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:14px;font-size:25px}
+.gallery-image-fallback small{font-size:10px;font-weight:650}
+.gallery-pin.gallery-image-unavailable .gallery-pin-meta{border-top:1px solid var(--line)}

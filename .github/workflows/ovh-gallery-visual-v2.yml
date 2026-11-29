@@ -128,6 +128,8 @@ jobs:
           assert "event.key==='ArrowLeft'" in js and "event.key==='ArrowRight'" in js
           assert 'galleryMasonryMarkup(items)' in js
           assert 'columns[index%count].push(item)' in js
+          assert 'bindGalleryImageLoading' in js and 'neis_image_retry' in js
+          assert 'gallery-image-fallback' in js and "index<eagerCount" in js
           css_match=re.search(r'href="(styles/gallery-pinterest-v1[.]css[?]v=gallery-[^"]+)"',html)
           assert css_match, 'PUBLIC_GALLERY_CSS_LINK_MISSING'
           with urllib.request.urlopen(base+css_match.group(1),timeout=25) as response:
@@ -136,6 +138,7 @@ jobs:
           assert '.gallery-masonry.gallery-latest-grid' in gallery_css
           assert '.gallery-masonry-column' in gallery_css
           assert 'flex-direction:column' in gallery_css
+          assert '.gallery-image-fallback' in gallery_css
           assert 'gap:15px' in gallery_css
           assert '.gallery-post-lightbox' in gallery_css
           assert '.gallery-batch-preview .gallery-batch-editable' in gallery_css

@@ -57,6 +57,14 @@ assert.doesNotMatch(script,/data-feature-gallery|Featured|Unfeature/,'Feature co
 assert.match(css,/\.gallery-masonry\{columns:/,'Gallery must use masonry columns');
 assert.match(script,/function galleryMasonryColumnCount/,'Gallery must calculate masonry columns responsively');
 assert.match(script,/function galleryMasonryMarkup/,'Gallery must render independent masonry column containers');
+assert.match(script,/function bindGalleryImageLoading/,'Gallery thumbnails must recover from delayed and failed image loads');
+assert.match(script,/data-gallery-image/,'Gallery thumbnails must be individually tracked');
+assert.match(script,/index<eagerCount\?'eager':'lazy'/,'The first visible masonry images must load eagerly while the rest remain lazy');
+assert.match(script,/fetchpriority=/,'The first visible masonry images must receive high fetch priority');
+assert.match(script,/neis_image_retry/,'A failed Gallery image request must be retried with a fresh request URL');
+assert.match(script,/gallery-image-fallback/,'A failed Gallery thumbnail must show a proper media placeholder rather than a metadata-only card');
+assert.match(script,/item\.image_url\)\s*\?/,'Gallery card rendering must explicitly handle missing image URLs');
+assert.match(css,/\.gallery-image-fallback\{[\s\S]*aspect-ratio:4\/3/,'Broken Gallery images must preserve a visible image area');
 assert.match(script,/columns\[index%count\]\.push\(item\)/,'Newest images must start across the first horizontal row before stacking vertically');
 assert.match(script,/galleryMasonryMarkup\(items\)/,'The Gallery must use the masonry waterfall renderer');
 assert.match(script,/bindGalleryMasonryResize/,'Gallery masonry must recalculate its column count when the viewport changes');

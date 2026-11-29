@@ -94,7 +94,11 @@ def main():
             "columns[index%count].push(item)" in js and
             ".gallery-masonry-column" in gallery_css and
             "flex-direction:column" in gallery_css and "gap:15px" in gallery_css,
-            "GALLERY_PINTEREST_WATERFALL_CONTRACT")
+            "GALLERY_PINTEREST_WATERFALL_CONTRACT","GALLERY_IMAGE_LOADING_RECOVERY_CONTRACT")
+    require("bindGalleryImageLoading" in js and "neis_image_retry" in js and
+            "gallery-image-fallback" in js and "index<eagerCount" in js and
+            ".gallery-image-fallback" in gallery_css,
+            "GALLERY_IMAGE_LOADING_RECOVERY_CONTRACT")
     require(".nav-btn.active" in navigation_css and "background: var(--accent)" in navigation_css
             and "fill: none" in navigation_css,"NAVIGATION_ACCENT_CONTRACT")
     require("public.delete_gallery_item(p_gallery_id bigint)" in migration and
@@ -242,7 +246,11 @@ def main():
                 "columns[index%count].push(item)" in live_js and
                 ".gallery-masonry-column" in live_gallery_css and
                 "flex-direction:column" in live_gallery_css and "gap:15px" in live_gallery_css,
-                "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH")
+                "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH","LIVE_GALLERY_IMAGE_LOADING_RECOVERY_MISMATCH")
+        require("bindGalleryImageLoading" in live_js and "neis_image_retry" in live_js and
+                "gallery-image-fallback" in live_js and "index<eagerCount" in live_js and
+                ".gallery-image-fallback" in live_gallery_css,
+                "LIVE_GALLERY_IMAGE_LOADING_RECOVERY_MISMATCH")
         require(".gallery-post-lightbox" in live_gallery_css and
                 ".gallery-batch-preview .gallery-batch-editable" in live_gallery_css,
                 "LIVE_GALLERY_VIEWER_CROPPER_STYLE_MISMATCH")
