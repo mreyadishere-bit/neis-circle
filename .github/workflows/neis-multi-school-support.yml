@@ -10,6 +10,7 @@ on:
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
+      - 'scripts/desktop-hover-rail-v1.js'
       - '.github/workflows/neis-multi-school-support.yml'
   push:
     branches: [main]
@@ -66,7 +67,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html scripts/03-auth-i18n.js scripts/multi-school-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py "$target:$stage/"
       - name: Apply additive migration and activate frontend atomically
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -83,6 +84,7 @@ jobs:
               html=r.read().decode('utf8','replace')
               assert r.status==200
           assert 'scripts/multi-school-v1.js?v=2.2' in html
+          assert 'scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability' in html
           with urllib.request.urlopen('https://neiscircle.site/about.html',timeout=25) as r:
               about=r.read().decode('utf8','replace')
               assert r.status==200 and 'from any school or university' in about
