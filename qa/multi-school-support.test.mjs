@@ -22,6 +22,9 @@ assert.match(multi, /NEISAuthHooks\.onboardingScreen/, 'The onboarding extension
 assert.match(multi, /onsubmit=window\.NEISAuthHooks\.saveOnboarding/, 'The onboarding form must submit through the auth hook.');
 assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
 assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
+assert.match(auth, /state\.profile\?\.school_name\?\.trim\(\)/, 'Profile completion must not require a branch when an institution is set.');
+assert.match(auth, /school_name:p\.school_name\|\|'NEIS'/, 'The signed-in profile must hydrate its institution.');
+assert.match(auth, /select\('onboarding_complete,username,grade,branch,school_name'\)/, 'Profile retry must recognize university students without branches.');
 assert.match(multi, /Branch \/ Campus \(optional\)/, 'Campus/branch must remain optional for universities and schools without branches.');
 assert.match(multi, /discoverSchoolFilter/, 'Student discovery must include a school filter.');
 assert.match(multi, /discoverGradeFilter/, 'Student discovery must retain a grade/year filter.');
