@@ -20,9 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned OVH SSH
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
-          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
@@ -32,14 +32,10 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Run read-only Gallery image URL audit
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
-          host="${OVH_HOST//
-\\r'/}"
-          host="${host//
-\\n'/}"
-          host="$(printf '%s' "$host" | xargs)"
+          host="$(python3 -c 'import os; print(os.environ["OVH_HOST"].strip())')"
           [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]]
           target="ubuntu@$host"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < qa/gallery-broken-image-audit.py
