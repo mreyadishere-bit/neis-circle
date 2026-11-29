@@ -1,0 +1,78 @@
+name: OVH Admin Gallery and Report Notifications
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261129143000_admin_gallery_report_notifications.sql'
+      - 'qa/admin-gallery-report-notifications.test.mjs'
+      - '.github/workflows/ovh-admin-gallery-report-notifications.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-admin-notifications-migration
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate admin notification triggers and push routing
+        run: |
+          set -euo pipefail
+          node --check qa/admin-gallery-report-notifications.test.mjs
+          node qa/admin-gallery-report-notifications.test.mjs
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage additive notification migration
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          host="$(python3 -c 'import os; print(os.environ["OVH_HOST"].strip())')"
+          [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]]
+          target="ubuntu@$host"
+          remote_dir="/home/ubuntu/neis-backups/admin-notifications-$RUN_ID"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$remote_dir'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261129143000_admin_gallery_report_notifications.sql "$target:$remote_dir/migration.sql"
+      - name: Apply migration atomically and verify notification triggers
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}-\${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          host="$(python3 -c 'import os; print(os.environ["OVH_HOST"].strip())')"
+          [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]]
+          target="ubuntu@$host"
+          remote_dir="/home/ubuntu/neis-backups/admin-notifications-$RUN_ID"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock bash -se" <<REMOTE
+          set -euo pipefail
+          sudo -n /usr/bin/docker exec -i supabase-db psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres -q < '$remote_dir/migration.sql'
+          verify=\$(sudo -n /usr/bin/docker exec supabase-db psql -X -U postgres -d postgres -Atqc "SELECT (EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.gallery_items'::regclass AND tgname='gallery_submission_admin_notification' AND NOT tgisinternal) AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.reports'::regclass AND tgname='reports_admin_notification' AND NOT tgisinternal) AND position('admin_gallery_submission' in pg_get_functiondef('private.enqueue_web_push_from_notification()'::regprocedure))>0 AND position('admin_report' in pg_get_functiondef('private.enqueue_web_push_from_notification()'::regprocedure))>0 AND position('admin_gallery_submission' in pg_get_functiondef('private.enqueue_mobile_push_from_notification()'::regprocedure))>0 AND position('admin_report' in pg_get_functiondef('private.enqueue_mobile_push_from_notification()'::regprocedure))>0)::text")
+          test "\$verify" = "true"
+          echo ADMIN_GALLERY_REPORT_NOTIFICATION_MIGRATION=SUCCESS
+          echo WEB_AND_MOBILE_PUSH_MAPPING=VERIFIED
+          REMOTE
