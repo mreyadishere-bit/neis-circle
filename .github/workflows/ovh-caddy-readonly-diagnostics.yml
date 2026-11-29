@@ -1,0 +1,60 @@
+name: OVH Caddy Read-only Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-caddy-readonly-diagnostics.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          echo "OVH_TARGET=ubuntu@$HOST" >> "$GITHUB_ENV"
+      - name: Inspect Caddy without changing services
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$OVH_TARGET" "bash -s" <<'REMOTE'
+          set +e
+          echo '=== CADDY CONTAINER ==='
+          sudo -n /usr/bin/docker inspect supabase-caddy --format='CADDY_STATE={{.State.Status}} RUNNING={{.State.Running}} RESTARTS={{.RestartCount}} PORTS={{json .NetworkSettings.Ports}}'
+          echo '=== PUBLISHED PORTS ==='
+          sudo -n /usr/bin/docker port supabase-caddy
+          echo '=== HOST LISTENERS ==='
+          sudo -n ss -lntp | grep -E ':(80|443)\b' || true
+          echo '=== LOCAL HTTP ==='
+          curl -sS -o /dev/null -w 'LOCAL_HTTP_CODE=%{http_code}\n' --connect-timeout 3 --max-time 8 -H 'Host: neiscircle.site' http://127.0.0.1/ || true
+          echo '=== LOCAL HTTPS ==='
+          curl -k -sS -o /dev/null -w 'LOCAL_HTTPS_CODE=%{http_code}\n' --connect-timeout 3 --max-time 8 --resolve neiscircle.site:443:127.0.0.1 https://neiscircle.site/ || true
+          echo '=== RECENT CADDY ERRORS ==='
+          sudo -n /usr/bin/docker logs --since 15m --tail 120 supabase-caddy 2>&1 | grep -Ei 'error|failed|warn|listen|bind|tls|certificate|shutdown|started' | tail -n 45 || true
+          echo '=== CADDY CONFIG VALIDATION ==='
+          sudo -n /usr/bin/docker exec supabase-caddy caddy validate --config /etc/caddy/Caddyfile 2>&1 || true
+          REMOTE
+      - name: Retry public HTTPS probe
+        run: |
+          set -u
+          reachable=0
+          for attempt in $(seq 1 8); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 8 -H 'Cache-Control: no-cache' https://neiscircle.site/ 2>/dev/null || true)
+            echo "PUBLIC_ATTEMPT_${attempt}=${code:-NO_RESPONSE}"
+            if [[ "$code" =~ ^[23][0-9][0-9]$ ]]; then reachable=1; break; fi
+            sleep 4
+          done
+          echo "PUBLIC_HTTPS_REACHABLE=$reachable"
