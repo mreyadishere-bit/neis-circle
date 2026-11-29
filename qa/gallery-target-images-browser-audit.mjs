@@ -2,12 +2,12 @@ import { chromium } from 'playwright';
 
 const images = [
   {
-    id: 68,
-    url: 'https://supabase.neiscircle.site/storage/v1/object/public/community-media/25b556a3-ec6f-49e7-ac6c-1b09720e3bfd/gallery/1795896406950-5uwbrtfh2u2.jpg'
+    id: 27,
+    url: 'https://supabase.neiscircle.site/storage/v1/object/public/community-media/25b556a3-ec6f-49e7-ac6c-1b09720e3bfd/gallery/1795869703584-l6nnzf8vs1.png'
   },
   {
-    id: 63,
-    url: 'https://supabase.neiscircle.site/storage/v1/object/public/community-media/999dd5e6-7b03-42d4-917d-d9ff23d723e5/gallery/1795872534648-9o8z8tx15t8.jpeg'
+    id: 22,
+    url: 'https://supabase.neiscircle.site/storage/v1/object/public/community-media/25b556a3-ec6f-49e7-ac6c-1b09720e3bfd/gallery/1795869681511-28nm30w5bos.jpg'
   }
 ];
 
