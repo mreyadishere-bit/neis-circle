@@ -9,6 +9,7 @@ on:
       - 'scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py'
       - 'qa/auth-startup-session-timeout.test.mjs'
       - 'qa/oauth-fragment-recovery.test.mjs'
+      - 'qa/late-auth-bootstrap.browser.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +29,7 @@ jobs:
           node --check scripts/01-core.js
           node --check scripts/03-auth-i18n.js
           node --check qa/auth-startup-session-timeout.test.mjs
+          node --check qa/late-auth-bootstrap.browser.test.mjs
           node qa/auth-startup-session-timeout.test.mjs
           node qa/oauth-fragment-recovery.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py
@@ -43,6 +45,14 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium for the post-deploy Auth regression
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
       - name: Stage only the Auth startup asset
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -57,3 +67,6 @@ jobs:
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py
+
+      - name: Verify late Google session reaches new-account onboarding
+        run: node qa/late-auth-bootstrap.browser.test.mjs
