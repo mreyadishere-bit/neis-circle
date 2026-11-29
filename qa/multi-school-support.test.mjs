@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const multi = read('scripts/multi-school-v1.js');
+const rail = read('scripts/desktop-hover-rail-v1.js');
 const migration = read('supabase/migrations/20261129180000_multi_school_support.sql');
 const about = read('about.html');
 const index = read('index.html');
@@ -50,6 +51,15 @@ assert.match(multi, /matchesSearch\(query,p\.full_name,p\.username,p\.grade,p\.b
 assert.match(multi, /schoolOf\(p\)/, 'Student cards must display the institution.');
 assert.doesNotMatch(multi, /\b(profileView|personCard|requestCard|connectionsView|performSearch|profileData)\b/, 'The extension must not reference private functions scoped inside the social module.');
 assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decorated after the social module renders.');
+assert.match(multi, /const institutionSelector=/, 'Institution UI observation must be scoped to relevant profile and connection elements.');
+assert.match(multi, /needsInstitutionDecoration=/, 'Unrelated feed and chat mutations must not trigger profile-card scans.');
+assert.match(multi, /institutionObserver\.disconnect\(\)/, 'The decorator must not observe its own DOM writes.');
+assert.doesNotMatch(multi, /new MutationObserver\(\(\)=>decorateInstitutionUi\(\)\)/, 'The old page-wide decoration observer must stay removed.');
+assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar state must be cleared on startup.');
+assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
+assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
+assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2&stability=20261129/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const vm = await import('node:vm');
