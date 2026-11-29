@@ -19,5 +19,5 @@ assert.ok(deploy.includes('HOME_WHATSAPP_PNG_TRANSPARENT=PASS'), 'The deploy mus
 assert.ok(deploy.includes('HOME_WHATSAPP_APPY=RESTORED'), 'The deploy must verify APPY is restored.');
 assert.ok(deploy.includes('HOME_WHATSAPP_DATABASE_EDGE=UNCHANGED'), 'The CTA release must leave database and Edge services untouched.');
 const workflow = fs.readFileSync('.github/workflows/ovh-home-whatsapp-cta.yml', 'utf8');
-assert.ok(workflow.includes('512px-WhatsApp.svg.png') && workflow.includes('/tmp/whatsapp-mark.png'), 'The workflow must stage the transparent PNG asset.');
+assert.ok(workflow.includes('/6/6b/WhatsApp.svg') && workflow.includes('rsvg-convert') && workflow.includes('/tmp/whatsapp-mark.png'), 'The workflow must rasterize the original logo SVG to a transparent PNG.');
 console.log('HOME_WHATSAPP_CTA=PASS');
