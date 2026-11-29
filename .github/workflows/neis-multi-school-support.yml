@@ -1,0 +1,27 @@
+name: NEIS Multi-School Support
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/multi-school-v1.js'
+      - 'supabase/migrations/20261129180000_multi_school_support.sql'
+      - 'index.html'
+      - '.github/workflows/neis-multi-school-support.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/multi-school-v1.js'
+      - 'supabase/migrations/20261129180000_multi_school_support.sql'
+      - 'index.html'
+      - '.github/workflows/neis-multi-school-support.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/multi-school-v1.js
