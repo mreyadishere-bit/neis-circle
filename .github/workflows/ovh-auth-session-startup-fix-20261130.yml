@@ -1,0 +1,56 @@
+name: OVH Auth Session Startup Deadlock Fix
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-auth-session-startup-fix-20261130.yml'
+      - 'scripts/03-auth-i18n.js'
+      - 'scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py'
+      - 'qa/auth-startup-session-timeout.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-auth-session-startup-fix
+  cancel-in-progress: false
+jobs:
+  deploy-verify:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the isolated Auth startup change
+        run: |
+          set -euo pipefail
+          node --check scripts/03-auth-i18n.js
+          node --check qa/auth-startup-session-timeout.test.mjs
+          node qa/auth-startup-session-timeout.test.mjs
+          node qa/oauth-fragment-recovery.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage only the Auth startup asset
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" 'install -d -m 700 /home/ubuntu/neis-backups/auth-session-startup-20261130'
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/03-auth-i18n.js "ubuntu@$HOST:/home/ubuntu/neis-backups/auth-session-startup-20261130/03-auth-i18n.js"
+      - name: Deploy one immutable frontend release and verify live Caddy mount
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py
