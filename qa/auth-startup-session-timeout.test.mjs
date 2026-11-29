@@ -24,7 +24,7 @@ const resolverStart=source.indexOf('async function resolveInitialSession()');
 const resolverEnd=source.indexOf('\nasync function v4Init()',resolverStart);
 const resolver=source.slice(resolverStart,resolverEnd);
 const cachedSession=resolver.indexOf('if(authUser?.id)return {data:{session:{user:authUser}},error:null};');
-const firstRead=resolver.indexOf('authSessionWithTimeout(()=>sb.auth.getSession()',resolverStart);
+const firstRead=resolver.indexOf('authSessionWithTimeout(()=>sb.auth.getSession()');
 assert(cachedSession>=0&&firstRead>cachedSession,'a session already restored during PKCE initialization must not be fetched a second time');
 assert(resolver.includes("authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_retry_timeout')"),'OAuth callback recovery retry must also be bounded');
 assert(resolver.includes('setTimeout(()=>finish(null),6500)'),'the existing bounded auth-state recovery listener must remain intact');
