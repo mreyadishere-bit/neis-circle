@@ -8,9 +8,16 @@ assert.ok(social.includes('hero-whatsapp-cta'), 'The active Home renderer must i
 assert.ok(social.includes('href="https://chat.whatsapp.com/D1ElFXDnNebKCjVu640DTb"'), 'The CTA must use the supplied Community invite link.');
 assert.ok(social.includes('aria-label="Join our WhatsApp Community"'), 'The CTA must have an accessible name.');
 assert.ok(social.includes('>Join our WhatsApp Community</span>'), 'The CTA must show only the requested primary label.');
-assert.ok(social.includes('fill="#25D366"') && social.includes('fill="#ffffff"'), 'The WhatsApp mark must use a green/white logo.');
+assert.ok(social.includes('src="/assets/whatsapp-mark.png"'), 'The WhatsApp CTA must use the self-hosted PNG logo asset.');
+assert.ok(social.includes('https://appy.neiscircle.site/') && social.includes('class="primary neis-home-appy-link"'), 'APPY must remain a visible Home action.');
+assert.ok(!social.includes('<svg width="20" height="20" viewBox="0 0 24 24"'), 'The handmade WhatsApp SVG must be removed.');
 assert.ok(social.includes('flex-wrap:wrap'), 'The Home hero actions must wrap on narrow screens.');
 assert.ok(deploy.includes('HOME_WHATSAPP_CTA_PREFLIGHT=PASS'), 'The isolated OVH deploy must preflight the existing release.');
 assert.ok(deploy.includes('HOME_WHATSAPP_DEPLOY=ROLLED_BACK'), 'The isolated OVH deploy must roll back on failed verification.');
+assert.ok(deploy.includes("ASSET = 'assets/whatsapp-mark.png'") && deploy.includes('verify_transparent_png'), 'The deploy must validate and ship the transparent PNG.');
+assert.ok(deploy.includes('HOME_WHATSAPP_PNG_TRANSPARENT=PASS'), 'The deploy must report PNG transparency verification.');
+assert.ok(deploy.includes('HOME_WHATSAPP_APPY=RESTORED'), 'The deploy must verify APPY is restored.');
 assert.ok(deploy.includes('HOME_WHATSAPP_DATABASE_EDGE=UNCHANGED'), 'The CTA release must leave database and Edge services untouched.');
+const workflow = fs.readFileSync('.github/workflows/ovh-home-whatsapp-cta.yml', 'utf8');
+assert.ok(workflow.includes('512px-WhatsApp.svg.png') && workflow.includes('/tmp/whatsapp-mark.png'), 'The workflow must stage the transparent PNG asset.');
 console.log('HOME_WHATSAPP_CTA=PASS');
