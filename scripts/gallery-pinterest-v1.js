@@ -57,7 +57,7 @@
     return isOwner||isMainAdmin;
   }
 
-  function galleryCard(item){
+  function galleryCard(item,index=0,eagerCount=10){
     const author=Array.isArray(item.author)?(item.author[0]||{}):(item.author||{});
     const authorName=String(author.full_name||author.username||t('NEIS student','طالب NEIS')).trim();
     const branch=String(author.branch||author.campus||'').trim();
@@ -82,9 +82,14 @@
       actionButtons.push('<button type="button" class="gallery-delete-button" data-delete-gallery="'+item.id+'" aria-label="Delete image">'+t('Delete','حذف')+'</button>');
     }
     const actions=actionButtons.length?'<div class="gallery-pin-tools">'+actionButtons.join('')+'</div>':'';
+    const imageUrl=String(item.image_url||'').trim();
+    const imageMarkup=imageUrl
+      ? '<img src="'+esc(imageUrl)+'" data-gallery-image data-gallery-original-src="'+esc(imageUrl)+'" alt="" loading="'+(index<eagerCount?'eager':'lazy')+'" decoding="async" fetchpriority="'+(index<eagerCount?'high':'auto')+'">'+
+        '<span class="gallery-image-fallback" data-gallery-image-fallback hidden><span aria-hidden="true">⌁</span><small>'+t('Image could not be loaded','تعذر تحميل الصورة')+'</small></span>'
+      : '<span class="gallery-image-fallback" data-gallery-image-fallback><span aria-hidden="true">⌁</span><small>'+t('Image link unavailable','رابط الصورة غير متاح')+'</small></span>';
     return '<article class="gallery-pin" data-gallery-pin="'+item.id+'">'+
       '<button type="button" class="gallery-pin-open" data-gallery-open="'+item.id+'" aria-label="Open image">'+
-      '<img src="'+esc(item.image_url)+'" alt="" loading="lazy" decoding="async"></button>'+
+      imageMarkup+'</button>'+
       metadata+actions+'</article>';
   }
 
@@ -99,9 +104,10 @@
   function galleryMasonryMarkup(items){
     const count=Math.min(galleryMasonryColumnCount(),items.length);
     const columns=Array.from({length:count},()=>[]);
-    items.forEach((item,index)=>columns[index%count].push(item));
+    items.forEach((item,index)=>columns[index%count].push({item,index}));
+    const eagerCount=count*3;
     return '<div class="gallery-masonry gallery-latest-grid" data-gallery-masonry data-gallery-columns="'+count+'">'+
-      columns.map((column,index)=>'<div class="gallery-masonry-column" data-gallery-column="'+index+'">'+column.map(galleryCard).join('')+'</div>').join('')+
+      columns.map((column,index)=>'<div class="gallery-masonry-column" data-gallery-column="'+index+'">'+column.map(entry=>galleryCard(entry.item,entry.index,eagerCount)).join('')+'</div>').join('')+
       '</div>';
   }
 
@@ -412,6 +418,43 @@
     }
   }
 
+  function bindGalleryImageLoading(){
+    document.querySelectorAll('[data-gallery-image]').forEach(img=>{
+      if(img.dataset.galleryImageBound==='1')return;
+      img.dataset.galleryImageBound='1';
+      const card=img.closest('.gallery-pin');
+      const fallback=img.parentElement?.querySelector('[data-gallery-image-fallback]');
+      const showLoaded=()=>{
+        img.hidden=false;
+        if(fallback)fallback.hidden=true;
+        card?.classList.remove('gallery-image-unavailable');
+        card?.classList.add('gallery-image-loaded');
+      };
+      const showFallback=()=>{
+        img.hidden=true;
+        if(fallback)fallback.hidden=false;
+        card?.classList.add('gallery-image-unavailable');
+      };
+      const retry=()=>{
+        const attempts=Number(img.dataset.galleryRetryCount||'0');
+        if(attempts>=2){showFallback();return}
+        img.dataset.galleryRetryCount=String(attempts+1);
+        const original=img.dataset.galleryOriginalSrc||img.currentSrc||img.src;
+        try{
+          const retryUrl=new URL(original,window.location.href);
+          retryUrl.searchParams.set('neis_image_retry',String(Date.now())+'-'+attempts);
+          window.setTimeout(()=>{img.src=retryUrl.toString()},250*(attempts+1));
+        }catch(_){showFallback()}
+      };
+      img.addEventListener('load',showLoaded);
+      img.addEventListener('error',retry);
+      if(img.complete){
+        if(img.naturalWidth>0)showLoaded();
+        else retry();
+      }
+    });
+  }
+
   const previousBind=bindDynamic;
   bindDynamic=function(){
     previousBind();
@@ -451,8 +494,9 @@
     document.querySelectorAll('[data-delete-gallery-modal]').forEach(button=>{
       button.onclick=()=>deleteGalleryImage(button.dataset.deleteGalleryModal);
     });
+    bindGalleryImageLoading();
     bindGalleryMasonryResize();
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.6.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.7.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
 })();
