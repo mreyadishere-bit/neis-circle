@@ -12,6 +12,7 @@ assert.ok(social.includes('src="/assets/whatsapp-mark.png"'), 'The WhatsApp CTA 
 assert.ok(social.includes('https://appy.neiscircle.site/') && social.includes('class="primary neis-home-appy-link"'), 'APPY must remain a visible Home action.');
 assert.ok(!social.includes('<svg width="20" height="20" viewBox="0 0 24 24"'), 'The handmade WhatsApp SVG must be removed.');
 assert.ok(social.includes('flex-wrap:wrap'), 'The Home hero actions must wrap on narrow screens.');
+assert.ok(!social.includes('\\${t('), 'Explore Circles must not render a literal template expression.');
 assert.ok(deploy.includes('HOME_WHATSAPP_CTA_PREFLIGHT=PASS'), 'The isolated OVH deploy must preflight the existing release.');
 assert.ok(deploy.includes('HOME_WHATSAPP_DEPLOY=ROLLED_BACK'), 'The isolated OVH deploy must roll back on failed verification.');
 assert.ok(deploy.includes("ASSET = 'assets/whatsapp-mark.png'") && deploy.includes('verify_transparent_png'), 'The deploy must validate and ship the transparent PNG.');
