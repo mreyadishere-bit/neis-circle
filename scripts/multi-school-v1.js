@@ -134,21 +134,5 @@
   articleCard=function(article){return oldArticleCard({...article,author:article.author?{...article.author,school_name:schoolOf(article.author)}:article.author})};
   const oldGalleryCard=galleryCard;
   galleryCard=function(item){return oldGalleryCard({...item,author:item.author?{...item.author,school_name:schoolOf(item.author)}:item.author})};
-  const oldPerformSearch=performSearch;
-  performSearch=async function(query,renderAfter=true){
-    await oldPerformSearch(query,renderAfter);
-    const term=clean(query);if(term.length<2||!sb)return;
-    const {data,error}=await sb.from('profiles').select('id,full_name,username,grade,branch,school_name,bio,interests').ilike('school_name','%'+term.replace(/[%_]/g,'')+'%').limit(25);
-    if(error||!data?.length)return;
-    const rows=data.map(p=>({type:'profile',id:String(p.id),title:p.full_name||'Student',subtitle:[p.username?'@'+p.username:'',p.grade,schoolOf(p),branchOf(p)].filter(Boolean).join(' · '),preview:p.bio||(p.interests||[]).join(' · '),created_at:null,relevance:65}));
-    const map=new Map((state.searchResults||[]).map(x=>[x.type+':'+x.id,x]));rows.forEach(x=>map.set(x.type+':'+x.id,{...map.get(x.type+':'+x.id),...x}));
-    state.searchResults=[...map.values()].sort((a,b)=>Number(b.relevance||0)-Number(a.relevance||0)).slice(0,80);
-    if(state.view==='search'&&normalize(state.query)===normalize(query))render();
-  };
-  const oldProfileData=profileData;
-  profileData=function(id){const p=oldProfileData(id);return {...p,school_name:schoolOf(p)}};
-  const oldAuthorMetaFn=authorMeta;
-  // Existing article/gallery metadata renderer reads this helper by name.
-  authorMeta=oldAuthorMetaFn;
   window.NEIS_MULTI_SCHOOL={schoolOf,authorMeta,refresh:()=>loadLiveData()};
 })();
