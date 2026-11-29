@@ -61,7 +61,7 @@ def main():
     js=(STAGE/"multi-school-v1.js").read_text()
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
-    if "scripts/multi-school-v1.js?v=1.0" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=2.0" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     if "from any school or university" not in (STAGE/"about.html").read_text(): raise RuntimeError("ABOUT_CONTRACT_FAILED")
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth or "school_name:p.school_name||'NEIS'" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
@@ -130,7 +130,7 @@ def main():
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
-        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=2.0" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
