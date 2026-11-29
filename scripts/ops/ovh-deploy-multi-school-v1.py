@@ -25,15 +25,17 @@ def sql(statement):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","multi-school-v1.js","20261129180000_multi_school_support.sql"):
+    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","20261129180000_multi_school_support.sql"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
     js=(STAGE/"multi-school-v1.js").read_text()
+    staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     if "scripts/multi-school-v1.js?v=1.0" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     if "from any school or university" not in (STAGE/"about.html").read_text(): raise RuntimeError("ABOUT_CONTRACT_FAILED")
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
+    if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
     raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -69,6 +71,18 @@ def main():
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"about.html",tmp/"about.html")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
+    auth_path=tmp/"scripts/03-auth-i18n.js"
+    auth_source=auth_path.read_text()
+    if "window.NEISAuthHooks" not in auth_source:
+        anchor="const v3Load=loadLiveData;"
+        if auth_source.count(anchor)!=1: raise RuntimeError("AUTH_HOOK_PATCH_ANCHOR_MISMATCH")
+        hook_start=staged_auth.find("window.NEISAuthHooks={")
+        hook_end=staged_auth.find("};",hook_start)
+        if hook_start<0 or hook_end<0: raise RuntimeError("AUTH_HOOK_SOURCE_INVALID")
+        hooks=staged_auth[hook_start:hook_end+2]+"\\n"
+        auth_source=auth_source.replace(anchor,hooks+anchor,1)
+        auth_path.write_text(auth_source)
+    if "window.NEISAuthHooks" not in auth_path.read_text(): raise RuntimeError("AUTH_HOOK_PATCH_VERIFY_FAILED")
     if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
     tmp.rename(target)
     overlay_backup=backup/"frontend-overlay.before"
@@ -84,8 +98,9 @@ def main():
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
+        live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
-        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
