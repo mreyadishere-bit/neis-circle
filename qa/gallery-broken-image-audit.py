@@ -72,7 +72,8 @@ def main():
           "created_at":row.get("created_at"),
           "status":status,
           "mime":mime,
-          "bytes":size
+          "bytes":size,
+          "url":row.get("image_url")
         })
     print("GALLERY_TOTAL_RECORDS="+str(len(results)))
     print("GALLERY_IMAGE_URL_STATUS_COUNTS="+json.dumps(counts,sort_keys=True))
@@ -81,6 +82,8 @@ def main():
     if sizes:
         print("GALLERY_IMAGE_SIZE_RANGE_BYTES="+str(min(sizes))+":"+str(max(sizes)))
     for item in results:
+        if str(item["id"]) in ("63","68"):
+            print("GALLERY_TARGET_IMAGE="+json.dumps(item,separators=(",",":")))
         if item["status"]!="HTTP_IMAGE_OK":
             print("GALLERY_IMAGE_ISSUE="+json.dumps(item,separators=(",",":")))
         elif item["mime"] not in browser_safe:
