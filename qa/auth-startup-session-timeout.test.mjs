@@ -72,10 +72,10 @@ assert(listenerStart>=0&&listenerEnd>listenerStart,'the Auth state listener must
 assert(listenerBlock.includes('shouldResumeAuthBootstrap'),'late Auth events must be recognized as a bootstrap case');
 assert(listenerBlock.includes('window.__NEISResumeAuthBootstrap'),'late Auth events must invoke the profile/onboarding bootstrap');
 assert(listenerBlock.includes("state.onboardingComplete===null"),'an unresolved onboarding gate must resume the Auth bootstrap');
-assert(!listenerBlock.includes("if(lateInitialSession){\\n              setTimeout(()=>{\\n                Promise.resolve().then(()=>loadLiveData())"),'late session must not bypass the profile resolver');
+assert(!listenerBlock.includes('if(lateInitialSession){'),'late session must not bypass the profile resolver');
 
 const wrapperStart=source.indexOf('let neisV4InitInFlight=null;');
-const wrapperEnd=source.indexOf('v4Init();',wrapperStart);
+const wrapperEnd=source.indexOf('\\nv4Init();\\n})();',wrapperStart);
 const wrapperBlock=source.slice(wrapperStart,wrapperEnd);
 assert(wrapperStart>=0&&wrapperEnd>wrapperStart,'v4Init must be coalesced and exposed to the late Auth handler');
 assert(wrapperBlock.includes('window.__NEISResumeAuthBootstrap=async function()'),'the late Auth resume callback must be registered before initial startup');
