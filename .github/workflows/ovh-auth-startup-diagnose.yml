@@ -1,0 +1,26 @@
+name: Diagnose NEIS account startup in Chromium
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-auth-startup-diagnose.yml'
+      - 'qa/ovh-auth-startup-diagnose.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-diagnosis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test public startup without signing in or creating an account
+        run: node qa/ovh-auth-startup-diagnose.mjs
