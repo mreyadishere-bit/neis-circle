@@ -131,7 +131,8 @@ def main():
     if "window.NEISAuthHooks" not in auth_path.read_text(): raise RuntimeError("AUTH_HOOK_PATCH_VERIFY_FAILED")
     if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
     tmp.rename(target)
-    overlay_backup=backup/"frontend-overlay.before"
+    # The staging directory always exists, even when the schema is already verified and no DB backup is needed.
+    overlay_backup=STAGE/"frontend-overlay.before"
     shutil.copy2(OVERLAY,overlay_backup)
     OVERLAY.write_text(old_overlay.replace(str(source),str(target),1))
     try:
