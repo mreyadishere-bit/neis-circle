@@ -100,7 +100,7 @@
   personCard=function(p){
     const html=originalPersonCard(p);
     const tags=`<div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div>`;
-    return html.replace(/<div class="person-tags">[\\s\\S]*?<\\/div>/,tags);
+    return html.replace(/<div class="person-tags">[\s\S]*?<\/div>/,tags);
   };
   requestCard=function(p){return `<article class="module-card profile-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="identity-line">${profileAvatar(p,true)}<div><h3>${esc(p.full_name||'Student')}</h3><p>@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><div class="profile-actions"><button class="primary" data-follow-request="accept" data-user="${esc(p.id)}">${text('Accept','قبول')}</button><button class="secondary danger" data-follow-request="reject" data-user="${esc(p.id)}">${text('Reject','رفض')}</button></div></article>`};
   const baseDiscover=discover;
