@@ -45,9 +45,9 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          cat > ~/.ssh/id_ed25519 <<< "$KEY"
           chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          cat > ~/.ssh/known_hosts <<< "$KNOWN"
           chmod 600 ~/.ssh/known_hosts
       - name: Stage source and preflight current OVH release
         env:
