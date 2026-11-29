@@ -8,6 +8,7 @@ on:
       - 'scripts/03-auth-i18n.js'
       - 'scripts/ops/ovh-deploy-auth-session-startup-fix-20261130.py'
       - 'qa/auth-startup-session-timeout.test.mjs'
+      - 'qa/oauth-fragment-recovery.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
