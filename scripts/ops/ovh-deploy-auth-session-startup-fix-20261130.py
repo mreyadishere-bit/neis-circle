@@ -48,7 +48,8 @@ def main():
         "window.__NEISInitialSessionRestoreCompleted===true",
         "let neisV4InitInFlight=null;",
         "window.__NEISResumeAuthBootstrap=async function()",
-        "authUser=data.session?.user||authUser||null;"
+        "authUser=data.session?.user||authUser||null;",
+        "state.onboardingComplete=false;"
     )), 'AUTH_ONBOARDING_SOURCE_MISSING')
     for asset in ASSETS:
         run(['node', '--check', str(incoming[asset])], timeout=20)
@@ -114,7 +115,8 @@ def main():
             "window.__NEISInitialSessionRestoreCompleted===true",
             "let neisV4InitInFlight=null;",
             "window.__NEISResumeAuthBootstrap=async function()",
-            "authUser=data.session?.user||authUser||null;"
+            "authUser=data.session?.user||authUser||null;",
+            "state.onboardingComplete=false;"
         )), 'LIVE_AUTH_SESSION_STARTUP_FIX_FAILED')
     except Exception:
         if changed:
