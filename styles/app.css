@@ -4516,3 +4516,8 @@ html[data-theme="dark"] .side-card .account-menu > .account-row[data-nav="articl
     content-visibility:visible;
   }
 }
+
+/* Discover mobile: keep school names off compact student cards without changing other profile surfaces. */
+@media(max-width:760px){
+  #view .discover-connections-grid>.student-card>.person-tags>.branch-tag{display:none!important}
+}
