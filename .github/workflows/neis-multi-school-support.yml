@@ -82,7 +82,7 @@ jobs:
           with urllib.request.urlopen(req,timeout=25) as r:
               html=r.read().decode('utf8','replace')
               assert r.status==200
-          assert 'scripts/multi-school-v1.js?v=2.0' in html
+          assert 'scripts/multi-school-v1.js?v=2.1' in html
           with urllib.request.urlopen('https://neiscircle.site/about.html',timeout=25) as r:
               about=r.read().decode('utf8','replace')
               assert r.status==200 and 'from any school or university' in about
