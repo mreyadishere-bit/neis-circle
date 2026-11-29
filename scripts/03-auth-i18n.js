@@ -86,6 +86,12 @@ async function saveOnboarding(e){
   render();
   toast(bi('Profile completed — welcome!','اكتمل ملفك — أهلًا بك!'));
 }
+window.NEISAuthHooks={
+  get root(){return authRoot},
+  set onboardingScreen(fn){if(typeof fn==='function')onboardingScreen=fn},
+  set saveOnboarding(fn){if(typeof fn==='function')saveOnboarding=fn},
+  signOut:()=>signOut()
+};
 const v3Load=loadLiveData;
 loadLiveData=async function(){
   if(!sb||!authUser)return;
