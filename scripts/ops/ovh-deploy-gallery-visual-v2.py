@@ -91,7 +91,7 @@ def main():
     require(".gallery-masonry{columns:" in gallery_css and ".gallery-pin-meta" in gallery_css,
             "GALLERY_STYLE_CONTRACT")
     require("galleryMasonryColumnCount" in js and "galleryMasonryMarkup(items)" in js and
-            "columns[index%count].push(item)" in js and
+            "columns[index%count].push({item,index})" in js and
             ".gallery-masonry-column" in gallery_css and
             "flex-direction:column" in gallery_css and "gap:15px" in gallery_css,
             "GALLERY_PINTEREST_WATERFALL_CONTRACT","GALLERY_IMAGE_LOADING_RECOVERY_CONTRACT")
@@ -243,7 +243,7 @@ def main():
         require(".gallery-pin-meta" in live_gallery_css and ".gallery-masonry{columns:" in live_gallery_css,
                 "LIVE_GALLERY_STYLE_MISMATCH")
         require("galleryMasonryMarkup(items)" in live_js and
-                "columns[index%count].push(item)" in live_js and
+                "columns[index%count].push({item,index})" in live_js and
                 ".gallery-masonry-column" in live_gallery_css and
                 "flex-direction:column" in live_gallery_css and "gap:15px" in live_gallery_css,
                 "LIVE_GALLERY_PINTEREST_WATERFALL_MISMATCH","LIVE_GALLERY_IMAGE_LOADING_RECOVERY_MISMATCH")

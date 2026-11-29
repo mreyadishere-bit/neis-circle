@@ -127,7 +127,7 @@ jobs:
           assert 'NEISImageEditor?.editFile' in js and 'data-gallery-crop' in js
           assert "event.key==='ArrowLeft'" in js and "event.key==='ArrowRight'" in js
           assert 'galleryMasonryMarkup(items)' in js
-          assert 'columns[index%count].push(item)' in js
+          assert 'columns[index%count].push({item,index})' in js
           assert 'bindGalleryImageLoading' in js and 'neis_image_retry' in js
           assert 'gallery-image-fallback' in js and "index<eagerCount" in js
           css_match=re.search(r'href="(styles/gallery-pinterest-v1[.]css[?]v=gallery-[^"]+)"',html)
