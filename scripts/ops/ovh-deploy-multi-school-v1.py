@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Atomic, additive multi-school frontend + schema release on OVH."""
+import hashlib, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT=Path("/home/ubuntu/neis-supabase")
+BACKUPS=Path("/home/ubuntu/neis-backups")
+RELEASES=Path("/home/ubuntu/neis-frontend/releases")
+OVERLAY=ROOT/"docker-compose.frontend-public.yml"
+RUN_ID=os.environ.get("NEIS_MULTI_SCHOOL_RUN_ID","")
+STAGE=BACKUPS/("multi-school-"+RUN_ID)
+FILES=("docker-compose.yml","docker-compose.security.yml","docker-compose.caddy.yml",
+       "docker-compose.frontend-public.yml","docker-compose.auth-public-direct.yml")
+DOCKER=["sudo","-n","/usr/bin/docker"]
+COMPOSE=DOCKER+["compose"]+[v for f in FILES for v in ("-f",str(ROOT/f))]
+
+def run(args, data=None, timeout=120):
+    p=subprocess.run(args,cwd=ROOT,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+    if p.returncode:
+        raise RuntimeError("COMMAND_FAILED:"+str(args[-1])[:50]+":"+p.stderr.decode("utf8","replace")[-220:])
+    return p.stdout.decode("utf8","replace").strip()
+
+def sql(statement):
+    return run(COMPOSE+["exec","-T","db","psql","-X","-U","postgres","-d","postgres","-Atqc",statement])
+
+def main():
+    if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
+    for name in ("index.html","multi-school-v1.js","20261129180000_multi_school_support.sql"):
+        p=STAGE/name
+        if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
+    html=(STAGE/"index.html").read_text()
+    js=(STAGE/"multi-school-v1.js").read_text()
+    migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
+    if "scripts/multi-school-v1.js?v=1.0" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
+    if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
+    run(COMPOSE+["config","--quiet"],timeout=45)
+    inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
+    mounts=[Path(m["Source"]) for m in inspect[0].get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
+    if len(mounts)!=1: raise RuntimeError("ACTIVE_FRONTEND_MOUNT_AMBIGUOUS")
+    source=mounts[0]
+    if not str(source).startswith(str(RELEASES)+"/") or not (source/"index.html").is_file(): raise RuntimeError("ACTIVE_FRONTEND_UNEXPECTED")
+    old_overlay=OVERLAY.read_text()
+    if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
+    target=RELEASES/("multi-school-"+RUN_ID)
+    if target.exists(): raise RuntimeError("TARGET_ALREADY_EXISTS")
+    db_size=int(sql("select pg_database_size('postgres')"))
+    if shutil.disk_usage(BACKUPS).free < int(db_size*1.3)+536870912: raise RuntimeError("INSUFFICIENT_BACKUP_SPACE")
+    backup=BACKUPS/("multi-school-db-"+RUN_ID)
+    backup.mkdir(mode=0o700)
+    dump=backup/"pre-multi-school.dump"
+    with dump.open("wb") as out:
+        p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl"],stdout=out,stderr=subprocess.PIPE,timeout=240)
+    if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("DATABASE_BACKUP_FAILED")
+    check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+    if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
+    digest=hashlib.sha256(dump.read_bytes()).hexdigest()
+    (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\n")
+    os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
+    print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
+    run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
+    verified=sql("select data_type='text' and is_nullable='NO' and column_default like '%NEIS%' from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='school_name'")
+    if verified!="t": raise RuntimeError("MULTI_SCHOOL_SCHEMA_VERIFY_FAILED")
+    print("MULTI_SCHOOL_SCHEMA=VERIFIED")
+    tmp=Path(str(target)+".building")
+    shutil.copytree(source,tmp)
+    shutil.copy2(STAGE/"index.html",tmp/"index.html")
+    shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
+    if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
+    tmp.rename(target)
+    overlay_backup=backup/"frontend-overlay.before"
+    shutil.copy2(OVERLAY,overlay_backup)
+    OVERLAY.write_text(old_overlay.replace(str(source),str(target),1))
+    try:
+        run(COMPOSE+["config","--quiet"],timeout=45)
+        run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+        live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
+        live_mounts=[Path(m["Source"]) for m in live[0].get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
+        if live_mounts!=[target]: raise RuntimeError("CADDY_MOUNT_VERIFY_FAILED")
+        cid=run(COMPOSE+["ps","-q","caddy"])
+        live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
+        live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
+        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        print("MULTI_SCHOOL_FRONTEND=ACTIVE")
+    except Exception:
+        OVERLAY.write_text(old_overlay)
+        try: run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+        except Exception: pass
+        raise
+    print("MULTI_SCHOOL_RELEASE=PASS")
+    print("OTHER_SERVICES=UNCHANGED")
+    print("AUTH_AND_STORAGE=UNCHANGED")
+
+if __name__=="__main__":
+    try: main()
+    except Exception as error:
+        print("MULTI_SCHOOL_RELEASE=FAILED:"+str(error),file=sys.stderr)
+        sys.exit(1)
