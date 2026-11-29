@@ -346,7 +346,7 @@ async function v4Init(){
 
   authUser=data.session?.user||null;
   // Identity fields must come from this authenticated user's database row, never shared browser defaults.
-  state.profile={name:'',username:'',grade:'',branch:'',campus:'',bio:'',interests:'',role:'student'};
+  state.profile={name:'',username:'',grade:'',branch:'',campus:'',school_name:'NEIS',bio:'',interests:'',role:'student'};
   state.onboardingComplete=null;
   if(!authUser){
     authScreen();
@@ -361,14 +361,14 @@ async function v4Init(){
   const profileLooksComplete=()=>!!(
     state.profile?.username?.trim() &&
     state.profile?.grade?.trim() &&
-    state.profile?.branch?.trim()
+    state.profile?.school_name?.trim()
   );
 
   let profileCheckFinished=false;
   try{
     const profileCheck=await Promise.race([
       sb.from('profiles')
-        .select('onboarding_complete,full_name,username,grade,branch,campus,interests,role')
+        .select('onboarding_complete,full_name,username,grade,branch,campus,school_name,interests,role')
         .eq('id',authUser.id)
         .maybeSingle(),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('profile_check_timeout')),4500))
@@ -386,6 +386,7 @@ async function v4Init(){
         grade:p.grade||'',
         branch:p.branch||'',
         campus:p.campus||'',
+        school_name:p.school_name||'NEIS',
         interests:Array.isArray(p.interests)?p.interests.join(', '):(p.interests||''),
         role:state.isAdmin?'admin':'student'
       };
@@ -423,7 +424,7 @@ async function v4Init(){
   try{
     const retry=await Promise.race([
       sb.from('profiles')
-        .select('onboarding_complete,username,grade,branch')
+        .select('onboarding_complete,username,grade,branch,school_name')
         .eq('id',authUser.id)
         .maybeSingle(),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('profile_retry_timeout')),3500))
@@ -431,7 +432,7 @@ async function v4Init(){
     if(!retry.error&&retry.data){
       const p=retry.data;
       state.onboardingComplete=p.onboarding_complete===true ||
-        !!(p.username?.trim()&&p.grade?.trim()&&p.branch?.trim());
+        !!(p.username?.trim()&&p.grade?.trim()&&p.school_name?.trim());
     }
   }catch(error){
     console.error('[NEIS] profile retry failed',error);
