@@ -53,6 +53,7 @@ assert.doesNotMatch(multi, /\b(profileView|personCard|requestCard|connectionsVie
 assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decorated after the social module renders.');
 assert.match(multi, /const institutionSelector=/, 'Institution UI observation must be scoped to relevant profile and connection elements.');
 assert.match(multi, /needsInstitutionDecoration=/, 'Unrelated feed and chat mutations must not trigger profile-card scans.');
+assert.match(multi, /target\?\.matches\?\.\('#view \.profile-hero, #view article\[data-open-profile\]'\)/, 'Changes inside existing cards must not rescan the entire directory.');
 assert.match(multi, /institutionObserver\.disconnect\(\)/, 'The decorator must not observe its own DOM writes.');
 assert.doesNotMatch(multi, /new MutationObserver\(\(\)=>decorateInstitutionUi\(\)\)/, 'The old page-wide decoration observer must stay removed.');
 assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar state must be cleared on startup.');
