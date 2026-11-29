@@ -98,8 +98,10 @@ loadLiveData=async function(){
   await v3Load();
   const previous=state.onboardingComplete;
   const {data,error}=await sb.from('profiles').select('onboarding_complete').eq('id',authUser.id).maybeSingle();
-  if(!error&&data){
-    state.onboardingComplete=data.onboarding_complete===true;
+  if(!error){
+    // A successful lookup with no profile row is still a known new account,
+    // not an unresolved session. Keep the onboarding gate stable on re-renders.
+    state.onboardingComplete=data?data.onboarding_complete===true:false;
   }else if(previous===true){
     state.onboardingComplete=true;
   }else{
