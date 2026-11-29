@@ -8,6 +8,8 @@ on:
       - 'styles/neis-play-v1.css'
       - 'qa/neis-circles-fast-play-responsive.test.mjs'
       - 'qa/neis-play-room-links.test.mjs'
+      - 'qa/home-whatsapp-cta.test.mjs'
+      - 'qa/neis-play-v1.test.mjs'
       - 'scripts/ops/ovh-deploy-social-fast-v1.py'
       - '.github/workflows/ovh-social-fast-v1.yml'
   push:
@@ -16,6 +18,8 @@ on:
       - 'scripts/05-social.js'
       - 'scripts/neis-play-v1.js'
       - 'styles/neis-play-v1.css'
+      - 'qa/home-whatsapp-cta.test.mjs'
+      - 'qa/neis-play-v1.test.mjs'
       - 'scripts/ops/ovh-deploy-social-fast-v1.py'
       - '.github/workflows/ovh-social-fast-v1.yml'
 permissions:
