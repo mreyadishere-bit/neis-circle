@@ -296,8 +296,36 @@ function hasPersistedSupabaseSession(){
     return false;
   }
 }
+function authSessionWithTimeout(operation,ms,code){
+  let timer=0;
+  return Promise.race([
+    Promise.resolve().then(operation),
+    new Promise((_,reject)=>{
+      timer=setTimeout(()=>{
+        const error=new Error(code);
+        error.code=code;
+        reject(error);
+      },ms);
+    })
+  ]).finally(()=>clearTimeout(timer));
+}
+function authSessionFailure(error){
+  const code=String(error?.code||'auth_session_failed');
+  const message=/^auth_session.*timeout$/.test(code)
+    ?bi('Session restoration took too long. Please try Google sign-in again.','استعادة جلسة تسجيل الدخول استغرقت وقتًا طويلًا. جرّب تسجيل الدخول باستخدام Google مرة أخرى.')
+    :bi('Could not restore your sign-in session. Please try again.','تعذر استعادة جلسة تسجيل الدخول. حاول مرة أخرى.');
+  return {message,code};
+}
 async function resolveInitialSession(){
-  const first=await sb.auth.getSession();
+  // initSupabase already exchanged the OAuth PKCE code or restored the
+  // persisted session. Re-reading it here can wait on the same Auth lock.
+  if(authUser?.id)return {data:{session:{user:authUser}},error:null};
+  let first;
+  try{
+    first=await authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_timeout');
+  }catch(error){
+    return {data:{session:null},error:authSessionFailure(error)};
+  }
   if(first.error||first.data?.session||!(window.__NEISOAuthCallbackPending||hasPersistedSupabaseSession()))return first;
   let subscription=null;
   const restored=await new Promise(resolve=>{
@@ -318,7 +346,12 @@ async function resolveInitialSession(){
   // If Google returned during initialization, do not mistake a transient
   // empty session for a rejected login; retry after the callback settles.
   if(window.__NEISOAuthCallbackPending){
-    const retry=await sb.auth.getSession();
+    let retry;
+    try{
+      retry=await authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_retry_timeout');
+    }catch(error){
+      return {data:{session:null},error:authSessionFailure(error)};
+    }
     if(retry.data?.session?.user){
       window.__NEISOAuthCallbackPending=false;
       return retry;
