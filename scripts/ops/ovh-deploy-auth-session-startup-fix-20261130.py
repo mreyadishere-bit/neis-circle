@@ -32,7 +32,9 @@ def main():
         "const initial=await neisInitialSessionWithTimeout(sb,7000);",
         "window.__NEISInitialSessionRestoreCompleted=true;",
         "window.__NEISInitialSessionRestoreTimedOut=true;",
-        "lateInitialSession"
+        "lateInitialSession",
+        "shouldResumeAuthBootstrap",
+        "window.__NEISResumeAuthBootstrap"
     )), 'INITIAL_AUTH_SESSION_SOURCE_MISSING')
     require(all(v in auth for v in (
         "const name=state.profile?.name||'';",
@@ -43,7 +45,10 @@ def main():
         "if(authUser?.id)return {data:{session:{user:authUser}},error:null};",
         "authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_timeout')",
         "authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_retry_timeout')",
-        "window.__NEISInitialSessionRestoreCompleted===true"
+        "window.__NEISInitialSessionRestoreCompleted===true",
+        "let neisV4InitInFlight=null;",
+        "window.__NEISResumeAuthBootstrap=async function()",
+        "authUser=data.session?.user||authUser||null;"
     )), 'AUTH_ONBOARDING_SOURCE_MISSING')
     for asset in ASSETS:
         run(['node', '--check', str(incoming[asset])], timeout=20)
@@ -99,12 +104,17 @@ def main():
             "function neisInitialSessionWithTimeout(client,ms=7000){",
             "const initial=await neisInitialSessionWithTimeout(sb,7000);",
             "window.__NEISInitialSessionRestoreCompleted=true;",
-            "window.__NEISInitialSessionRestoreTimedOut=true;"
+            "window.__NEISInitialSessionRestoreTimedOut=true;",
+            "shouldResumeAuthBootstrap",
+            "window.__NEISResumeAuthBootstrap"
         )), 'LIVE_INITIAL_AUTH_SESSION_FIX_FAILED')
         require(all(v in live_codes['scripts/03-auth-i18n.js'] for v in (
             "const name=state.profile?.name||'';",
             "auth_session_retry_timeout",
-            "window.__NEISInitialSessionRestoreCompleted===true"
+            "window.__NEISInitialSessionRestoreCompleted===true",
+            "let neisV4InitInFlight=null;",
+            "window.__NEISResumeAuthBootstrap=async function()",
+            "authUser=data.session?.user||authUser||null;"
         )), 'LIVE_AUTH_SESSION_STARTUP_FIX_FAILED')
     except Exception:
         if changed:
