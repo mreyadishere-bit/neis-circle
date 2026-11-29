@@ -464,7 +464,7 @@
     };
     const needsInstitutionDecoration=records=>records.some(record=>{
       const target=record.target?.nodeType===1?record.target:record.target?.parentElement;
-      if(target?.closest?.('#view .profile-hero, #view article[data-open-profile]'))return true;
+      if(target?.matches?.('#view .profile-hero, #view article[data-open-profile]'))return true;
       return Array.from(record.addedNodes||[]).some(containsInstitutionUi);
     });
     const institutionObserver=new MutationObserver(records=>{
