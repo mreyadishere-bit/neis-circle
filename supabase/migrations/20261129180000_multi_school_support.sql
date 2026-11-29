@@ -1,5 +1,4 @@
 -- Multi-school / university support. Additive only; existing accounts remain NEIS by default.
-begin;
 alter table public.profiles
   add column if not exists school_name text not null default 'NEIS';
 update public.profiles
@@ -66,4 +65,3 @@ language sql stable security invoker set search_path=public as $$
 $$;
 revoke all on function public.global_search(text,integer) from public,anon;
 grant execute on function public.global_search(text,integer) to authenticated;
-commit;
