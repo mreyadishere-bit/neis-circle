@@ -35,8 +35,9 @@ def main():
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
-    inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
-    mounts=[Path(m["Source"]) for m in inspect[0].get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
+    raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
+    inspect=raw_inspect[0] if isinstance(raw_inspect,list) else raw_inspect
+    mounts=[Path(m["Source"]) for m in inspect.get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
     if len(mounts)!=1: raise RuntimeError("ACTIVE_FRONTEND_MOUNT_AMBIGUOUS")
     source=mounts[0]
     if not str(source).startswith(str(RELEASES)+"/") or not (source/"index.html").is_file(): raise RuntimeError("ACTIVE_FRONTEND_UNEXPECTED")
@@ -74,8 +75,9 @@ def main():
     try:
         run(COMPOSE+["config","--quiet"],timeout=45)
         run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
-        live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
-        live_mounts=[Path(m["Source"]) for m in live[0].get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
+        raw_live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
+        live=raw_live[0] if isinstance(raw_live,list) else raw_live
+        live_mounts=[Path(m["Source"]) for m in live.get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
         if live_mounts!=[target]: raise RuntimeError("CADDY_MOUNT_VERIFY_FAILED")
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
