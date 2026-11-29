@@ -14,8 +14,9 @@ end $$;
 alter table public.profiles validate constraint profiles_school_name_length_check;
 create index if not exists profiles_school_name_lower_idx on public.profiles (lower(school_name));
 
--- Extend the existing permission-aware search without changing its result contract.
-create or replace function public.global_search(
+-- Preserve the v23 security-invoker/RLS behavior and the established return contract.
+drop function if exists public.global_search(text,integer);
+create function public.global_search(
   search_query text,
   result_limit integer default 30
 )
