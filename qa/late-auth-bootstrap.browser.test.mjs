@@ -32,7 +32,13 @@ const mockSupabase=`(()=> {
       return {
         auth:{
           storageKey:'sb-supabase-auth-token',
-          getSession(){return new Promise(()=>{})},
+          getSession(){
+            window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS=(window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS||0)+1;
+            // First read stalls to reproduce startup; recovery reads return the
+            // valid synthetic session, allowing runtime-core to reach render().
+            if(window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS===1)return new Promise(()=>{});
+            return new Promise(resolve=>setTimeout(()=>resolve({data:{session},error:null}),650));
+          },
           onAuthStateChange(callback){
             // Registration occurs after the real application's 7s timeout.
             setTimeout(()=>{
