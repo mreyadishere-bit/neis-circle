@@ -11,7 +11,7 @@ const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.1/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /GRADE_YEAR_OPTIONS/, 'Grade/year must remain a selectable list.');
@@ -22,6 +22,12 @@ assert.match(multi, /function refreshBranchChoices\(/, 'Changing the school must
 assert.match(multi, /function validateChoiceFields\(/, 'Custom school and grade values must be validated.');
 assert.match(multi, /multi-school-other-wrap/, 'Other must reveal a manual text field.');
 assert.doesNotMatch(multi, /<datalist|list="neisBranchSuggestions"/, 'Native datalist popovers must be removed.');
+assert.ok(multi.includes('grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr) 148px'), 'Discover filters must occupy one balanced row on wide screens.');
+assert.ok(multi.includes('grid-template-columns:minmax(280px,420px) minmax(240px,340px)'), 'Connections search and institution filter must share a compact toolbar.');
+assert.ok(multi.includes('toolbar.append(searchLabel,label)'), 'Connections search and school filters must be grouped together.');
+assert.ok(multi.includes('connections-people-grid'), 'Connections cards must reuse the established people-card layout.');
+assert.ok(multi.includes('grid-3 people-grid discover-connections-grid'), 'Discover cards must reuse the established people-card layout.');
+assert.ok(multi.includes('height:46px;min-height:46px;box-sizing:border-box'), 'Profile choice controls must have consistent heights.');
 assert.match(multi, /function installChoiceStyles\(/, 'Profile choice fields must retain responsive themed styling.');
 assert.match(multi, /function readChoice\(/, 'Selected and custom values must be saved through the same profile columns.');
 assert.match(multi, /School \/ University/, 'Profile must expose a school/university field.');

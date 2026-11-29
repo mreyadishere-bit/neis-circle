@@ -175,6 +175,121 @@
       #authRoot .multi-school-other-input:focus{border-color:var(--accent)}
       #modalRoot .multi-school-field-help,
       #authRoot .multi-school-field-help{display:block;line-height:1.5;color:var(--muted);font-size:11px}
+      /* Multi-school layout polish: keep the controls aligned with the existing NEIS design. */
+      #modalRoot .multi-school-choice-field select,
+      #authRoot .multi-school-choice-field select{
+        height:46px;min-height:46px;box-sizing:border-box;padding:0 14px;line-height:1.25;
+      }
+      #modalRoot .modal:has(#profileFormPlus) .row{align-items:start;column-gap:16px;row-gap:4px}
+      #modalRoot .modal:has(#profileFormPlus) .row>.field{min-width:0;margin:12px 0}
+      #view .discover-filter-panel.multi-school-filters{
+        display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr) 148px;
+        align-items:end;gap:12px;padding:18px 20px;margin-bottom:16px;
+      }
+      #view .discover-filter-panel.multi-school-filters>.field{min-width:0;margin:0;gap:7px}
+      #view .discover-filter-panel.multi-school-filters>.field>span{
+        display:block;margin:0;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase
+      }
+      #view .discover-filter-panel.multi-school-filters select{
+        width:100%;min-width:0;height:46px;min-height:46px;box-sizing:border-box;padding:0 13px;
+        border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink)
+      }
+      #view .discover-filter-panel.multi-school-filters .discover-filter-reset{
+        width:148px;min-width:0;height:46px;min-height:46px;align-self:end;white-space:nowrap;
+        border-radius:14px;font-size:12px
+      }
+      #view .connections-toolbar{
+        display:grid;grid-template-columns:minmax(280px,420px) minmax(240px,340px);
+        gap:12px;align-items:end;width:100%;max-width:820px;margin:14px 0 8px
+      }
+      #view .connections-toolbar>.field{
+        display:grid;gap:7px;width:100%;max-width:none!important;min-width:0;margin:0
+      }
+      #view .connections-toolbar>.field>span{
+        display:block;margin:0;color:var(--muted);font-size:11px;font-weight:700
+      }
+      #view .connections-toolbar input,
+      #view .connections-toolbar select{
+        width:100%;min-width:0;height:46px;min-height:46px;box-sizing:border-box;padding:0 13px;
+        border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink)
+      }
+      #view .connections-toolbar input:focus,
+      #view .connections-toolbar select:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent)}
+      #view .discover-connections-grid,
+      #view .connections-people-grid{align-items:stretch}
+      #view .discover-connections-grid>.student-card,
+      #view .connections-people-grid>.student-card{
+        display:grid;grid-template-rows:auto auto minmax(44px,1fr) auto;align-content:stretch;
+        height:100%;min-height:270px;padding:22px;gap:0
+      }
+      #view .discover-connections-grid>.student-card .person-card-head,
+      #view .connections-people-grid>.student-card .person-card-head{min-width:0}
+      #view .discover-connections-grid>.student-card .person-tags,
+      #view .connections-people-grid>.student-card .person-tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 11px;padding:0}
+      #view .discover-connections-grid>.student-card .person-interests,
+      #view .connections-people-grid>.student-card .person-interests{
+        min-width:0;min-height:44px;margin:0;display:-webkit-box;overflow:hidden;
+        -webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.65
+      }
+      #view .discover-connections-grid>.student-card .profile-actions,
+      #view .connections-people-grid>.student-card .profile-actions{
+        align-self:end;display:flex;gap:8px;margin:0;padding-top:20px
+      }
+      #view .discover-connections-grid>.student-card .profile-actions button,
+      #view .connections-people-grid>.student-card .profile-actions button{
+        flex:1;min-width:0;height:43px;min-height:43px;border-radius:12px;font-size:12px
+      }
+      @media(max-width:980px){
+        #view .discover-filter-panel.multi-school-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px}
+        #view .discover-filter-panel.multi-school-filters .discover-filter-reset{grid-column:2;width:100%}
+        #view .connections-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}
+      }
+      @media(max-width:760px){
+        #view .connections-toolbar{grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0}
+        #view .discover-filter-panel.multi-school-filters{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
+        #view .discover-filter-panel.multi-school-filters .discover-filter-reset{grid-column:1;width:100%}
+        #view .discover-connections-grid>.student-card,
+        #view .connections-people-grid>.student-card{
+          min-height:0;height:auto;padding:15px 16px;grid-template-columns:minmax(0,1fr) 94px;
+          grid-template-rows:auto auto auto;column-gap:12px;row-gap:7px;border-radius:20px
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head,
+        #view .connections-people-grid>.student-card>.person-card-head{
+          grid-column:1;grid-row:1;display:grid;grid-template-columns:50px minmax(0,1fr);gap:11px;align-items:center
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head .avatar,
+        #view .connections-people-grid>.student-card>.person-card-head .avatar{
+          width:50px;height:50px;min-width:50px;border-radius:15px
+        }
+        #view .discover-connections-grid>.student-card>.person-tags,
+        #view .connections-people-grid>.student-card>.person-tags{
+          grid-column:1;grid-row:2;margin:0;padding-inline-start:61px;gap:5px
+        }
+        #view .discover-connections-grid>.student-card>.person-tags .post-kind,
+        #view .discover-connections-grid>.student-card>.person-tags .branch-tag,
+        #view .connections-people-grid>.student-card>.person-tags .post-kind,
+        #view .connections-people-grid>.student-card>.person-tags .branch-tag{padding:4px 7px;font-size:8px;border-radius:8px}
+        #view .discover-connections-grid>.student-card>.person-interests,
+        #view .connections-people-grid>.student-card>.person-interests{
+          grid-column:1;grid-row:3;min-height:0;padding-inline-start:61px;font-size:10px;line-height:1.35;
+          white-space:nowrap;text-overflow:ellipsis;-webkit-line-clamp:1
+        }
+        #view .discover-connections-grid>.student-card>.profile-actions,
+        #view .connections-people-grid>.student-card>.profile-actions{
+          grid-column:2;grid-row:1 / span 3;align-self:center;display:grid;grid-template-columns:minmax(0,1fr);
+          gap:7px;width:94px;margin:0;padding:0
+        }
+        #view .discover-connections-grid>.student-card>.profile-actions button,
+        #view .connections-people-grid>.student-card>.profile-actions button{
+          width:100%;height:37px;min-height:37px;padding:0 7px;font-size:10px
+        }
+      }
+      @media(max-width:390px){
+        #view .discover-connections-grid>.student-card,
+        #view .connections-people-grid>.student-card{grid-template-columns:minmax(0,1fr) 82px;column-gap:9px;padding:13px}
+        #view .discover-connections-grid>.student-card>.profile-actions,
+        #view .connections-people-grid>.student-card>.profile-actions{width:82px}
+      }
       @media(max-width:600px){
         #modalRoot .modal:has(#profileFormPlus){width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:18px}
         #modalRoot .modal:has(#profileFormPlus) .row{grid-template-columns:minmax(0,1fr);gap:0}
@@ -267,7 +382,7 @@
       </section>
       <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
       <p class="discover-result-count">${people.length} ${text(people.length===1?'student':'students','طالب')}</p>
-      <div class="grid-3 discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}">${text('Message','مراسلة')}</button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
+      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}">${text('Message','مراسلة')}</button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
   };
   document.addEventListener('change',event=>{
     const id=event.target?.id;
@@ -311,14 +426,20 @@
     });
     const search=document.querySelector('#view #connectionSearch');
     if(search&&!document.querySelector('#view #connectionSchoolFilter')){
+      const searchLabel=search.closest('label');
       const label=document.createElement('label');label.className='field multi-school-connection-filter';
       const caption=document.createElement('span');caption.textContent=text('School / University','المدرسة / الجامعة');
       const select=document.createElement('select');select.id='connectionSchoolFilter';
       select.innerHTML=`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
       select.value=state.connectionsSchoolFilter||'all';
       select.addEventListener('change',()=>{state.connectionsSchoolFilter=select.value;applyConnectionSchoolFilter()});
-      label.append(caption,select);search.closest('label')?.after(label);
+      const toolbar=document.createElement('div');toolbar.className='connections-toolbar';
+      if(searchLabel?.parentNode){searchLabel.parentNode.insertBefore(toolbar,searchLabel);toolbar.append(searchLabel,label)}
+      else label.classList.add('connections-toolbar-orphan');
     }
+    const tabs=document.querySelector('#view .connections-tabs');
+    const grid=tabs?.nextElementSibling;
+    if(grid?.classList.contains('grid-3'))grid.classList.add('people-grid','connections-people-grid');
     applyConnectionSchoolFilter();
   }
   function applyConnectionSchoolFilter(){
