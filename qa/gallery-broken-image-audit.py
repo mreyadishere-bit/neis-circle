@@ -113,6 +113,11 @@ def main():
     if sizes:
         print("GALLERY_IMAGE_SIZE_RANGE_BYTES="+str(min(sizes))+":"+str(max(sizes)))
     for item in results:
+        if item["category"]=="art":
+            print("GALLERY_ART_ITEM="+json.dumps({
+              "id":item["id"],"created_at":item["created_at"],
+              "status":item["status"],"mime":item["mime"],"bytes":item["bytes"]
+            },separators=(",",":")))
         if str(item["id"]) in ("63","68"):
             width,height,signature=image_dimensions(item["url"])
             item["dimensions"]=[width,height]
