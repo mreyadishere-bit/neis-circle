@@ -93,6 +93,8 @@ assert.match(social, /p\.branch\|\|'NEIS'/, 'The original social module remains 
 assert.match(about, /NEIS is simply the default institution—not an eligibility requirement/i, 'NEIS must not be presented as an access restriction.');
 assert.match(deploy, /MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE/, 'Deployment must verify a private database backup before migration.');
 assert.match(deploy, /OTHER_SERVICES=UNCHANGED/, 'Deployment must leave unrelated services unchanged.');
+assert.match(deploy, /overlay_backup=STAGE\/"frontend-overlay\.before"/, 'Frontend rollback backup must work when the database schema is already verified and no DB backup directory exists.');
+assert.doesNotMatch(deploy, /overlay_backup=backup\//, 'Frontend rollback must not depend on the optional database backup branch.');
 assert.match(deploy, /about\.html/, 'The public about page must be included in the isolated release.');
 assert.match(deploy, /AUTH_HOOK_PATCH_ANCHOR_MISMATCH/, 'Deployment must patch the live auth layer surgically.');
 assert.match(deploy, /chr\(10\)/, 'The auth hook patch must insert a real newline into the active script.');
