@@ -79,7 +79,7 @@ def main():
         hook_start=staged_auth.find("window.NEISAuthHooks={")
         hook_end=staged_auth.find("};",hook_start)
         if hook_start<0 or hook_end<0: raise RuntimeError("AUTH_HOOK_SOURCE_INVALID")
-        hooks=staged_auth[hook_start:hook_end+2]+"\\n"
+        hooks=staged_auth[hook_start:hook_end+2]+chr(10)
         auth_source=auth_source.replace(anchor,hooks+anchor,1)
         auth_path.write_text(auth_source)
     if "window.NEISAuthHooks" not in auth_path.read_text(): raise RuntimeError("AUTH_HOOK_PATCH_VERIFY_FAILED")
