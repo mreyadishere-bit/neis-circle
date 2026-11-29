@@ -44,7 +44,7 @@ console.log('OAuth callback recovery tests passed (synthetic credentials only)')
 
 const core=fs.readFileSync('scripts/01-core.js','utf8');
 const callbackPos=core.indexOf('oauthSession=await neisRecoverImplicitOAuth(sb)', core.indexOf('let oauthSession=null;'));
-const fallbackGetSessionPos=core.indexOf('const initial=await sb.auth.getSession()',callbackPos);
+const fallbackGetSessionPos=core.indexOf('const initial=await neisInitialSessionWithTimeout(sb,7000)',callbackPos);
 assert(callbackPos>=0 && fallbackGetSessionPos>callbackPos,'OAuth callback should be handled before a regular getSession');
 assert(core.includes('detectSessionInUrl:!neisOAuthCallbackTokens'),'Avoid processing implicit OAuth URL twice');
 assert(!core.includes('detectSessionInUrl:true'),'Prevent duplicate implicit OAuth processing');
