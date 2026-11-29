@@ -382,7 +382,8 @@ async function v4Init(){
     return;
   }
 
-  authUser=data.session?.user||null;
+  // Preserve a user delivered by a late auth-state event between the session read and this assignment.
+  authUser=data.session?.user||authUser||null;
   // Identity fields must come from this authenticated user's database row, never shared browser defaults.
   state.profile={name:'',username:'',grade:'',branch:'',campus:'',school_name:'NEIS',bio:'',interests:'',role:'student'};
   state.onboardingComplete=null;
@@ -482,5 +483,36 @@ async function v4Init(){
     authRoot.innerHTML=`<section class="auth-shell" style="max-width:720px"><div class="auth-card"><h2>${bi('Could not finish loading your account','تعذر إكمال تحميل حسابك')}</h2><p>${bi('Your account is safe. Refresh the page to retry the connection.','حسابك محفوظ. حدّث الصفحة لإعادة محاولة الاتصال.')}</p><div class="modal-actions"><button class="primary" type="button" onclick="location.reload()">${bi('Refresh','تحديث')}</button></div></div></section>`;
   }
 }
+
+// Coalesce the initial and any late Auth bootstrap. A late SIGNED_IN or
+// INITIAL_SESSION event must pass through the same profile/onboarding gate.
+let neisV4InitInFlight=null;
+const neisRunV4Init=v4Init;
+v4Init=function(){
+  if(neisV4InitInFlight)return neisV4InitInFlight;
+  neisV4InitInFlight=Promise.resolve()
+    .then(()=>neisRunV4Init())
+    .finally(()=>{neisV4InitInFlight=null});
+  return neisV4InitInFlight;
+};
+window.__NEISResumeAuthBootstrap=async function(){
+  if(!authUser?.id)return;
+  await v4Init();
+  // Completed accounts also need the identity/phone gate hydrated. Keep this
+  // background load bounded so it cannot leave startup waiting forever.
+  if(!authUser?.id||state.onboardingComplete!==true)return;
+  let timer=0;
+  try{
+    await Promise.race([
+      Promise.resolve().then(()=>loadLiveData()),
+      new Promise(resolve=>{timer=setTimeout(resolve,8000)})
+    ]);
+  }catch(error){
+    console.warn('[NEIS] post-auth hydration did not complete',error);
+  }finally{
+    clearTimeout(timer);
+  }
+  if(authUser?.id&&typeof render==='function')render();
+};
 v4Init();
 })();
