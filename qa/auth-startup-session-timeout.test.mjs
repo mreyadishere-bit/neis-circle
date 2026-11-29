@@ -29,4 +29,37 @@ assert(cachedSession>=0&&firstRead>cachedSession,'a session already restored dur
 assert(resolver.includes("authSessionWithTimeout(()=>sb.auth.getSession(),7000,'auth_session_retry_timeout')"),'OAuth callback recovery retry must also be bounded');
 assert(resolver.includes('setTimeout(()=>finish(null),6500)'),'the existing bounded auth-state recovery listener must remain intact');
 
-console.log('Auth startup session timeout tests passed.');
+
+const core=fs.readFileSync('scripts/01-core.js','utf8');
+const coreStart=core.indexOf('function neisInitialSessionWithTimeout(');
+const coreEnd=core.indexOf('\nasync function initSupabase()',coreStart);
+assert(coreStart>=0&&coreEnd>coreStart,'the first Supabase session read must have a dedicated bounded helper');
+const coreHelper=vm.runInNewContext(
+  core.slice(coreStart,coreEnd)+'\nneisInitialSessionWithTimeout;',
+  {Promise,setTimeout,clearTimeout,Error}
+);
+const noSession={data:{session:null},error:null};
+assert.deepEqual(
+  await coreHelper({auth:{getSession:()=>Promise.resolve(noSession)}},1000),
+  noSession,
+  'the bounded helper must preserve a normal signed-out result'
+);
+const coreStarted=Date.now();
+await assert.rejects(
+  coreHelper({auth:{getSession:()=>new Promise(()=>{})}},35),
+  error=>error?.code==='auth_initial_session_timeout'
+);
+assert(Date.now()-coreStarted<500,'the first Supabase session read must not leave the account shell loading forever');
+const initStart=core.indexOf('async function initSupabase()');
+const initEnd=core.indexOf('\nasync function loadLiveData()',initStart);
+const initBlock=core.slice(initStart,initEnd);
+assert(initBlock.includes('neisInitialSessionWithTimeout(sb,7000)'),'initSupabase must use the bounded first session read');
+assert(initBlock.includes('window.__NEISInitialSessionRestoreCompleted=true;'),'startup must report that the initial session read has completed or timed out');
+assert(initBlock.includes('window.__NEISInitialSessionRestoreTimedOut=true;'),'a timed-out first read must continue without a signed-in session');
+assert(initBlock.includes('lateInitialSession'),'a session restored later must still hydrate the app');
+const resolverStart=source.indexOf('async function resolveInitialSession()');
+const resolverEnd=source.indexOf('\nasync function v4Init()',resolverStart);
+const resolverBlock=source.slice(resolverStart,resolverEnd);
+assert(resolverBlock.includes('window.__NEISInitialSessionRestoreCompleted===true'),'the profile bootstrap must not repeat the initial session read');
+console.log('First Auth session restore timeout tests passed.');
+
