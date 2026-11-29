@@ -54,7 +54,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","20261129180000_multi_school_support.sql"):
+    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -77,29 +77,45 @@ def main():
     if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
     target=RELEASES/("multi-school-"+RUN_ID)
     if target.exists(): raise RuntimeError("TARGET_ALREADY_EXISTS")
-    db_size=int(sql("select pg_database_size('postgres')"))
-    if shutil.disk_usage(BACKUPS).free < int(db_size*1.3)+536870912: raise RuntimeError("INSUFFICIENT_BACKUP_SPACE")
-    backup=BACKUPS/("multi-school-db-"+RUN_ID)
-    backup.mkdir(mode=0o700)
-    dump=backup/"pre-multi-school.dump"
-    with dump.open("wb") as out:
-        p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl"],stdout=out,stderr=subprocess.PIPE,timeout=240)
-    if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("DATABASE_BACKUP_FAILED")
-    check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
-    if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
-    digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-    (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\n")
-    os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
-    print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
-    run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
-    verified=sql("select data_type='text' and is_nullable='NO' and column_default like '%NEIS%' from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='school_name'")
-    if verified!="t": raise RuntimeError("MULTI_SCHOOL_SCHEMA_VERIFY_FAILED")
-    print("MULTI_SCHOOL_SCHEMA=VERIFIED")
+    schema_ready=sql("""
+      select
+        exists(select 1 from information_schema.columns
+          where table_schema='public' and table_name='profiles' and column_name='school_name'
+            and data_type='text' and is_nullable='NO' and column_default like '%NEIS%')
+        and exists(select 1 from pg_constraint
+          where conname='profiles_school_name_length_check' and convalidated)
+        and to_regclass('public.profiles_school_name_lower_idx') is not null
+        and to_regprocedure('public.global_search(text,integer)') is not null
+    """)=="t"
+    if schema_ready:
+        # The additive migration has already been applied and verified. Do not
+        # take another full database dump or issue any database writes for a UI-only update.
+        print("MULTI_SCHOOL_SCHEMA=ALREADY_VERIFIED")
+    else:
+        db_size=int(sql("select pg_database_size('postgres')"))
+        if shutil.disk_usage(BACKUPS).free < int(db_size*1.3)+536870912: raise RuntimeError("INSUFFICIENT_BACKUP_SPACE")
+        backup=BACKUPS/("multi-school-db-"+RUN_ID)
+        backup.mkdir(mode=0o700)
+        dump=backup/"pre-multi-school.dump"
+        with dump.open("wb") as out:
+            p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl"],stdout=out,stderr=subprocess.PIPE,timeout=240)
+        if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("DATABASE_BACKUP_FAILED")
+        check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+        if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
+        digest=hashlib.sha256(dump.read_bytes()).hexdigest()
+        (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\\n")
+        os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
+        print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
+        run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
+        verified=sql("select data_type='text' and is_nullable='NO' and column_default like '%NEIS%' from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='school_name'")
+        if verified!="t": raise RuntimeError("MULTI_SCHOOL_SCHEMA_VERIFY_FAILED")
+        print("MULTI_SCHOOL_SCHEMA=VERIFIED")
     tmp=Path(str(target)+".building")
     shutil.copytree(source,tmp)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"about.html",tmp/"about.html")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
+    shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
     auth_path=tmp/"scripts/03-auth-i18n.js"
     auth_source=auth_path.read_text()
     if "window.NEISAuthHooks" not in auth_source:
@@ -128,9 +144,10 @@ def main():
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
+        live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
-        if "scripts/multi-school-v1.js?v=2.2" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=2.2" not in live_html or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
