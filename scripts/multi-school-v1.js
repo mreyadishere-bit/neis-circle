@@ -134,5 +134,56 @@
   articleCard=function(article){return oldArticleCard({...article,author:article.author?{...article.author,school_name:schoolOf(article.author)}:article.author})};
   const oldGalleryCard=galleryCard;
   galleryCard=function(item){return oldGalleryCard({...item,author:item.author?{...item.author,school_name:schoolOf(item.author)}:item.author})};
+  function decorateInstitutionUi(){
+    const members=new Map((state.members||[]).map(p=>[String(p.id),p]));
+    const profileId=String(state.activeProfileId||'');
+    const ownProfile=members.get(profileId);
+    const hero=document.querySelector('#view .profile-hero');
+    if(hero&&ownProfile){
+      let meta=hero.querySelector('.multi-school-profile-meta');
+      if(!meta){meta=document.createElement('p');meta.className='multi-school-profile-meta';hero.querySelector('.identity-line')?.after(meta)}
+      const value=[schoolOf(ownProfile),gradeOf(ownProfile),branchOf(ownProfile)].filter(Boolean).join(' · ');
+      if(meta.textContent!==value)meta.textContent=value;
+    }
+    document.querySelectorAll('#view article[data-open-profile]').forEach(card=>{
+      const p=members.get(String(card.dataset.openProfile));if(!p)return;
+      let tags=card.querySelector('.person-tags');
+      if(!tags){tags=document.createElement('div');tags.className='person-tags';card.querySelector('.identity-line')?.after(tags)}
+      const value=[gradeOf(p)||text('Student','طالب'),schoolOf(p),branchOf(p)].filter(Boolean);
+      const signature=value.join('|');
+      if(tags.dataset.multiSchoolValue!==signature){
+        tags.innerHTML=`<span class="post-kind">${esc(value[0])}</span><span class="branch-tag">${esc(value[1])}</span>${value[2]?`<span class="post-kind">${esc(value[2])}</span>`:''}`;
+        tags.dataset.multiSchoolValue=signature;
+      }
+    });
+    const search=document.querySelector('#view #connectionSearch');
+    if(search&&!document.querySelector('#view #connectionSchoolFilter')){
+      const label=document.createElement('label');label.className='field multi-school-connection-filter';
+      const caption=document.createElement('span');caption.textContent=text('School / University','المدرسة / الجامعة');
+      const select=document.createElement('select');select.id='connectionSchoolFilter';
+      select.innerHTML=`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+      select.value=state.connectionsSchoolFilter||'all';
+      select.addEventListener('change',()=>{state.connectionsSchoolFilter=select.value;applyConnectionSchoolFilter()});
+      label.append(caption,select);search.closest('label')?.after(label);
+    }
+    applyConnectionSchoolFilter();
+  }
+  function applyConnectionSchoolFilter(){
+    const filter=state.connectionsSchoolFilter||'all';
+    const members=new Map((state.members||[]).map(p=>[String(p.id),p]));
+    document.querySelectorAll('#view #connectionSchoolFilter').forEach(select=>{if(select.value!==filter)select.value=filter});
+    document.querySelectorAll('#view #connectionSearch').forEach(()=>{
+      document.querySelectorAll('#view article[data-open-profile]').forEach(card=>{
+        const p=members.get(String(card.dataset.openProfile));
+        card.hidden=!!(filter!=='all'&&p&&schoolKey(schoolOf(p))!==schoolKey(filter));
+      });
+    });
+  }
+  const viewRoot=document.getElementById('view');
+  if(viewRoot&&'MutationObserver' in window){
+    new MutationObserver(()=>decorateInstitutionUi()).observe(viewRoot,{childList:true,subtree:true});
+  }
+  document.addEventListener('click',event=>{if(event.target?.closest?.('[data-open-profile]'))setTimeout(decorateInstitutionUi,0)});
+  document.addEventListener('input',event=>{if(event.target?.id==='connectionSearch')setTimeout(decorateInstitutionUi,0)});
   window.NEIS_MULTI_SCHOOL={schoolOf,authorMeta,refresh:()=>loadLiveData()};
 })();
