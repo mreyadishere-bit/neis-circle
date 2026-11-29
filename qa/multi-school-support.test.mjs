@@ -13,7 +13,7 @@ const wf = read('.github/workflows/neis-multi-school-support.yml');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.0/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
-assert.match(multi, /maxlength="120"/, 'Institution names must be bounded.');
+assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /GRADE_YEAR_OPTIONS/, 'Grade/year must remain a selectable list.');
 assert.match(multi, /OTHER_VALUE='__other__'/, 'Profile lists must include an explicit Other option.');
 assert.match(multi, /function schoolValues\(/, 'School choices must include known institutions dynamically.');
@@ -27,7 +27,7 @@ assert.match(multi, /function readChoice\(/, 'Selected and custom values must be
 assert.match(multi, /School \/ University/, 'Profile must expose a school/university field.');
 assert.match(multi, /NEIS is selected by default/, 'The default must be clearly communicated.');
 assert.match(multi, /school_name:school/, 'School must be persisted to the profile.');
-assert.match(multi, /bindSchoolSuggestions/, 'NEIS branch suggestions must be conditional on selecting NEIS.');
+assert.match(multi, /bindMultiSchoolFields/, 'All profile select fields must bind their Other inputs and dependent branch list.');
 assert.match(multi, /NEISAuthHooks\.onboardingScreen/, 'The onboarding extension must use the auth hook.');
 assert.match(multi, /onsubmit=window\.NEISAuthHooks\.saveOnboarding/, 'The onboarding form must submit through the auth hook.');
 assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
