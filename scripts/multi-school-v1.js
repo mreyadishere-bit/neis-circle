@@ -8,6 +8,14 @@
   const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
   const schoolOf=p=>clean(p?.school_name||p?.schoolName)||DEFAULT_SCHOOL;
   const schoolKey=value=>clean(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ');
+  function normalizeSearch(value){
+    return String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+  }
+  function matchesSearch(query,...values){
+    if(!query)return true;
+    const haystack=normalizeSearch(values.flat(Infinity).filter(value=>value!==null&&value!==undefined).map(value=>String(value)).join(' '));
+    return haystack.includes(query);
+  }
   const isNeisSchool=value=>['neis','nile egyptian international schools','nile egyptian international school'].includes(schoolKey(value));
   const branchOf=p=>clean(p?.branch||p?.campus);
   const gradeOf=p=>clean(p?.grade);
