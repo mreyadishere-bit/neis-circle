@@ -25,13 +25,14 @@ def sql(statement):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","multi-school-v1.js","20261129180000_multi_school_support.sql"):
+    for name in ("index.html","about.html","multi-school-v1.js","20261129180000_multi_school_support.sql"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
     js=(STAGE/"multi-school-v1.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     if "scripts/multi-school-v1.js?v=1.0" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "from any school or university" not in (STAGE/"about.html").read_text(): raise RuntimeError("ABOUT_CONTRACT_FAILED")
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
@@ -66,6 +67,7 @@ def main():
     tmp=Path(str(target)+".building")
     shutil.copytree(source,tmp)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
+    shutil.copy2(STAGE/"about.html",tmp/"about.html")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
     if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
     tmp.rename(target)
@@ -82,7 +84,8 @@ def main():
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
-        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
+        if "scripts/multi-school-v1.js?v=1.0" not in live_html or "All schools" not in live_js or "from any school or university" not in live_about: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
