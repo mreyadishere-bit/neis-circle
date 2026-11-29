@@ -37,6 +37,7 @@ jobs:
           node --check scripts/05-social.js
           node --check scripts/neis-play-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-social-fast-v1.py
+          node qa/home-whatsapp-cta.test.mjs
           node qa/neis-play-v1.test.mjs
           node qa/neis-play-v2.test.mjs
           node qa/neis-play-room-links.test.mjs
