@@ -45,7 +45,7 @@ def digest(value):
 
 def verify_transparent_png(path):
     raw = path.read_bytes()
-    check(raw.startswith(b'\\x89PNG\\r\\n\\x1a\\n') and len(raw) >= 29 and raw[12:16] == b'IHDR',
+    check(raw.startswith(b'\x89PNG\r\n\x1a\n') and len(raw) >= 29 and raw[12:16] == b'IHDR',
           'WHATSAPP_ASSET_NOT_PNG')
     color_type = raw[25]
     has_transparency = color_type in (4, 6) or b'tRNS' in raw

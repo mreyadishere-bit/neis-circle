@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/home-whatsapp-cta-v1"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage' /home/ubuntu/neis-backups/locks"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$target:$stage/05-social.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-home-whatsapp-cta.py "$target:$stage/deploy.py"
           # PNG rendered from the WhatsApp logo SVG sourced from WhatsApp's official website.
@@ -65,7 +65,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           data = Path('/tmp/whatsapp-mark.png').read_bytes()
-          if not data.startswith(b'\\x89PNG\\r\\n\\x1a\\n') or len(data) < 29 or data[12:16] != b'IHDR':
+          if not data.startswith(b'\x89PNG\r\n\x1a\n') or len(data) < 29 or data[12:16] != b'IHDR':
               raise SystemExit('Downloaded WhatsApp asset is not a valid PNG')
           if data[25] not in (4, 6) and b'tRNS' not in data:
               raise SystemExit('Downloaded WhatsApp PNG has no transparent background')
@@ -81,4 +81,4 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/home-whatsapp-cta-v1"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_SHA=$GITHUB_SHA python3 '$stage/deploy.py'"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock env GITHUB_SHA=$GITHUB_SHA python3 '$stage/deploy.py'"
