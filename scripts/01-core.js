@@ -350,31 +350,43 @@ async function initSupabase(){
       }
       if(!supabaseAuthSubscription){
         const listener=sb.auth.onAuthStateChange((event,session)=>{
-          // Auth callback must be synchronous. Awaiting a Supabase query here
-          // deadlocks auth initialization and can cause repeated Google sign-ins.
+          // Keep this callback synchronous: Supabase Auth can deadlock when a
+          // database request is awaited from inside its auth-state callback.
+          let shouldResumeAuthBootstrap=false;
           if(session?.user){
             const lateInitialSession=event==='INITIAL_SESSION'&&window.__NEISInitialSessionRestoreTimedOut===true;
             authUser=session.user;
             window.__NEISOAuthCallbackPending=false;
             window.__NEISInitialSessionRestoreTimedOut=false;
-            if(lateInitialSession){
+            // A late Auth event can arrive after v4Init already rendered the
+            // signed-out screen. Re-run the profile/onboarding gate instead of
+            // loading feed data and calling render() with onboardingComplete=null.
+            shouldResumeAuthBootstrap=lateInitialSession ||
+              (state.onboardingComplete===null &&
+               ['INITIAL_SESSION','SIGNED_IN','USER_UPDATED','TOKEN_REFRESHED'].includes(event));
+            if(shouldResumeAuthBootstrap){
               setTimeout(()=>{
-                Promise.resolve().then(()=>loadLiveData()).then(()=>{
-                  if(typeof render==='function')render();
-                }).catch(error=>console.error('[NEIS] late initial auth hydration failed',error));
+                const resume=window.__NEISResumeAuthBootstrap;
+                if(typeof resume!=='function'){
+                  console.error('[NEIS] Auth bootstrap resume handler is unavailable');
+                  return;
+                }
+                Promise.resolve().then(()=>resume()).catch(error=>
+                  console.error('[NEIS] late Auth bootstrap failed',error)
+                );
               },0);
             }
           }else if(event==='SIGNED_OUT'){
             authUser=null;
           }
           if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')return;
-          if(authUser&&(event==='SIGNED_IN'||event==='USER_UPDATED')){
+          if(authUser&&(event==='SIGNED_IN'||event==='USER_UPDATED')&&!shouldResumeAuthBootstrap){
             setTimeout(()=>{
               Promise.resolve().then(()=>loadLiveData()).then(()=>{
                 if(typeof render==='function')render();
               }).catch(error=>console.error('[NEIS] deferred auth hydration failed',error));
             },0);
-          }else if(typeof render==='function'){
+          }else if(!shouldResumeAuthBootstrap&&typeof render==='function'){
             setTimeout(()=>render(),0);
           }
         });
