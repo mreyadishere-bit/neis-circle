@@ -1,0 +1,94 @@
+import { chromium } from 'playwright';
+
+// This browser test uses a fully synthetic Supabase client. It does not sign in,
+// create a real user, call the production Auth API, or write application data.
+// It reproduces the race where the initial getSession() never resolves and a
+// valid INITIAL_SESSION event arrives only after the app has shown its login UI.
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({serviceWorkers:'block'});
+const page=await context.newPage();
+const mockSupabase=`(()=> {
+  const user={
+    id:'00000000-0000-4000-8000-000000000123',
+    email:'qa-student@example.invalid',
+    user_metadata:{full_name:'QA Student'},
+    app_metadata:{provider:'google',providers:['google']}
+  };
+  const session={access_token:'synthetic-only',token_type:'bearer',expires_in:3600,user};
+  const query=()=>{
+    const builder={
+      select(){return this},
+      eq(){return this},
+      order(){return this},
+      limit(){return this},
+      maybeSingle(){return Promise.resolve({data:null,error:null})},
+      then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject)}
+    };
+    return builder;
+  };
+  window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED=false;
+  window.supabase={
+    createClient(){
+      return {
+        auth:{
+          storageKey:'sb-supabase-auth-token',
+          getSession(){return new Promise(()=>{})},
+          onAuthStateChange(callback){
+            // Registration occurs after the real application's 7s timeout.
+            setTimeout(()=>{
+              window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED=true;
+              callback('INITIAL_SESSION',session);
+            },900);
+            return {data:{subscription:{unsubscribe(){}}}};
+          }
+        },
+        from(){return query()},
+        rpc(){return Promise.resolve({data:{phone_validated:false,phone_verified:false},error:null})},
+        channel(){
+          const channel={on(){return channel},subscribe(){return channel}};
+          return channel;
+        },
+        removeChannel(){return Promise.resolve({})}
+      };
+    }
+  };
+})();`;
+await page.route(/https:\/\/(cdn\.jsdelivr\.net\/npm|unpkg\.com)\/@supabase\/supabase-js@2\.117\.2.*/,route=>
+  route.fulfill({status:200,contentType:'application/javascript',body:mockSupabase})
+);
+const pageErrors=[];
+page.on('pageerror',error=>pageErrors.push(error.name+': '+error.message));
+try{
+  await page.goto('https://neiscircle.site/?#/home',{waitUntil:'domcontentloaded',timeout:35000});
+  await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:15000});
+  await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:16000});
+  await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:12000});
+  const snapshot=await page.evaluate(()=>({
+    lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
+    resumeHandler:typeof window.__NEISResumeAuthBootstrap==='function',
+    onboardingForm:!!document.querySelector('#onboardForm'),
+    loading:!!document.querySelector('#authRoot .auth-loading'),
+    authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,500)
+  }));
+  console.log('LATE_AUTH_BOOTSTRAP_SNAPSHOT='+JSON.stringify(snapshot));
+  if(!snapshot.onboardingForm)throw new Error('Late Google session did not reach the new-student onboarding form');
+  if(snapshot.loading)throw new Error('Late Google session left the app on Preparing your account');
+  if(!snapshot.authText.includes('Complete your student profile'))throw new Error('Expected profile onboarding screen was not rendered');
+  console.log('LATE_AUTH_BOOTSTRAP=PASS');
+}catch(error){
+  console.error('LATE_AUTH_BOOTSTRAP=FAIL',error.message);
+  console.error('BROWSER_ERRORS='+JSON.stringify(pageErrors.slice(0,15)));
+  try{
+    const snapshot=await page.evaluate(()=>({
+      lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
+      resumeHandler:typeof window.__NEISResumeAuthBootstrap==='function',
+      authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,500),
+      loading:!!document.querySelector('#authRoot .auth-loading')
+    }));
+    console.error('LATE_AUTH_BOOTSTRAP_LAST_STATE='+JSON.stringify(snapshot));
+  }catch(_){}
+  process.exitCode=1;
+}finally{
+  await context.close();
+  await browser.close();
+}
