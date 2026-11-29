@@ -11,7 +11,7 @@ const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.0/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.1/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /GRADE_YEAR_OPTIONS/, 'Grade/year must remain a selectable list.');
@@ -46,6 +46,18 @@ assert.doesNotMatch(multi, /\b(profileView|personCard|requestCard|connectionsVie
 assert.match(multi, /MutationObserver/, 'Profile and connection UI must be decorated after the social module renders.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
+const vm = await import('node:vm');
+const helperStart = multi.indexOf('  function normalizeSearch(');
+const helperEnd = multi.indexOf('  const schoolOf=', helperStart);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Discover search helpers must be defined before the discovery renderer.');
+const helperSource = multi.slice(helperStart, helperEnd);
+const searchHelpers = vm.runInNewContext(helperSource + '\n({ normalizeSearch, matchesSearch })');
+assert.equal(searchHelpers.normalizeSearch('  Nile   Egyptian INTERNATIONAL Schools  '), 'nile egyptian international schools');
+assert.equal(searchHelpers.matchesSearch('physics', 'Grade 11', ['Chess', 'Physics', 'Robotics']), true);
+assert.equal(searchHelpers.matchesSearch('university', 'NEIS', 'Grade 11'), false);
+assert.equal(searchHelpers.matchesSearch('', 'anything'), true);
+assert.match(multi, /const query=normalizeSearch\(state\.query\)/, 'Discover must normalize queries with the in-module helper.');
+assert.match(multi, /matchesSearch\(query,p\.full_name/, 'Discover must use the in-module matcher rather than missing external helpers.');
 assert.match(multi, /function authorMeta\(p\)\{return \[schoolOf\(p\),gradeOf\(p\),branchOf\(p\)\]/, 'Posts, articles and gallery author metadata must include institution.');
 assert.match(migration, /p\.full_name,p\.username,p\.grade,p\.school_name,p\.branch/, 'Global search must include institution names.');
 assert.match(multi, /state\.profile\.school_name=schoolOf\(own\)/, 'The current user profile must hydrate its institution from the database.');
