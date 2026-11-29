@@ -60,9 +60,12 @@ def main():
         raise RuntimeError("GALLERY_READ_RESULT_INVALID")
     results=[]
     counts={}
+    mime_counts={}
+    browser_safe={"image/jpeg","image/png","image/webp","image/gif","image/avif","image/svg+xml","image/bmp"}
     for row in rows:
         status,mime,size=check_url(row.get("image_url"))
         counts[status]=counts.get(status,0)+1
+        mime_counts[mime or "UNKNOWN"]=mime_counts.get(mime or "UNKNOWN",0)+1
         results.append({
           "id":row.get("id"),
           "category":row.get("category"),
@@ -73,9 +76,12 @@ def main():
         })
     print("GALLERY_TOTAL_RECORDS="+str(len(results)))
     print("GALLERY_IMAGE_URL_STATUS_COUNTS="+json.dumps(counts,sort_keys=True))
+    print("GALLERY_IMAGE_MIME_COUNTS="+json.dumps(mime_counts,sort_keys=True))
     for item in results:
         if item["status"]!="HTTP_IMAGE_OK":
             print("GALLERY_IMAGE_ISSUE="+json.dumps(item,separators=(",",":")))
+        elif item["mime"] not in browser_safe:
+            print("GALLERY_IMAGE_FORMAT_REVIEW="+json.dumps(item,separators=(",",":")))
     print("GALLERY_IMAGE_AUDIT=READ_ONLY_COMPLETE")
 if __name__=="__main__":
     main()
