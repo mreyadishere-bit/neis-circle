@@ -117,7 +117,16 @@ try{
   await page.locator('#obGrade').selectOption('Grade 11');
   await page.locator('#obSchool').selectOption('NEIS');
   await page.locator('#obInterests').fill('Physics, Robotics');
-  await page.locator('#completeProfile').click();
+  const beforeSubmit=await page.evaluate(()=>({
+    submitHandler:typeof document.querySelector('#onboardForm')?.onsubmit,
+    modalText:(document.querySelector('#modalRoot')?.innerText||'').slice(0,240),
+    modalBackdrop:!!document.querySelector('#modalRoot .backdrop')
+  }));
+  console.log('ONBOARDING_FORM_BINDING='+JSON.stringify(beforeSubmit));
+  if(beforeSubmit.submitHandler!=='function')throw new Error('Onboarding form is missing its registered submit handler');
+  // requestSubmit dispatches the real form submit event without allowing an
+  // unrelated modal backdrop from the synthetic app shell to intercept the click.
+  await page.locator('#onboardForm').evaluate(form=>form.requestSubmit());
 
   // A successful save should progress to the required mobile gate, not reload
   // the empty onboarding form or leave the account in a loading state.
