@@ -683,6 +683,17 @@
     try{session=(await sb?.auth?.getSession?.())?.data?.session||null}catch(_){}
     if(!session?.user)return;
 
+    // Never place a notification modal over account creation or the
+    // mandatory phone-verification gate. Resume the prompt once the app is
+    // fully ready, so onboarding controls remain clickable on every device.
+    const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');
+    const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;
+    const appNotReady=!document.body.classList.contains('app-ready');
+    if(registrationInProgress||accountBootstrapPending||appNotReady){
+      scheduleNotificationOnboarding(2500);
+      return;
+    }
+
     const mode='permission';
     if(notificationOnboardingShown||typeof openModal!=='function')return;
     if(document.querySelector('#modalRoot .modal')){
