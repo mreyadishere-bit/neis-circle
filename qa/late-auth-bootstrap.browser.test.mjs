@@ -154,6 +154,9 @@ try{
     return {
       submitCalled,valid,invalidFields,phoneGate:!!document.querySelector('#phoneGateForm'),
       onboarding:!!document.querySelector('#onboardForm'),
+      modalText:(document.querySelector('#modalRoot .modal')?.innerText||'').slice(0,400),
+      appReady:document.body.classList.contains('app-ready'),
+      identity:window.state?.identityVerification||null,
       buttonDisabled:!!button?.disabled,buttonText:button?.textContent||'',
       error:(document.querySelector('#onboardError')?.innerText||'').slice(0,500),
       saved
@@ -177,7 +180,15 @@ try{
   const notificationOverlayDuringPhoneGate=await page.evaluate(()=>
     /notifications are blocked|enable notifications/i.test(document.querySelector('#modalRoot .modal')?.innerText||'')
   );
-  if(notificationOverlayDuringPhoneGate)throw new Error('Notification prompt is covering the phone registration gate');
+  if(notificationOverlayDuringPhoneGate){
+    const gateState=await page.evaluate(()=>({
+      modalText:(document.querySelector('#modalRoot .modal')?.innerText||'').slice(0,400),
+      appReady:document.body.classList.contains('app-ready'),
+      identity:window.state?.identityVerification||null,
+      onboardingComplete:window.state?.onboardingComplete
+    }));
+    throw new Error('Notification prompt is covering the phone registration gate: '+JSON.stringify(gateState));
+  }
   const snapshot=await page.evaluate(()=>({
     lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
     profileForm:!!document.querySelector('#onboardForm'),
