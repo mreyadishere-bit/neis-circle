@@ -88,7 +88,9 @@ async function saveOnboarding(e){
 }
 window.NEISAuthHooks={
   get root(){return authRoot},
+  get onboardingScreen(){return onboardingScreen},
   set onboardingScreen(fn){if(typeof fn==='function')onboardingScreen=fn},
+  get saveOnboarding(){return saveOnboarding},
   set saveOnboarding(fn){if(typeof fn==='function')saveOnboarding=fn},
   signOut:()=>signOut()
 };
