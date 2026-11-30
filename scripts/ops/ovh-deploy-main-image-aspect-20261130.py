@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Deploy only the corrected root social-preview image; preserve app and Caddy routing."""
+"""Deploy only the corrected root social-preview image; preserve app and Caddy routing.
+
+This release changes the public metadata image only; it does not touch route config.
+"""
 from pathlib import Path
 import hashlib,json,os,re,shutil,subprocess,sys
 
