@@ -105,6 +105,7 @@ try{
   await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:18000});
   await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
   await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:18000});
+  await page.waitForFunction(()=>typeof document.querySelector('#onboardForm')?.onsubmit==='function',{timeout:5000});
 
   // Allow delayed startup recovery, then attempt Home before the profile is saved.
   await page.waitForTimeout(8500);
