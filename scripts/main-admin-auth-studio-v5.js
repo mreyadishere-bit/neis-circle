@@ -393,15 +393,20 @@
     const user=(data?.users||[]).find(u=>u.user_id===id);
     if(!user)return;
     const subject=user.display_name||user.email||'this user';
-    const exact='DELETE '+id;
-    const typed=window.prompt('Permanently delete '+subject+'? This deletes the authentication account and can remove associated database records. This action cannot be undone.\n\nType exactly:\n'+exact,'');
-    if(typed!==exact)return;
+    // Keep the exact target-bound confirmation for the protected RPC,
+    // but make the human-facing confirmation quick and consistent.
+    const serverConfirmation='DELETE '+id;
+    const typed=window.prompt(
+      'Permanently delete '+subject+'? This deletes the authentication account and can remove associated database records. This action cannot be undone.\n\nType DELETE to confirm.',
+      ''
+    );
+    if(typed!=='DELETE')return;
     if(!window.confirm('Final confirmation: permanently delete the account '+subject+'?'))return;
     moderationPending.add(id);
     render();message('Deleting '+subject+'…');
     try{
       const {error}=await sb.rpc('neis_admin_delete_account',
-        {p_user_id:id,p_confirmation:exact});
+        {p_user_id:id,p_confirmation:serverConfirmation});
       if(error)throw error;
       clearSelection();overview=null;
       message('Account permanently deleted.');
