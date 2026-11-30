@@ -81,5 +81,17 @@ assert(wrapperStart>=0&&wrapperEnd>wrapperStart,'v4Init must be coalesced and ex
 assert(wrapperBlock.includes('window.__NEISResumeAuthBootstrap=async function()'),'the late Auth resume callback must be registered before initial startup');
 assert(wrapperBlock.includes('await v4Init();'),'late sessions must re-run the profile/onboarding resolution');
 assert(wrapperBlock.includes('state.onboardingComplete!==true'),'incomplete accounts must stay on onboarding instead of entering live hydration');
+
+// A successful profile lookup with no row is a known new account, not a
+// transient/unknown state. Preserve that meaning across both bootstrap and
+// the regular loadLiveData refresh wrapper.
+assert(source.includes('}else if(!profileCheck.error){'),'a successful empty profile lookup must mark onboarding incomplete');
+assert(source.includes('state.onboardingComplete=false;'),'new accounts must retain the incomplete onboarding state');
+const liveLoadStart=source.indexOf('const v3Load=loadLiveData;');
+const liveLoadEnd=source.indexOf('const v3Render=render;',liveLoadStart);
+const liveLoadBlock=source.slice(liveLoadStart,liveLoadEnd);
+assert(liveLoadStart>=0&&liveLoadEnd>liveLoadStart,'the profile state refresh wrapper must exist');
+assert(liveLoadBlock.includes('if(!error){'),'a successful profile refresh must resolve the onboarding state');
+assert(liveLoadBlock.includes('data?data.onboarding_complete===true:false'),'an empty successful profile refresh must preserve the new-account onboarding gate');
 console.log('Auth session restore and late onboarding bootstrap tests passed.');
 
