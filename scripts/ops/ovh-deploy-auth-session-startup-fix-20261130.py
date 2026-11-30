@@ -12,7 +12,7 @@ COMPOSE = DOCKER + ['compose'] + [x for f in (
     'docker-compose.frontend-public.yml', 'docker-compose.auth-public-direct.yml'
 ) for x in ('-f', f)]
 MARKER_BASE = '20261130-auth-init-session-timeout'
-ASSETS = ('scripts/01-core.js', 'scripts/03-auth-i18n.js', 'scripts/multi-school-v1.js')
+ASSETS = ('scripts/01-core.js', 'scripts/03-auth-i18n.js', 'scripts/multi-school-v1.js', 'scripts/pwa-install-v117.js')
 def require(condition, message):
     if not condition: raise RuntimeError(message)
 def run(cmd, timeout=90, check=True):
@@ -28,6 +28,7 @@ def main():
     core = sources['scripts/01-core.js']
     auth = sources['scripts/03-auth-i18n.js']
     multi = sources['scripts/multi-school-v1.js']
+    pwa = sources['scripts/pwa-install-v117.js']
     require(all(v in core for v in (
         "function neisInitialSessionWithTimeout(client,ms=7000){",
         "const initial=await neisInitialSessionWithTimeout(sb,7000);",
@@ -61,6 +62,12 @@ def main():
         "identity_verification_status",
         "state.onboardingComplete=true;"
     )), 'ONBOARDING_SAVE_SOURCE_MISSING')
+    require(all(v in pwa for v in (
+        "const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');",
+        "const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;",
+        "const appNotReady=!document.body.classList.contains('app-ready');",
+        "scheduleNotificationOnboarding(2500);"
+    )), 'ONBOARDING_NOTIFICATION_GUARD_MISSING')
     for asset in ASSETS:
         run(['node', '--check', str(incoming[asset])], timeout=20)
     run(COMPOSE + ['config', '--quiet'], timeout=50)
@@ -140,6 +147,12 @@ def main():
             "identity_verification_status",
             "state.onboardingComplete=true;"
         )), 'LIVE_ONBOARDING_SAVE_FIX_FAILED')
+        require(all(v in live_codes['scripts/pwa-install-v117.js'] for v in (
+            "const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');",
+            "const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;",
+            "const appNotReady=!document.body.classList.contains('app-ready');",
+            "scheduleNotificationOnboarding(2500);"
+        )), 'LIVE_ONBOARDING_NOTIFICATION_GUARD_FAILED')
     except Exception:
         if changed:
             OVERLAY.write_text(original)
