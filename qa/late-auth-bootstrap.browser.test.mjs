@@ -106,6 +106,11 @@ try{
   await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
   await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:18000});
   await page.waitForFunction(()=>typeof document.querySelector('#onboardForm')?.onsubmit==='function',{timeout:5000});
+  await page.waitForTimeout(2800);
+  const notificationOverlayDuringOnboarding=await page.evaluate(()=>
+    /notifications are blocked|enable notifications/i.test(document.querySelector('#modalRoot .modal')?.innerText||'')
+  );
+  if(notificationOverlayDuringOnboarding)throw new Error('Notification prompt is covering the onboarding form');
 
   // Allow delayed startup recovery, then attempt Home before the profile is saved.
   await page.waitForTimeout(8500);
@@ -169,6 +174,10 @@ try{
   await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:18000});
   await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
   await page.waitForFunction(()=>!!document.querySelector('#phoneGateForm'),{timeout:20000});
+  const notificationOverlayDuringPhoneGate=await page.evaluate(()=>
+    /notifications are blocked|enable notifications/i.test(document.querySelector('#modalRoot .modal')?.innerText||'')
+  );
+  if(notificationOverlayDuringPhoneGate)throw new Error('Notification prompt is covering the phone registration gate');
   const snapshot=await page.evaluate(()=>({
     lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
     profileForm:!!document.querySelector('#onboardForm'),
