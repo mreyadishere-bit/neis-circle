@@ -74,7 +74,7 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-main-image-aspect-20261130.py
       - name: Verify live homepage metadata and image bytes
         run: |
-          python3 - <<'PY'
+          /tmp/neis-main-venv/bin/python - <<'PY'
           import urllib.request
           from PIL import Image
           from io import BytesIO
