@@ -688,8 +688,11 @@
     // fully ready, so onboarding controls remain clickable on every device.
     const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');
     const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;
+    const phoneVerificationPending=typeof state==='undefined'||
+      state.identityVerification?.__loaded!==true||
+      !(state.identityVerification.phone_validated||state.identityVerification.phone_verified);
     const appNotReady=!document.body.classList.contains('app-ready');
-    if(registrationInProgress||accountBootstrapPending||appNotReady){
+    if(registrationInProgress||accountBootstrapPending||phoneVerificationPending||appNotReady){
       scheduleNotificationOnboarding(2500);
       return;
     }
