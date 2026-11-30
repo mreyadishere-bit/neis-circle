@@ -130,13 +130,21 @@ try{
     let submitCalled=false;
     const original=form.onsubmit;
     form.onsubmit=function(event){submitCalled=true;return original.call(this,event)};
+    const invalidFields=Array.from(form.elements)
+      .filter(element=>element.willValidate&&!element.checkValidity())
+      .map(element=>({
+        id:element.id,name:element.name,type:element.type,value:element.value,
+        required:element.required,pattern:element.pattern,
+        validationMessage:element.validationMessage,
+        outerHTML:element.outerHTML.slice(0,500)
+      }));
     const valid=form.checkValidity();
     if(valid)form.requestSubmit();
     await new Promise(resolve=>setTimeout(resolve,8500));
     const button=document.querySelector('#completeProfile');
     let saved=null;try{saved=JSON.parse(localStorage.getItem('__neis_qa_profile_row')||'null')}catch(_){}
     return {
-      submitCalled,valid,phoneGate:!!document.querySelector('#phoneGateForm'),
+      submitCalled,valid,invalidFields,phoneGate:!!document.querySelector('#phoneGateForm'),
       onboarding:!!document.querySelector('#onboardForm'),
       buttonDisabled:!!button?.disabled,buttonText:button?.textContent||'',
       error:(document.querySelector('#onboardError')?.innerText||'').slice(0,500),
