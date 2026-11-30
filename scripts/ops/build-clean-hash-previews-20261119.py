@@ -55,7 +55,7 @@ def build_image(source, target, width, height):
 
 def build_html(slug, title, description, target):
     share_url = SITE + "/" + slug
-    image_url = SITE + "/assets/share-link/" + slug + ".webp?v=20261119-proportions"
+    image_url = SITE + "/assets/share-link/" + slug + ".webp?v=20261130-approved-art"
     page_title = title + " | NEIS Circle"
     html = f"""<!doctype html>
 <html lang="en">
@@ -109,7 +109,7 @@ def main():
         build_html(slug,title,description,out/"html"/(slug+".html"))
         summary[slug]={"url":SITE+"/"+slug,
                        "app_url":SITE+"/#/"+slug,
-                       "og_image":SITE+"/assets/share-link/"+slug+".webp?v=20261119-proportions",
+                       "og_image":SITE+"/assets/share-link/"+slug+".webp?v=20261130-approved-art",
                        "original_dimensions":[w,h],
                        "corrected_artwork_width":corrected}
     (out/"mapping.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
