@@ -12,7 +12,7 @@ COMPOSE = DOCKER + ['compose'] + [x for f in (
     'docker-compose.frontend-public.yml', 'docker-compose.auth-public-direct.yml'
 ) for x in ('-f', f)]
 MARKER_BASE = '20261130-auth-init-session-timeout'
-ASSETS = ('scripts/01-core.js', 'scripts/03-auth-i18n.js')
+ASSETS = ('scripts/01-core.js', 'scripts/03-auth-i18n.js', 'scripts/multi-school-v1.js')
 def require(condition, message):
     if not condition: raise RuntimeError(message)
 def run(cmd, timeout=90, check=True):
@@ -27,6 +27,7 @@ def main():
     sources = {asset: path.read_text() for asset, path in incoming.items()}
     core = sources['scripts/01-core.js']
     auth = sources['scripts/03-auth-i18n.js']
+    multi = sources['scripts/multi-school-v1.js']
     require(all(v in core for v in (
         "function neisInitialSessionWithTimeout(client,ms=7000){",
         "const initial=await neisInitialSessionWithTimeout(sb,7000);",
@@ -51,6 +52,14 @@ def main():
         "authUser=data.session?.user||authUser||null;",
         "state.onboardingComplete=false;"
     )), 'AUTH_ONBOARDING_SOURCE_MISSING')
+    require(all(v in multi for v in (
+        "let onboardingSaveInFlight=false;",
+        ".upsert(",
+        "{onConflict:'id'}",
+        "profile_save_unconfirmed",
+        "identity_verification_status",
+        "state.onboardingComplete=true;"
+    )), 'ONBOARDING_SAVE_SOURCE_MISSING')
     for asset in ASSETS:
         run(['node', '--check', str(incoming[asset])], timeout=20)
     run(COMPOSE + ['config', '--quiet'], timeout=50)
@@ -121,6 +130,14 @@ def main():
             "authUser=data.session?.user||authUser||null;",
             "state.onboardingComplete=false;"
         )), 'LIVE_AUTH_SESSION_STARTUP_FIX_FAILED')
+        require(all(v in live_codes['scripts/multi-school-v1.js'] for v in (
+            "let onboardingSaveInFlight=false;",
+            ".upsert(",
+            "{onConflict:'id'}",
+            "profile_save_unconfirmed",
+            "identity_verification_status",
+            "state.onboardingComplete=true;"
+        )), 'LIVE_ONBOARDING_SAVE_FIX_FAILED')
     except Exception:
         if changed:
             OVERLAY.write_text(original)
