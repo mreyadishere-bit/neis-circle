@@ -106,6 +106,14 @@ try{
   await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
   await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:18000});
   await page.waitForFunction(()=>typeof document.querySelector('#onboardForm')?.onsubmit==='function',{timeout:5000});
+  const gradeChoices=await page.locator('#obGrade option').allTextContents();
+  for(let grade=1;grade<=9;grade++){
+    if(gradeChoices.some(value=>value.trim()===`Grade ${grade}`))throw new Error('Grade '+grade+' must not be available in onboarding');
+  }
+  for(const grade of ['Grade 10','Grade 11','Grade 12']){
+    if(!gradeChoices.some(value=>value.trim()===grade))throw new Error(grade+' is missing from onboarding');
+  }
+  if(await page.locator('#obGradeOther').count())throw new Error('Grade/year must not allow a custom value outside the approved list');
   await page.waitForTimeout(2800);
   const notificationOverlayDuringOnboarding=await page.evaluate(()=>
     /notifications are blocked|enable notifications/i.test(document.querySelector('#modalRoot .modal')?.innerText||'')
