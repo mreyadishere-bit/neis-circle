@@ -10,6 +10,7 @@ const index = read('index.html');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
+const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2/, 'Multi-school layer must load after the existing app layers.');
@@ -47,6 +48,9 @@ assert.doesNotMatch(multi, /await loadLiveData\(\);render\(\);toast\(text\('Prof
 assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
 assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
 assert.match(auth, /get saveOnboarding\(\)\{return saveOnboarding\}/, 'The registered onboarding save callback must be readable when the form binds its submit handler.');
+assert.match(pwa, /const registrationInProgress=!!document\.querySelector\('#onboardForm, #phoneGateForm'\)/, 'Notification prompts must not cover onboarding or phone registration.');
+assert.match(pwa, /const accountBootstrapPending=typeof state!=='undefined'&&state\.onboardingComplete!==true/, 'Notification prompts must wait for completed onboarding.');
+assert.match(pwa, /const appNotReady=!document\.body\.classList\.contains\('app-ready'\)/, 'Notification prompts must wait until the app is ready.');
 // Submit binding is asserted against the multi-school layer above.
 assert.match(auth, /state\.profile\?\.school_name\?\.trim\(\)/, 'Profile completion must not require a branch when an institution is set.');
 assert.match(auth, /school_name:p\.school_name\|\|'NEIS'/, 'The signed-in profile must hydrate its institution.');
