@@ -37,6 +37,13 @@ assert.match(multi, /school_name:school/, 'School must be persisted to the profi
 assert.match(multi, /bindMultiSchoolFields/, 'All profile select fields must bind their Other inputs and dependent branch list.');
 assert.match(multi, /NEISAuthHooks\.onboardingScreen/, 'The onboarding extension must use the auth hook.');
 assert.match(multi, /onsubmit=window\.NEISAuthHooks\.saveOnboarding/, 'The onboarding form must submit through the auth hook.');
+assert.match(multi, /let onboardingSaveInFlight=false/, 'Duplicate onboarding submissions must be coalesced.');
+assert.match(multi, /\.upsert\(/, 'First-time profile creation and retries must use one idempotent write.');
+assert.match(multi, /onConflict:'id'/, 'Onboarding upsert must target the authenticated profile ID.');
+assert.match(multi, /select\('id,full_name,username,grade,branch,campus,school_name,interests,onboarding_complete,role'\)/, 'Onboarding must read the saved profile back before navigating.');
+assert.match(multi, /profile_save_unconfirmed/, 'A missing or incomplete saved row must not be treated as success.');
+assert.match(multi, /identity_verification_status/, 'The required mobile gate must be resolved before entering the app.');
+assert.doesNotMatch(multi, /await loadLiveData\(\);render\(\);toast\(text\('Profile completed/, 'A broad feed refresh must not be allowed to interrupt profile completion.');
 assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
 assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
 assert.match(auth, /state\.profile\?\.school_name\?\.trim\(\)/, 'Profile completion must not require a branch when an institution is set.');
