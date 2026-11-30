@@ -1,13 +1,13 @@
 import { chromium } from 'playwright';
 
-// This browser test uses a fully synthetic Supabase client. It does not sign in,
-// create a real user, call the production Auth API, or write application data.
-// It reproduces the race where the initial getSession() never resolves and a
-// valid INITIAL_SESSION event arrives only after the app has shown its login UI.
+// Synthetic Supabase only: no real Google sign-in, profile creation, or DB writes.
+// The localStorage-backed mock models a server profile row so this test can
+// verify that onboarding survives the normal reload after the Save action.
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({serviceWorkers:'block'});
 const page=await context.newPage();
-const mockSupabase=`(()=> {
+const mockSupabase=`(()=>{
+  const PROFILE_KEY='__neis_qa_profile_row';
   const user={
     id:'00000000-0000-4000-8000-000000000123',
     email:'qa-student@example.invalid',
@@ -15,32 +15,63 @@ const mockSupabase=`(()=> {
     app_metadata:{provider:'google',providers:['google']}
   };
   const session={access_token:'synthetic-only',token_type:'bearer',expires_in:3600,user};
-  const query=()=>{
+  const readProfile=()=>{
+    try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')}catch(_){return null}
+  };
+  const query=table=>{
+    let filterId=null,pendingWrite=null;
     const builder={
       select(){return this},
-      eq(){return this},
+      eq(column,value){if(column==='id')filterId=String(value);return this},
       order(){return this},
       limit(){return this},
-      maybeSingle(){return Promise.resolve({data:null,error:null})},
-      then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject)}
+      or(){return this},
+      is(){return this},
+      neq(){return this},
+      in(){return this},
+      upsert(payload){pendingWrite=payload;return this},
+      maybeSingle(){
+        if(pendingWrite){
+          const row={...pendingWrite};
+          localStorage.setItem(PROFILE_KEY,JSON.stringify(row));
+          return Promise.resolve({data:row,error:null});
+        }
+        const row=table==='profiles'?readProfile():null;
+        return Promise.resolve({data:row&&(!filterId||String(row.id)===filterId)?row:null,error:null});
+      },
+      single(){return this.maybeSingle()},
+      then(resolve,reject){
+        if(pendingWrite){
+          const row={...pendingWrite};
+          localStorage.setItem(PROFILE_KEY,JSON.stringify(row));
+          return Promise.resolve({data:null,error:null}).then(resolve,reject);
+        }
+        const row=table==='profiles'?readProfile():null;
+        return Promise.resolve({data:row?[row]:[],error:null}).then(resolve,reject);
+      }
     };
-    return builder;
+    return new Proxy(builder,{
+      get(target,property){
+        if(property in target)return target[property];
+        if(typeof property==='string')return ()=>builder;
+        return undefined;
+      }
+    });
   };
   window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED=false;
+  window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS=0;
   window.supabase={
     createClient(){
       return {
         auth:{
           storageKey:'sb-supabase-auth-token',
           getSession(){
-            window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS=(window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS||0)+1;
-            // First read stalls to reproduce startup; recovery reads return the
-            // valid synthetic session, allowing runtime-core to reach render().
+            window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS++;
+            // First read stalls; recovery reads return the synthetic session.
             if(window.__NEIS_DIAGNOSTIC_GET_SESSION_CALLS===1)return new Promise(()=>{});
-            return new Promise(resolve=>setTimeout(()=>resolve({data:{session},error:null}),650));
+            return new Promise(resolve=>setTimeout(()=>resolve({data:{session},error:null}),350));
           },
           onAuthStateChange(callback){
-            // Registration occurs after the real application's 7s timeout.
             setTimeout(()=>{
               window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED=true;
               callback('INITIAL_SESSION',session);
@@ -48,10 +79,13 @@ const mockSupabase=`(()=> {
             return {data:{subscription:{unsubscribe(){}}}};
           }
         },
-        from(){return query()},
-        // Keep the synthetic identity gate satisfied so this regression
-        // isolates onboarding state rather than the separate phone step.
-        rpc(){return Promise.resolve({data:{phone_validated:true,phone_verified:true,phone_masked:'***'},error:null})},
+        from(table){return query(table)},
+        rpc(name){
+          if(name==='identity_verification_status'){
+            return Promise.resolve({data:{phone_validated:false,phone_verified:false,phone_masked:''},error:null});
+          }
+          return Promise.resolve({data:[],error:null});
+        },
         channel(){
           const channel={on(){return channel},subscribe(){return channel}};
           return channel;
@@ -68,41 +102,64 @@ const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(error.name+': '+error.message));
 try{
   await page.goto('https://neiscircle.site/?#/home',{waitUntil:'domcontentloaded',timeout:35000});
-  await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:15000});
-  await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:16000});
-  await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:12000});
-  // Let the delayed runtime-core recovery/hydration path run. This used to
-  // call render() again and replace onboarding with "Preparing your account…".
-  await page.waitForTimeout(9000);
-  // Simulate the home navigation requested by the incoming #/home deep link.
-  await page.evaluate(()=>{
-    if(typeof window.nav==='function')window.nav('home');
+  await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:18000});
+  await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
+  await page.waitForFunction(()=>!!document.querySelector('#onboardForm'),{timeout:18000});
+
+  // Allow delayed startup recovery, then attempt Home before the profile is saved.
+  await page.waitForTimeout(8500);
+  await page.evaluate(()=>{if(typeof window.nav==='function')window.nav('home')});
+  if(!await page.locator('#onboardForm').count())throw new Error('New account escaped onboarding before saving');
+
+  await page.locator('#obName').fill('QA Student');
+  await page.locator('#obUsername').fill('qa_student');
+  await page.locator('#obGrade').selectOption('Grade 11');
+  await page.locator('#obSchool').selectOption('NEIS');
+  await page.locator('#obInterests').fill('Physics, Robotics');
+  await page.locator('#completeProfile').click();
+
+  // A successful save should progress to the required mobile gate, not reload
+  // the empty onboarding form or leave the account in a loading state.
+  await page.waitForFunction(()=>!!document.querySelector('#phoneGateForm'),{timeout:12000});
+  const saved=await page.evaluate(()=>{
+    try{return JSON.parse(localStorage.getItem('__neis_qa_profile_row')||'null')}catch(_){return null}
   });
+  if(!saved||saved.username!=='qa_student'||saved.full_name!=='QA Student'||
+     saved.grade!=='Grade 11'||saved.school_name!=='NEIS'||saved.onboarding_complete!==true){
+    throw new Error('Profile write was not persisted with the submitted onboarding values');
+  }
+
+  // Verify the exact scenario reported: the browser reloads after Enter.
+  await page.reload({waitUntil:'domcontentloaded',timeout:35000});
+  await page.waitForFunction(()=>typeof window.__NEISResumeAuthBootstrap==='function',{timeout:18000});
+  await page.waitForFunction(()=>window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,{timeout:18000});
+  await page.waitForFunction(()=>!!document.querySelector('#phoneGateForm'),{timeout:20000});
   const snapshot=await page.evaluate(()=>({
     lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
-    resumeHandler:typeof window.__NEISResumeAuthBootstrap==='function',
-    onboardingForm:!!document.querySelector('#onboardForm'),
+    profileForm:!!document.querySelector('#onboardForm'),
+    phoneGate:!!document.querySelector('#phoneGateForm'),
     loading:!!document.querySelector('#authRoot .auth-loading'),
     appReady:document.body.classList.contains('app-ready'),
-    authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,500)
+    saved:JSON.parse(localStorage.getItem('__neis_qa_profile_row')||'null')
   }));
-  console.log('LATE_AUTH_BOOTSTRAP_SNAPSHOT='+JSON.stringify(snapshot));
-  if(!snapshot.onboardingForm)throw new Error('Onboarding disappeared after delayed runtime hydration/navigation');
-  if(snapshot.loading)throw new Error('Late Google session left the app on Preparing your account');
-  if(snapshot.appReady)throw new Error('App became ready before new-student onboarding was completed');
-  if(!snapshot.authText.includes('Complete your student profile'))throw new Error('Expected profile onboarding screen was not rendered');
-  console.log('LATE_AUTH_BOOTSTRAP=PASS');
+  console.log('ONBOARDING_SAVE_RELOAD_SNAPSHOT='+JSON.stringify(snapshot));
+  if(snapshot.profileForm)throw new Error('Onboarding returned empty after reload despite a saved profile');
+  if(!snapshot.phoneGate)throw new Error('Persisted profile did not progress to the mobile registration gate');
+  if(snapshot.loading)throw new Error('Reload left the account on Preparing your account');
+  if(snapshot.appReady)throw new Error('App opened before the required mobile registration step');
+  console.log('ONBOARDING_SAVE_RELOAD=PASS');
 }catch(error){
-  console.error('LATE_AUTH_BOOTSTRAP=FAIL',error.message);
+  console.error('ONBOARDING_SAVE_RELOAD=FAIL',error.message);
   console.error('BROWSER_ERRORS='+JSON.stringify(pageErrors.slice(0,15)));
   try{
     const snapshot=await page.evaluate(()=>({
-      lateSessionDelivered:window.__NEIS_DIAGNOSTIC_LATE_SESSION_DELIVERED===true,
-      resumeHandler:typeof window.__NEISResumeAuthBootstrap==='function',
-      authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,500),
-      loading:!!document.querySelector('#authRoot .auth-loading')
+      onboarding:!!document.querySelector('#onboardForm'),
+      phoneGate:!!document.querySelector('#phoneGateForm'),
+      loading:!!document.querySelector('#authRoot .auth-loading'),
+      authText:(document.querySelector('#authRoot')?.innerText||'').slice(0,450),
+      saved:localStorage.getItem('__neis_qa_profile_row')
     }));
-    console.error('LATE_AUTH_BOOTSTRAP_LAST_STATE='+JSON.stringify(snapshot));
+    console.error('ONBOARDING_SAVE_RELOAD_LAST_STATE='+JSON.stringify(snapshot));
   }catch(_){}
   process.exitCode=1;
 }finally{
