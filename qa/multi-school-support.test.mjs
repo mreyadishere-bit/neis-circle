@@ -46,6 +46,8 @@ assert.match(multi, /identity_verification_status/, 'The required mobile gate mu
 assert.doesNotMatch(multi, /await loadLiveData\(\);render\(\);toast\(text\('Profile completed/, 'A broad feed refresh must not be allowed to interrupt profile completion.');
 assert.doesNotMatch(multi, /applyPrefs\(\);onboardingScreen\(\)|onsubmit=saveOnboarding/, 'No private auth callback may be referenced directly.');
 assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expose controlled extension hooks.');
+assert.match(auth, /get saveOnboarding\(\)\{return saveOnboarding\}/, 'The registered onboarding save callback must be readable when the form binds its submit handler.');
+assert.match(auth, /onsubmit=window\.NEISAuthHooks\.saveOnboarding/, 'The form must bind the registered save callback instead of falling back to native browser submission.');
 assert.match(auth, /state\.profile\?\.school_name\?\.trim\(\)/, 'Profile completion must not require a branch when an institution is set.');
 assert.match(auth, /school_name:p\.school_name\|\|'NEIS'/, 'The signed-in profile must hydrate its institution.');
 assert.match(auth, /select\('onboarding_complete,username,grade,branch,school_name'\)/, 'Profile retry must recognize university students without branches.');
