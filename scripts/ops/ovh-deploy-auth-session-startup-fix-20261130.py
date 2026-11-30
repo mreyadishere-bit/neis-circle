@@ -65,6 +65,9 @@ def main():
     require(all(v in pwa for v in (
         "const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');",
         "const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;",
+        "const phoneVerificationPending=typeof state==='undefined'||",
+        "state.identityVerification?.__loaded!==true||",
+        "!(state.identityVerification.phone_validated||state.identityVerification.phone_verified);",
         "const appNotReady=!document.body.classList.contains('app-ready');",
         "scheduleNotificationOnboarding(2500);"
     )), 'ONBOARDING_NOTIFICATION_GUARD_MISSING')
@@ -150,6 +153,9 @@ def main():
         require(all(v in live_codes['scripts/pwa-install-v117.js'] for v in (
             "const registrationInProgress=!!document.querySelector('#onboardForm, #phoneGateForm');",
             "const accountBootstrapPending=typeof state!=='undefined'&&state.onboardingComplete!==true;",
+            "const phoneVerificationPending=typeof state==='undefined'||",
+            "state.identityVerification?.__loaded!==true||",
+            "!(state.identityVerification.phone_validated||state.identityVerification.phone_verified);",
             "const appNotReady=!document.body.classList.contains('app-ready');",
             "scheduleNotificationOnboarding(2500);"
         )), 'LIVE_ONBOARDING_NOTIFICATION_GUARD_FAILED')
