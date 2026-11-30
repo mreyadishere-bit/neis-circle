@@ -23,7 +23,7 @@
 
   const OTHER_VALUE='__other__';
   const GRADE_YEAR_OPTIONS=[
-    ...Array.from({length:12},(_,i)=>'Grade '+(i+1)),
+    ...Array.from({length:3},(_,i)=>'Grade '+(i+10)),
     ...Array.from({length:8},(_,i)=>'Year '+(i+1)),
     'Undergraduate','Postgraduate','Graduate'
   ];
@@ -47,17 +47,19 @@
     });
     return uniq(values,value=>value.toLocaleLowerCase()).sort((a,b)=>a.localeCompare(b));
   }
-  function choiceState(value,options,allowBlank){
+  function choiceState(value,options,allowBlank,allowOther=true){
     if(!value&&allowBlank)return {selected:'',other:''};
     const found=options.find(option=>option===value);
-    return found?{selected:found,other:''}:{selected:OTHER_VALUE,other:value||''};
+    if(found)return {selected:found,other:''};
+    return allowOther?{selected:OTHER_VALUE,other:value||''}:{selected:'',other:''};
   }
-  function choiceOptionsHtml(options,selected,placeholder,allowBlank){
-    return `${allowBlank?`<option value="" ${selected===''?'selected':''}>${esc(placeholder)}</option>`:''}${options.map(option=>`<option value="${esc(option)}" ${selected===option?'selected':''}>${esc(option)}</option>`).join('')}<option value="${OTHER_VALUE}" ${selected===OTHER_VALUE?'selected':''}>${text('Other — enter manually','أخرى — اكتبها يدويًا')}</option>`;
+  function choiceOptionsHtml(options,selected,placeholder,allowBlank,allowOther=true){
+    return `${allowBlank?`<option value="" ${selected===''?'selected':''}>${esc(placeholder)}</option>`:''}${options.map(option=>`<option value="${esc(option)}" ${selected===option?'selected':''}>${esc(option)}</option>`).join('')}${allowOther?`<option value="${OTHER_VALUE}" ${selected===OTHER_VALUE?'selected':''}>${text('Other — enter manually','أخرى — اكتبها يدويًا')}</option>`:''}`;
   }
-  function choiceField({id,label,value,options,placeholder,otherPlaceholder,required=false,allowBlank=false,help='' }){
-    const stateChoice=choiceState(clean(value),options,allowBlank);
-    return `<label class="field multi-school-choice-field"><span>${label}</span><select class="multi-school-choice" id="${id}" data-multi-school-choice="${id}" ${required?'required':''} aria-label="${label}">${choiceOptionsHtml(options,stateChoice.selected,placeholder,allowBlank)}</select><span class="multi-school-other-wrap" id="${id}OtherWrap" style="display:${stateChoice.selected===OTHER_VALUE?'block':'none'}"><input class="multi-school-other-input" id="${id}Other" type="text" value="${esc(stateChoice.other)}" maxlength="${id.toLowerCase().includes('school')?120:100}" placeholder="${otherPlaceholder}" aria-label="${otherPlaceholder}" ${required&&stateChoice.selected===OTHER_VALUE?'required':''}></span>${help?`<small class="multi-school-field-help">${help}</small>`:''}</label>`;
+  function choiceField({id,label,value,options,placeholder,otherPlaceholder,required=false,allowBlank=false,allowOther=true,help='' }){
+    const stateChoice=choiceState(clean(value),options,allowBlank,allowOther);
+    const otherField=allowOther?`<span class="multi-school-other-wrap" id="${id}OtherWrap" style="display:${stateChoice.selected===OTHER_VALUE?'block':'none'}"><input class="multi-school-other-input" id="${id}Other" type="text" value="${esc(stateChoice.other)}" maxlength="${id.toLowerCase().includes('school')?120:100}" placeholder="${otherPlaceholder}" aria-label="${otherPlaceholder}" ${required&&stateChoice.selected===OTHER_VALUE?'required':''}></span>`:'';
+    return `<label class="field multi-school-choice-field"><span>${label}</span><select class="multi-school-choice" id="${id}" data-multi-school-choice="${id}" ${required?'required':''} aria-label="${label}">${choiceOptionsHtml(options,stateChoice.selected,placeholder,allowBlank,allowOther)}</select>${otherField}${help?`<small class="multi-school-field-help">${help}</small>`:''}</label>`;
   }
   function schoolField(id,value,required=true){
     return choiceField({
@@ -72,8 +74,8 @@
     return choiceField({
       id,label:text('Grade / Year','الصف / السنة الدراسية'),value,
       options:GRADE_YEAR_OPTIONS,placeholder:text('Choose grade or year','اختر الصف أو السنة'),
-      otherPlaceholder:text('Enter your grade or university year','اكتب صفك أو سنتك الجامعية'),
-      required:true,allowBlank:true
+      required:true,allowBlank:true,allowOther:false,
+      help:text('School students: Grade 10–12. University students: choose your year.','لطلاب المدارس: الصف 10–12. ولطلاب الجامعات: اختر السنة الدراسية.')
     });
   }
   function branchField(id,value,school=schoolOf(state.profile)){
@@ -125,11 +127,13 @@
     refreshBranchChoices(prefix);
   }
   function validateChoiceFields(prefix){
-    for(const id of [prefix+'School',prefix+'Grade']){
-      const select=document.getElementById(id);
-      if(select?.value===OTHER_VALUE&&!clean(document.getElementById(id+'Other')?.value)){
-        document.getElementById(id+'Other')?.focus();return false;
-      }
+    const grade=document.getElementById(prefix+'Grade');
+    if(!grade||!GRADE_YEAR_OPTIONS.includes(grade.value)){
+      grade?.focus();return false;
+    }
+    const school=document.getElementById(prefix+'School');
+    if(school?.value===OTHER_VALUE&&!clean(document.getElementById(prefix+'SchoolOther')?.value)){
+      document.getElementById(prefix+'SchoolOther')?.focus();return false;
     }
     return true;
   }
@@ -160,6 +164,59 @@
       #modalRoot .multi-school-choice-field select option,
       #authRoot .multi-school-choice-field select option{
         background:var(--card);color:var(--ink)
+      }
+      /* Student onboarding: consistent field rhythm, aligned controls and responsive spacing. */
+      #authRoot .onboard-shell{
+        width:min(760px,100%);max-width:100%;box-sizing:border-box;
+        padding:clamp(22px,3.4vw,36px);border-radius:27px
+      }
+      #authRoot .onboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:0}
+      #authRoot .onboard-head>div:first-child{flex:1;min-width:0}
+      #authRoot .onboard-head .auth-tools{flex-shrink:0;align-self:flex-start;display:flex;gap:8px;margin:0}
+      #authRoot .onboard-head .auth-tools button{height:38px;min-height:38px;padding:0 12px;white-space:nowrap}
+      #authRoot .onboard-shell h1{margin:11px 0 6px;font-size:clamp(26px,3.2vw,32px);line-height:1.2;letter-spacing:-.035em}
+      #authRoot .onboard-shell p{max-width:560px;margin:0;line-height:1.6;font-size:13px}
+      #authRoot #onboardForm{display:block;margin-top:25px}
+      #authRoot #onboardForm .onboard-grid{
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        align-items:start;column-gap:18px;row-gap:18px;margin:0
+      }
+      #authRoot #onboardForm .onboard-grid>.field{
+        display:grid;align-content:start;gap:8px;min-width:0;margin:0;
+        color:var(--muted);font-size:11px;font-weight:700
+      }
+      #authRoot #onboardForm .onboard-grid>.field input,
+      #authRoot #onboardForm .onboard-grid>.field select{
+        display:block;width:100%;min-width:0;height:48px;min-height:48px;
+        box-sizing:border-box;margin:0;padding:0 14px;border:1px solid var(--line);
+        border-radius:13px;background:var(--soft);color:var(--ink);
+        font-size:13px;font-weight:400;line-height:1.3;outline:0
+      }
+      #authRoot #onboardForm .onboard-grid>.field input:focus,
+      #authRoot #onboardForm .onboard-grid>.field select:focus{
+        border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent)
+      }
+      #authRoot #onboardForm .onboard-grid>.multi-school-choice-field select{height:48px;min-height:48px;padding:0 14px}
+      #authRoot #onboardForm .multi-school-other-wrap{margin-top:0}
+      #authRoot #onboardForm .multi-school-field-help{margin-top:0;font-size:10px;line-height:1.5}
+      #authRoot #onboardForm .onboard-grid>.wide{grid-column:1/-1}
+      #authRoot #onboardError{margin:18px 0 0}
+      #authRoot #onboardForm .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin:22px 0 0;padding:0}
+      #authRoot #completeProfile{min-width:205px;height:48px;min-height:48px;padding:0 22px;border-radius:14px}
+      @media(max-width:760px){
+        #authRoot .onboard-shell{padding:22px 20px;border-radius:23px}
+        #authRoot .onboard-head{gap:12px}
+        #authRoot .onboard-shell h1{font-size:25px}
+        #authRoot #onboardForm{margin-top:21px}
+        #authRoot #onboardForm .onboard-grid{grid-template-columns:minmax(0,1fr);row-gap:15px}
+        #authRoot #onboardForm .onboard-grid>.wide{grid-column:auto}
+        #authRoot #onboardForm .modal-actions{margin-top:19px}
+        #authRoot #completeProfile{width:100%}
+      }
+      @media(max-width:420px){
+        #authRoot .onboard-shell{padding:19px 16px;border-radius:21px}
+        #authRoot .onboard-head{flex-direction:column;align-items:stretch}
+        #authRoot .onboard-head .auth-tools{align-self:flex-start}
       }
       #modalRoot .multi-school-other-wrap,
       #authRoot .multi-school-other-wrap{width:100%;margin-top:2px}
@@ -346,7 +403,7 @@
       return;
     }
     if(!validateChoiceFields('ob')){
-      showError(text('Please fill in the custom school or grade/year name.','يرجى كتابة اسم المدرسة أو الصف/السنة في خانة «أخرى».'));
+      showError(text('Choose Grade 10–12 or a university year, and complete any custom school name.','اختر الصف 10–12 أو السنة الجامعية المناسبة، وأكمل اسم المدرسة إذا اخترت «أخرى».'));
       return;
     }
     const extra=profilePayload('ob');
@@ -436,7 +493,7 @@
     const p=state.profile;
     openModal(`<div class="modal-head"><div><div class="identity-line"><h2>${text('Your profile','ملفك الشخصي')}</h2>${state.isAdmin?'<span class="badge-admin">Administrator</span>':''}</div><p>${text('Your school, grade and campus help students connect across institutions.','تساعد المدرسة والصف والفرع الطلاب على التواصل بين المؤسسات التعليمية.')}</p></div><button class="close" data-close>×</button></div><form id="profileFormPlus"><div class="row"><label class="field">${text('Name','الاسم')}<input id="pfName" value="${esc(p.name)}" required></label><label class="field">${text('Username','اسم المستخدم')}<input id="pfUser" value="${esc(p.username)}" required pattern="[A-Za-z0-9_]{3,30}"></label></div><div class="row">${gradeField('pfGrade',p.grade)}${schoolField('pfSchool',schoolOf(p))}</div>${branchField('pfBranch',branchOf(p))}<label class="field">${text('Bio','نبذة')}<textarea id="pfBio" rows="4">${esc(p.bio)}</textarea></label><label class="field">${text('Interests','الاهتمامات')}<input id="pfInterests" value="${esc(p.interests)}"></label><div class="neis-avatar-profile-field"><div><b>${text('Profile illustration','الصورة الرمزية')}</b><small>${text('Choose from illustrations only — no photo uploads','اختر من الرسومات فقط — بدون رفع صور')}</small></div><button type="button" class="secondary" data-edit-illustration>${text('Browse illustrations','تصفح الرسومات')}</button></div><div class="modal-actions"><button type="button" class="secondary" data-close>${text('Cancel','إلغاء')}</button><button class="primary">${text('Save profile','حفظ الملف الشخصي')}</button></div></form>`);
     bindMultiSchoolFields('pf');
-    $('#profileFormPlus').onsubmit=async e=>{e.preventDefault();const username=$('#pfUser').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(username)){toast(text('Invalid username.','اسم المستخدم غير صالح.'));return}if(!validateChoiceFields('pf')){toast(text('Please fill in the custom school or grade/year name.','يرجى كتابة اسم المدرسة أو الصف/السنة في خانة «أخرى».'));return}const extra=profilePayload('pf');if(!extra.grade){toast(text('Enter your grade or university year.','أدخل صفك أو سنتك الجامعية.'));return}const payload={full_name:$('#pfName').value.trim(),username,...extra,bio:$('#pfBio').value.trim(),interests:$('#pfInterests').value.split(',').map(x=>x.trim()).filter(Boolean),onboarding_complete:true};const {error}=await sb.from('profiles').update(payload).eq('id',authUser.id);if(error){toast(window.neisFriendlyError?.(error,'save your profile')||text('Could not save profile.','تعذر حفظ الملف الشخصي.'));return}try{window.NEISProfileCache?.clear?.(authUser.id)}catch(_){}updateOwnState(payload);state.profile={...state.profile,name:payload.full_name,username,grade:payload.grade,school_name:payload.school_name,branch:payload.branch,campus:payload.campus,bio:payload.bio,interests:payload.interests.join(', ')};closeModal();render();toast(text('Profile updated.','تم تحديث الملف الشخصي.'))};
+    $('#profileFormPlus').onsubmit=async e=>{e.preventDefault();const username=$('#pfUser').value.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(username)){toast(text('Invalid username.','اسم المستخدم غير صالح.'));return}if(!validateChoiceFields('pf')){toast(text('Choose Grade 10–12 or a university year, and complete any custom school name.','اختر الصف 10–12 أو السنة الجامعية المناسبة، وأكمل اسم المدرسة إذا اخترت «أخرى».'));return}const extra=profilePayload('pf');if(!extra.grade){toast(text('Enter your grade or university year.','أدخل صفك أو سنتك الجامعية.'));return}const payload={full_name:$('#pfName').value.trim(),username,...extra,bio:$('#pfBio').value.trim(),interests:$('#pfInterests').value.split(',').map(x=>x.trim()).filter(Boolean),onboarding_complete:true};const {error}=await sb.from('profiles').update(payload).eq('id',authUser.id);if(error){toast(window.neisFriendlyError?.(error,'save your profile')||text('Could not save profile.','تعذر حفظ الملف الشخصي.'));return}try{window.NEISProfileCache?.clear?.(authUser.id)}catch(_){}updateOwnState(payload);state.profile={...state.profile,name:payload.full_name,username,grade:payload.grade,school_name:payload.school_name,branch:payload.branch,campus:payload.campus,bio:payload.bio,interests:payload.interests.join(', ')};closeModal();render();toast(text('Profile updated.','تم تحديث الملف الشخصي.'))};
   };
 
   const baseLoad=loadLiveData;
