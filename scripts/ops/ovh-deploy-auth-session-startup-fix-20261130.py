@@ -11,7 +11,7 @@ COMPOSE = DOCKER + ['compose'] + [x for f in (
     'docker-compose.yml', 'docker-compose.security.yml', 'docker-compose.caddy.yml',
     'docker-compose.frontend-public.yml', 'docker-compose.auth-public-direct.yml'
 ) for x in ('-f', f)]
-MARKER = '20261130-auth-init-session-timeout'
+MARKER_BASE = '20261130-auth-init-session-timeout'
 ASSETS = ('scripts/01-core.js', 'scripts/03-auth-i18n.js')
 def require(condition, message):
     if not condition: raise RuntimeError(message)
@@ -70,6 +70,9 @@ def main():
     require(count>100,'INCOMPLETE_RELEASE')
     revision=os.environ.get('GITHUB_SHA','')[:12]
     require(bool(re.fullmatch('[a-f0-9]{12}',revision)),'INVALID_REVISION')
+    # Every immutable release gets a fresh asset URL so browsers cannot reuse
+    # the previous Auth script from cache after the Caddy release switch.
+    version_marker=MARKER_BASE+'-'+revision
     target=RELEASES / ('auth-session-startup-'+revision)
     temp=pathlib.Path(str(target)+'.building')
     require(not target.exists() and not temp.exists(),'RELEASE_ALREADY_EXISTS')
@@ -80,7 +83,7 @@ def main():
     updated=html
     for asset in ASSETS:
         pattern='('+re.escape(asset)+r')(?:\?[^"\s]*)?'
-        updated,n=re.subn(pattern,lambda m:m.group(1)+'?v='+MARKER,updated,count=1)
+        updated,n=re.subn(pattern,lambda m:m.group(1)+'?v='+version_marker,updated,count=1)
         require(n==1,'INDEX_PATCH_FAILED_'+pathlib.Path(asset).name)
     (temp/'index.html').write_text(updated)
     require(sum(x.is_file() for x in temp.rglob('*'))==count,'COPY_INVALID')
@@ -96,7 +99,7 @@ def main():
         require(bool(cid),'CADDY_DOWN')
         live_index=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=30)
         live_codes={asset:run(DOCKER+['exec',cid,'cat','/srv/neis-circle/'+asset],timeout=30) for asset in ASSETS}
-        require(all(asset+'?v='+MARKER in live_index for asset in ASSETS),'LIVE_INDEX_ASSET_MISMATCH')
+        require(all(asset+'?v='+version_marker in live_index for asset in ASSETS),'LIVE_INDEX_ASSET_MISMATCH')
         require(all(digest(live_codes[asset])==digest(sources[asset]) for asset in ASSETS),'LIVE_ASSET_HASH_MISMATCH')
         conf=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=30)
         require(all(x in conf for x in ('reverse_proxy rest:3000','reverse_proxy auth:9999','basic_auth')),
