@@ -1,0 +1,86 @@
+name: OVH DELETE-only account confirmation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-delete-confirmation-20261130.yml'
+      - 'scripts/main-admin-auth-studio-v5.js'
+      - 'scripts/ops/ovh-deploy-delete-confirmation-20261130.py'
+      - 'qa/super-admin-access-control.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-delete-confirmation-20261130
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate delete confirmation and protection contracts
+        run: |
+          set -euo pipefail
+          node --check scripts/main-admin-auth-studio-v5.js
+          node --check qa/super-admin-access-control.test.mjs
+          node qa/super-admin-access-control.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-delete-confirmation-20261130.py
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage only the Auth Studio UI
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          dst=/home/ubuntu/neis-backups/delete-confirmation-20261130
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "install -d -m 700 $dst"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/main-admin-auth-studio-v5.js "ubuntu@$HOST:$dst/main-admin-auth-studio-v5.js"
+      - name: Deploy one immutable frontend release without DB changes
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-delete-confirmation-20261130.py
+      - name: Verify the live UI
+        run: |
+          python3 - <<'PY'
+          import time
+          import urllib.request
+          base = 'https://neiscircle.site'
+          marker = '20261130-delete-confirmation-only'
+          for attempt in range(20):
+              try:
+                  headers = {'Cache-Control': 'no-cache'}
+                  index = urllib.request.urlopen(
+                      urllib.request.Request(base + '/', headers=headers), timeout=12
+                  ).read().decode()
+                  ref = next(line.split('src="', 1)[1].split('"', 1)[0]
+                             for line in index.splitlines()
+                             if 'scripts/main-admin-auth-studio-v5.js?v=' + marker in line)
+                  ui = urllib.request.urlopen(base + '/' + ref, timeout=12).read().decode()
+                  assert "Type DELETE to confirm." in ui
+                  assert "if(typed!=='DELETE')return;" in ui
+                  assert "p_confirmation:serverConfirmation" in ui
+                  assert "Protected account" not in ui or "serverConfirmation" in ui
+                  print('DELETE_CONFIRMATION_EXTERNAL=PASS')
+                  break
+              except Exception:
+                  if attempt == 19:
+                      raise
+                  time.sleep(3)
+          else:
+              raise RuntimeError('Live Auth Studio marker not observed')
+          PY
