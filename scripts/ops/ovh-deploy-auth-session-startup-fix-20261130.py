@@ -50,7 +50,8 @@ def main():
         "let neisV4InitInFlight=null;",
         "window.__NEISResumeAuthBootstrap=async function()",
         "authUser=data.session?.user||authUser||null;",
-        "state.onboardingComplete=false;"
+        "state.onboardingComplete=false;",
+        "get saveOnboarding(){return saveOnboarding}"
     )), 'AUTH_ONBOARDING_SOURCE_MISSING')
     require(all(v in multi for v in (
         "let onboardingSaveInFlight=false;",
@@ -128,7 +129,8 @@ def main():
             "let neisV4InitInFlight=null;",
             "window.__NEISResumeAuthBootstrap=async function()",
             "authUser=data.session?.user||authUser||null;",
-            "state.onboardingComplete=false;"
+            "state.onboardingComplete=false;",
+            "get saveOnboarding(){return saveOnboarding}"
         )), 'LIVE_AUTH_SESSION_STARTUP_FIX_FAILED')
         require(all(v in live_codes['scripts/multi-school-v1.js'] for v in (
             "let onboardingSaveInFlight=false;",
