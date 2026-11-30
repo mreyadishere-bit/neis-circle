@@ -117,6 +117,9 @@ try{
   await page.locator('#obGrade').selectOption('Grade 11');
   await page.locator('#obSchool').selectOption('NEIS');
   await page.locator('#obInterests').fill('Physics, Robotics');
+  // Security v11 adds a required community-policy acceptance checkbox.
+  await page.waitForFunction(()=>!!document.querySelector('#acceptPolicies'),{timeout:5000});
+  await page.locator('#acceptPolicies').check();
   const beforeSubmit=await page.evaluate(()=>({
     submitHandler:typeof document.querySelector('#onboardForm')?.onsubmit,
     modalText:(document.querySelector('#modalRoot')?.innerText||'').slice(0,240),
