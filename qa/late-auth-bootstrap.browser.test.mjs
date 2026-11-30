@@ -126,17 +126,31 @@ try{
   if(beforeSubmit.submitHandler!=='function')throw new Error('Onboarding form is missing its registered submit handler');
   // requestSubmit dispatches the real form submit event without allowing an
   // unrelated modal backdrop from the synthetic app shell to intercept the click.
-  await page.locator('#onboardForm').evaluate(form=>form.requestSubmit());
-
-  // A successful save should progress to the required mobile gate, not reload
-  // the empty onboarding form or leave the account in a loading state.
-  await page.waitForFunction(()=>!!document.querySelector('#phoneGateForm'),{timeout:12000});
-  const saved=await page.evaluate(()=>{
-    try{return JSON.parse(localStorage.getItem('__neis_qa_profile_row')||'null')}catch(_){return null}
+  const saveDiagnostic=await page.locator('#onboardForm').evaluate(async form=>{
+    let submitCalled=false;
+    const original=form.onsubmit;
+    form.onsubmit=function(event){submitCalled=true;return original.call(this,event)};
+    const valid=form.checkValidity();
+    if(valid)form.requestSubmit();
+    await new Promise(resolve=>setTimeout(resolve,8500));
+    const button=document.querySelector('#completeProfile');
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('__neis_qa_profile_row')||'null')}catch(_){}
+    return {
+      submitCalled,valid,phoneGate:!!document.querySelector('#phoneGateForm'),
+      onboarding:!!document.querySelector('#onboardForm'),
+      buttonDisabled:!!button?.disabled,buttonText:button?.textContent||'',
+      error:(document.querySelector('#onboardError')?.innerText||'').slice(0,500),
+      saved
+    };
   });
+  console.log('ONBOARDING_SUBMIT_DIAGNOSTIC='+JSON.stringify(saveDiagnostic));
+  if(!saveDiagnostic.submitCalled)throw new Error('Form submit handler was not invoked');
+  if(!saveDiagnostic.valid)throw new Error('Browser form validation blocked onboarding submission');
+  if(!saveDiagnostic.phoneGate)throw new Error('Profile save did not progress to the mobile gate: '+JSON.stringify(saveDiagnostic));
+  const saved=saveDiagnostic.saved;
   if(!saved||saved.username!=='qa_student'||saved.full_name!=='QA Student'||
      saved.grade!=='Grade 11'||saved.school_name!=='NEIS'||saved.onboarding_complete!==true){
-    throw new Error('Profile write was not persisted with the submitted onboarding values');
+    throw new Error('Profile write was not persisted with the submitted onboarding values: '+JSON.stringify(saveDiagnostic));
   }
 
   // Verify the exact scenario reported: the browser reloads after Enter.
