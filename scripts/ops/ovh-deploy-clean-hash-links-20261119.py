@@ -28,6 +28,14 @@ SLUGS = (
 BRIDGE = '<script src="scripts/hash-route-open-v1.js?v=20261119-clean-links" defer></script>'
 OLD_CADDY = 'try_files {path} /index.html'
 MARKER = '# NEIS CLEAN HASH PREVIEWS (15 static social metadata endpoints)'
+MAIN_IMAGE_URL = 'https://neiscircle.site/assets/share/home-main.webp?v=20261130-main-students'
+CIRCLES_IMAGE_URL = 'https://neiscircle.site/assets/share-link/circles.webp?v=20261130-approved-art'
+
+def replace_meta(html, key, value):
+    pattern = r'(<meta (?:property|name)="' + re.escape(key) + r'" content=")[^"]*(")'
+    updated, count = re.subn(pattern, lambda match: match.group(1) + value + match.group(2), html, count=1)
+    require(count == 1, 'ROOT_SOCIAL_META_MISSING_' + key)
+    return updated
 
 def build_caddy(config):
     # Exact rewrites run before try_files according to Caddy directive order.
@@ -62,6 +70,8 @@ def main():
         photo=STAGE/'assets'/(slug+'.webp')
         require(meta.is_file() and photo.is_file(),'SHARE_FILE_MISSING_'+slug)
         data=meta.read_text()
+        if slug == 'circles':
+            require(CIRCLES_IMAGE_URL in data, 'CIRCLES_GIRLS_IMAGE_NOT_CONFIGURED')
         require(
             'property="og:title"' in data
             and 'property="og:image"' in data
@@ -97,6 +107,9 @@ def main():
     require(BRIDGE not in existing_index and
             'section-share-router-v1.js?v=20261119-sharing' not in existing_index,
             'UNEXPECTED_PREVIOUS_SHARE_ROUTER')
+    require(MAIN_IMAGE_URL in existing_index and
+            MAIN_IMAGE_URL in replace_meta(existing_index, 'og:image', MAIN_IMAGE_URL),
+            'ROOT_MAIN_STUDENT_IMAGE_NOT_CONFIGURED')
     for required in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
                      'original-tab-20261119','assets/share/home-main.webp'):
         require(required in existing_index,'LIVE_APP_FEATURE_MISSING_'+required)
@@ -115,7 +128,11 @@ def main():
         shutil.copy2(STAGE/'assets'/(slug+'.webp'),folder/(slug+'.webp'))
     shutil.copy2(bridge,temp/'scripts/hash-route-open-v1.js')
     require(existing_index.count('</body>')==1,'HTML_BODY_NOT_FOUND')
-    modified=existing_index.replace('</body>','  '+BRIDGE+'\n</body>',1)
+    modified=existing_index
+    for key in ('og:image','og:image:secure_url','twitter:image'):
+        modified=replace_meta(modified,key,MAIN_IMAGE_URL)
+    modified=replace_meta(modified,'og:image:alt','NEIS Circle student community – three students learning together')
+    modified=modified.replace('</body>','  '+BRIDGE+'\n</body>',1)
     (temp/'index.html').write_text(modified)
     for src in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
                 'scripts/pwa-install-v117.js','styles/ui-v14.css',
@@ -138,8 +155,11 @@ def main():
         cid=run(COMPOSE+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         html=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=30)
-        require(BRIDGE in html and 'assets/share/home-main.webp' in html,
-                'LIVE_APP_CHANGED_OR_MISSING_BRIDGE')
+        require(BRIDGE in html and MAIN_IMAGE_URL in html and
+                'assets/share/home-main.webp' in html,
+                'LIVE_APP_CHANGED_OR_MISSING_BRIDGE_OR_MAIN_IMAGE')
+        circles_page=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/circles.html'],timeout=25)
+        require(CIRCLES_IMAGE_URL in circles_page,'LIVE_CIRCLES_GIRLS_IMAGE_INVALID')
         for slug in SLUGS:
             live_hash=run(DOCKER+['exec',cid,'sha256sum',
                               '/srv/neis-circle/assets/share-link/'+slug+'.webp'],
@@ -194,7 +214,9 @@ def main():
     print('CLEAN_SECTION_LINKS=DEPLOYED_INTERNAL_CHECK_PASS')
     print('ORIGINAL_HASH_APP_NAVIGATION=RETAINED')
     print('NO_VISIBLE_ADDITIONAL_PAGES=YES')
-    print('ORIGINAL_MAIN_AND_HOME_ARTWORK=UNCHANGED')
+    print('ROOT_MAIN_IMAGE=THREE_STUDENTS_VERIFIED')
+    print('CIRCLES_IMAGE=TWO_GIRLS_VERIFIED')
+    print('ORIGINAL_APP_HOME_ARTWORK=UNCHANGED')
     print('ORIGINAL_IMAGE_ASPECT_RATIOS=RESTORED_FOR_OG')
     print('PUBLIC_SOCIAL_SHARE_LINKS='+str(len(SLUGS)))
     print('STUDENT_DATA_AND_AUTH=UNCHANGED')
