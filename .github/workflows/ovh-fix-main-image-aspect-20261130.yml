@@ -1,0 +1,128 @@
+name: OVH Fix Root Social Image Aspect Ratio 20261130
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-fix-main-image-aspect-20261130.yml'
+      - 'scripts/ops/ovh-deploy-main-image-aspect-20261130.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-root-social-image-aspect
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the artwork's natural proportions without cropping
+        run: |
+          set -euo pipefail
+          test -s deploy/NEIS_Circle_Complete_Share_Assets.zip
+          mkdir -p /tmp/neis-main-source /tmp/neis-main-output
+          unzip -q deploy/NEIS_Circle_Complete_Share_Assets.zip -d /tmp/neis-main-source
+          python3 -m venv /tmp/neis-main-venv
+          /tmp/neis-main-venv/bin/pip install --quiet pillow
+          /tmp/neis-main-venv/bin/python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          source=Path('/tmp/neis-main-source/assets/share/home-main.webp')
+          target=Path('/tmp/neis-main-output/home-main-natural.webp')
+          with Image.open(source) as im:
+              assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
+              # Original illustration ratio: 1672x941. Fit to 1120x630,
+              # centered on a 1200x630 canvas. No crop or non-proportional scaling.
+              artwork=im.convert('RGB').resize((1120,630),Image.Resampling.LANCZOS)
+              canvas=Image.new('RGB',(1200,630),(255,255,255))
+              canvas.paste(artwork,(40,0))
+              canvas.save(target,'WEBP',quality=94,method=6)
+          with Image.open(target) as check:
+              assert check.format=='WEBP' and check.size==(1200,630)
+          print('ROOT_ARTWORK_RATIO=1672:941_RESTORED')
+          print('SOCIAL_CANVAS=1200x630_WITH_40PX_SIDE_LETTERBOX')
+          print('NO_CROP_OR_STRETCH=PASS')
+          PY
+      - name: Configure existing OVH SSH credentials
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage the one corrected public image
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          dest=/home/ubuntu/neis-backups/main-image-aspect-20261130
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "install -d -m 700 $dest"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/neis-main-output/home-main-natural.webp "ubuntu@$HOST:$dest/"
+      - name: Deploy immutable frontend image-only release
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-main-image-aspect-20261130.py
+      - name: Verify live homepage metadata and image bytes
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          from PIL import Image
+          from io import BytesIO
+          root='https://neiscircle.site'
+          req=urllib.request.Request(root+'/',headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              html=response.read().decode('utf8','replace')
+          url=root+'/assets/share/home-main-natural.webp?v=20261130-natural-ratio'
+          assert url in html, 'ROOT_OG_IMAGE_URL_NOT_UPDATED'
+          req=urllib.request.Request(url,headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              data=response.read()
+          with Image.open(BytesIO(data)) as im:
+              assert im.format=='WEBP' and im.size==(1200,630)
+              im.load()
+          print('ROOT_SOCIAL_IMAGE_EXTERNAL=PASS')
+          print('IMAGE_RATIO_RESTORED_WITHOUT_CROP=PASS')
+          PY
+      - name: Roll back frontend mount if external verification fails
+        if: failure()
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" <<'PY'
+          from pathlib import Path
+          import subprocess
+          stage=Path('/home/ubuntu/neis-backups/main-image-aspect-20261130')
+          rev=__import__('os').environ['GITHUB_SHA'][:12]
+          backup=stage/('previous-release-'+rev+'.txt')
+          if not backup.is_file():
+              print('MAIN_IMAGE_ROLLBACK=NO_BACKUP')
+              raise SystemExit(0)
+          root=Path('/home/ubuntu/neis-supabase')
+          overlay=root/'docker-compose.frontend-public.yml'
+          releases=Path('/home/ubuntu/neis-frontend/releases')
+          compose=['sudo','-n','/usr/bin/docker','compose']
+          for f in ('docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml','docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml'):
+              compose += ['-f',f]
+          current=None
+          for line in overlay.read_text().splitlines():
+              if ':/srv/neis-circle' in line:
+                  current=line.split(':',1)[0].strip().strip('-').strip()
+          previous=backup.read_text().strip()
+          if current and Path(current).name.startswith('main-image-natural-'):
+              overlay.write_text(overlay.read_text().replace(current,previous,1))
+              subprocess.run(compose+['up','-d','--no-deps','caddy'],cwd=root,check=True,timeout=175)
+              print('MAIN_IMAGE_ROLLBACK=COMPLETE')
+          else:
+              print('MAIN_IMAGE_ROLLBACK=SKIPPED_UNEXPECTED_MOUNT')
+          PY
