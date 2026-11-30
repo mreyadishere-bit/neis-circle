@@ -50,6 +50,9 @@ assert.match(auth, /window\.NEISAuthHooks=/, 'The original auth layer must expos
 assert.match(auth, /get saveOnboarding\(\)\{return saveOnboarding\}/, 'The registered onboarding save callback must be readable when the form binds its submit handler.');
 assert.match(pwa, /const registrationInProgress=!!document\.querySelector\('#onboardForm, #phoneGateForm'\)/, 'Notification prompts must not cover onboarding or phone registration.');
 assert.match(pwa, /const accountBootstrapPending=typeof state!=='undefined'&&state\.onboardingComplete!==true/, 'Notification prompts must wait for completed onboarding.');
+assert.match(pwa, /const phoneVerificationPending=typeof state==='undefined'\|\|/, 'Notification prompts must wait for verified mobile identity.');
+assert.match(pwa, /state\.identityVerification\?\.__loaded!==true/, 'Notification prompts must wait for loaded phone verification state.');
+assert.match(pwa, /state\.identityVerification\.phone_validated\|\|state\.identityVerification\.phone_verified/, 'Notification prompts must wait until mobile identity is verified.');
 assert.match(pwa, /const appNotReady=!document\.body\.classList\.contains\('app-ready'\)/, 'Notification prompts must wait until the app is ready.');
 // Submit binding is asserted against the multi-school layer above.
 assert.match(auth, /state\.profile\?\.school_name\?\.trim\(\)/, 'Profile completion must not require a branch when an institution is set.');
