@@ -317,20 +317,119 @@
     authRoot.querySelector('#onboardForm').onsubmit=window.NEISAuthHooks.saveOnboarding;
   };
 
+  let onboardingSaveInFlight=false;
   window.NEISAuthHooks.saveOnboarding=async function(event){
-    event.preventDefault();
-    const button=$('#completeProfile'),errorBox=$('#onboardError'),username=$('#obUsername').value.trim().toLowerCase();
-    if(!/^[a-z0-9_]{3,30}$/.test(username)){errorBox.textContent=text('Username must be 3–30 letters, numbers or underscores.','اسم المستخدم يجب أن يكون من ٣ إلى ٣٠ حرفًا أو رقمًا أو شرطة سفلية.');errorBox.classList.remove('hidden');return}
-    if(!validateChoiceFields('ob')){errorBox.textContent=text('Please fill in the custom school or grade/year name.','يرجى كتابة اسم المدرسة أو الصف/السنة في خانة «أخرى».');errorBox.classList.remove('hidden');return}
+    event?.preventDefault?.();
+    if(onboardingSaveInFlight)return;
+    const button=$('#completeProfile'),errorBox=$('#onboardError');
+    if(!button||!errorBox)return;
+    const username=$('#obUsername')?.value.trim().toLowerCase()||'';
+    const fullName=clean($('#obName')?.value||'');
+    const showError=message=>{
+      errorBox.textContent=message;
+      errorBox.classList.remove('hidden');
+      if(button.isConnected){
+        button.disabled=false;
+        button.textContent=text('Enter NEIS Circle','دخول NEIS Circle');
+      }
+    };
+    if(!sb||!authUser?.id){
+      showError(text('Your sign-in session is not ready. Please sign in again.','جلسة تسجيل الدخول غير جاهزة. سجّل الدخول مرة أخرى.'));
+      return;
+    }
+    if(!/^[a-z0-9_]{3,30}$/.test(username)){
+      showError(text('Username must be 3–30 letters, numbers or underscores.','اسم المستخدم يجب أن يكون من ٣ إلى ٣٠ حرفًا أو رقمًا أو شرطة سفلية.'));
+      return;
+    }
+    if(!fullName){
+      showError(text('Enter your full name.','اكتب اسمك بالكامل.'));
+      return;
+    }
+    if(!validateChoiceFields('ob')){
+      showError(text('Please fill in the custom school or grade/year name.','يرجى كتابة اسم المدرسة أو الصف/السنة في خانة «أخرى».'));
+      return;
+    }
     const extra=profilePayload('ob');
-    if(!extra.grade){errorBox.textContent=text('Enter your grade or university year.','أدخل صفك أو سنتك الجامعية.');errorBox.classList.remove('hidden');return}
-    button.disabled=true;button.textContent=text('Saving…','جارٍ الحفظ…');
-    const payload={full_name:$('#obName').value.trim(),username,...extra,interests:$('#obInterests').value.split(',').map(x=>x.trim()).filter(Boolean),onboarding_complete:true};
-    let result=await sb.from('profiles').update(payload).eq('id',authUser.id).select('id,onboarding_complete');
-    if(!result.error&&(!result.data||!result.data.length))result=await sb.from('profiles').insert({id:authUser.id,...payload,role:'student'}).select('id,onboarding_complete');
-    if(result.error){errorBox.textContent=result.error.code==='23505'?text('This username is already taken.','اسم المستخدم مستخدم بالفعل.'):window.neisFriendlyError?.(result.error,'complete your profile')||text('Could not save your profile. Please try again.','تعذر حفظ الملف الشخصي. حاول مرة أخرى.');errorBox.classList.remove('hidden');button.disabled=false;button.textContent=text('Enter NEIS Circle','دخول NEIS Circle');return}
-    state.onboardingComplete=true;state.profile={...state.profile,name:payload.full_name,username,grade:payload.grade,school_name:payload.school_name,branch:payload.branch,campus:payload.campus,interests:payload.interests.join(', ')};
-    await loadLiveData();render();toast(text('Profile completed — welcome!','اكتمل ملفك — أهلًا بك!'));
+    if(!extra.grade){
+      showError(text('Enter your grade or university year.','أدخل صفك أو سنتك الجامعية.'));
+      return;
+    }
+    const interests=$('#obInterests').value.split(',').map(x=>x.trim()).filter(Boolean);
+    const payload={full_name:fullName,username,...extra,interests,onboarding_complete:true};
+    onboardingSaveInFlight=true;
+    button.disabled=true;
+    button.textContent=text('Saving…','جارٍ الحفظ…');
+    errorBox.classList.add('hidden');
+    try{
+      // Upsert handles both first-time profile creation and a safe retry.
+      // Do not navigate until a separate read confirms the persisted row.
+      const write=await sb.from('profiles').upsert(
+        {id:authUser.id,...payload},
+        {onConflict:'id'}
+      );
+      if(write?.error)throw write.error;
+
+      const verification=await sb.from('profiles')
+        .select('id,full_name,username,grade,branch,campus,school_name,interests,onboarding_complete,role')
+        .eq('id',authUser.id)
+        .maybeSingle();
+      if(verification.error)throw verification.error;
+      const saved=verification.data;
+      if(!saved||String(saved.id)!==String(authUser.id)||saved.onboarding_complete!==true||
+         String(saved.username||'').toLowerCase()!==username){
+        const error=new Error('profile_save_unconfirmed');
+        error.code='profile_save_unconfirmed';
+        throw error;
+      }
+
+      // Clear any earlier directory snapshot so it cannot overwrite the new row.
+      try{window.NEISProfileCache?.clear?.(authUser.id)}catch(_){}
+      state.onboardingComplete=true;
+      state.profile={
+        ...state.profile,
+        name:saved.full_name||fullName,
+        username:saved.username||username,
+        grade:saved.grade||extra.grade,
+        school_name:saved.school_name||extra.school_name,
+        branch:saved.branch||extra.branch,
+        campus:saved.campus||extra.campus,
+        interests:Array.isArray(saved.interests)?saved.interests.join(', '):interests.join(', '),
+        role:saved.role||state.profile.role||'student'
+      };
+      updateOwnState(saved);
+
+      // Resolve the mandatory mobile gate directly. Full feed hydration is
+      // intentionally deferred until the phone step succeeds.
+      let identityResult=null;
+      try{
+        identityResult=await Promise.race([
+          sb.rpc('identity_verification_status'),
+          new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{code:'identity_status_timeout'}}),6500))
+        ]);
+      }catch(error){
+        identityResult={data:null,error};
+      }
+      state.identityVerification=identityResult&&!identityResult.error&&identityResult.data
+        ?Object.assign({},identityResult.data,{__loaded:true})
+        :{__loaded:true,phone_validated:false,phone_verified:false};
+
+      if(state.identityVerification.phone_validated||state.identityVerification.phone_verified){
+        try{await loadLiveData()}
+        catch(error){console.warn('[NEIS onboarding] post-save data hydration deferred',error)}
+      }
+      render();
+      toast(text('Profile saved — welcome!','تم حفظ ملفك — أهلًا بك!'));
+    }catch(error){
+      console.error('[NEIS onboarding save]',error);
+      const message=error?.code==='23505'
+        ?text('This username is already taken.','اسم المستخدم مستخدم بالفعل.')
+        :error?.code==='profile_save_unconfirmed'
+          ?text('We could not confirm your saved profile yet. Your entries are still here—please try again.','لم نتمكن من تأكيد حفظ ملفك حتى الآن. بياناتك ما زالت موجودة—حاول مرة أخرى.')
+          :window.neisFriendlyError?.(error,'save your profile')||text('Could not save your profile. Your entries are still here—please try again.','تعذر حفظ ملفك. بياناتك ما زالت موجودة—حاول مرة أخرى.');
+      showError(message);
+    }finally{
+      onboardingSaveInFlight=false;
+    }
   };
 
   profile=function(){
