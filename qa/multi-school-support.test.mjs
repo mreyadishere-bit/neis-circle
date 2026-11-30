@@ -17,6 +17,14 @@ assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2/, 'Multi-school layer 
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /GRADE_YEAR_OPTIONS/, 'Grade/year must remain a selectable list.');
+assert.match(multi, /Array\.from\(\{length:3\},\(_,i\)=>'Grade '\+\(i\+10\)\)/, 'School grade choices must be limited to Grade 10, 11 and 12.');
+assert.doesNotMatch(multi, /Array\.from\(\{length:12\},\(_,i\)=>'Grade '\+\(i\+1\)\)/, 'Grades 1–9 must not be offered.');
+assert.match(multi, /required:true,allowBlank:true,allowOther:false/, 'Grade selection must not allow manually entering Grade 1–9 as a custom value.');
+assert.match(multi, /!GRADE_YEAR_OPTIONS\.includes\(grade\.value\)/, 'Profile saving must reject grades outside the allowed school and university options.');
+assert.match(multi, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Onboarding fields must use a balanced two-column desktop grid.');
+assert.match(multi, /row-gap:18px/, 'Onboarding fields must have consistent vertical spacing.');
+assert.match(multi, /#authRoot #onboardForm \.onboard-grid\{grid-template-columns:minmax\(0,1fr\)/, 'Onboarding fields must stack cleanly on mobile.');
+assert.match(multi, /#authRoot #onboardForm \.onboard-grid>\.field\{[\s\S]*?margin:0/, 'Onboarding field margins must be normalized.');
 assert.match(multi, /OTHER_VALUE='__other__'/, 'Profile lists must include an explicit Other option.');
 assert.match(multi, /function schoolValues\(/, 'School choices must include known institutions dynamically.');
 assert.match(multi, /function branchValues\(/, 'Branch choices must use the selected institution.');
