@@ -103,13 +103,13 @@
 }
 #view .amd-table thead th button:hover{color:var(--accent)}
 #view .amd-table thead th button span{font-size:12px;opacity:.7}
-#view .amd-table th:nth-child(1){width:26%}
-#view .amd-table th:nth-child(2){width:18%}
-#view .amd-table th:nth-child(3){width:15%}
-#view .amd-table th:nth-child(4){width:12%}
+#view .amd-table th:nth-child(1){width:25%}
+#view .amd-table th:nth-child(2){width:17%}
+#view .amd-table th:nth-child(3){width:14%}
+#view .amd-table th:nth-child(4){width:11%}
 #view .amd-table th:nth-child(5){width:12%}
 #view .amd-table th:nth-child(6){width:10%}
-#view .amd-table th:nth-child(7){width:17%}
+#view .amd-table th:nth-child(7){width:11%}
 #view .amd-table tbody tr{transition:background .13s ease}
 #view .amd-table tbody tr:hover td{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
 #view .amd-table td{
