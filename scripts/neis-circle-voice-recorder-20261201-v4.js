@@ -100,7 +100,7 @@ function applyComposerLayout(form,panel,mode){
   set(live?.querySelector('time'),{'min-width':'0','font-size':'10px','white-space':'nowrap'});
   set(wave,{'display':'none','pointer-events':'none'});
   set(actions,{'display':'flex','grid-column':'3','grid-row':'1','align-items':'center','justify-content':'center','width':'22px','min-width':'22px','max-width':'22px','height':'24px','margin':'0','padding':'0','z-index':'2','pointer-events':'auto'});
-  set(stop,{'display':'grid','place-items':'center','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','margin':'0','padding':'0','z-index':'3','pointer-events':'auto'});
+  set(stop,{'display':'grid','place-items':'center','grid-column':'3','grid-row':'1','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','margin':'0','padding':'0','z-index':'3','pointer-events':'auto'});
  }else{
   const main=panel.querySelector('.neis-circle-voice-preview-main');
   const play=panel.querySelector('[data-circle-preview-play]');
