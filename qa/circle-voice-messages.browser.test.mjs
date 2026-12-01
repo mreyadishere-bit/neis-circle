@@ -63,6 +63,8 @@ assert.ok(css.includes('#view .circle-panel.circle-chat .neis-circle-voice-compo
 assert.ok(css.includes('#view .neis-circle-voice-composer[data-circle-voice-panel]'),'standalone legacy panel is centered without depending on wrapper classes');
 assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
 assert.ok(controls.includes("if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');"),'legacy text Stop control is converted to the V4 icon without detaching its handler');
+assert.ok(controls.includes("'grid-template-columns':'30px max-content minmax(48px,1fr) 34px'"),'legacy panel is forcibly converted to the horizontal WhatsApp layout');
+assert.ok(controls.includes("'width':'min(560px, calc(100% - 32px))'"),'legacy form receives inline centered width independent of cached CSS');
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
