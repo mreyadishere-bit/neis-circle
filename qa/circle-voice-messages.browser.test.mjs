@@ -142,10 +142,10 @@ try {
  assert.equal(recordingVisual.display,'flex');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingDesktopWidth<=420&&recordingDesktopWidth>=400,'recording card stays compact on desktop');
+ assert.ok(recordingDesktopWidth>=99&&recordingDesktopWidth<=100,'recording card is 100px wide on desktop');
  await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingMobileWidth>=330&&recordingMobileWidth<=390,'recording card uses the available mobile width');
+ assert.ok(recordingMobileWidth>=99&&recordingMobileWidth<=100,'recording card remains 100px wide on mobile');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const recordingDarkBg=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(recordingDarkBg,recordingVisual.background,'recording panel surface adapts to dark mode');
@@ -155,10 +155,10 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>=330&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>=99&&previewVisual.width<=100,'mobile preview is 100px wide');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopWidth<=420&&previewDesktopWidth>=400,'desktop preview uses the same bounded width as the recording card');
+ assert.ok(previewDesktopWidth>=99&&previewDesktopWidth<=100,'desktop preview is 100px wide');
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const previewDarkBg=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
