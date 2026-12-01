@@ -133,7 +133,7 @@ rollback;
 
 def security_test_body():
  test=security_test_sql()
- test=test.replace("begin;\\n","",1)
+ test=test.replace("begin;\n","",1)
  test=test.rsplit("rollback;",1)[0]
  return test
 
@@ -169,7 +169,7 @@ def dry_run_database():
   "BLOCK_RPC_SQL_CONTRACT_FAILED")
  call(COMPOSE+["config","--quiet"],timeout=40)
  body=transaction_body(sql)
- body=body.rsplit("rollback;",1)[0]+security_test_body()+"\\nrollback;\\n"
+ body=body.rsplit("rollback;",1)[0]+security_test_body()+"\nrollback;\n"
  db(body,timeout=120)
  print("ADMIN_MEMBERS_DIRECTORY_DB_DRY_RUN=PASS")
  print("ADMIN_MEMBERS_BLOCK_ADMIN_TARGET_GUARD=PASS")
