@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-circle-voice-messages-release
+  group: ovh-frontend-caddy-release
   cancel-in-progress: false
 jobs:
   deploy:
@@ -59,6 +59,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-voice-messages-v1.css "$host:$stage/circle-voice-messages-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql "$host:$stage/migration.sql"
       - name: Apply the additive private audio bucket policy and publish one immutable frontend release
+        id: deploy_remote
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
@@ -149,6 +150,7 @@ jobs:
           echo OTHER_BUCKETS_AND_POLICIES=UNCHANGED
           REMOTE
       - name: Verify public Circle voice assets are served
+        id: verify_live
         env:
           RUN_ID: ${{ github.run_id }}
         run: |
@@ -168,7 +170,7 @@ jobs:
           PY
 
       - name: Roll back the frontend mount if public verification fails
-        if: failure()
+        if: failure() && (steps.deploy_remote.outcome == 'failure' || steps.verify_live.outcome == 'failure')
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
