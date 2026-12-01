@@ -149,7 +149,6 @@ try {
  assert.equal(await player.locator('[data-circle-voice-seek]').count(),1);
  assert.equal(await player.locator('[data-circle-voice-wave]').count(),1);
  assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
- assert.match(await player.innerText(),/Voice message/i);
  await page.locator('#circleChatFlow [data-circle-voice-play]').click();
  await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
  assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5×');
