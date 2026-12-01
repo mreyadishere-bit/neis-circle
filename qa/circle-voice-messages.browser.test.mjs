@@ -165,7 +165,7 @@ try {
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
  const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i'));return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName}});
- assert.equal(recordingVisual.display,'flex');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
+ assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopWidth>=99&&recordingDesktopWidth<=100,'recording card is 100px wide on desktop');
@@ -187,7 +187,7 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>=99&&previewVisual.width<=100,'mobile preview is 100px wide');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>=99&&previewVisual.width<=100,'mobile preview is 100px wide');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopWidth>=99&&previewDesktopWidth<=100,'desktop preview is 100px wide');
