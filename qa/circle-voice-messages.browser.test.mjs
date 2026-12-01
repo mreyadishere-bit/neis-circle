@@ -212,14 +212,14 @@ try {
  assert.doesNotMatch(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').innerText(),/Cancel|Stop/,'the legacy text-button recorder UI must not appear');
  assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').getAttribute('data-recorder-version'),'v4','the visible active panel must be V4');
 
- assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
+ assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'56px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingDesktopWidth>=559&&recordingDesktopWidth<=560,'recording card matches the centered 560px highlighted width on desktop');
+ assert.ok(recordingDesktopWidth>=419&&recordingDesktopWidth<=420,'recording card uses the compact 420px width on desktop');
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingDesktopFormWidth>=559&&recordingDesktopFormWidth<=560,'the recording form matches the same 560px centered width');
- const recordingDock=await page.locator('#circleChatForm').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return Math.abs((r.left+r.right)/2-(p.left+p.right)/2)});
- assert.ok(recordingDock<=1,'the recording card is centered inside Circle chat');
+ assert.ok(recordingDesktopFormWidth>560,'the parent form retains the full chat layout width without becoming the visible card');
+ const recordingDock=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return p.right-r.right});
+  assert.ok(recordingDock>=0&&recordingDock<=18,'the recording card is aligned to the right edge of Circle chat');
  // The older renderer inserts its voice panel as a sibling immediately before the form.
  const legacySiblingMetrics=await page.evaluate(()=>{
   const form=document.querySelector('#circleChatForm');
@@ -252,12 +252,12 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'56px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopWidth>=559&&previewDesktopWidth<=560,'desktop preview matches the centered 560px highlighted width');
+ assert.ok(previewDesktopWidth>=419&&previewDesktopWidth<=420,'desktop preview uses the compact 420px width');
  const previewDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopFormWidth>=559&&previewDesktopFormWidth<=560,'the preview form matches the same 560px centered width');
+ assert.ok(previewDesktopFormWidth>560,'the preview parent retains the full chat layout width');
  await page.setViewportSize({width:390,height:844});
  const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewMobileFormWidth>280&&previewMobileFormWidth<=390,'the preview form stays inside the mobile chat width');
