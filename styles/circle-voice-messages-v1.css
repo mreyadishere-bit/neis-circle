@@ -1,21 +1,33 @@
 /* Circle voice messages — scoped exclusively to Circle Chat. */
 #view #circleChatForm .neis-circle-voice-trigger{
-  width:38px;height:38px;min-width:38px;flex:0 0 38px;
-  display:grid;place-items:center;padding:0;
-  border:1px solid var(--line,#dce5ec);border-radius:50%;
-  color:var(--muted,#617184);background:var(--card,#fff);
-  cursor:pointer;touch-action:manipulation;
+  width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;
+  display:grid;place-items:center;padding:7px;
+  border:0!important;border-radius:10px;background:transparent!important;
+  color:var(--muted,#65758a);box-shadow:none;cursor:pointer;touch-action:manipulation;
 }
 #view #circleChatForm .neis-circle-voice-trigger svg{
-  width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;
-  stroke-linecap:round;stroke-linejoin:round;
+  display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
 }
 #view #circleChatForm .neis-circle-voice-trigger:hover{
-  color:var(--accent,#27805d);border-color:var(--accent,#27805d);
+  color:var(--ink,#263746);background:color-mix(in srgb,var(--ink,#182b24) 5%,transparent)!important;
 }
 #view #circleChatForm .neis-circle-voice-trigger.is-recording{
-  color:#d44747;border-color:#d44747;background:color-mix(in srgb,#d44747 9%,var(--card,#fff));
+  color:#d44747;background:color-mix(in srgb,#d44747 9%,transparent)!important;
   animation:neis-circle-voice-pulse 1.3s ease-in-out infinite;
+}
+#view #circleChatForm .neis-circle-dictation{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  flex:0 0 36px!important;border:0!important;border-radius:10px!important;
+  background:transparent!important;color:var(--muted,#65758a)!important;
+  box-shadow:none!important;padding:7px!important;display:grid!important;place-items:center!important;
+}
+#view #circleChatForm .neis-circle-dictation svg{width:21px;height:21px;display:block}
+#view #circleChatForm .neis-circle-dictation:hover{
+  background:color-mix(in srgb,var(--ink,#182b24) 5%,transparent)!important;
+}
+#view #circleChatForm .neis-circle-dictation.is-listening{
+  color:#d33b42!important;background:color-mix(in srgb,#d33b42 9%,transparent)!important;
 }
 @keyframes neis-circle-voice-pulse{50%{box-shadow:0 0 0 4px rgba(212,71,71,.13)}}
 .neis-circle-voice-composer{
