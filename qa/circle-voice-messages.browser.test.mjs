@@ -167,7 +167,7 @@ try {
  const player=page.locator('#circleChatFlow .neis-circle-voice-player').first();
  assert.equal(await player.locator('[data-circle-voice-seek]').count(),1);
  assert.equal(await player.locator('[data-circle-voice-wave]').count(),1);
- assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
+ assert.equal(await page.locator('#circleChatFlow .bubble > time').first().innerText(),'16:48');
  assert.doesNotMatch(await player.innerText(),/Voice message/i);
  const lightVisual=await page.evaluate(()=>{const own=document.querySelector('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)'),incoming=document.querySelector('#circleChatFlow .chat-message:not(.mine) .bubble:has(.neis-circle-voice-player)'),p=own.querySelector('.neis-circle-voice-player'),wave=own.querySelector('.neis-circle-voice-wave');return {ownBg:getComputedStyle(own).backgroundColor,incomingBg:getComputedStyle(incoming).backgroundColor,playerDisplay:getComputedStyle(p).display,grid:getComputedStyle(p).gridTemplateColumns,waveDirection:getComputedStyle(wave).direction,width:own.getBoundingClientRect().width}});
  assert.notEqual(lightVisual.ownBg,lightVisual.incomingBg,'sender and recipient voice bubbles keep a visual distinction');assert.equal(lightVisual.playerDisplay,'grid');assert.equal(lightVisual.waveDirection,'ltr');assert.ok(lightVisual.width<=340);
@@ -182,8 +182,8 @@ try {
  assert.ok(desktopVoiceWidth<=340,'sent voice bubble remains compact on desktop');
  await page.evaluate(()=>document.documentElement.dataset.theme='light');
  await page.locator('#circleChatFlow [data-circle-voice-play]').first().click();
- await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
- assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5x');
+ await page.locator('#circleChatFlow [data-circle-voice-speed]').first().click();
+ assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').first().innerText(),'1.5x');
 
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
