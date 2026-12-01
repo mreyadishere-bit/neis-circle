@@ -90,7 +90,7 @@ function renderPlayer(body){
    '<button type="button" class="neis-circle-voice-play" data-circle-voice-play aria-label="'+tr('Play voice message','تشغيل الرسالة الصوتية')+'"><span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span></button>'+
    '<div class="neis-circle-voice-track">'+
     '<div class="neis-circle-voice-wave" data-circle-voice-wave role="slider" tabindex="0" aria-label="'+tr('Seek voice message','تقديم أو إرجاع التسجيل')+'" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0">'+
-     buildBars(meta.path)+
+     buildBars(meta.path,28)+
      '<span class="neis-circle-voice-progress" data-circle-voice-progress></span>'+
      '<span class="neis-circle-voice-scrubber" data-circle-voice-scrubber></span>'+
     '</div>'+
