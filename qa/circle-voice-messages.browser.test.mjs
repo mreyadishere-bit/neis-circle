@@ -17,6 +17,8 @@ assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
 assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
+assert.ok(social.includes('isVoice:String(message.body||'));
+assert.equal((migration.match(/AND name ~\\*/g)||[]).length,2,'uploads and reads accept exact UUID audio paths only');
 assert.ok(migration.includes("'circle-audio',\n  'circle-audio',\n  false"));
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
 assert.ok(dictation.includes('chat-voice-transcribe'));
@@ -27,6 +29,7 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button></form></main>');
  await page.evaluate(()=>{
+  Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
   window.__sent=[];window.__signed=[];
   class Recorder {
