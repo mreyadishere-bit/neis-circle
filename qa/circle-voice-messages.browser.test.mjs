@@ -127,7 +127,7 @@ try {
  // A previous V4 global must not prevent V5 from initializing.
  await page.evaluate(()=>{window.__neisCircleVoiceRecorderV4=true});
  await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v5.js'});
- await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.1');
+ await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.2');
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
