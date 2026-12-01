@@ -46,13 +46,7 @@ jobs:
           node --check scripts/neis-circle-voice-recorder-20261201-v4.js
           node qa/static-check.mjs
           npm install --no-save --no-audit --no-fund playwright
-          if command -v google-chrome >/dev/null 2>&1; then
-            google-chrome --version
-          elif command -v google-chrome-stable >/dev/null 2>&1; then
-            google-chrome-stable --version
-          else
-            npx playwright install chrome
-          fi
+          npx playwright install --with-deps chromium
           node qa/circle-voice-messages.browser.test.mjs
       - name: Configure pinned SSH
         env:
