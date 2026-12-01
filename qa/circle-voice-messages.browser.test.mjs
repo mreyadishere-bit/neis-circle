@@ -24,7 +24,7 @@ assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage')
 assert.ok(controls.includes('NEISCircleVoiceRecorderV5'));
 assert.ok(controls.includes('__neisCircleVoiceRecorderV5'));
 assert.ok(controls.includes('boundForms.delete(form)'),'the microphone is restored if the same composer loses its button');
-assert.ok(controls.includes('function handleRecordClick(event)'),'voice-note clicks use delegated handling');
+assert.ok(controls.includes('function handleRecordActivation(event)'),'voice-note activation is captured before document handlers');
 assert.ok(controls.includes("window.addEventListener('pointerdown',handleRecordActivation,true)"),'voice recording starts before document capture handlers');
 assert.ok(controls.includes("window.addEventListener('click',handleRecordActivation,true)"),'keyboard click fallback is registered on window capture');
 assert.ok(controls.includes("event.stopImmediatePropagation()"),'legacy document capture cannot swallow Circle recorder activation');
