@@ -192,7 +192,7 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopWidth>=439&&previewDesktopWidth<=440,'desktop preview uses the compact 440px width');
