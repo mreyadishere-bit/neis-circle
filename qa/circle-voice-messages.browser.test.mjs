@@ -26,9 +26,12 @@ assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('.neis-circle-voice-preview-wave'));
-assert.ok(controls.includes('function pauseRecording(')&&controls.includes('function resumeRecording('));
+assert.ok(!controls.includes('function pauseRecording(')&&!controls.includes('function resumeRecording('));
+assert.ok(!controls.includes('read receipt')&&!controls.includes('checkmark'));
+assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
+assert.ok(css.includes('opacity:0!important')&&css.includes('.neis-circle-voice-preview-track'));
 assert.ok(voice.includes('data-circle-voice-wave'));
-assert.ok(!voice.includes('data-circle-voice-seek'),'sent voice notes use the waveform as the scrubber');
+assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
 assert.ok(!controls.includes('Convert speech to text'));
 assert.ok(!dictation.includes('"circleChatInput"'),'Circle Chat is no longer a speech-to-text target');
@@ -124,20 +127,20 @@ try {
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
 
- // Inline voice-note flow: record -> pause -> preview -> resume -> pause -> send -> playback.
+ // Original voice-note flow remains record -> stop -> preview -> send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
  assert.equal(await page.locator('#circleChatForm.neis-circle-voice-composing > .neis-circle-voice-composer').count(),1);
- assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the voice composer stays inside the existing input form');
- await page.locator('[data-circle-voice-pause]').click();
+ assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the composer is inside Circle Chat input');
+ await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
+ assert.equal(await page.locator('[data-circle-voice-discard] svg').count(),1);
+ assert.equal(await page.locator('[data-circle-preview-play] svg').count(),1);
+ assert.equal(await page.locator('[data-circle-voice-redo] svg').count(),1);
+ assert.equal(await page.locator('[data-circle-voice-send] svg').count(),1);
+ assert.equal(await page.locator('.neis-circle-voice-composer').innerText().then(x=>/Voice message preview|Record again|Discard/.test(x)),false);
  await page.locator('[data-circle-preview-play]').click();
- await page.locator('[data-circle-voice-resume]').click();
- await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
- await page.waitForTimeout(300);
- await page.locator('[data-circle-voice-pause]').click();
- await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  await page.locator('[data-circle-voice-send]').click();
  await page.waitForFunction(()=>window.__sent.length===1);
  const sent=await page.evaluate(()=>({size:window.__sent[0].blob.size,duration:window.__sent[0].durationMs,mime:window.__sent[0].mimeType,busy:window.__NEISCircleVoiceBusy,dictationCalls:window.__dictationCalls}));
@@ -148,9 +151,9 @@ try {
  await page.locator('#circleChatFlow').evaluate((flow,body)=>{flow.innerHTML='<div class="chat-message circle-message mine" data-message-id="5"><span class="bubble"><span class="message-text"></span><time>16:48</time><div class="message-reactions"></div><button type="button" class="message-actions-trigger">•••</button></span></div>';flow.querySelector('.message-text').textContent=body},body);
  await page.waitForSelector('#circleChatFlow .neis-circle-voice-player');
  const player=page.locator('#circleChatFlow .neis-circle-voice-player');
- assert.equal(await player.locator('[data-circle-voice-seek]').count(),0);
- assert.equal(await player.locator('[data-circle-voice-wave][role="slider"]').count(),1);
- assert.equal(await player.locator('.neis-circle-voice-timestamp').innerText(),'16:48');
+ assert.equal(await player.locator('[data-circle-voice-seek]').count(),1);
+ assert.equal(await player.locator('[data-circle-voice-wave]').count(),1);
+ assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
  assert.doesNotMatch(await player.innerText(),/Voice message/i);
  await page.locator('#circleChatFlow [data-circle-voice-play]').click();
  await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
@@ -167,7 +170,7 @@ try {
  assert.equal(errors.length,0,errors.join('; '));
  await page.close();
  console.log('CIRCLE_SINGLE_MICROPHONE_RECORD_ONLY=PASS');
- console.log('CIRCLE_VOICE_NOTE_PAUSE_RESUME_PREVIEW_SEND_AND_PLAYBACK=PASS');
+ console.log('CIRCLE_VOICE_NOTE_RECORD_PREVIEW_SEND_AND_PLAYBACK=PASS');
  console.log('CIRCLE_MICROPHONE_SURVIVES_DYNAMIC_FORM_RENDER=PASS');
  console.log('CIRCLE_TRANSCRIPTION_REMOVED_AND_NON_CIRCLE_DICTATION_PRESERVED=PASS');
  console.log('VOICE_MESSAGES_CIRCLE_ONLY=PASS');

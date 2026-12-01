@@ -1,10 +1,11 @@
-/* NEIS Circle — compact inline voice-note composer, Circle Chat only.
- * Preserves the existing message-storage bridge and never transcribes Circle audio.
+/* NEIS Circle — deterministic voice-note control for Circle Chat.
+ * Keeps the existing dictation recorder and its transcription handler intact.
+ * Adds a separate microphone that records, previews, and sends audio messages.
  */
 (()=>{
 'use strict';
-if(window.__neisCircleVoiceRecorderV5)return;
-window.__neisCircleVoiceRecorderV5=true;
+if(window.__neisCircleVoiceRecorderV4)return;
+window.__neisCircleVoiceRecorderV4=true;
 
 const FORMATS=[
  {mime:'audio/webm;codecs=opus',base:'audio/webm'},
@@ -15,6 +16,7 @@ const FORMATS=[
 const MAX_DURATION=5*60*1000;
 const MAX_BYTES=7_800_000;
 let active=null;
+let preview=null;
 const boundForms=new WeakSet();
 const isArabic=()=>String(document.documentElement.lang||'').toLowerCase().startsWith('ar');
 const tr=(en,ar)=>isArabic()?ar:en;
@@ -27,7 +29,7 @@ const bars=(seed,count=32)=>{
  for(const ch of String(seed))hash=(hash*31+ch.charCodeAt(0))>>>0;
  return Array.from({length:count},()=>{
   hash=(hash*1664525+1013904223)>>>0;
-  return '<i style="--bar-height:'+(4+hash%17)+'px"></i>';
+  return '<i style="--bar-height:'+(5+hash%17)+'px"></i>';
  }).join('');
 };
 function toast(en,ar){
@@ -36,16 +38,8 @@ function toast(en,ar){
  const el=document.querySelector('#toast');
  if(el){el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
 }
-function setBusy(value){window.__NEISCircleVoiceBusy=!!value}
-function icon(name){
- const paths={
-  mic:'<rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path>',
-  trash:'<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v7m6-7v7"></path>',
-  pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"></path>',
-  play:'<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path>',
-  send:'<path d="m3 11 18-8-7 18-3-7-8-3Z"></path><path d="m11 14 5-5"></path>'
- };
- return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.mic)+'</svg>';
+function setBusy(value){
+ window.__NEISCircleVoiceBusy=!!value;
 }
 function ensurePanel(form){
  let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
@@ -53,31 +47,45 @@ function ensurePanel(form){
   panel=form.previousElementSibling;
   form.insertBefore(panel,form.firstChild);
  }
- if(!panel){
-  panel=document.createElement('div');
-  panel.className='neis-circle-voice-composer hidden';
-  panel.dataset.circleVoicePanel='1';
-  panel.setAttribute('aria-live','polite');
-  form.insertBefore(panel,form.firstChild);
- }
- form.querySelectorAll('.neis-circle-voice-composer[data-circle-voice-panel]').forEach(node=>{
-  if(node!==panel)node.remove();
- });
+ if(panel)return panel;
+ panel=document.createElement('div');
+ panel.className='neis-circle-voice-composer hidden';
+ panel.dataset.circleVoicePanel='1';
+ panel.setAttribute('aria-live','polite');
+ form.insertBefore(panel,form.firstChild);
  return panel;
 }
-function micMarkup(){return icon('mic')}
+function micMarkup(){
+ return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg>';
+}
+function voiceIcon(name){
+ const paths={
+  trash:'<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v7m6-7v7"></path>',
+  play:'<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path>',
+  pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z" fill="currentColor" stroke="none"></path>',
+  stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="1" fill="currentColor" stroke="none"></rect>',
+  mic:'<rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path>',
+  send:'<path d="m3 11 18-8-7 18-3-7-8-3Z"></path><path d="m11 14 5-5"></path>'
+ };
+ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.mic)+'</svg>';
+}
+function dictationMarkup(){
+ return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 3v-5a2 2 0 0 1-3-2v-6a2 2 0 0 1 2-2Z"></path><path d="M8 9v3M11 7.5v6M14 9v3M17 10v2"></path></svg>';
+}
 function bindForm(form){
  if(!form)return;
  const input=form.querySelector('#circleChatInput');
  const send=form.querySelector('[data-chat-send]');
  if(!input||!send)return;
 
- // Circle Chat has one control only: recording, not speech-to-text.
+ // Circle Chat has one microphone only: the voice-note recorder.
+ // Remove stale speech-to-text UI from previously cached page versions.
  form.querySelector('.neis-voice-controls')?.remove();
  form.querySelector('.neis-circle-dictation')?.remove();
  if(form.nextElementSibling?.matches('.neis-voice-status'))form.nextElementSibling.remove();
  if(boundForms.has(form))return;
 
+ // Clear any legacy duplicate recorder before binding the single canonical control.
  form.querySelectorAll('[data-circle-voice-record]').forEach(node=>node.remove());
  form.dataset.circleVoiceBound='1';
  const record=document.createElement('button');
@@ -91,12 +99,8 @@ function bindForm(form){
  const panel=ensurePanel(form);
  record.addEventListener('pointerdown',event=>event.preventDefault());
  record.addEventListener('click',()=>{
-  if(active?.form===form){
-   if(active.paused)resumeRecording(active);
-   else pauseRecording(active);
-   return;
-  }
-  if(active)return;
+  if(active?.form===form){stopRecording(active);return}
+  if(active||preview)return;
   void startRecording(form,record,panel);
  });
  boundForms.add(form);
@@ -108,167 +112,81 @@ function updateRecordButton(button,recording){
  if(!button?.isConnected)return;
  button.classList.toggle('is-recording',!!recording);
  button.setAttribute('aria-pressed',String(!!recording));
- button.setAttribute('aria-label',recording?tr('Recording voice message','تسجيل رسالة صوتية'):tr('Record a voice message','تسجيل رسالة صوتية'));
+ button.setAttribute('aria-label',recording?tr('Stop recording','إيقاف التسجيل'):tr('Record a voice message','تسجيل رسالة صوتية'));
 }
-function elapsedMs(session){
- return Math.max(0,session.elapsedMs+(session.paused||!session.segmentStarted?0:performance.now()-session.segmentStarted));
-}
-function showPanel(session,state){
- session.form.classList.add('neis-circle-voice-composing');
- session.panel.className='neis-circle-voice-composer '+state;
-}
-function hidePanel(session){
- session.form?.classList.remove('neis-circle-voice-composing');
- if(session.panel){session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML=''}
-}
-function releasePreviewAudio(session){
+function resetPreview(session=preview){
+ if(!session)return;
  try{session.audio?.pause()}catch(_){}
  try{if(session.audio)session.audio.src=''}catch(_){}
- session.audio=null;
- if(session.objectUrl){URL.revokeObjectURL(session.objectUrl);session.objectUrl=''}
+ if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
+ session.form?.classList.remove('neis-circle-voice-composing');
+ session.panel?.classList.add('hidden');
+ if(session.panel)session.panel.innerHTML='';
+ updateRecordButton(session.button,false);
+ if(preview===session)preview=null;
+ setBusy(false);
 }
-function resetSession(session=active){
+function resetRecording(session=active){
  if(!session)return;
- session.discarded=true;
  if(session.timer)clearInterval(session.timer);
- releasePreviewAudio(session);
- try{
-  if(session.recorder&&session.recorder.state!=='inactive')session.recorder.stop();
- }catch(_){}
+ try{if(session.recorder?.state==='recording')session.recorder.stop()}catch(_){}
  cleanupStream(session.stream);
  updateRecordButton(session.button,false);
- hidePanel(session);
+ session.form?.classList.remove('neis-circle-voice-composing');
+ if(session.panel){session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML=''}
  if(active===session)active=null;
  setBusy(false);
 }
-function updateWave(wave,audio,totalMs){
- if(!wave)return;
- const duration=Number.isFinite(audio?.duration)&&audio.duration>0?audio.duration:totalMs/1000;
- const fraction=duration>0?Math.max(0,Math.min(1,(audio?.currentTime||0)/duration)):0;
- wave.style.setProperty('--voice-progress',(fraction*100)+'%');
- wave.setAttribute('aria-valuenow',String(Math.round(fraction*1000)));
- const all=wave.querySelectorAll('i'),played=Math.round(fraction*all.length);
- all.forEach((bar,index)=>bar.classList.toggle('is-played',index<played));
-}
-function attachWaveSeek(wave,audio,totalMs){
- const seek=event=>{
-  const rect=wave.getBoundingClientRect();
-  if(!rect.width)return;
-  const fraction=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
-  const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:totalMs/1000;
-  if(duration>0)audio.currentTime=fraction*duration;
-  updateWave(wave,audio,totalMs);
- };
- wave.addEventListener('pointerdown',event=>{
-  if(event.button!==undefined&&event.button!==0)return;
-  seek(event);
- });
- wave.addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-  event.preventDefault();
-  const current=Number(wave.getAttribute('aria-valuenow')||0)/1000;
-  const next=event.key==='Home'?0:event.key==='End'?1:Math.max(0,Math.min(1,current+(event.key==='ArrowRight'?.05:-.05)));
-  const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:totalMs/1000;
-  if(duration>0)audio.currentTime=next*duration;
-  updateWave(wave,audio,totalMs);
- });
-}
 function renderRecording(session){
  const p=session.panel;
- showPanel(session,'is-recording');
+ session.form.classList.add('neis-circle-voice-composing');
+ p.className='neis-circle-voice-composer is-recording';
  p.innerHTML=
-  '<button type="button" class="neis-circle-voice-discard" data-circle-voice-cancel aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+icon('trash')+'</button>'+
-  '<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><time data-circle-voice-timer>'+timeText(elapsedMs(session))+'</time></div>'+
-  '<div class="neis-circle-voice-record-wave" aria-hidden="true">'+bars('live-'+session.startedAt,38)+'</div>'+
-  '<button type="button" class="neis-circle-voice-pause" data-circle-voice-pause aria-label="'+tr('Pause recording','إيقاف التسجيل مؤقتًا')+'">'+icon('pause')+'</button>'+
-  '<button type="button" class="neis-circle-voice-send-now" data-circle-voice-send aria-label="'+tr('Send voice message','إرسال الرسالة الصوتية')+'" title="'+tr('Send','إرسال')+'">'+icon('send')+'</button>';
+  '<button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+voiceIcon('trash')+'</button>'+
+  '<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>'+tr('Recording','جارٍ التسجيل')+'</b><time data-circle-voice-timer>0:00</time></div>'+
+  '<div class="neis-circle-voice-record-wave" aria-hidden="true">'+bars('live-'+Date.now(),28)+'</div>'+
+  '<div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop aria-label="'+tr('Stop recording','إيقاف التسجيل')+'" title="'+tr('Stop','إيقاف')+'">'+voiceIcon('stop')+'</button></div>';
  p.querySelector('[data-circle-voice-cancel]').onclick=()=>cancelRecording(session);
- p.querySelector('[data-circle-voice-pause]').onclick=()=>pauseRecording(session);
- p.querySelector('[data-circle-voice-send]').onclick=()=>void sendVoice(session);
+ p.querySelector('[data-circle-voice-stop]').onclick=()=>stopRecording(session);
 }
 function renderPreview(session){
  const p=session.panel;
- showPanel(session,'is-preview');
+ session.form.classList.add('neis-circle-voice-composing');
+ p.className='neis-circle-voice-composer is-preview';
  p.innerHTML=
-  '<button type="button" class="neis-circle-voice-discard" data-circle-voice-discard aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+icon('trash')+'</button>'+
-  '<button type="button" class="neis-circle-voice-preview-play" data-circle-preview-play aria-label="'+tr('Play preview','تشغيل المعاينة')+'">'+icon('play')+'</button>'+
-  '<div class="neis-circle-voice-preview-track"><div class="neis-circle-voice-preview-wave" data-circle-preview-wave role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-label="'+tr('Seek preview','تقديم أو إرجاع المعاينة')+'">'+bars('preview-'+session.durationMs,34)+'</div></div>'+
-  '<time class="neis-circle-voice-preview-time" data-circle-preview-time>'+timeText(session.durationMs)+'</time>'+
-  '<button type="button" class="neis-circle-voice-resume" data-circle-voice-resume aria-label="'+tr('Resume recording','استكمال التسجيل')+'" title="'+tr('Resume recording','استكمال التسجيل')+'">'+icon('mic')+'</button>'+
-  '<button type="button" class="neis-circle-voice-send" data-circle-voice-send aria-label="'+tr('Send voice message','إرسال الرسالة الصوتية')+'" title="'+tr('Send','إرسال')+'">'+icon('send')+'</button>';
- const play=p.querySelector('[data-circle-preview-play]');
- const wave=p.querySelector('[data-circle-preview-wave]');
- const time=p.querySelector('[data-circle-preview-time]');
- const resume=p.querySelector('[data-circle-voice-resume]');
- const send=p.querySelector('[data-circle-voice-send]');
- const snapshot=new Blob(session.chunks,{type:session.mime});
- if(snapshot.size){
-  if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
-  session.objectUrl=URL.createObjectURL(snapshot);
-  session.audio=new Audio(session.objectUrl);
-  session.audio.preload='metadata';
-  session.audio.addEventListener('timeupdate',()=>updateWave(wave,session.audio,session.durationMs));
-  session.audio.addEventListener('ended',()=>{
-   play.innerHTML=icon('play');
-   play.setAttribute('aria-label',tr('Play preview','تشغيل المعاينة'));
-   if(session.audio){session.audio.currentTime=0;updateWave(wave,session.audio,session.durationMs)}
-  });
-  play.onclick=async()=>{
-   if(!session.audio)return;
-   if(session.audio.paused){
-    try{await session.audio.play();play.innerHTML=icon('pause');play.setAttribute('aria-label',tr('Pause preview','إيقاف المعاينة مؤقتًا'))}
-    catch(_){toast('Could not play the preview.','تعذّر تشغيل المعاينة.')}
-   }else{
-    session.audio.pause();play.innerHTML=icon('play');play.setAttribute('aria-label',tr('Play preview','تشغيل المعاينة'));
-   }
-  };
-  attachWaveSeek(wave,session.audio,session.durationMs);
- }else{
-  play.disabled=true;
-  wave.setAttribute('aria-disabled','true');
- }
- resume.disabled=session.recorder?.state!=='paused'||session.maxReached===true;
- resume.onclick=()=>resumeRecording(session);
- p.querySelector('[data-circle-voice-discard]').onclick=()=>cancelRecording(session);
- send.onclick=()=>void sendVoice(session);
+  '<button type="button" class="neis-circle-voice-cancel" data-circle-voice-discard aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+voiceIcon('trash')+'</button>'+
+  '<div class="neis-circle-voice-preview-main"><button type="button" class="neis-circle-voice-preview-play" data-circle-preview-play aria-label="'+tr('Play preview','تشغيل المعاينة')+'">'+voiceIcon('play')+'</button>'+
+  '<div class="neis-circle-voice-preview-track">'+
+  '<div class="neis-circle-voice-wave" data-circle-preview-wave>'+bars('preview-'+session.durationMs,34)+'</div>'+
+  '<input class="neis-circle-voice-seek" type="range" min="0" max="1000" step="1" value="0" data-circle-preview-seek aria-label="'+tr('Seek preview','تقديم أو إرجاع المعاينة')+'"></div>'+
+  '<time class="neis-circle-voice-preview-time" data-circle-preview-time>'+timeText(session.durationMs)+'</time></div>'+
+  '<div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-redo" data-circle-voice-redo aria-label="'+tr('Record again','إعادة التسجيل')+'" title="'+tr('Record again','إعادة التسجيل')+'">'+voiceIcon('mic')+'</button><button type="button" class="neis-circle-voice-send" data-circle-voice-send aria-label="'+tr('Send','إرسال')+'" title="'+tr('Send','إرسال')+'">'+voiceIcon('send')+'</button></div>';
+ const audio=new Audio(session.objectUrl);
+ audio.preload='metadata';
+ session.audio=audio;
+ preview=session;
  setBusy(true);
-}
-function requestSnapshot(session){
- return new Promise(resolve=>{
-  let settled=false;
-  const finish=()=>{if(settled)return;settled=true;resolve()};
-  try{
-   session.recorder.addEventListener('dataavailable',finish,{once:true});
-   session.recorder.requestData();
-  }catch(_){finish()}
-  setTimeout(finish,220);
- });
-}
-async function pauseRecording(session=active){
- if(!session||active!==session||session.paused||session.recorder?.state!=='recording')return;
- session.elapsedMs=elapsedMs(session);
- session.segmentStarted=0;
- session.paused=true;
- try{session.recorder.pause()}catch(error){
-  session.paused=false;
-  session.segmentStarted=performance.now();
-  toast('Pause is not supported by this browser.','المتصفح لا يدعم الإيقاف المؤقت.');
-  return;
- }
- updateRecordButton(session.button,false);
- await requestSnapshot(session);
- if(active!==session||session.discarded)return;
- session.durationMs=session.elapsedMs;
- renderPreview(session);
-}
-function resumeRecording(session=active){
- if(!session||active!==session||!session.paused||session.maxReached||session.recorder?.state!=='paused')return;
- releasePreviewAudio(session);
- try{session.recorder.resume()}catch(_){toast('Could not resume recording.','تعذّر استكمال التسجيل.');return}
- session.paused=false;
- session.segmentStarted=performance.now();
- updateRecordButton(session.button,true);
- renderRecording(session);
+ const play=p.querySelector('[data-circle-preview-play]');
+ const seek=p.querySelector('[data-circle-preview-seek]');
+ const time=p.querySelector('[data-circle-preview-time]');
+ const update=()=>{
+  const duration=Number.isFinite(audio.duration)?audio.duration*1000:session.durationMs;
+  const current=(audio.currentTime||0)*1000;
+  seek.value=String(Math.round(duration?current/duration*1000:0));
+  time.textContent=timeText(session.durationMs);
+ };
+ audio.addEventListener('timeupdate',update);
+ audio.addEventListener('ended',()=>{play.innerHTML=voiceIcon('play');audio.currentTime=0;update()});
+ play.onclick=async()=>{
+  if(audio.paused){try{await audio.play();play.innerHTML=voiceIcon('pause')}catch(_){toast('Could not play the preview.','تعذّر تشغيل المعاينة.')}}else{audio.pause();play.innerHTML=voiceIcon('play')}
+ };
+ seek.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value)/1000*audio.duration};
+ p.querySelector('[data-circle-voice-discard]').onclick=()=>resetPreview(session);
+ p.querySelector('[data-circle-voice-redo]').onclick=async()=>{
+  resetPreview(session);
+  await startRecording(session.form,session.button,session.panel);
+ };
+ p.querySelector('[data-circle-voice-send]').onclick=()=>void sendVoice(session);
 }
 async function startRecording(form,button,panel){
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
@@ -288,125 +206,95 @@ async function startRecording(form,button,panel){
   toast('Allow microphone access in your browser settings.','اسمح باستخدام الميكروفون من إعدادات المتصفح.');
   return;
  }
- if(!form.isConnected||!document.querySelector('#circleChatForm')?.isSameNode(form)||active){
+ if(!form.isConnected||!document.querySelector('#circleChatForm')?.isSameNode(form)||active||preview){
   cleanupStream(stream);return;
  }
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:format.mime,audioBitsPerSecond:32000})}
  catch(_){cleanupStream(stream);toast('Could not start the microphone.','تعذّر بدء الميكروفون.');return}
- const session={
-  form,button,panel,stream,recorder,chunks:[],mime:format.base,
-  startedAt:performance.now(),segmentStarted:performance.now(),elapsedMs:0,durationMs:0,
-  timer:null,paused:false,blob:null,objectUrl:'',audio:null,discarded:false,
-  finalized:false,sendAfterStop:false,sending:false,maxReached:false
- };
+ const session={form,button,panel,stream,recorder,chunks:[],mime:format.base,startAt:performance.now(),durationMs:0,timer:null,blob:null,objectUrl:null,audio:null};
  active=session;
  updateRecordButton(button,true);
  renderRecording(session);
  setBusy(true);
- recorder.addEventListener('dataavailable',event=>{
-  if(event.data?.size&&!session.discarded)session.chunks.push(event.data);
- });
- recorder.addEventListener('error',()=>{
-  if(active===session){toast('Recording stopped because of an audio error.','توقف التسجيل بسبب خطأ في الصوت.');cancelRecording(session)}
- });
- recorder.addEventListener('stop',()=>void handleRecorderStopped(session));
- try{recorder.start(500)}
- catch(_){cancelRecording(session);toast('Could not start recording.','تعذّر بدء التسجيل.');return}
  session.timer=setInterval(()=>{
-  if(active!==session||session.paused)return;
-  const elapsed=elapsedMs(session);
+  if(active!==session)return;
+  const elapsed=performance.now()-session.startAt;
   const time=panel.querySelector('[data-circle-voice-timer]');
   if(time)time.textContent=timeText(elapsed);
-  if(elapsed>=MAX_DURATION){
-   session.elapsedMs=MAX_DURATION;
-   session.segmentStarted=0;
-   session.paused=true;
-   session.maxReached=true;
-   try{recorder.pause()}catch(_){}
-   clearInterval(session.timer);
-   session.durationMs=MAX_DURATION;
-   void requestSnapshot(session).then(()=>{if(active===session&&!session.discarded)renderPreview(session)});
-   toast('Maximum recording length reached.','وصلت للحد الأقصى لمدة التسجيل.');
+  if(elapsed>=MAX_DURATION)stopRecording(session);
+ },250);
+ recorder.addEventListener('dataavailable',event=>{if(event.data?.size)session.chunks.push(event.data)});
+ recorder.addEventListener('error',()=>{if(active===session){toast('Recording stopped because of an audio error.','توقف التسجيل بسبب خطأ في الصوت.');cancelRecording(session)}});
+ recorder.addEventListener('stop',()=>{
+  if(active!==session)return;
+  if(session.timer)clearInterval(session.timer);
+  cleanupStream(session.stream);
+  session.durationMs=Math.min(MAX_DURATION,Math.max(0,performance.now()-session.startAt));
+  session.blob=new Blob(session.chunks,{type:format.base});
+  session.chunks=[];
+  active=null;
+  updateRecordButton(button,false);
+  if(session.durationMs<250||session.blob.size<1000){
+   session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML='';
+   setBusy(false);
+   toast('The recording is too short. Try again.','التسجيل قصير جدًا. حاول مرة أخرى.');
+   return;
   }
- },200);
-}
-async function handleRecorderStopped(session){
- if(session.timer)clearInterval(session.timer);
- if(session.discarded)return;
- if(!session.paused)session.elapsedMs=elapsedMs(session);
- session.durationMs=Math.min(MAX_DURATION,Math.max(0,session.elapsedMs));
- session.segmentStarted=0;
- session.paused=true;
- cleanupStream(session.stream);
- const blob=new Blob(session.chunks,{type:session.recorder?.mimeType||session.mime});
- session.mime=(blob.type||session.mime).split(';')[0];
- if(!['audio/webm','audio/mp4','audio/ogg'].includes(session.mime))session.mime='audio/webm';
- if(blob.size<1000||session.durationMs<250){
-  resetSession(session);
-  toast('The recording is too short. Try again.','التسجيل قصير جدًا. حاول مرة أخرى.');
-  return;
- }
- if(blob.size>MAX_BYTES){
-  resetSession(session);
-  toast('This recording is too large. Record a shorter message.','حجم التسجيل كبير جدًا. سجّل رسالة أقصر.');
-  return;
- }
- session.blob=blob;
- session.finalized=true;
- if(session.sendAfterStop)await uploadVoice(session);
- else renderPreview(session);
-}
-async function sendVoice(session=active){
- if(!session||active!==session||session.sending)return;
- if(session.finalized){await uploadVoice(session);return}
- session.sendAfterStop=true;
- const send=session.panel.querySelector('[data-circle-voice-send]');
- if(send){send.disabled=true;send.setAttribute('aria-label',tr('Sending voice message','جارٍ إرسال الرسالة الصوتية'))}
- try{
-  if(session.recorder?.state==='recording'||session.recorder?.state==='paused')session.recorder.stop();
-  else if(session.recorder?.state==='inactive'){
-   session.finalized=true;
-   await handleRecorderStopped(session);
+  if(session.blob.size>MAX_BYTES){
+   session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML='';
+   setBusy(false);
+   toast('This recording is too large. Record a shorter message.','حجم التسجيل كبير جدًا. سجّل رسالة أقصر.');
+   return;
   }
- }catch(error){
-  session.sendAfterStop=false;
-  if(send){send.disabled=false;send.setAttribute('aria-label',tr('Send voice message','إرسال الرسالة الصوتية'))}
-  toast('Could not finish the recording. Try again.','تعذّر إنهاء التسجيل. حاول مرة أخرى.');
- }
-}
-async function uploadVoice(session){
- if(!session?.blob||session.sending)return;
- const bridge=window.NEISCircleVoiceChatBridge;
- if(!bridge?.sendVoiceMessage){
-  session.sendAfterStop=false;
+  session.objectUrl=URL.createObjectURL(session.blob);
   renderPreview(session);
-  toast('Circle chat is not ready. Try again.','دردشة الـCircle غير جاهزة. حاول مرة أخرى.');
-  return;
- }
- session.sending=true;
- const button=session.panel.querySelector('[data-circle-voice-send]');
- if(button){button.disabled=true;button.innerHTML=tr('…','…')}
- try{
-  await bridge.sendVoiceMessage({blob:session.blob,durationMs:session.durationMs,mimeType:session.mime});
-  resetSession(session);
-  toast('Voice message sent.','تم إرسال الرسالة الصوتية.');
- }catch(error){
-  console.warn('[NEIS Circle voice send]',String(error?.message||error).slice(0,140));
-  session.sending=false;session.sendAfterStop=false;
-  if(session.recorder?.state==='inactive'){session.finalized=true;session.paused=true;renderPreview(session)}
-  else renderPreview(session);
-  toast('Could not send the voice message. Check your connection and try again.','تعذّر إرسال الرسالة الصوتية. تحقق من الاتصال وحاول مرة أخرى.');
+ });
+ try{recorder.start(500)}
+ catch(_){cancelRecording(session);toast('Could not start recording.','تعذّر بدء التسجيل.')}
+}
+function stopRecording(session=active){
+ if(!session||active!==session)return;
+ if(session.recorder?.state==='recording'){
+  try{session.recorder.stop()}catch(_){cancelRecording(session)}
  }
 }
 function cancelRecording(session=active){
  if(!session)return;
- resetSession(session);
+ if(session.timer)clearInterval(session.timer);
+ active=null;
+ try{if(session.recorder?.state==='recording')session.recorder.stop()}catch(_){}
+ cleanupStream(session.stream);
+ session.chunks=[];
+ session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML='';
+ updateRecordButton(session.button,false);
+ setBusy(false);
+}
+async function sendVoice(session){
+ if(!session?.blob||preview!==session||session.sending)return;
+ const send=session.panel.querySelector('[data-circle-voice-send]');
+ session.sending=true;
+ if(send){send.disabled=true;send.textContent=tr('Sending…','جارٍ الإرسال…')}
+ try{
+  await window.NEISCircleVoiceChatBridge.sendVoiceMessage({
+   blob:session.blob,
+   durationMs:session.durationMs,
+   mimeType:session.mime
+  });
+  resetPreview(session);
+  toast('Voice message sent.','تم إرسال الرسالة الصوتية.');
+ }catch(error){
+  console.warn('[NEIS Circle voice send]',String(error?.message||error).slice(0,140));
+  session.sending=false;
+  if(send){send.disabled=false;send.innerHTML=tr('Send','إرسال')+' <span aria-hidden="true">➤</span>'}
+  toast('Could not send the voice message. Check your connection and try again.','تعذّر إرسال الرسالة الصوتية. تحقق من الاتصال وحاول مرة أخرى.');
+ }
 }
 function scan(){
  const form=document.querySelector('#circleChatForm');
  if(form)bindForm(form);
  if(active&&!active.form.isConnected)cancelRecording(active);
+ if(preview&&!preview.form.isConnected)resetPreview(preview);
 }
 let scanPending=false;
 function schedule(){
@@ -417,6 +305,9 @@ function schedule(){
 if(document.documentElement)new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});
 else scan();
-window.addEventListener('pagehide',()=>{if(active)cancelRecording(active)});
-window.NEISCircleVoiceRecorderV4={version:'5.0',scan};
+window.addEventListener('pagehide',()=>{
+ if(active)cancelRecording(active);
+ if(preview)resetPreview(preview);
+});
+window.NEISCircleVoiceRecorderV4={version:'4.0',scan};
 })();
