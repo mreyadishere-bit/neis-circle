@@ -28,6 +28,7 @@ jobs:
           set -euo pipefail
           node --check scripts/admin-members-directory-v1.js
           node qa/admin-members-directory.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-admin-members-directory-v1.py
           node qa/static-check.mjs
   deploy:
     needs: validate
