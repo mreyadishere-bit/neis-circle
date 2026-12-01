@@ -1,0 +1,203 @@
+name: Repair live Circle voice assets in active release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-circle-voice-assets-hotfix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-frontend-caddy-release
+  cancel-in-progress: false
+jobs:
+  repair-live-assets:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate exact voice bundles
+        run: |
+          set -euo pipefail
+          node --check scripts/circle-voice-messages-v1.js
+          node --check scripts/neis-chat-dictation-external-20261201-v4.js
+          node --check scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq 'window.NEISCircleVoiceMessages=' scripts/circle-voice-messages-v1.js
+          grep -Fq 'const targets=["liveChatInput","magnusInput"]' scripts/neis-chat-dictation-external-20261201-v4.js
+          grep -Fq 'NEISCircleVoiceRecorderV4' scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq 'sendVoiceMessage' scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq '.neis-circle-voice-trigger' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq '.neis-circle-voice-player' styles/neis-circle-voice-recorder-20261201-v4.css
+      - name: Configure pinned SSH
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage only the four missing Circle voice assets
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          host="ubuntu@$OVH_HOST"
+          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-\${{ github.run_id }}"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$host" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-chat-dictation-external-20261201-v4.js "$host:$stage/neis-chat-dictation-external-20261201-v4.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-circle-voice-recorder-20261201-v4.js "$host:$stage/neis-circle-voice-recorder-20261201-v4.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$host:$stage/neis-circle-voice-recorder-20261201-v4.css"
+      - name: Atomically restore assets in active release and verify public responses
+        env:
+          OVH_HOST: \${{ secrets.OVH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /home/ubuntu/neis-supabase
+          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-\${{ github.run_id }}"
+          backup="/home/ubuntu/neis-backups/locks/circle-voice-assets-hotfix-\${{ github.run_id }}"
+          mkdir -p /home/ubuntu/neis-backups/locks
+          exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
+          flock -w 600 9
+          docker=(sudo -n /usr/bin/docker)
+          compose=("\${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          cid=$("\${compose[@]}" ps -q caddy)
+          test -n "$cid"
+          active=$("\${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          case "$active" in /home/ubuntu/neis-frontend/releases/*) ;; *) echo HOTFIX_ACTIVE_RELEASE_INVALID; exit 1 ;; esac
+          test -d "$active"
+          test -s "$active/index.html"
+          grep -Fq 'neis-chat-dictation-external-20261201-v4.js' "$active/index.html"
+          grep -Fq 'neis-circle-voice-recorder-20261201-v4.js' "$active/index.html"
+          grep -Fq 'neis-circle-voice-recorder-20261201-v4.css' "$active/index.html"
+          grep -Fq 'window.NEISCircleVoiceChatBridge=' "$active/scripts/05-social.js"
+          for f in circle-voice-messages-v1.js neis-chat-dictation-external-20261201-v4.js neis-circle-voice-recorder-20261201-v4.js; do node --check "$stage/$f"; done
+          for f in circle-voice-messages-v1.js neis-chat-dictation-external-20261201-v4.js neis-circle-voice-recorder-20261201-v4.js neis-circle-voice-recorder-20261201-v4.css; do test -s "$stage/$f"; done
+          test ! -e "$backup"
+          install -d -m 700 "$backup"
+          export ACTIVE_RELEASE="$active" STAGE_DIR="$stage" BACKUP_DIR="$backup" HOTFIX_RUN_ID="\${{ github.run_id }}"
+          rollback(){
+            if [ -s "$backup/manifest.json" ]; then
+              python3 - <<'PY'
+          import json,os,shutil
+          from pathlib import Path
+          root=Path(os.environ['ACTIVE_RELEASE'])
+          backup=Path(os.environ['BACKUP_DIR'])
+          manifest=json.loads((backup/'manifest.json').read_text())
+          for rel,info in manifest.items():
+              target=root/rel
+              if info['existed']:
+                  saved=backup/rel
+                  tmp=target.with_name(target.name+'.rollback.tmp')
+                  shutil.copy2(saved,tmp)
+                  os.replace(tmp,target)
+              else:
+                  try: target.unlink()
+                  except FileNotFoundError: pass
+          print('CIRCLE_VOICE_ASSET_HOTFIX_ROLLBACK=COMPLETE')
+          PY
+            fi
+          }
+          trap rollback ERR
+          python3 - <<'PY'
+          import json,os,shutil
+          from pathlib import Path
+          root=Path(os.environ['ACTIVE_RELEASE'])
+          stage=Path(os.environ['STAGE_DIR'])
+          backup=Path(os.environ['BACKUP_DIR'])
+          files=[
+            'scripts/circle-voice-messages-v1.js',
+            'scripts/neis-chat-dictation-external-20261201-v4.js',
+            'scripts/neis-circle-voice-recorder-20261201-v4.js',
+            'styles/neis-circle-voice-recorder-20261201-v4.css'
+          ]
+          manifest={}
+          for rel in files:
+              target=root/rel
+              source=stage/rel
+              if not source.is_file() or source.is_symlink():
+                  raise SystemExit('STAGED_FILE_INVALID_'+rel)
+              if target.exists():
+                  if target.is_symlink() or not target.is_file():
+                      raise SystemExit('ACTIVE_FILE_TYPE_UNSAFE_'+rel)
+                  saved=backup/rel
+                  saved.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy2(target,saved)
+                  manifest[rel]={'existed':True}
+              else:
+                  manifest[rel]={'existed':False}
+          (backup/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          for rel in files:
+              target=root/rel
+              source=stage/rel
+              target.parent.mkdir(parents=True,exist_ok=True)
+              tmp=target.with_name(target.name+'.hotfix-'+os.environ['HOTFIX_RUN_ID']+'.tmp')
+              shutil.copyfile(source,tmp)
+              os.chmod(tmp,0o644)
+              os.replace(tmp,target)
+              if target.stat().st_size != source.stat().st_size:
+                  raise SystemExit('ACTIVE_COPY_VERIFY_FAILED_'+rel)
+          print('ACTIVE_RELEASE='+root.name)
+          print('CIRCLE_VOICE_ASSETS_COPIED=4')
+          PY
+          python3 - <<'PY'
+          import os,urllib.request
+          from pathlib import Path
+          root=Path(os.environ['ACTIVE_RELEASE'])
+          html=(root/'index.html').read_text(errors='replace')
+          required=[
+            'scripts/circle-voice-messages-v1.js',
+            'scripts/neis-chat-dictation-external-20261201-v4.js',
+            'scripts/neis-circle-voice-recorder-20261201-v4.js',
+            'styles/neis-circle-voice-recorder-20261201-v4.css'
+          ]
+          for path in required:
+              if path not in html: raise SystemExit('ACTIVE_HTML_REF_MISSING_'+path)
+          checks=[
+            ('scripts/circle-voice-messages-v1.js','window.NEISCircleVoiceMessages=','javascript'),
+            ('scripts/neis-chat-dictation-external-20261201-v4.js','const targets=["liveChatInput","magnusInput"]','javascript'),
+            ('scripts/neis-circle-voice-recorder-20261201-v4.js','NEISCircleVoiceRecorderV4','javascript'),
+            ('styles/neis-circle-voice-recorder-20261201-v4.css','.neis-circle-voice-trigger','css')
+          ]
+          run=os.environ['HOTFIX_RUN_ID']
+          for path,marker,kind in checks:
+              url='https://neiscircle.site/'+path+'?circle-voice-asset-hotfix='+run
+              req=urllib.request.Request(url,headers={'User-Agent':'NEIS-Circle-Voice-Hotfix/1.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  body=response.read(800000)
+                  ctype=(response.headers.get('Content-Type') or '').lower()
+                  if response.status!=200: raise SystemExit('PUBLIC_STATUS_'+path)
+                  if kind=='javascript' and not any(x in ctype for x in ('javascript','ecmascript')):
+                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+path+'_'+ctype)
+                  if kind=='css' and 'text/css' not in ctype:
+                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+path+'_'+ctype)
+                  text=body.decode('utf-8','replace')
+                  if marker not in text: raise SystemExit('PUBLIC_BODY_MARKER_MISSING_'+path)
+                  if len(body)<1000: raise SystemExit('PUBLIC_ASSET_TOO_SMALL_'+path)
+                  print('PUBLIC_ASSET_OK='+path+';TYPE='+ctype+';BYTES='+str(len(body)))
+          page_req=urllib.request.Request('https://neiscircle.site/?circle-voice-index='+run,headers={'Cache-Control':'no-cache','User-Agent':'NEIS-Circle-Voice-Hotfix/1.0'})
+          with urllib.request.urlopen(page_req,timeout=25) as response:
+              page=response.read(800000).decode('utf-8','replace')
+              if response.status!=200 or 'neis-circle-voice-recorder-20261201-v4.js' not in page:
+                  raise SystemExit('PUBLIC_INDEX_V4_REFERENCE_MISSING')
+              if 'scripts/chat-voice-v1.js' in page or 'scripts/circle-chat-controls-v2.js' in page:
+                  raise SystemExit('PUBLIC_INDEX_LEGACY_VOICE_REFERENCE_PRESENT')
+              print('PUBLIC_INDEX_V4_REFERENCE=PASS')
+          print('CIRCLE_VOICE_ASSETS_PUBLICALLY_VERIFIED=4')
+          PY
+          trap - ERR
+          echo CIRCLE_VOICE_ASSET_HOTFIX=SUCCESS
+          echo ACTIVE_RELEASE_ASSETS=VERIFIED
+          echo CIRCLE_CHAT=VOICE_RECORDING_ONLY
+          echo EXISTING_MESSAGE_TABLES_AND_ROWS=UNCHANGED
+          echo NO_CADDY_RESTART=TRUE
+          REMOTE
+      - name: Confirm hotfix completion
+        run: echo CIRCLE_VOICE_PUBLIC_ASSETS=VERIFIED
