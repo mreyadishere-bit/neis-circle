@@ -399,9 +399,9 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   display:flex;
   flex-direction:column;
   gap:2px;
-  width:min(330px,78vw);
-  min-width:220px;
-  max-width:330px;
+  width:min(280px,calc(78vw - 49px));
+  min-width:185px;
+  max-width:280px;
   margin:0;
   padding:0;
   border:0!important;
