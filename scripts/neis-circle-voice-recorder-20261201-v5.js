@@ -102,14 +102,24 @@ function bindForm(form){
  record.title=tr('Record a voice message','تسجيل رسالة صوتية');
  form.insertBefore(record,send);
  const panel=ensurePanel(form);
- record.addEventListener('pointerdown',event=>event.preventDefault());
- record.addEventListener('click',()=>{
-  if(active?.form===form){stopRecording(active);return}
-  if(active||preview)return;
-  void startRecording(form,record,panel);
- });
+ // Click handling is delegated at document level so cloned/re-rendered controls
+ // remain functional even when the composer form itself is retained.
+
  boundForms.add(form);
 }
+function handleRecordClick(event){
+ const target=event.target?.closest?.('[data-circle-voice-record]');
+ if(!target)return;
+ const form=target.closest('#circleChatForm');
+ if(!form||!form.querySelector('#circleChatInput'))return;
+ event.preventDefault();
+ const panel=ensurePanel(form);
+ if(active?.form===form){stopRecording(active);return}
+ if(active||preview)return;
+ void startRecording(form,target,panel);
+}
+document.addEventListener('click',handleRecordClick,true);
+
 function cleanupStream(stream){
  try{stream?.getTracks?.().forEach(track=>track.stop())}catch(_){}
 }
