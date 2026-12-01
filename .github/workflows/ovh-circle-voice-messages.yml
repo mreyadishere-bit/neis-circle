@@ -149,7 +149,7 @@ jobs:
           if old_js_count>1: raise SystemExit('CIRCLE_VOICE_SCRIPT_DUPLICATE')
           if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
           else: html=re.sub(voice_script_pattern,lambda m:m.group(0)+'\n  '+new_js,html,count=1)
-          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/circle-voice-messages-v1.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
+          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/circle-chat-voice-record-only-v3.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
           controls_script_pattern=r'<script\b[^>]*src="scripts/(?:circle-chat-controls-v2|circle-chat-voice-record-only-v3)\.js(?:\?[^\"]*)?"[^>]*></script>'
           new_controls=f'<script src="scripts/circle-chat-voice-record-only-v3.js?v=circle-record-only-{run}" defer></script>'
           old_controls_count=len(list(re.finditer(controls_script_pattern,html)))
