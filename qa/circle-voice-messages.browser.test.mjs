@@ -18,7 +18,7 @@ assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
 assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
 assert.ok(social.includes('isVoice:String(message.body||'));
-assert.equal(migration.split('AND name ~*').length-1,2,'uploads and reads accept exact UUID audio paths only');
+assert.equal(migration.split('AND name ~*').length-1,3,'uploads and reads accept exact UUID audio paths only');
 assert.ok(migration.includes("'circle-audio',\n  'circle-audio',\n  false"));
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
 assert.ok(dictation.includes('chat-voice-transcribe'));
