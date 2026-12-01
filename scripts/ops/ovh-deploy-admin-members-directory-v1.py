@@ -126,6 +126,12 @@ $admin_directory_security_test$;
 rollback;
 """
 
+def security_test_body():
+ test=security_test_sql()
+ test=test.replace("begin;\\n","",1)
+ test=test.rsplit("rollback;",1)[0]
+ return test
+
 def validate_stage():
  js,css,sql=staged_files()
  ensure(all(token in js for token in (
@@ -147,10 +153,19 @@ def validate_stage():
 def dry_run_database():
  global phase
  phase="database_dry_run"
- _,_,sql=validate_stage()
+ ensure(STAGE.is_dir(),"STAGING_MISSING")
+ sql_path=STAGE/SQL_NAME
+ ensure(sql_path.is_file(),"STAGED_MIGRATION_MISSING")
+ sql=sql_path.read_text()
+ ensure(all(token in sql for token in (
+  "public.is_admin()","public.neis_account_is_protected_admin",
+  "public.admin_set_account_block","public.main_admin_auth_set_block",
+  "administrator_accounts_are_protected","public.neis_super_admins","public.admin_allowlist")),
+  "BLOCK_RPC_SQL_CONTRACT_FAILED")
  call(COMPOSE+["config","--quiet"],timeout=40)
- db(transaction_body(sql),timeout=120)
- db(security_test_sql(),timeout=120)
+ body=transaction_body(sql)
+ body=body.rsplit("rollback;",1)[0]+security_test_body()+"\\nrollback;\\n"
+ db(body,timeout=120)
  print("ADMIN_MEMBERS_DIRECTORY_DB_DRY_RUN=PASS")
  print("ADMIN_MEMBERS_BLOCK_ADMIN_TARGET_GUARD=PASS")
  print("ADMIN_MEMBERS_BLOCK_ALL_ADMINS_PERMISSION=SQL_CHECKED")
