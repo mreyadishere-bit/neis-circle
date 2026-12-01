@@ -3,22 +3,22 @@ import fs from 'node:fs';
 import {chromium} from 'playwright';
 
 const voice=fs.readFileSync('scripts/circle-voice-messages-v1.js','utf8');
-const controls=fs.readFileSync('scripts/circle-chat-voice-record-only-v3.js','utf8');
-const dictation=fs.readFileSync('scripts/chat-voice-non-circle-v2.js','utf8');
+const controls=fs.readFileSync('scripts/neis-circle-voice-recorder-20261201-v4.js','utf8');
+const dictation=fs.readFileSync('scripts/neis-chat-dictation-external-20261201-v4.js','utf8');
 const social=fs.readFileSync('scripts/05-social.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
-const css=fs.readFileSync('styles/circle-chat-voice-record-only-v3.css','utf8');
+const css=fs.readFileSync('styles/neis-circle-voice-recorder-20261201-v4.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql','utf8');
 assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
-assert.equal(index.split('scripts/circle-chat-voice-record-only-v3.js').length-1,1);
-assert.equal(index.split('scripts/chat-voice-non-circle-v2.js').length-1,1);
-assert.equal(index.split('styles/circle-chat-voice-record-only-v3.css').length-1,1);
+assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
+assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
+assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
 assert.ok(!index.includes('scripts/chat-voice-v1.js'));
 assert.ok(!index.includes('scripts/circle-chat-controls-v2.js'));
-assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/circle-chat-voice-record-only-v3.js'));
-assert.ok(index.indexOf('scripts/chat-voice-non-circle-v2.js')<index.indexOf('scripts/circle-chat-voice-record-only-v3.js'));
+assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
+assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
 assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
-assert.ok(controls.includes('NEISCircleChatVoiceRecordOnlyV3'));
+assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
@@ -84,11 +84,11 @@ try {
  });
 
  // Load the standard bilingual transcription module: it must keep Live Chat, but skip Circle Chat.
- await page.addScriptTag({path:'scripts/chat-voice-non-circle-v2.js'});
+ await page.addScriptTag({path:'scripts/neis-chat-dictation-external-20261201-v4.js'});
  await page.waitForSelector('#liveChatForm .neis-voice-controls .neis-voice-mic');
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  await page.addScriptTag({path:'scripts/circle-voice-messages-v1.js'});
- await page.addScriptTag({path:'scripts/circle-chat-voice-record-only-v3.js'});
+ await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v4.js'});
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
