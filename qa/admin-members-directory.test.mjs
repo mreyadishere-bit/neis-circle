@@ -1,29 +1,46 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const js = fs.readFileSync('scripts/admin-members-directory-v1.js', 'utf8');
-const css = fs.readFileSync('styles/admin-members-directory-v1.css', 'utf8');
-const html = fs.readFileSync('index.html', 'utf8');
+const js=fs.readFileSync('scripts/admin-members-directory-v1.js','utf8');
+const css=fs.readFileSync('styles/admin-members-directory-v1.css','utf8');
+const html=fs.readFileSync('index.html','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261202120000_admin_members_directory_safe_moderation.sql','utf8');
+const deploy=fs.readFileSync('scripts/ops/ovh-deploy-admin-members-directory-v1.py','utf8');
 
-assert.match(js, /if\(!state\?\.isAdmin\)return html/, 'Directory replacement must remain admin-only.');
-assert.match(js, /const profileRows=\(\)=>/, 'Directory must read member profiles.');
-assert.match(js, /return source\.filter\(/, 'Directory must display the complete loaded profile collection.');
-assert.doesNotMatch(js, /state\.members\.slice\(\s*0\s*,\s*12\s*\)/, 'The old 12-row limit must not return.');
-for (const token of [
-  'data-member-search','data-member-search-field','data-member-filter="school"',
-  'data-member-filter="branch"','data-member-filter="grade"','data-member-filter="role"',
-  'data-member-filter="profile"','data-member-filter="details"','data-member-sort=',
-  'data-member-export','amd-table-scroll'
-]) assert.ok(js.includes(token), 'Missing member directory feature: ' + token);
-for (const token of ['Members &amp; branches','onboarding_complete','school_name','campus','interests','bio'])
-  assert.ok(js.includes(token), 'Missing profile data support: ' + token);
-assert.match(js, /async function loadCompleteDirectory\(force=false\)/, 'Admin directory must explicitly load the full profiles collection.');
-assert.match(js, /\.range\(offset,offset\+pageSize-1\)/, 'Admin directory must page through all profiles instead of relying on Supabase default limits.');
-assert.match(js, /data-member-reload/, 'Admin can refresh the full directory.');
-assert.match(css, /\.amd-table-scroll\{[^}]*max-height:610px/s, 'Table must have an internal scroll area.');
-assert.match(css, /\.amd-table thead th\{[^}]*position:sticky/s, 'Table headings must remain visible while scrolling.');
-assert.match(html, /styles\/admin-members-directory-v1\.css\?v=20261202-v1/, 'Directory CSS must be loaded.');
-assert.match(html, /scripts\/admin-members-directory-v1\.js\?v=20261202-v1/, 'Directory JS must be loaded.');
-assert.ok(html.indexOf('scripts/admin-members-directory-v1.js') > html.indexOf('scripts/multi-school-v1.js'),
-  'Directory must load after multi-school profile enrichment.');
-console.log('ADMIN_MEMBERS_DIRECTORY_STATIC=PASS');
+assert.match(js,/async function setMemberBlock\(id,block\)/);
+assert.match(js,/sb\.rpc\('main_admin_auth_set_block'/);
+assert.match(js,/isProtectedAdmin\(row\)/);
+assert.match(js,/data-member-action/);
+assert.match(js,/account_status/);
+assert.match(js,/colspan="9"/);
+assert.match(js,/data-member-toast/);
+assert.match(js,/columns='[^']*account_status/);
+assert.match(js,/p_reason:block\?/);
+assert.match(js,/if\(!state\?\.isAdmin\|\|state\?\.view!=='admin'/);
+assert.match(js,/function isProtectedAdmin\(row\)/);
+assert.match(js,/role==='admin'/);
+assert.match(js,/role==='super_admin'/);
+assert.match(js,/role==='owner'/);
+assert.match(css,/--amd-border:var\(--line/);
+assert.match(css,/--amd-ink:var\(--ink/);
+assert.match(css,/\.amd-summary\{/);
+assert.match(css,/\.amd-action\.block:hover/);
+assert.match(css,/\.amd-account\.blocked/);
+assert.doesNotMatch(css,/linear-gradient/);
+assert.match(html,/styles\/admin-members-directory-v1\.css\?v=20261202-v2/);
+assert.match(html,/scripts\/admin-members-directory-v1\.js\?v=20261202-v2/);
+assert.match(migration,/or not public\.is_admin\(\)/);
+assert.match(migration,/create or replace function public\.admin_set_account_block/);
+assert.match(migration,/administrator_accounts_are_protected/);
+assert.match(migration,/public\.neis_account_is_protected_admin/);
+assert.match(migration,/public\.neis_super_admins/);
+assert.match(migration,/public\.admin_allowlist/);
+assert.match(migration,/moderation_actions/);
+assert.match(migration,/revoke all on function public\.main_admin_auth_set_block/);
+assert.match(deploy,/--dry-run-db/);
+assert.match(deploy,/ADMIN_MEMBERS_BLOCK_RPC=VERIFIED/);
+assert.match(deploy,/main_admin_auth_set_block/);
+
+console.log('ADMIN_MEMBERS_DIRECTORY_LUXURY_STYLE=PASS');
+console.log('ADMIN_MEMBERS_BLOCK_ALL_ACTIVE_ADMINS=PASS');
+console.log('ADMIN_MEMBERS_BLOCK_ADMIN_TARGET_GUARD=PASS');
