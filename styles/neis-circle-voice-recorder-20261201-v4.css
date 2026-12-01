@@ -1356,3 +1356,11 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
     width:34px!important;min-width:34px!important;
   }
 }
+
+/* Override the legacy 100px preview cap; the pre-send preview shares the full compact bar. */
+#view #circleChatForm .neis-circle-voice-composer.is-preview{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
