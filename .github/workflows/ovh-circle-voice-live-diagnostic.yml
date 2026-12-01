@@ -54,13 +54,17 @@ jobs:
           root=Path(roots[0]);html=(root/'index.html').read_text(errors='replace')
           caddy=(Path(confs[0])/'Caddyfile').read_text(errors='replace')
           print('ACTIVE_RELEASE='+root.name)
-          for rel in ('scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/neis-circle-voice-recorder-20261201-v4.css','scripts/circle-voice-messages-v1.js'):
+          for rel in ('scripts/05-social.js','scripts/circle-voice-messages-v1.js','scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/chat-voice-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css'):
             target=root/rel
             print('ACTIVE_FILE_'+rel.replace('/','_')+'_EXISTS='+str(target.is_file()))
             print('ACTIVE_FILE_'+rel.replace('/','_')+'_BYTES='+str(target.stat().st_size if target.is_file() else 0))
           print('INDEX_V4_DICTIONARY='+str('neis-chat-dictation-external-20261201-v4.js' in html))
           print('INDEX_V4_RECORDER='+str('neis-circle-voice-recorder-20261201-v4.js' in html))
           print('INDEX_V4_STYLES='+str('neis-circle-voice-recorder-20261201-v4.css' in html))
+          social=root/'scripts/05-social.js'
+          print('ACTIVE_SOCIAL_HAS_VOICE_BRIDGE='+str(social.is_file() and 'window.NEISCircleVoiceChatBridge=' in social.read_text(errors='replace')))
+          player=root/'scripts/circle-voice-messages-v1.js'
+          print('ACTIVE_PLAYER_HAS_EXPORT='+str(player.is_file() and 'window.NEISCircleVoiceMessages=' in player.read_text(errors='replace')))
           print('INDEX_LEGACY_DICTATION='+str('scripts/chat-voice-v1.js' in html))
           print('INDEX_LEGACY_RECORDER='+str('scripts/circle-chat-controls-v2.js' in html))
           print('CADDY_HAS_STATIC_CACHE_REVALIDATION='+str('NEIS_STATIC_CODE_REVALIDATION_V1' in caddy))
