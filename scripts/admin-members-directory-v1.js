@@ -1,13 +1,15 @@
-/* NEIS Circle — complete Members & branches directory. */
+/* NEIS Circle — minimal members directory with protected admin moderation. */
 (()=>{
  'use strict';
  if(window.__NEIS_ADMIN_MEMBERS_DIRECTORY_V1||typeof admin!=='function')return;
  window.__NEIS_ADMIN_MEMBERS_DIRECTORY_V1=true;
+ const MAIN_ADMIN_ID='25b556a3-ec6f-49e7-ac6c-1b09720e3bfd';
  const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
  const normalize=value=>clean(value).normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
  const filters={query:'',field:'all',school:'all',branch:'all',grade:'all',role:'all',profile:'all',details:'all',sort:'full_name',direction:'asc'};
+ const moderationPending=new Set();
  let completeLoadPromise=null,completeLoadAt=0,completeLoadUser='';
  const profileRows=()=>{
   const source=Array.isArray(state?.members)?state.members:[];
@@ -28,12 +30,17 @@
   return values.map(clean).filter(Boolean);
  };
  const hasBio=row=>!!clean(row?.bio);
+ const isProtectedAdmin=row=>{
+  const role=roleOf(row),id=String(row?.id||'');
+  return id===MAIN_ADMIN_ID||['admin','super_admin','owner'].includes(role);
+ };
+ const isBlocked=row=>clean(row?.account_status).toLowerCase()==='blocked'||row?.banned===true;
+ const isDeactivated=row=>clean(row?.account_status).toLowerCase()==='deactivated';
  const profileStatus=row=>{
   if(row?.onboarding_complete===true||String(row?.onboarding_complete).toLowerCase()==='true')return 'complete';
   if(row?.onboarding_complete===false||String(row?.onboarding_complete).toLowerCase()==='false')return 'incomplete';
   return 'unknown';
  };
- const isStudent=row=>roleOf(row)!=='admin'&&roleOf(row)!=='super_admin'&&roleOf(row)!=='owner';
  const initials=name=>clean(name).split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'ST';
  const uniqueValues=(rows,read)=>[...new Set(rows.map(read).map(clean).filter(Boolean))].sort(collator.compare);
  const options=(values,selected,allLabel)=>{
@@ -46,7 +53,7 @@
   school:[schoolOf(row)],branch:[branchOf(row)],grade:[gradeOf(row)],
   interests:[interestList(row)],bio:[row.bio]
  });
- const matches=(row)=>{
+ const matches=row=>{
   if(filters.query){
    const value=normalize(searchableValues(row)[filters.field]||searchableValues(row).all);
    if(!value.includes(normalize(filters.query)))return false;
@@ -54,8 +61,8 @@
   if(filters.school!=='all'&&schoolOf(row)!==filters.school)return false;
   if(filters.branch!=='all'&&branchOf(row)!==filters.branch)return false;
   if(filters.grade!=='all'&&gradeOf(row)!==filters.grade)return false;
-  if(filters.role==='students'&&!isStudent(row))return false;
-  if(filters.role==='admins'&&roleOf(row)!=='admin'&&roleOf(row)!=='super_admin'&&roleOf(row)!=='owner')return false;
+  if(filters.role==='students'&&isProtectedAdmin(row))return false;
+  if(filters.role==='admins'&&!isProtectedAdmin(row))return false;
   if(filters.role==='other'&&['student','admin','super_admin','owner'].includes(roleOf(row)))return false;
   if(filters.profile!=='all'&&profileStatus(row)!==filters.profile)return false;
   if(filters.details==='interests'&&!interestList(row).length)return false;
@@ -81,32 +88,48 @@
  };
  const formatRole=row=>{
   const role=roleOf(row);
-  if(role==='admin')return {label:'Administrator',className:'admin'};
-  if(role==='super_admin')return {label:'Super Admin',className:'super'};
-  if(role==='owner')return {label:'Owner',className:'owner'};
-  if(role==='student'||!role)return {label:'Student',className:'student'};
-  return {label:role.replace(/[_-]+/g,' ').replace(/\b\w/g,s=>s.toUpperCase()),className:'other'};
+  if(role==='admin')return 'Administrator';
+  if(role==='super_admin')return 'Super Admin';
+  if(role==='owner')return 'Owner';
+  if(role==='student'||!role)return 'Student';
+  return role.replace(/[_-]+/g,' ').replace(/\b\w/g,s=>s.toUpperCase());
  };
  const renderRow=row=>{
-  const name=clean(row.full_name)||'Unnamed student';
+  const name=clean(row.full_name)||'Unnamed member';
   const username=clean(row.username);
   const id=String(row.id||'');
   const branch=branchOf(row);
   const grade=gradeOf(row);
   const interests=interestList(row);
-  const role=formatRole(row);
-  const status=profileStatus(row);
-  const statusLabel=status==='complete'?'Complete':status==='incomplete'?'Incomplete':'Not recorded';
-  const interestLabel=interests.length?interests.slice(0,2).join(' · '):'No interests added';
+  const profile=profileStatus(row);
+  const protectedAdmin=isProtectedAdmin(row);
+  const blocked=isBlocked(row);
+  const deactivated=isDeactivated(row);
+  const pending=moderationPending.has(id);
+  const accountClass=blocked?'blocked':deactivated?'deactivated':'active';
+  const accountLabel=blocked?'Blocked':deactivated?'Deactivated':'Active';
+  let action='';
+  if(protectedAdmin){
+   action='<span class="amd-protected" title="Administrator accounts are protected from account blocking">Protected</span>';
+  }else if(deactivated){
+   action='<span class="amd-protected" title="This account is deactivated and must be restored separately">Unavailable</span>';
+  }else{
+   const label=pending?'Working…':blocked?'Unblock':'Block';
+   action='<button type="button" class="amd-action '+(blocked?'unblock':'block')+'" data-member-action="'+(blocked?'unblock':'block')+'" data-member-id="'+escape(id)+'"'+(pending?' disabled':'')+'>'+label+'</button>';
+  }
+  const statusLabel=profile==='complete'?'Complete':profile==='incomplete'?'Incomplete':'Not recorded';
+  const interestLabel=interests.length?interests.slice(0,2).join(' · '):'—';
   const extra=interests.length>2?' +'+(interests.length-2):'';
   return '<tr>'+
    '<td class="amd-member-cell"><span class="amd-avatar" aria-hidden="true">'+escape(initials(name))+'</span><span class="amd-member-copy"><strong>'+escape(name)+'</strong><small>@'+escape(username||'username not set')+' <i>·</i> '+escape(id.slice(0,8))+'</small></span></td>'+
    '<td><span class="amd-school">'+escape(schoolOf(row))+'</span></td>'+
-   '<td>'+(branch?'<span class="amd-branch">'+escape(branch)+'</span>':'<span class="amd-muted">Not set</span>')+'</td>'+
-   '<td>'+(grade?'<span class="amd-grade">'+escape(grade)+'</span>':'<span class="amd-muted">Not set</span>')+'</td>'+
-   '<td><span class="amd-role '+role.className+'">'+escape(role.label)+'</span></td>'+
-   '<td><span class="amd-profile '+status+'"><i></i>'+statusLabel+'</span></td>'+
+   '<td>'+(branch?escape(branch):'<span class="amd-muted">—</span>')+'</td>'+
+   '<td>'+(grade?'<span class="amd-grade">'+escape(grade)+'</span>':'<span class="amd-muted">—</span>')+'</td>'+
+   '<td><span class="amd-role '+(protectedAdmin?'admin':'student')+'">'+escape(formatRole(row))+'</span></td>'+
+   '<td><span class="amd-profile '+profile+'"><i></i>'+statusLabel+'</span></td>'+
+   '<td><span class="amd-account '+accountClass+'"><i></i>'+accountLabel+'</span></td>'+
    '<td><span class="amd-interests" title="'+escape(interests.join(', ')||'No interests added')+'">'+escape(interestLabel)+escape(extra)+'</span></td>'+
+   '<td class="amd-action-cell">'+action+'</td>'+
    '</tr>';
  };
  const directoryMarkup=()=>{
@@ -114,52 +137,58 @@
   const schools=uniqueValues(rows,schoolOf);
   const branches=uniqueValues(rows.filter(row=>filters.school==='all'||schoolOf(row)===filters.school),branchOf);
   const grades=uniqueValues(rows,gradeOf);
-  const students=rows.filter(isStudent).length;
-  const admins=rows.length-students;
-  const incomplete=rows.filter(row=>profileStatus(row)==='incomplete').length;
-  const institutions=schools.length;
+  const students=rows.filter(row=>!isProtectedAdmin(row)&&roleOf(row)==='student').length;
+  const admins=rows.filter(isProtectedAdmin).length;
+  const blocked=rows.filter(isBlocked).length;
   return '<section class="module-card amd-directory" data-admin-members-branches aria-label="Members and branches directory">'+
-   '<header class="amd-header"><div><span class="amd-eyebrow">PEOPLE DIRECTORY</span><h2>Members &amp; branches</h2><p>Browse every member profile, compare school details and narrow the directory with precise filters.</p></div>'+
-   '<div class="amd-header-total"><span>PROFILES</span><strong data-member-total>'+rows.length.toLocaleString()+'</strong></div></header>'+
-   '<div class="amd-stats">'+
-    '<div class="amd-stat"><span class="amd-stat-icon all">◎</span><div><small>All profiles</small><strong>'+rows.length.toLocaleString()+'</strong></div></div>'+
-    '<div class="amd-stat"><span class="amd-stat-icon students">♙</span><div><small>Students</small><strong>'+students.toLocaleString()+'</strong></div></div>'+
-    '<div class="amd-stat"><span class="amd-stat-icon admins">◇</span><div><small>Administrators</small><strong>'+admins.toLocaleString()+'</strong></div></div>'+
-    '<div class="amd-stat"><span class="amd-stat-icon incomplete">◷</span><div><small>Incomplete profiles</small><strong>'+incomplete.toLocaleString()+'</strong></div></div>'+
-    '<div class="amd-stat"><span class="amd-stat-icon schools">⌂</span><div><small>Institutions</small><strong>'+institutions.toLocaleString()+'</strong></div></div>'+
+   '<header class="amd-header"><div><span class="amd-eyebrow">DIRECTORY</span><h2>Members &amp; branches</h2><p>Every member, every campus — in one place.</p></div>'+
+   '<div class="amd-header-total"><strong data-member-total>'+rows.length.toLocaleString()+'</strong><span>total profiles</span></div></header>'+
+   '<div class="amd-summary">'+
+    '<div><strong>'+rows.length.toLocaleString()+'</strong><span>All profiles</span></div>'+
+    '<div><strong>'+students.toLocaleString()+'</strong><span>Students</span></div>'+
+    '<div><strong>'+admins.toLocaleString()+'</strong><span>Administrators</span></div>'+
+    '<div><strong>'+blocked.toLocaleString()+'</strong><span>Blocked</span></div>'+
    '</div>'+
    '<div class="amd-controls"><div class="amd-search-row">'+
-    '<label class="amd-search"><span aria-hidden="true">⌕</span><select data-member-search-field aria-label="Search in"><option value="all"'+(filters.field==='all'?' selected':'')+'>Everything</option><option value="name"'+(filters.field==='name'?' selected':'')+'>Name</option><option value="username"'+(filters.field==='username'?' selected':'')+'>Username</option><option value="id"'+(filters.field==='id'?' selected':'')+'>Student ID</option><option value="school"'+(filters.field==='school'?' selected':'')+'>Institution</option><option value="branch"'+(filters.field==='branch'?' selected':'')+'>Branch</option><option value="grade"'+(filters.field==='grade'?' selected':'')+'>Grade / year</option><option value="interests"'+(filters.field==='interests'?' selected':'')+'>Interests</option><option value="bio"'+(filters.field==='bio'?' selected':'')+'>Bio</option></select><input type="search" data-member-search autocomplete="off" placeholder="Search names, usernames, IDs, interests…" value="'+escape(filters.query)+'" aria-label="Search member directory"></label>'+
-    '<button type="button" class="amd-reset" data-member-clear>Reset filters</button>'+
-    '<button type="button" class="amd-refresh" data-member-reload>Refresh list ↻</button>'+
-    '<button type="button" class="amd-export" data-member-export>Export CSV ↓</button>'+
+    '<label class="amd-search"><span aria-hidden="true">⌕</span><select data-member-search-field aria-label="Search in"><option value="all"'+(filters.field==='all'?' selected':'')+'>All fields</option><option value="name"'+(filters.field==='name'?' selected':'')+'>Name</option><option value="username"'+(filters.field==='username'?' selected':'')+'>Username</option><option value="id"'+(filters.field==='id'?' selected':'')+'>Student ID</option><option value="school"'+(filters.field==='school'?' selected':'')+'>Institution</option><option value="branch"'+(filters.field==='branch'?' selected':'')+'>Branch</option><option value="grade"'+(filters.field==='grade'?' selected':'')+'>Grade</option><option value="interests"'+(filters.field==='interests'?' selected':'')+'>Interests</option><option value="bio"'+(filters.field==='bio'?' selected':'')+'>Bio</option></select><input type="search" data-member-search autocomplete="off" placeholder="Search members…" value="'+escape(filters.query)+'" aria-label="Search member directory"></label>'+
+    '<button type="button" class="amd-reset" data-member-clear>Clear filters</button>'+
+    '<button type="button" class="amd-tool" data-member-reload>Refresh</button>'+
+    '<button type="button" class="amd-export" data-member-export>Export CSV</button>'+
    '</div><div class="amd-filter-grid">'+
     '<label><span>Institution</span><select data-member-filter="school">'+options(schools,filters.school,'All institutions')+'</select></label>'+
-    '<label><span>Branch / campus</span><select data-member-filter="branch">'+options(branches,filters.branch,'All branches')+'</select></label>'+
+    '<label><span>Branch</span><select data-member-filter="branch">'+options(branches,filters.branch,'All branches')+'</select></label>'+
     '<label><span>Grade / year</span><select data-member-filter="grade">'+options(grades,filters.grade,'All grades')+'</select></label>'+
     '<label><span>Account type</span><select data-member-filter="role"><option value="all"'+(filters.role==='all'?' selected':'')+'>All accounts</option><option value="students"'+(filters.role==='students'?' selected':'')+'>Students</option><option value="admins"'+(filters.role==='admins'?' selected':'')+'>Administrators</option><option value="other"'+(filters.role==='other'?' selected':'')+'>Other roles</option></select></label>'+
-    '<label><span>Profile status</span><select data-member-filter="profile"><option value="all"'+(filters.profile==='all'?' selected':'')+'>All statuses</option><option value="complete"'+(filters.profile==='complete'?' selected':'')+'>Complete</option><option value="incomplete"'+(filters.profile==='incomplete'?' selected':'')+'>Incomplete</option><option value="unknown"'+(filters.profile==='unknown'?' selected':'')+'>Not recorded</option></select></label>'+
+    '<label><span>Profile</span><select data-member-filter="profile"><option value="all"'+(filters.profile==='all'?' selected':'')+'>Any completion</option><option value="complete"'+(filters.profile==='complete'?' selected':'')+'>Complete</option><option value="incomplete"'+(filters.profile==='incomplete'?' selected':'')+'>Incomplete</option><option value="unknown"'+(filters.profile==='unknown'?' selected':'')+'>Not recorded</option></select></label>'+
     '<label><span>Profile details</span><select data-member-filter="details"><option value="all"'+(filters.details==='all'?' selected':'')+'>Any details</option><option value="interests"'+(filters.details==='interests'?' selected':'')+'>Has interests</option><option value="no-interests"'+(filters.details==='no-interests'?' selected':'')+'>No interests</option><option value="bio"'+(filters.details==='bio'?' selected':'')+'>Has bio</option><option value="no-bio"'+(filters.details==='no-bio'?' selected':'')+'>No bio</option></select></label>'+
    '</div></div>'+
    '<div class="amd-table-scroll" role="region" aria-label="Scrollable member directory" tabindex="0"><table class="amd-table"><thead><tr>'+
-    '<th class="amd-col-member"><button type="button" data-member-sort="full_name">MEMBER <span data-member-sort-icon="full_name">↕</span></button></th>'+
+    '<th><button type="button" data-member-sort="full_name">MEMBER <span data-member-sort-icon="full_name">↕</span></button></th>'+
     '<th><button type="button" data-member-sort="school_name">INSTITUTION <span data-member-sort-icon="school_name">↕</span></button></th>'+
-    '<th><button type="button" data-member-sort="branch">BRANCH / CAMPUS <span data-member-sort-icon="branch">↕</span></button></th>'+
-    '<th><button type="button" data-member-sort="grade">GRADE / YEAR <span data-member-sort-icon="grade">↕</span></button></th>'+
+    '<th><button type="button" data-member-sort="branch">BRANCH <span data-member-sort-icon="branch">↕</span></button></th>'+
+    '<th><button type="button" data-member-sort="grade">GRADE <span data-member-sort-icon="grade">↕</span></button></th>'+
     '<th><button type="button" data-member-sort="role">ACCESS <span data-member-sort-icon="role">↕</span></button></th>'+
-    '<th>PROFILE</th><th>INTERESTS</th>'+
+    '<th>PROFILE</th><th>ACCOUNT</th><th>INTERESTS</th><th class="amd-action-heading">ACTION</th>'+
    '</tr></thead><tbody data-member-rows></tbody></table></div>'+
-   '<footer class="amd-footer"><span data-member-count>Loading member profiles…</span><span class="amd-footer-note">Directory data is limited to profile information available to the admin workspace.</span></footer>'+
+   '<footer class="amd-footer"><span data-member-count>Loading member profiles…</span><span class="amd-toast" data-member-toast aria-live="polite"></span></footer>'+
   '</section>';
  };
+ function setToast(message,type=''){
+  const node=document.querySelector('[data-member-toast]');
+  if(!node)return;
+  node.textContent=message||'';
+  node.className='amd-toast'+(type?' '+type:'');
+ }
  function drawRows(){
   const root=document.querySelector('[data-admin-members-branches]');
   if(!root)return;
   const all=profileRows(),rows=sortedRows(),body=root.querySelector('[data-member-rows]');
   if(!body)return;
-  body.innerHTML=rows.length?rows.map(renderRow).join(''):'<tr><td colspan="7"><div class="amd-empty"><strong>No members match these filters</strong><span>Try clearing one or more filters.</span></div></td></tr>';
+  body.innerHTML=rows.length?rows.map(renderRow).join(''):'<tr><td colspan="9"><div class="amd-empty"><strong>No members match these filters</strong><span>Try clearing one or more filters.</span></div></td></tr>';
   const count=root.querySelector('[data-member-count]');
   if(count)count.textContent='Showing '+rows.length.toLocaleString()+' of '+all.length.toLocaleString()+' profiles';
+  const total=root.querySelector('[data-member-total]');
+  if(total)total.textContent=all.length.toLocaleString();
   root.querySelectorAll('[data-member-sort-icon]').forEach(icon=>{
    const key=icon.dataset.memberSortIcon;
    icon.textContent=filters.sort===key?(filters.direction==='asc'?'↑':'↓'):'↕';
@@ -168,7 +197,7 @@
   });
  }
  function refreshBranchOptions(root){
-  const select=root.querySelector('[data-member-filter="branch"]');
+  const select=root?.querySelector('[data-member-filter="branch"]');
   if(!select)return;
   const values=uniqueValues(profileRows().filter(row=>filters.school==='all'||schoolOf(row)===filters.school),branchOf);
   if(filters.branch!=='all'&&!values.includes(filters.branch))filters.branch='all';
@@ -184,7 +213,7 @@
   if(count)count.textContent='Loading the complete member directory…';
   completeLoadPromise=(async()=>{
    try{
-    const all=[],pageSize=1000,columns='id,full_name,username,avatar_url,grade,branch,campus,school_name,bio,interests,role,onboarding_complete';
+    const all=[],pageSize=1000,columns='id,full_name,username,avatar_url,grade,branch,campus,school_name,bio,interests,role,account_status,onboarding_complete';
     let offset=0;
     while(true){
      const response=await sb.from('profiles').select(columns).order('full_name',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
@@ -218,12 +247,46 @@
   })().finally(()=>{completeLoadPromise=null});
   return completeLoadPromise;
  }
+ async function setMemberBlock(id,block){
+  if(!state?.isAdmin||state?.view!=='admin'||!authUser?.id||!id||moderationPending.has(id))return;
+  const row=profileRows().find(item=>String(item.id)===String(id));
+  if(!row||isProtectedAdmin(row)||isDeactivated(row))return;
+  const name=clean(row.full_name)||clean(row.username)||'this member';
+  const verb=block?'Block':'Unblock';
+  const confirmText=block?
+   'Block '+name+'?\\n\\nThis member will lose access to NEIS Circle. The action will be recorded in the moderation log.':
+   'Unblock '+name+'?\\n\\nThis will restore access if no separate restriction remains.';
+  if(!window.confirm(confirmText))return;
+  moderationPending.add(id);drawRows();setToast((block?'Blocking ':'Unblocking ')+name+'…');
+  try{
+   const response=await sb.rpc('main_admin_auth_set_block',{
+    p_user_id:id,p_block:block,
+    p_reason:block?'Blocked from Members & branches by an administrator':null
+   });
+   if(response.error)throw response.error;
+   const isNowBlocked=!!response.data?.blocked;
+   if(isNowBlocked===block){
+    row.account_status=block?'blocked':'active';
+    setToast(name+(block?' has been blocked.':' has been unblocked.'),'success');
+   }else{
+    row.account_status=isNowBlocked?'blocked':'active';
+    setToast('Another account restriction is still active. Review the account status before taking further action.','warning');
+   }
+   drawRows();
+   await loadCompleteDirectory(true);
+  }catch(error){
+   setToast('Unable to '+verb.toLowerCase()+' this member: '+(error?.message||'Please retry.'),'error');
+  }finally{
+   moderationPending.delete(id);
+   drawRows();
+  }
+ }
  function resetFilters(root){
   Object.assign(filters,{query:'',field:'all',school:'all',branch:'all',grade:'all',role:'all',profile:'all',details:'all',sort:'full_name',direction:'asc'});
   root.querySelector('[data-member-search]').value='';
   root.querySelector('[data-member-search-field]').value='all';
   root.querySelectorAll('[data-member-filter]').forEach(select=>{select.value=filters[select.dataset.memberFilter]});
-  refreshBranchOptions(root);drawRows();
+  refreshBranchOptions(root);drawRows();setToast('');
  }
  function csvCell(value){
   const safe=String(value??'').replace(/^[\s]*[=+\-@]/,match=>"'"+match);
@@ -231,10 +294,11 @@
  }
  function exportRows(){
   const rows=sortedRows();
-  const headings=['Profile ID','Full name','Username','Institution','Branch / campus','Grade / year','Role','Profile status','Interests','Bio'];
+  const headings=['Profile ID','Full name','Username','Institution','Branch / campus','Grade / year','Role','Profile status','Account status','Interests','Bio'];
   const lines=[headings,...rows.map(row=>[
-   row.id,row.full_name,row.username,schoolOf(row),branchOf(row),gradeOf(row),formatRole(row).label,
-   profileStatus(row),interestList(row).join('; '),row.bio
+   row.id,row.full_name,row.username,schoolOf(row),branchOf(row),gradeOf(row),formatRole(row),
+   profileStatus(row),isBlocked(row)?'Blocked':isDeactivated(row)?'Deactivated':'Active',
+   interestList(row).join('; '),row.bio
   ])].map(line=>line.map(csvCell).join(',')).join('\r\n');
   const blob=new Blob(['\ufeff'+lines],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob),anchor=document.createElement('a');
@@ -268,12 +332,17 @@
  document.addEventListener('click',event=>{
   const root=event.target?.closest?.('[data-admin-members-branches]');
   if(!root)return;
+  const action=event.target.closest('[data-member-action]');
+  if(action){
+   const id=action.dataset.memberId,block=action.dataset.memberAction==='block';
+   void setMemberBlock(id,block);return;
+  }
   const clear=event.target.closest('[data-member-clear]');
   if(clear){resetFilters(root);return}
   const exportButton=event.target.closest('[data-member-export]');
   if(exportButton){exportRows();return}
   const reload=event.target.closest('[data-member-reload]');
-  if(reload){void loadCompleteDirectory(true);return}
+  if(reload){setToast('Refreshing members…');void loadCompleteDirectory(true);return}
   const sort=event.target.closest('[data-member-sort]');
   if(sort){
    const key=sort.dataset.memberSort;
