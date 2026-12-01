@@ -215,7 +215,7 @@ jobs:
           test -n "$cid"
           "${docker[@]}" exec "$cid" grep -Fq 'window.NEISCircleVoiceChatBridge=' /srv/neis-circle/scripts/05-social.js
           "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
-          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceRecorderV4' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
+          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceRecorderV5' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
           "${docker[@]}" exec "$cid" grep -Fq "session.form.classList.add('neis-circle-voice-composing')" /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
           "${docker[@]}" exec "$cid" grep -Fq 'const targets=["liveChatInput","magnusInput"]' /srv/neis-circle/scripts/neis-chat-dictation-external-20261201-v4.js
           "${docker[@]}" exec "$cid" grep -Fq 'sendVoiceMessage' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
@@ -257,8 +257,8 @@ jobs:
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
           if 'const targets=["liveChatInput","magnusInput"]' not in dictation_body:raise RuntimeError('LIVE_CIRCLE_TRANSCRIPTION_EXCLUSION_MISMATCH')
-          if 'NEISCircleVoiceRecorderV4' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
-          if "session.form.classList.add('neis-circle-voice-composing')" not in controls_body or "voiceIcon('trash')" not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_LAYOUT_MISMATCH')
+          if 'NEISCircleVoiceRecorderV5' not in controls_body or '__neisCircleVoiceRecorderV5' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
+          if "session.form.classList.add('neis-circle-voice-composing')" not in controls_body or "voiceIcon('trash')" not in controls_body or 'boundForms.delete(form)' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_LAYOUT_MISMATCH')
           if '#view #circleChatForm.neis-circle-voice-composing' not in css_body or 'height:52px!important' not in css_body:raise RuntimeError('LIVE_CIRCLE_CSS_LAYOUT_MISMATCH')
           expected={
               'scripts/circle-voice-messages-v1.js':stage/'circle-voice-messages-v1.js',
