@@ -2333,13 +2333,13 @@ window.NEISCircleVoiceChatBridge={
     }
   },
   async createPlaybackUrl(path){
-    if(typeof path!=='string'||!/^([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.(webm|m4a|ogg)$/i.test(path))throw new Error('Invalid voice attachment path');
+    if(typeof path!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$/i.test(path))throw new Error('Invalid voice attachment path');
     const {data,error}=await sb.storage.from('circle-audio').createSignedUrl(path,600);
     if(error||!data?.signedUrl)throw error||new Error('Could not create a secure playback link');
     return data.signedUrl;
   },
   async removeAttachment(path){
-    if(typeof path!=='string'||!/^([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.(webm|m4a|ogg)$/i.test(path))return false;
+    if(typeof path!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$/i.test(path))return false;
     const {error}=await sb.storage.from('circle-audio').remove([path]);
     if(error)throw error;
     return true;
