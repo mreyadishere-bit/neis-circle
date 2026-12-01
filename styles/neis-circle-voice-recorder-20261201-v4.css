@@ -1280,3 +1280,79 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   flex-wrap:nowrap!important;
   align-items:center!important;
 }
+
+/* One-row control layout with explicit tracks prevents flex wrapping on narrow phones. */
+#view #circleChatForm .neis-circle-voice-composer.is-recording{
+  display:grid!important;
+  grid-template-columns:30px max-content minmax(48px,1fr) 34px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  column-gap:clamp(6px,1.4vw,10px)!important;
+  row-gap:0!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-recording>.neis-circle-voice-cancel{
+  grid-column:1!important;grid-row:1!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-recording>.neis-circle-voice-live{
+  grid-column:2!important;grid-row:1!important;
+  width:auto!important;min-width:0!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-recording>.neis-circle-voice-record-wave{
+  grid-column:3!important;grid-row:1!important;
+  width:100%!important;min-width:48px!important;max-width:100%!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-recording>.neis-circle-voice-actions{
+  display:flex!important;grid-column:4!important;grid-row:1!important;
+  align-items:center!important;justify-content:center!important;
+  width:34px!important;min-width:34px!important;max-width:34px!important;
+  margin:0!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-recording .neis-circle-voice-stop{
+  width:34px!important;min-width:34px!important;max-width:34px!important;
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview{
+  display:grid!important;
+  grid-template-columns:30px 34px minmax(0,1fr) 38px 32px 36px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  column-gap:clamp(4px,1.1vw,7px)!important;
+  row-gap:0!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview>.neis-circle-voice-cancel{
+  grid-column:1!important;grid-row:1!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-main{
+  display:contents!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-play{
+  grid-column:2!important;grid-row:1!important;
+  width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-track{
+  grid-column:3!important;grid-row:1!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-time{
+  grid-column:4!important;grid-row:1!important;
+  width:38px!important;min-width:38px!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-actions{
+  display:contents!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-redo{
+  grid-column:5!important;grid-row:1!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-send{
+  grid-column:6!important;grid-row:1!important;
+}
+@media(max-width:380px){
+  #view #circleChatForm .neis-circle-voice-composer.is-preview{
+    grid-template-columns:28px 30px minmax(0,1fr) 34px 30px 34px!important;
+  }
+  #view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-time{
+    width:34px!important;min-width:34px!important;
+  }
+}
