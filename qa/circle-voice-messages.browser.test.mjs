@@ -157,13 +157,13 @@ try {
  // The single Circle microphone survives dynamic composer recreation.
  await page.locator('#circleChatForm').evaluate(form=>{
   const replacement=document.createElement('form');
-  replacement.id='circleChatForm';
+  replacement.id='circleChatForm';replacement.className='chat-form';
   replacement.innerHTML='<textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
   form.replaceWith(replacement);
  });
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
- let micRestingStyle=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
+ const micRestingStyle=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
 
  // Original voice-note flow remains record -> stop -> preview -> send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
@@ -186,7 +186,6 @@ try {
  assert.equal(await page.locator('#circleChatForm [data-circle-voice-stop]').count(),1);
  assert.equal(await page.evaluate(()=>window.__recorders.at(-1)?.state),'recording','MediaRecorder must remain active after a Circle composer rerender');
  assert.doesNotMatch(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').innerText(),/Cancel|Stop/,'the legacy text-button recorder UI must not appear');
- micRestingStyle=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
 
  assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
