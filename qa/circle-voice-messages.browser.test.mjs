@@ -147,8 +147,12 @@ try {
  assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the composer is inside Circle Chat input');
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
- const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.notEqual(previewVisual.seekOpacity,'0');
+ const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width<=360&&previewVisual.width>=330,'mobile preview stays compact instead of filling the full composer');assert.notEqual(previewVisual.seekOpacity,'0');
+ await page.setViewportSize({width:1280,height:900});
+ const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(previewDesktopWidth<=400&&previewDesktopWidth>=380,'desktop preview uses a bounded fixed width');
+ await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const previewDarkBg=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(previewDarkBg,previewVisual.background,'preview panel surface adapts to dark mode');
