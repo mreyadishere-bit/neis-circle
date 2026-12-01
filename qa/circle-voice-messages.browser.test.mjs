@@ -30,6 +30,8 @@ assert.ok(!controls.includes('function pauseRecording(')&&!controls.includes('fu
 assert.ok(!controls.includes('read receipt')&&!controls.includes('checkmark'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('opacity:0!important')&&css.includes('.neis-circle-voice-preview-track'));
+assert.ok(css.includes('html[data-theme="dark"] #view #circleChatFlow .chat-message.mine'));
+assert.ok(css.includes('#view #circleChatFlow .bubble:has(.neis-circle-voice-player)'));
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
@@ -51,6 +53,9 @@ try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea><button type="submit" data-chat-send>Send</button></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button></form></main>');
+ await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dir='ltr'});
+ await page.addStyleTag({path:'styles/app.css'});
+ await page.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v4.css'});
  await page.evaluate(()=>{
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
@@ -126,15 +131,22 @@ try {
  });
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
+ const micRestingStyle=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
 
  // Original voice-note flow remains record -> stop -> preview -> send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
+ const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i'));return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName}});
+ assert.equal(recordingVisual.display,'flex');assert.equal(recordingVisual.height,'56px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  assert.equal(await page.locator('#circleChatForm.neis-circle-voice-composing > .neis-circle-voice-composer').count(),1);
  assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the composer is inside Circle Chat input');
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
+ const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'56px');assert.notEqual(previewVisual.seekOpacity,'0');
+ const micAfterPreview=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
+ assert.deepEqual(micAfterPreview,micRestingStyle,'the microphone button resting appearance must remain unchanged');
  assert.equal(await page.locator('[data-circle-voice-discard] svg').count(),1);
  assert.equal(await page.locator('[data-circle-preview-play] svg').count(),1);
  assert.equal(await page.locator('[data-circle-voice-redo] svg').count(),1);
@@ -150,12 +162,26 @@ try {
  const body=await page.evaluate(()=>{const id=n=>n.toString(16).padStart(8,'0')+'-1111-4111-8111-111111111111';return window.NEISCircleVoiceMessages.encodeBody({path:id(1)+'/'+id(2)+'/'+id(3)+'.webm',durationMs:3200,mimeType:'audio/webm',bytes:2400})});
  await page.locator('#circleChatFlow').evaluate((flow,body)=>{flow.innerHTML='<div class="chat-message circle-message mine" data-message-id="5"><span class="bubble"><span class="message-text"></span><time>16:48</time><div class="message-reactions"></div><button type="button" class="message-actions-trigger">•••</button></span></div>';flow.querySelector('.message-text').textContent=body},body);
  await page.waitForSelector('#circleChatFlow .neis-circle-voice-player');
- const player=page.locator('#circleChatFlow .neis-circle-voice-player');
+ await page.locator('#circleChatFlow').evaluate((flow,body)=>{const row=document.createElement('div');row.className='chat-message circle-message';row.innerHTML='<span class="bubble"><span class="message-text"></span><time>16:49</time><div class="message-reactions"></div><button type="button" class="message-actions-trigger">•••</button></span>';row.querySelector('.message-text').textContent=body;flow.append(row)},body);
+ await page.waitForFunction(()=>document.querySelectorAll('#circleChatFlow .neis-circle-voice-player').length===2);
+ const player=page.locator('#circleChatFlow .neis-circle-voice-player').first();
  assert.equal(await player.locator('[data-circle-voice-seek]').count(),1);
  assert.equal(await player.locator('[data-circle-voice-wave]').count(),1);
  assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
  assert.doesNotMatch(await player.innerText(),/Voice message/i);
- await page.locator('#circleChatFlow [data-circle-voice-play]').click();
+ const lightVisual=await page.evaluate(()=>{const own=document.querySelector('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)'),incoming=document.querySelector('#circleChatFlow .chat-message:not(.mine) .bubble:has(.neis-circle-voice-player)'),p=own.querySelector('.neis-circle-voice-player'),wave=own.querySelector('.neis-circle-voice-wave');return {ownBg:getComputedStyle(own).backgroundColor,incomingBg:getComputedStyle(incoming).backgroundColor,playerDisplay:getComputedStyle(p).display,grid:getComputedStyle(p).gridTemplateColumns,waveDirection:getComputedStyle(wave).direction,width:own.getBoundingClientRect().width}});
+ assert.notEqual(lightVisual.ownBg,lightVisual.incomingBg,'sender and recipient voice bubbles keep a visual distinction');assert.equal(lightVisual.playerDisplay,'grid');assert.equal(lightVisual.waveDirection,'ltr');assert.ok(lightVisual.width<=340);
+ await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+ const darkVisual=await page.evaluate(()=>{const own=document.querySelector('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)'),incoming=document.querySelector('#circleChatFlow .chat-message:not(.mine) .bubble:has(.neis-circle-voice-player)');return {ownBg:getComputedStyle(own).backgroundColor,incomingBg:getComputedStyle(incoming).backgroundColor,ownColor:getComputedStyle(own).color}});
+ assert.notEqual(darkVisual.ownBg,lightVisual.ownBg,'sent bubble surface adapts to dark mode');assert.notEqual(darkVisual.incomingBg,lightVisual.incomingBg,'received bubble surface adapts to dark mode');
+ await page.setViewportSize({width:360,height:780});
+ const mobileVoiceWidth=await page.locator('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)').evaluate(el=>({width:el.getBoundingClientRect().width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
+ assert.ok(mobileVoiceWidth.width<=296,'sent voice bubble stays within mobile viewport width');assert.ok(mobileVoiceWidth.scrollWidth<=mobileVoiceWidth.clientWidth+1,'sent voice bubble has no horizontal overflow on mobile');
+ await page.setViewportSize({width:1280,height:900});
+ const desktopVoiceWidth=await page.locator('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(desktopVoiceWidth<=340,'sent voice bubble remains compact on desktop');
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');
+ await page.locator('#circleChatFlow [data-circle-voice-play]').first().click();
  await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
  assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5x');
 
