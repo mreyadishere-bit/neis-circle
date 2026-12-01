@@ -360,7 +360,7 @@ try {
   form.before(legacy);
  });
  await page.evaluate(()=>window.NEISCircleVoiceRecorderV4.scan());
- const adopted=page.locator('#circleChatForm .neis-circle-voice-composer.is-recording');
+ const adopted=page.locator('#circleChatForm').locator('xpath=preceding-sibling::*[1][contains(concat(" ",normalize-space(@class)," ")," neis-circle-voice-composer ") and contains(concat(" ",normalize-space(@class)," ")," is-recording ")]');
  await adopted.waitFor();
  assert.equal(await adopted.getAttribute('data-recorder-version'),'v4-compat','V4 adopts the older sibling recorder panel');
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');

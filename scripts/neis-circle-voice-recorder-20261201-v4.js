@@ -322,33 +322,23 @@ function deferDetachedSessionCleanup(session,isRecording){
 }
 function normalizeLegacyPanel(form){
  if(!form)return null;
- // The legacy recorder creates this panel as a SIBLING before #circleChatForm and does not set data-circle-voice-panel.
- let panel=form.previousElementSibling?.matches('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]')?form.previousElementSibling:null;
- if(!panel)panel=form.querySelector('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]');
+ let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
+ if(!panel&&form.previousElementSibling?.matches('.neis-circle-voice-composer[data-circle-voice-panel]')){panel=form.previousElementSibling;form.insertBefore(panel,form.firstChild);}
  if(!panel)return null;
  if(panel.dataset.recorderVersion==='v4')return panel;
  const recording=panel.classList.contains('is-recording'),previewing=panel.classList.contains('is-preview');
  if(!recording&&!previewing)return panel;
- // Keep the recorder as a sibling of the text composer. Do not resize or hide #circleChatForm.
- panel.classList.remove('hidden');panel.dataset.circleVoicePanel='1';panel.dataset.recorderVersion='v4-compat';
+ form.classList.add('neis-circle-voice-composing');panel.classList.remove('hidden');panel.dataset.recorderVersion='v4-compat';
  const important=(node,styles)=>{if(!node)return;for(const [key,value] of Object.entries(styles))node.style.setProperty(key,value,'important')};
- important(panel,{'box-sizing':'border-box','width':'min(560px, calc(100% - 32px))','min-width':'0','max-width':'560px','margin':'10px auto','align-self':'center','position':'relative','overflow':'hidden','border':'1px solid var(--line, #dce3e8)','border-radius':'18px','background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)','padding':'8px 12px'});
- if(recording){
-  important(panel,{'display':'grid','grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0','min-height':'58px','height':'58px'});
-  const cancel=panel.querySelector('.neis-circle-voice-cancel,[data-circle-voice-cancel]'),stop=panel.querySelector('[data-circle-voice-stop]'),live=panel.querySelector('.neis-circle-voice-live'),wave=panel.querySelector('.neis-circle-voice-record-wave'),actions=panel.querySelector('.neis-circle-voice-actions');
-  if(cancel){if(cancel.parentElement!==panel)panel.insertBefore(cancel,panel.firstChild);if(!cancel.querySelector('svg'))cancel.innerHTML=voiceIcon('trash');const label=tr('Discard recording','حذف التسجيل');cancel.setAttribute('aria-label',label);cancel.title=label;important(cancel,{'grid-column':'1','grid-row':'1','display':'grid','place-items':'center','width':'30px','height':'30px','min-width':'30px','padding':'0','border-radius':'50%'});}
-  if(live)important(live,{'grid-column':'2','grid-row':'1','display':'flex','align-items':'center','justify-content':'center','gap':'6px','width':'auto','min-width':'max-content','font-size':'12px','white-space':'nowrap'});
-  if(wave)important(wave,{'grid-column':'3','grid-row':'1','display':'flex','align-items':'center','justify-content':'space-between','gap':'3px','width':'100%','min-width':'0','height':'28px','overflow':'hidden'});
-  if(actions)important(actions,{'display':'contents','margin':'0','padding':'0'});
-  if(stop){if(stop.parentElement!==panel)panel.appendChild(stop);if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');const label=tr('Stop recording','إيقاف التسجيل');stop.setAttribute('aria-label',label);stop.title=label;important(stop,{'grid-column':'4','grid-row':'1','display':'grid','place-items':'center','width':'34px','height':'34px','min-width':'34px','padding':'0','border-radius':'50%'});}
- }else{
-  const main=panel.querySelector('.neis-circle-voice-preview-main'),actions=panel.querySelector('.neis-circle-voice-actions');
-  important(panel,{'display':'flex','align-items':'center','gap':'10px','min-height':'68px','height':'auto'});
-  if(main)important(main,{'display':'flex','flex':'1 1 auto','min-width':'0','gap':'10px','align-items':'center'});
-  if(actions)important(actions,{'display':'flex','flex':'0 0 auto','gap':'6px','align-items':'center'});
-  const play=panel.querySelector('[data-circle-preview-play]'),redo=panel.querySelector('[data-circle-voice-redo]'),send=panel.querySelector('[data-circle-voice-send]'),discard=panel.querySelector('[data-circle-voice-discard]');
-  for(const [node,iconName,label] of [[play,'play',tr('Play preview','تشغيل المعاينة')],[redo,'mic',tr('Record again','إعادة التسجيل')],[send,'send',tr('Send voice message','إرسال الرسالة الصوتية')],[discard,'trash',tr('Discard recording','حذف التسجيل')]])if(node){if(!node.querySelector('svg'))node.innerHTML=voiceIcon(iconName);node.setAttribute('aria-label',label);node.title=label;important(node,{'display':'grid','place-items':'center','width':'34px','height':'34px','min-width':'34px','padding':'0','border-radius':'50%'});}
- }
+ important(form,{'box-sizing':'border-box','display':'flex','flex':'0 1 560px','width':'min(560px, calc(100% - 32px))','min-width':'0','max-width':'560px','margin':'10px auto','align-self':'center','justify-content':'center'});
+ important(panel,{'box-sizing':'border-box','display':'grid','grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0','width':'100%','min-width':'0','max-width':'100%','min-height':'58px','height':'58px','margin':'0','padding':'8px 12px','overflow':'hidden','border':'1px solid var(--line, #dce3e8)','border-radius':'18px','background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)'});
+ const cancel=panel.querySelector('.neis-circle-voice-cancel,[data-circle-voice-cancel]'),stop=panel.querySelector('[data-circle-voice-stop]'),live=panel.querySelector('.neis-circle-voice-live'),wave=panel.querySelector('.neis-circle-voice-record-wave'),actions=panel.querySelector('.neis-circle-voice-actions');
+ if(cancel){if(cancel.parentElement!==panel)panel.insertBefore(cancel,panel.firstChild);if(!cancel.querySelector('svg'))cancel.innerHTML=voiceIcon('trash');const label=tr('Discard recording','حذف التسجيل');cancel.setAttribute('aria-label',label);cancel.title=label;important(cancel,{'grid-column':'1','grid-row':'1','display':'grid','place-items':'center','width':'30px','height':'30px','min-width':'30px','padding':'0','border-radius':'50%'});}
+ if(live)important(live,{'grid-column':'2','grid-row':'1','display':'flex','align-items':'center','justify-content':'center','gap':'6px','width':'auto','min-width':'max-content','font-size':'12px','white-space':'nowrap'});
+ if(wave)important(wave,{'grid-column':'3','grid-row':'1','display':'flex','align-items':'center','justify-content':'space-between','gap':'3px','width':'100%','min-width':'0','height':'28px','overflow':'hidden'});
+ if(actions)important(actions,{'display':'contents','margin':'0','padding':'0'});
+ if(stop){if(stop.parentElement!==panel)panel.appendChild(stop);if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');const label=tr('Stop recording','إيقاف التسجيل');stop.setAttribute('aria-label',label);stop.title=label;important(stop,{'grid-column':'4','grid-row':'1','display':'grid','place-items':'center','width':'34px','height':'34px','min-width':'34px','padding':'0','border-radius':'50%'});}
+ if(previewing){const redo=panel.querySelector('[data-circle-voice-redo]'),send=panel.querySelector('[data-circle-voice-send]'),play=panel.querySelector('[data-circle-preview-play]');if(redo&&!redo.querySelector('svg'))redo.innerHTML=voiceIcon('mic');if(send&&!send.querySelector('svg'))send.innerHTML=voiceIcon('send');if(play&&!play.querySelector('svg'))play.innerHTML=voiceIcon('play');}
  setBusy(true);return panel;
 }
 function scan(){
