@@ -257,7 +257,7 @@ jobs:
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if 'message=>!message.deleted_at' not in conversation_data_body:raise RuntimeError('LIVE_CONVERSATION_DELETED_FILTER_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
-          required_css=('width:min(calc(100% - 32px),440px)!important;','grid-template-columns:30px max-content minmax(48px,1fr) 34px!important;','transform:translateY(-2px)!important;')
+          required_css=('width:min(560px,calc(100% - 32px))!important;','grid-template-columns:30px max-content minmax(48px,1fr) 34px!important;','transform:translateY(-2px)!important;')
           if any(rule not in css_body for rule in required_css):raise RuntimeError('LIVE_COMPOSER_LAYOUT_RULES_MISMATCH')
           if 'function mountComposer(){return;}' not in js_body:raise RuntimeError('LIVE_LEGACY_RECORDER_NOT_DISABLED')
           if 'function adoptDetachedSession(' not in controls_body or "window.addEventListener('beforeunload'" not in controls_body:raise RuntimeError('LIVE_RECORDING_SESSION_GUARD_MISMATCH')

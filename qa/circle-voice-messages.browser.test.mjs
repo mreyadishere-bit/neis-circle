@@ -58,6 +58,8 @@ assert.ok(css.includes('html[data-theme="dark"] #view #circleChatFlow .chat-mess
 assert.ok(css.includes('#view #circleChatFlow .bubble:has(.neis-circle-voice-player)'));
 assert.ok(css.includes('align-self:center!important')&&css.includes('margin-inline:auto!important'),'pre-send Circle composer is centered');
 assert.ok(css.includes('transform:translateY(-2px)!important'),'sent voice waveform is lifted clear of the timeline');
+assert.ok(css.includes('width:min(560px,calc(100% - 32px))!important;'),'Circle recorder target width is 560px');
+assert.ok(css.includes('#view .circle-panel.circle-chat .neis-circle-voice-composer[data-circle-voice-panel]'),'both standalone and embedded Circle recorder panels are targeted');
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
@@ -206,11 +208,27 @@ try {
  assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingDesktopWidth>=439&&recordingDesktopWidth<=440,'recording card is capped at 440px on desktop');
+ assert.ok(recordingDesktopWidth>=559&&recordingDesktopWidth<=560,'recording card matches the centered 560px highlighted width on desktop');
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(recordingDesktopFormWidth>=439&&recordingDesktopFormWidth<=440,'the recording form is capped at 440px on desktop');
+ assert.ok(recordingDesktopFormWidth>=559&&recordingDesktopFormWidth<=560,'the recording form matches the same 560px centered width');
  const recordingDock=await page.locator('#circleChatForm').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return {left:r.left-p.left,right:p.right-r.right}});
- assert.ok(recordingDock.right<recordingDock.left,'the compact recording card is docked to the right side of Circle chat');
+ assert.ok(Math.abs((recordingDock.left+recordingDock.right)/2)<=1,'the recording card is centered inside Circle chat');
+ // The older renderer inserts its voice panel as a sibling immediately before the form.
+ const legacySiblingMetrics=await page.evaluate(()=>{
+  const form=document.querySelector('#circleChatForm');
+  form.classList.remove('neis-circle-voice-composing');
+  const panel=document.createElement('div');
+  panel.className='neis-circle-voice-composer is-recording';
+  panel.dataset.circleVoicePanel='1';
+  panel.innerHTML='<div class="neis-circle-voice-live">Recording <time>0:44</time></div><div class="neis-circle-voice-record-wave"></div><div class="neis-circle-voice-actions"><button>Cancel</button><button>Stop</button></div>';
+  form.before(panel);
+  const r=panel.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();
+  return {width:r.width,centerOffset:Math.abs((r.left+r.right)/2-(p.left+p.right)/2)};
+ });
+ assert.ok(legacySiblingMetrics.width>=559&&legacySiblingMetrics.width<=560,'standalone legacy recorder panel also uses the 560px width');
+ assert.ok(legacySiblingMetrics.centerOffset<=1,'standalone legacy recorder panel is centered');
+ await page.locator('.neis-circle-voice-composer[data-circle-voice-panel]').last().evaluate(el=>el.remove());
+ await page.locator('#circleChatForm').evaluate(el=>el.classList.add('neis-circle-voice-composing'));
  await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
@@ -231,9 +249,9 @@ try {
  assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'54px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'mobile preview uses the available chat width');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopWidth>=439&&previewDesktopWidth<=440,'desktop preview uses the compact 440px width');
+ assert.ok(previewDesktopWidth>=559&&previewDesktopWidth<=560,'desktop preview matches the centered 560px highlighted width');
  const previewDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopFormWidth>=439&&previewDesktopFormWidth<=440,'the preview form stays capped at 440px on desktop');
+ assert.ok(previewDesktopFormWidth>=559&&previewDesktopFormWidth<=560,'the preview form matches the same 560px centered width');
  await page.setViewportSize({width:390,height:844});
  const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewMobileFormWidth>280&&previewMobileFormWidth<=390,'the preview form stays inside the mobile chat width');
