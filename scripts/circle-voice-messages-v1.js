@@ -106,38 +106,7 @@ function setMicState(form,listening){
  button.setAttribute('aria-pressed',String(!!listening));
  button.setAttribute('aria-label',listening?tr('Recording voice message','تسجيل رسالة صوتية'):tr('Record voice message','تسجيل رسالة صوتية'));
 }
-function mountComposer(){
- const form=document.querySelector('#circleChatForm');
- if(!form)return;
- // The speech-to-text control is mounted first by chat-voice-v1.js.
- // Wait for it so the original microphone can be reused for voice notes,
- // with both controls kept together immediately before Send.
- const dictationWrap=form.querySelector('.neis-voice-controls');
- if(!dictationWrap)return;
- if(form.dataset.circleVoiceBound==='1')return;
- form.dataset.circleVoiceBound='1';
- let button=form.querySelector('[data-circle-voice-record]');
- if(!button){
-  button=document.createElement('button');
-  button.type='button';
-  button.className='neis-circle-voice-trigger';
-  button.dataset.circleVoiceRecord='1';
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg>';
-  form.insertBefore(button,dictationWrap);
- }
- button.classList.add('neis-circle-voice-trigger');
- button.type='button';
- button.setAttribute('aria-label',tr('Record voice message','تسجيل رسالة صوتية'));
- button.title=tr('Record a voice message','سجّل رسالة صوتية');
- const previous=form.previousElementSibling;
- const panel=previous?.matches('.neis-circle-voice-composer[data-circle-voice-panel]')
-  ?previous:makePanel(form);
- button.addEventListener('click',()=>{
-  if(activeRecording?.form===form){stopRecording(activeRecording);return}
-  if(activeRecording)return;
-  void startRecording(form,panel);
- });
-}
+function mountComposer(){return;}
 function waveformMarkup(){
  return '<div class="neis-circle-voice-record-wave" aria-hidden="true">'+buildBars('recording-'+Date.now(),28)+'</div>';
 }
@@ -457,7 +426,7 @@ function scheduleScan(){
 const observer=new MutationObserver(scheduleScan);
 if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});else scan();
-window.addEventListener('pagehide',()=>{if(activeRecording)discardRecording(activeRecording);if(activePreview)resetSession(activePreview);if(activePlayback)stopPlayback(activePlayback.card);window.__NEISCircleVoiceBusy=false});
+window.addEventListener('pagehide',()=>{if(activeRecording)discardRecording(activeRecording);if(activePreview)resetSession(activePreview);if(activePlayback)stopPlayback(activePlayback.card)});
 
 window.NEISCircleVoiceMessages={
  version:'1.0',

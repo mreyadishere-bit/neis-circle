@@ -119,6 +119,8 @@ function resetPreview(session=preview){
  try{session.audio?.pause()}catch(_){}
  try{if(session.audio)session.audio.src=''}catch(_){}
  if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
+ if(session.detachTimeout)clearTimeout(session.detachTimeout);
+ session.detachTimeout=null;
  session.form?.classList.remove('neis-circle-voice-composing');
  session.panel?.classList.add('hidden');
  if(session.panel)session.panel.innerHTML='';
@@ -129,6 +131,8 @@ function resetPreview(session=preview){
 function resetRecording(session=active){
  if(!session)return;
  if(session.timer)clearInterval(session.timer);
+ if(session.detachTimeout)clearTimeout(session.detachTimeout);
+ session.detachTimeout=null;
  try{if(session.recorder?.state==='recording')session.recorder.stop()}catch(_){}
  cleanupStream(session.stream);
  updateRecordButton(session.button,false);
@@ -212,7 +216,7 @@ async function startRecording(form,button,panel){
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:format.mime,audioBitsPerSecond:32000})}
  catch(_){cleanupStream(stream);toast('Could not start the microphone.','تعذّر بدء الميكروفون.');return}
- const session={form,button,panel,stream,recorder,chunks:[],mime:format.base,startAt:performance.now(),durationMs:0,timer:null,blob:null,objectUrl:null,audio:null};
+ const session={form,button,panel,stream,recorder,chunks:[],mime:format.base,startAt:performance.now(),durationMs:0,timer:null,blob:null,objectUrl:null,audio:null,detachTimeout:null};
  active=session;
  updateRecordButton(button,true);
  renderRecording(session);
@@ -234,7 +238,9 @@ async function startRecording(form,button,panel){
   session.blob=new Blob(session.chunks,{type:format.base});
   session.chunks=[];
   active=null;
-  updateRecordButton(button,false);
+  updateRecordButton(session.button,false);
+  if(session.detachTimeout)clearTimeout(session.detachTimeout);
+  session.detachTimeout=null;
   if(session.durationMs<250||session.blob.size<1000){
    session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML='';
    setBusy(false);
@@ -290,11 +296,38 @@ async function sendVoice(session){
   toast('Could not send the voice message. Check your connection and try again.','تعذّر إرسال الرسالة الصوتية. تحقق من الاتصال وحاول مرة أخرى.');
  }
 }
+function adoptDetachedSession(session,form,isRecording){
+ if(!session||!form||session.form===form)return;
+ const placeholder=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
+ if(placeholder&&placeholder!==session.panel)placeholder.remove();
+ if(session.panel)form.insertBefore(session.panel,form.firstChild);
+ session.form=form;
+ session.button=form.querySelector('[data-circle-voice-record]');
+ form.classList.add('neis-circle-voice-composing');
+ updateRecordButton(session.button,isRecording);
+ if(session.detachTimeout)clearTimeout(session.detachTimeout);
+ session.detachTimeout=null;
+ setBusy(true);
+}
+function deferDetachedSessionCleanup(session,isRecording){
+ if(!session||session.detachTimeout)return;
+ session.detachTimeout=setTimeout(()=>{
+  session.detachTimeout=null;
+  if(isRecording&&active===session&&!session.form?.isConnected)cancelRecording(session);
+  if(!isRecording&&preview===session&&!session.form?.isConnected)resetPreview(session);
+ },1800);
+}
 function scan(){
  const form=document.querySelector('#circleChatForm');
  if(form)bindForm(form);
- if(active&&!active.form.isConnected)cancelRecording(active);
- if(preview&&!preview.form.isConnected)resetPreview(preview);
+ if(active&&!active.form.isConnected){
+  if(form)adoptDetachedSession(active,form,true);
+  else deferDetachedSessionCleanup(active,true);
+ }
+ if(preview&&!preview.form.isConnected){
+  if(form)adoptDetachedSession(preview,form,false);
+  else deferDetachedSessionCleanup(preview,false);
+ }
 }
 let scanPending=false;
 function schedule(){
@@ -305,6 +338,9 @@ function schedule(){
 if(document.documentElement)new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});
 else scan();
+window.addEventListener('beforeunload',event=>{
+ if(active||preview){event.preventDefault();event.returnValue='';return '';}
+});
 window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);

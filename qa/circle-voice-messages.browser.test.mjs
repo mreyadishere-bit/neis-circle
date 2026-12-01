@@ -54,6 +54,9 @@ assert.ok(!dictation.includes('"circleChatInput"'),'Circle Chat is no longer a s
 assert.ok(dictation.includes('"liveChatInput"')&&dictation.includes('"magnusInput"'),'non-Circle dictation targets are preserved');
 assert.ok(dictation.includes('chat-voice-transcribe'));
 assert.ok(voice.includes('window.NEISCircleVoiceMessages='));
+assert.ok(voice.includes('function mountComposer(){return;}'),'legacy text-button recorder must remain disabled');
+assert.ok(controls.includes('function adoptDetachedSession('),'active recording sessions must survive Circle form replacement');
+assert.ok(controls.includes("window.addEventListener('beforeunload'"),'browser refresh must be guarded while a voice recording or preview is active');
 assert.ok(social.includes('window.NEISCircleVoiceChatBridge={'));
 assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
@@ -88,10 +91,10 @@ try {
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
-  window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];
+  window.__recorders=[];window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];
   class Recorder {
    static isTypeSupported(t){return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].includes(t)}
-   constructor(stream,options={}){this.mimeType=options.mimeType||'audio/webm';this.state='inactive';this.events={};this.ondataavailable=null;this.onstop=null}
+   constructor(stream,options={}){this.mimeType=options.mimeType||'audio/webm';this.state='inactive';this.events={};this.ondataavailable=null;this.onstop=null;window.__recorders.push(this)}
    addEventListener(k,f){(this.events[k]??=[]).push(f)}
    emit(k,e){for(const f of this.events[k]||[])f(e)}
    start(){this.state='recording'}
@@ -167,6 +170,23 @@ try {
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
  const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i'));return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName}});
+ // Replacing Circle's chat form while recording must move the active panel/session, not cancel it.
+ await page.locator('#circleChatForm').evaluate(form=>{
+  const replacement=document.createElement('form');
+  replacement.id='circleChatForm';replacement.className='chat-form';
+  replacement.innerHTML='<textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
+  form.replaceWith(replacement);
+ });
+ await page.waitForFunction(()=>{
+  const form=document.querySelector('#circleChatForm'),panel=form?.querySelector('.neis-circle-voice-composer.is-recording');
+  const record=form?.querySelector('[data-circle-voice-record]');
+  return !!panel&&!!record&&record.getAttribute('aria-pressed')==='true'&&window.__NEISCircleVoiceBusy===true;
+ });
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').count(),1);
+ assert.equal(await page.locator('#circleChatForm [data-circle-voice-stop]').count(),1);
+ assert.equal(await page.evaluate(()=>window.__recorders.at(-1)?.state),'recording','MediaRecorder must remain active after a Circle composer rerender');
+ assert.doesNotMatch(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').innerText(),/Cancel|Stop/,'the legacy text-button recorder UI must not appear');
+
  assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);

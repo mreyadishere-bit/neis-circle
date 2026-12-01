@@ -256,6 +256,10 @@ jobs:
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if 'message=>!message.deleted_at' not in conversation_data_body:raise RuntimeError('LIVE_CONVERSATION_DELETED_FILTER_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
+          required_css=('width:min(calc(100% - 32px),440px)!important;','grid-template-columns:30px max-content minmax(48px,1fr) 34px!important;','transform:translateY(-2px)!important;')
+          if any(rule not in css_body for rule in required_css):raise RuntimeError('LIVE_COMPOSER_LAYOUT_RULES_MISMATCH')
+          if 'function mountComposer(){return;}' not in js_body:raise RuntimeError('LIVE_LEGACY_RECORDER_NOT_DISABLED')
+          if 'function adoptDetachedSession(' not in controls_body or "window.addEventListener('beforeunload'" not in controls_body:raise RuntimeError('LIVE_RECORDING_SESSION_GUARD_MISMATCH')
           if 'const targets=["liveChatInput","magnusInput"]' not in dictation_body:raise RuntimeError('LIVE_CIRCLE_TRANSCRIPTION_EXCLUSION_MISMATCH')
           if 'NEISCircleVoiceRecorderV4' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
           print('LIVE_CIRCLE_VOICE_HTML=PASS')
@@ -266,6 +270,9 @@ jobs:
           print('LIVE_CIRCLE_RECORD_ONLY_BUNDLE_V4=PASS')
           print('LIVE_CIRCLE_VOICE_JS=PASS')
           print('LIVE_CIRCLE_VOICE_CSS=PASS')
+          print('LIVE_WHATSAPP_COMPOSER_LAYOUT=PASS')
+          print('LIVE_LEGACY_RECORDER_DISABLED=PASS')
+          print('LIVE_RECORDING_SESSION_GUARD=PASS')
           PY
           changed=0
           trap - ERR
