@@ -1341,6 +1341,7 @@ function chatInteractionProtected(){
   const active=document.activeElement;
   const dmForm=$('#liveChatForm'),circleForm=$('#circleChatForm');
   return !!(
+    window.__NEISCircleVoiceBusy===true||
     (state.view==='circle-detail'&&((circleTouchActive&&Date.now()-circleLastTouchAt<1800)||Date.now()-circleLastTouchAt<900))||
     (liveInput&&(active===liveInput||liveInput.value.length>0))||
     (circleInput&&(active===circleInput||circleInput.value.length>0))||
@@ -4546,6 +4547,7 @@ window.neisDeleteMessageNow=async(scope,id,button)=>{
       if(!target){toast(t('This message could not be identified.','تعذر تحديد هذه الرسالة.'));if(btn){btn.disabled=false;btn.innerHTML=original;btn.dataset.deleteBusy='0'}return}
       const {data,error}=await sb.rpc('neis_circle_delete_message',{p_message_id:Number(messageId)});
       if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));if(btn){btn.disabled=false;btn.innerHTML=original;btn.dataset.deleteBusy='0'}return}
+      if(String(target.body||'').startsWith('[[NEIS_CIRCLE_VOICE_V1]]'))await window.NEISCircleVoiceMessages?.removeAttachment?.(target.body);
       const local=state.circleMessages.find(m=>same(m.id,messageId));
       if(local){Object.assign(local,data)}
       closeModal();
