@@ -1,15 +1,11 @@
 -- NEIS Circle: private storage for Circle voice messages only.
--- No message-table changes. Existing community-media and all other buckets stay untouched.
+-- No message-table changes. Existing buckets and all unrelated policies stay untouched.
 BEGIN;
 SET LOCAL lock_timeout = '8s';
 SET LOCAL statement_timeout = '30s';
 
 DO $guard$
 BEGIN
-  IF to_regprocedure('public.circle_role(uuid)') IS NULL
-     OR to_regprocedure('public.is_admin()') IS NULL THEN
-    RAISE EXCEPTION 'Required Circle authorization helpers are unavailable';
-  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='storage' AND c.relname='objects' AND c.relrowsecurity
@@ -23,6 +19,19 @@ BEGIN
     AND has_table_privilege('authenticated','storage.objects','DELETE')
   ) THEN
     RAISE EXCEPTION 'Authenticated Storage grants differ from the expected setup';
+  END IF;
+  IF NOT (
+    to_regclass('public.circle_members') IS NOT NULL
+    AND to_regclass('public.circles') IS NOT NULL
+    AND to_regclass('public.profiles') IS NOT NULL
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='circle_members' AND column_name='circle_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='circle_members' AND column_name='user_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='circle_members' AND column_name='status')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='circle_members' AND column_name='role')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='circles' AND column_name='owner_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='role')
+  ) THEN
+    RAISE EXCEPTION 'Expected Circle membership authorization columns are unavailable';
   END IF;
 END
 $guard$;
@@ -52,8 +61,8 @@ BEGIN
 END
 $bucket_guard$;
 
--- The path format is {uploader UUID}/{Circle UUID}/{recording UUID}.{webm|m4a|ogg}.
--- Only an authenticated member of that Circle can upload or request a playback URL.
+-- Uploads are allowed only from active Circle members (or the Circle owner/admin).
+-- The path is {uploader UUID}/{Circle UUID}/{recording UUID}.{webm|m4a|ogg}.
 DROP POLICY IF EXISTS neis_circle_audio_insert_member_v1 ON storage.objects;
 CREATE POLICY neis_circle_audio_insert_member_v1
 ON storage.objects FOR INSERT TO authenticated
@@ -61,40 +70,76 @@ WITH CHECK (
   bucket_id='circle-audio'
   AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$'
   AND split_part(name,'/',1)=(SELECT auth.uid()::text)
-  AND CASE
-    WHEN split_part(name,'/',2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    THEN public.circle_role(split_part(name,'/',2)::uuid) IS NOT NULL OR public.is_admin()
-    ELSE false
-  END
+  AND (
+    EXISTS (
+      SELECT 1 FROM public.circle_members cm
+      WHERE cm.circle_id=split_part(name,'/',2)::uuid
+        AND cm.user_id=(SELECT auth.uid())
+        AND cm.status='active'
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.circles c
+      WHERE c.id=split_part(name,'/',2)::uuid
+        AND c.owner_id=(SELECT auth.uid())
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id=(SELECT auth.uid()) AND lower(coalesce(p.role::text,'')) IN ('admin','super_admin')
+    )
+  )
 );
 
+-- Only active/muted members of that Circle (and platform admins) can request playback URLs.
 DROP POLICY IF EXISTS neis_circle_audio_select_members_v1 ON storage.objects;
 CREATE POLICY neis_circle_audio_select_members_v1
 ON storage.objects FOR SELECT TO authenticated
 USING (
   bucket_id='circle-audio'
   AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$'
-  AND CASE
-    WHEN split_part(name,'/',2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    THEN public.circle_role(split_part(name,'/',2)::uuid) IS NOT NULL OR public.is_admin()
-    ELSE false
-  END
+  AND (
+    EXISTS (
+      SELECT 1 FROM public.circle_members cm
+      WHERE cm.circle_id=split_part(name,'/',2)::uuid
+        AND cm.user_id=(SELECT auth.uid())
+        AND cm.status IN ('active','muted')
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.circles c
+      WHERE c.id=split_part(name,'/',2)::uuid
+        AND c.owner_id=(SELECT auth.uid())
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id=(SELECT auth.uid()) AND lower(coalesce(p.role::text,'')) IN ('admin','super_admin')
+    )
+  )
 );
 
--- The uploader can remove their own clips. Circle managers can remove clips
--- attached to messages they moderate. No other bucket is affected.
+-- The uploader can remove their own clips; Circle managers/admins can remove moderated clips.
 DROP POLICY IF EXISTS neis_circle_audio_delete_owner_or_manager_v1 ON storage.objects;
 CREATE POLICY neis_circle_audio_delete_owner_or_manager_v1
 ON storage.objects FOR DELETE TO authenticated
 USING (
   bucket_id='circle-audio'
+  AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$'
   AND (
     split_part(name,'/',1)=(SELECT auth.uid()::text)
-    OR CASE
-      WHEN split_part(name,'/',2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      THEN coalesce(public.circle_role(split_part(name,'/',2)::uuid),'') IN ('owner','admin','moderator') OR public.is_admin()
-      ELSE false
-    END
+    OR EXISTS (
+      SELECT 1 FROM public.circle_members cm
+      WHERE cm.circle_id=split_part(name,'/',2)::uuid
+        AND cm.user_id=(SELECT auth.uid())
+        AND cm.status IN ('active','muted')
+        AND cm.role IN ('owner','admin','moderator')
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.circles c
+      WHERE c.id=split_part(name,'/',2)::uuid
+        AND c.owner_id=(SELECT auth.uid())
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id=(SELECT auth.uid()) AND lower(coalesce(p.role::text,'')) IN ('admin','super_admin')
+    )
   )
 );
 
