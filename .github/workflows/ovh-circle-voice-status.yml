@@ -38,6 +38,9 @@ jobs:
           test -n "$cid"
           mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           if [[ "$mount" == */circle-voice-* ]]; then echo LIVE_FRONTEND_RELEASE=VOICE_CANDIDATE; else echo LIVE_FRONTEND_RELEASE=PREVIOUS_OR_OTHER; fi
+          printf 'LIVE_FRONTEND_RELEASE_ID=%s\\n' "${mount##*/}"
+          overlay_mount=$(grep -oE '/home/ubuntu/neis-frontend/releases/[^:[:space:]]+' docker-compose.frontend-public.yml | head -1 || true)
+          printf 'COMPOSE_FRONTEND_RELEASE_ID=%s\\n' "${overlay_mount##*/}"
           if test -s "$mount/scripts/circle-voice-messages-v1.js" && test -s "$mount/styles/circle-voice-messages-v1.css"; then echo LIVE_VOICE_FILES=YES; else echo LIVE_VOICE_FILES=NO; fi
           if grep -Fq 'scripts/circle-voice-messages-v1.js' "$mount/index.html"; then echo LIVE_VOICE_HTML_REFERENCE=YES; else echo LIVE_VOICE_HTML_REFERENCE=NO; fi
           if grep -Fq 'Maintenance · NEIS Circle' "$mount/index.html" || grep -Fq 'maintenance-page' "$mount/index.html"; then echo LIVE_HOME_MODE=MAINTENANCE; else echo LIVE_HOME_MODE=APP; fi
