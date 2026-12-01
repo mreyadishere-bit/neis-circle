@@ -4,7 +4,7 @@
  */
 (()=>{
 'use strict';
-if(window.NEISCircleVoiceRecorderV5?.version==='5.3')return;
+if(window.NEISCircleVoiceRecorderV5?.version==='5.4')return;
 window.__neisCircleVoiceRecorderV5=true;
 
 const FORMATS=[
@@ -18,6 +18,7 @@ const MAX_BYTES=7_800_000;
 let active=null;
 let preview=null;
 const boundForms=new WeakSet();
+const boundActivationForms=new WeakSet();
 const isArabic=()=>String(document.documentElement.lang||'').toLowerCase().startsWith('ar');
 const tr=(en,ar)=>isArabic()?ar:en;
 const timeText=ms=>{
@@ -77,6 +78,22 @@ function bindForm(form){
  const input=form.querySelector('#circleChatInput');
  const send=form.querySelector('[data-chat-send]');
  if(!input||!send)return;
+ // Backup activation at the composer level, retained if the button node is replaced.
+ if(!boundActivationForms.has(form)){
+  const activateFromComposer=event=>{
+   if((event.type==='pointerdown'||event.type==='mousedown')&&(event.button!==0||event.isPrimary===false))return;
+   const target=event.target?.closest?.('[data-circle-voice-record]');
+   if(!target||!form.contains(target))return;
+   if(event.type==='click')event.preventDefault();
+   event.stopImmediatePropagation();
+   activateRecordButton(target);
+  };
+  form.addEventListener('pointerdown',activateFromComposer,true);
+  form.addEventListener('mousedown',activateFromComposer,true);
+  form.addEventListener('touchstart',activateFromComposer,true);
+  form.addEventListener('click',activateFromComposer,true);
+  boundActivationForms.add(form);
+ }
 
  // Circle Chat has one microphone only: the voice-note recorder.
  // Remove stale speech-to-text UI from previously cached page versions.
@@ -116,6 +133,7 @@ function activateRecordButton(target){
  const panel=ensurePanel(form);
  requesting=true;
  target.setAttribute('aria-busy','true');
+ target.classList.add('is-requesting');
  target.title=tr('Requesting microphone access…','جارٍ طلب إذن الميكروفون…');
  toast('Requesting microphone access…','جارٍ طلب إذن الميكروفون…');
  Promise.resolve(startRecording(form,target,panel))
@@ -127,16 +145,19 @@ function activateRecordButton(target){
    requesting=false;
    if(target?.isConnected){
     target.removeAttribute('aria-busy');
+    target.classList.remove('is-requesting');
     target.title=tr('Record a voice message','تسجيل رسالة صوتية');
    }
   });
 }
 function findRecordButtonAtPoint(event){
- const direct=event.target?.closest?.('[data-circle-voice-record]');
+ const path=typeof event.composedPath==='function'?event.composedPath():[];
+ const direct=path.find(node=>node?.matches?.('[data-circle-voice-record]'))||event.target?.closest?.('[data-circle-voice-record]');
  if(direct)return direct.disabled?null:direct;
  // Never bypass an intentional full-screen dialog or media viewer.
  if(event.target?.closest?.('.modal-layer,.image-lightbox,.post-image-gallery-lightbox,.meeting-room'))return null;
- const x=Number(event.clientX),y=Number(event.clientY);
+ const touch=event.changedTouches?.[0]||event.touches?.[0];
+ const x=Number(event.clientX??touch?.clientX),y=Number(event.clientY??touch?.clientY);
  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
  for(const form of document.querySelectorAll('#view #circleChatForm')){
   const button=form.querySelector('[data-circle-voice-record]');
@@ -149,7 +170,7 @@ function findRecordButtonAtPoint(event){
  return null;
 }
 function handleRecordActivation(event){
- if(event.type==='pointerdown'&&(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)))return;
+ if((event.type==='pointerdown'||event.type==='mousedown')&&(event.isPrimary===false||event.button!==0))return;
  const target=findRecordButtonAtPoint(event);
  if(!target)return;
  // Capture before other handlers, including a transparent layer above the composer.
@@ -158,6 +179,8 @@ function handleRecordActivation(event){
  activateRecordButton(target);
 }
 window.addEventListener('pointerdown',handleRecordActivation,true);
+window.addEventListener('mousedown',handleRecordActivation,true);
+window.addEventListener('touchstart',handleRecordActivation,true);
 window.addEventListener('click',handleRecordActivation,true);
 
 function cleanupStream(stream){
@@ -165,6 +188,7 @@ function cleanupStream(stream){
 }
 function updateRecordButton(button,recording){
  if(!button?.isConnected)return;
+ button.classList.remove('is-requesting');
  button.classList.toggle('is-recording',!!recording);
  button.setAttribute('aria-pressed',String(!!recording));
  button.setAttribute('aria-label',recording?tr('Stop recording','إيقاف التسجيل'):tr('Record a voice message','تسجيل رسالة صوتية'));
@@ -364,5 +388,5 @@ window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);
 });
-window.NEISCircleVoiceRecorderV5={version:'5.3',scan,activateRecordButton};
+window.NEISCircleVoiceRecorderV5={version:'5.4',scan,activateRecordButton};
 })();
