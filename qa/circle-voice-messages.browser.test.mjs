@@ -151,7 +151,7 @@ try {
  assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
  await page.locator('#circleChatFlow [data-circle-voice-play]').click();
  await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
- assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5×');
+ assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5x');
 
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
