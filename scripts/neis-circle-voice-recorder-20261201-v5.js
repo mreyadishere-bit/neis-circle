@@ -4,7 +4,7 @@
  */
 (()=>{
 'use strict';
-if(window.NEISCircleVoiceRecorderV5?.version==='5.2')return;
+if(window.NEISCircleVoiceRecorderV5?.version==='5.3')return;
 window.__neisCircleVoiceRecorderV5=true;
 
 const FORMATS=[
@@ -131,13 +131,30 @@ function activateRecordButton(target){
    }
   });
 }
+function findRecordButtonAtPoint(event){
+ const direct=event.target?.closest?.('[data-circle-voice-record]');
+ if(direct)return direct.disabled?null:direct;
+ // Never bypass an intentional full-screen dialog or media viewer.
+ if(event.target?.closest?.('.modal-layer,.image-lightbox,.post-image-gallery-lightbox,.meeting-room'))return null;
+ const x=Number(event.clientX),y=Number(event.clientY);
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ for(const form of document.querySelectorAll('#view #circleChatForm')){
+  const button=form.querySelector('[data-circle-voice-record]');
+  if(!button||button.disabled||!form.querySelector('#circleChatInput'))continue;
+  const style=window.getComputedStyle(button);
+  if(style.display==='none'||style.visibility==='hidden')continue;
+  const rect=button.getBoundingClientRect();
+  if(rect.width>0&&rect.height>0&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return button;
+ }
+ return null;
+}
 function handleRecordActivation(event){
- const target=event.target?.closest?.('[data-circle-voice-record]');
+ if(event.type==='pointerdown'&&(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)))return;
+ const target=findRecordButtonAtPoint(event);
  if(!target)return;
- // Run before document-level capture handlers used by unrelated legacy modules.
+ // Capture before other handlers, including a transparent layer above the composer.
  event.stopImmediatePropagation();
  if(event.type==='click')event.preventDefault();
- if(event.type==='pointerdown'&&(event.button!==0||event.isPrimary===false))return;
  activateRecordButton(target);
 }
 window.addEventListener('pointerdown',handleRecordActivation,true);
@@ -347,5 +364,5 @@ window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);
 });
-window.NEISCircleVoiceRecorderV5={version:'5.2',scan,activateRecordButton};
+window.NEISCircleVoiceRecorderV5={version:'5.3',scan,activateRecordButton};
 })();

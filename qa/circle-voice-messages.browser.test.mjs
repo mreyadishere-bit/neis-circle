@@ -51,6 +51,14 @@ assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
 assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
 assert.ok(social.includes('data-circle-voice-record'),'the real Circle composer renders its microphone control in the markup');
+assert.ok(social.includes("same(m.circle_id,c.id)&&!m.deleted_at&&match(query,m.body,m.profile?.full_name)"),'deleted Circle messages are filtered before the first chat render');
+assert.ok(social.includes("if(!m||m.deleted_at)return '';"),'deleted Circle messages cannot render as tombstones');
+assert.ok(social.includes("if(!reply||reply.deleted_at)return '';"),'deleted reply previews are hidden');
+assert.ok(social.includes("message&&!message.deleted_at?message:null"),'deleted messages cannot become an active reply target');
+assert.ok(controls.includes('function findRecordButtonAtPoint(event)'),'transparent overlays cannot swallow a microphone tap');
+assert.ok(controls.includes('button.getBoundingClientRect()'),'mic hit testing uses the visible button rectangle');
+assert.ok(css.includes('z-index:30!important')&&css.includes('pointer-events:auto!important'),'Circle composer stays above overlapping layers');
+
 assert.ok(social.includes('window.NEISCircleVoiceRecorderV5?.scan()'),'the real Circle render path explicitly binds the microphone after rendering');
 assert.equal(migration.split('AND name ~*').length-1,3,'storage policies remain scoped to exact UUID audio paths');
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
@@ -59,11 +67,34 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea><button type="submit" data-chat-send>Send</button></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button></form></main>');
+ await page.setContent(`
+<body class="app-ready">
+ <header class="top"></header>
+ <main class="stage">
+  <div id="view">
+   <section class="circle-panel circle-chat dm-like-circle-chat">
+    <div class="chat-head circle-chat-head"><span>Circle</span></div>
+    <div class="chat-flow" id="circleChatFlow"></div>
+    <form class="chat-form" id="circleChatForm">
+     <button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle="circle">☺</button>
+     <textarea id="circleChatInput" rows="1" required></textarea>
+     <button type="button" class="neis-circle-voice-trigger" data-circle-voice-record aria-label="Record a voice message"><svg viewBox="0 0 24 24" width="21" height="21"><rect x="9" y="2" width="6" height="12" rx="3"></rect></svg></button>
+     <button type="submit" data-chat-send>Send</button>
+    </form>
+   </section>
+   <form id="liveChatForm"><textarea id="liveChatInput"></textarea><button type="submit" data-chat-send>Send</button></form>
+  </div>
+ </main>
+ <nav class="bottom-nav"></nav>
+</body>`);
+ await page.addStyleTag({path:'styles/app.css'});
+ await page.addStyleTag({path:'styles/mobile-v30.css'});
+ await page.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v5.css'});
  await page.evaluate(()=>{
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
-  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
+  window.__micRequests=0;window.__documentMicEvents=0;
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{window.__micRequests++;return {getTracks:()=>[{stop(){},addEventListener(){}}]}}}});
   window.__sent=[];window.__signed=[];window.__dictationCalls=0;
   class Recorder {
    static isTypeSupported(t){return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].includes(t)}
@@ -111,11 +142,17 @@ try {
   }}};
   window.toast=()=>{};
   // Older document-capture handlers must not swallow the voice button gesture.
+  const hitsMic=(event)=>{
+   const button=document.querySelector('#circleChatForm [data-circle-voice-record]');
+   if(!button)return false;
+   const r=button.getBoundingClientRect();
+   return event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom;
+  };
   document.addEventListener('pointerdown',event=>{
-   if(event.target?.closest?.('[data-circle-voice-record]'))event.stopImmediatePropagation();
+   if(hitsMic(event)){window.__documentMicEvents++;event.stopImmediatePropagation()}
   },true);
   document.addEventListener('click',event=>{
-   if(event.target?.closest?.('[data-circle-voice-record]'))event.stopImmediatePropagation();
+   if(hitsMic(event)){window.__documentMicEvents++;event.stopImmediatePropagation()}
   },true);
  });
 
@@ -127,7 +164,7 @@ try {
  // A previous V4 global must not prevent V5 from initializing.
  await page.evaluate(()=>{window.__neisCircleVoiceRecorderV4=true});
  await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v5.js'});
- await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.2');
+ await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.3');
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
@@ -156,9 +193,35 @@ try {
  await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(button=>button.replaceWith(button.cloneNode(true)));
  await page.waitForTimeout(40);
 
- // Original voice-note flow remains record -> stop -> preview -> send.
- await page.locator('#circleChatForm [data-circle-voice-record]').click();
+ // Hit-test the styled Circle mic at mobile and desktop widths.
+ for(const viewport of [{width:390,height:844},{width:1280,height:850}]){
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(30);
+  const hit=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(button=>{
+   const r=button.getBoundingClientRect();
+   const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   return {topIsButton:top===button||button.contains(top),width:r.width,height:r.height,pointerEvents:getComputedStyle(button).pointerEvents};
+  });
+  assert.ok(hit.topIsButton,'mic must be the top hit target at '+viewport.width+'px: '+JSON.stringify(hit));
+  assert.ok(hit.width>=32&&hit.height>=32,'original microphone tap target remains intact');
+ }
+ await page.setViewportSize({width:390,height:844});
+ // Simulate a transparent high-z-index layer covering the mic. The actual pointer
+ // target becomes the blocker, but coordinate recovery must still activate recording.
+ await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(button=>{
+  const r=button.getBoundingClientRect(),blocker=document.createElement('div');
+  blocker.id='mic-hit-test-blocker';
+  Object.assign(blocker.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:'2147483647',background:'transparent'});
+  document.body.appendChild(blocker);
+ });
+ const blockerBox=await page.locator('#mic-hit-test-blocker').boundingBox();
+ assert.ok(blockerBox,'overlay fixture must cover the microphone');
+ await page.mouse.click(blockerBox.x+blockerBox.width/2,blockerBox.y+blockerBox.height/2);
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
+ assert.equal(await page.evaluate(()=>window.__micRequests),1,'a press intercepted by a transparent overlay still starts recording');
+ assert.equal(await page.evaluate(()=>window.__documentMicEvents),0,'window capture handles the mic before document handlers');
+ await page.locator('#mic-hit-test-blocker').evaluate(blocker=>blocker.remove());
+
  await page.waitForTimeout(450);
  assert.equal(await page.locator('#circleChatForm.neis-circle-voice-composing > .neis-circle-voice-composer').count(),1);
  assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the composer is inside Circle Chat input');
