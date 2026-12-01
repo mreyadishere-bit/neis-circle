@@ -21,6 +21,7 @@ let activePlayback=null;
 function protectRefresh(){window.__NEISCircleVoiceBusy=!!(activeRecording||activePreview)}
 const playbackByCard=new WeakMap();
 const pendingSignedUrls=new WeakMap();
+const pendingAudioEntries=new WeakMap();
 
 const isArabic=()=>String(document.documentElement.lang||'').toLowerCase().startsWith('ar');
 const tr=(en,ar)=>isArabic()?ar:en;
@@ -346,39 +347,75 @@ async function signedUrlFor(card){
   return url;
  }catch(error){pendingSignedUrls.delete(card);throw error}
 }
+async function preparePlayback(card){
+ const current=playbackByCard.get(card);
+ if(current)return current;
+ const pending=pendingAudioEntries.get(card);
+ if(pending)return pending;
+ const promise=(async()=>{
+  const url=await signedUrlFor(card);
+  const audio=new Audio(url);
+  audio.preload='metadata';
+  const entry={card,audio};
+  playbackByCard.set(card,entry);
+  audio.addEventListener('timeupdate',()=>updatePlayer(card));
+  audio.addEventListener('loadedmetadata',()=>{
+   const pendingSeek=card.dataset.voicePendingSeek;
+   if(pendingSeek!==undefined){
+    delete card.dataset.voicePendingSeek;
+    const fraction=Math.max(0,Math.min(1,Number(pendingSeek)||0));
+    if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=fraction*audio.duration;
+   }
+   updatePlayer(card);
+  });
+  audio.addEventListener('ended',()=>{audio.currentTime=0;updatePlayer(card);stopPlayback(card)});
+  audio.addEventListener('error',()=>{
+   playbackByCard.delete(card);pendingSignedUrls.delete(card);pendingAudioEntries.delete(card);stopPlayback(card);
+  });
+  return entry;
+ })();
+ pendingAudioEntries.set(card,promise);
+ try{return await promise}
+ finally{pendingAudioEntries.delete(card)}
+}
 function bindPlayer(card){
  if(card.dataset.voicePlayerBound==='1')return;
  card.dataset.voicePlayerBound='1';
  const path=card.dataset.voicePath;
  if(!validPath(path)){card.classList.add('is-unavailable');return}
  const wave=card.querySelector('[data-circle-voice-wave]');
- const seekAt=clientX=>{
-  if(!wave)return;
-  const rect=wave.getBoundingClientRect();
-  if(!rect.width)return;
-  const fraction=Math.max(0,Math.min(1,(clientX-rect.left)/rect.width));
-  const entry=playbackByCard.get(card);
-  if(entry&&Number.isFinite(entry.audio.duration)&&entry.audio.duration>0){
-   entry.audio.currentTime=fraction*entry.audio.duration;
-  }else{
-   const duration=Number(card.dataset.voiceDuration||0)/1000;
-   if(entry&&duration>0)entry.audio.currentTime=fraction*duration;
-  }
-  wave.setAttribute('aria-valuenow',String(Math.round(fraction*1000)));
+ const applySeek=(fraction,entry)=>{
+  const value=Math.max(0,Math.min(1,fraction));
+  wave.setAttribute('aria-valuenow',String(Math.round(value*1000)));
   const progress=card.querySelector('[data-circle-voice-progress]');
   const scrubber=card.querySelector('[data-circle-voice-scrubber]');
-  if(progress)progress.style.width=(fraction*100)+'%';
-  if(scrubber)scrubber.style.left=(fraction*100)+'%';
+  if(progress)progress.style.width=(value*100)+'%';
+  if(scrubber)scrubber.style.left=(value*100)+'%';
   const bars=wave.querySelectorAll('i');
-  bars.forEach((bar,index)=>bar.classList.toggle('is-played',index<Math.round(fraction*bars.length)));
+  bars.forEach((bar,index)=>bar.classList.toggle('is-played',index<Math.round(value*bars.length)));
+  if(entry){
+   const audio=entry.audio;
+   if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=value*audio.duration;
+   else card.dataset.voicePendingSeek=String(value);
+  }else{
+   card.dataset.voicePendingSeek=String(value);
+   void preparePlayback(card).then(ready=>applySeek(value,ready)).catch(()=>{
+    delete card.dataset.voicePendingSeek;
+    notify('Could not load this voice message. Try again.','تعذّر تحميل الرسالة الصوتية. حاول مرة أخرى.');
+   });
+  }
  };
  if(wave){
   wave.addEventListener('pointerdown',event=>{
-   event.preventDefault();event.stopPropagation();seekAt(event.clientX);
+   event.preventDefault();event.stopPropagation();
+   const rect=wave.getBoundingClientRect();
+   if(rect.width)applySeek((event.clientX-rect.left)/rect.width,playbackByCard.get(card));
    try{wave.setPointerCapture(event.pointerId)}catch(_){}
   });
   wave.addEventListener('pointermove',event=>{
-   if(event.buttons===1&&wave.hasPointerCapture?.(event.pointerId))seekAt(event.clientX);
+   if(event.buttons!==1||!wave.hasPointerCapture?.(event.pointerId))return;
+   const rect=wave.getBoundingClientRect();
+   if(rect.width)applySeek((event.clientX-rect.left)/rect.width,playbackByCard.get(card));
   });
   wave.addEventListener('keydown',event=>{
    const current=Number(wave.getAttribute('aria-valuenow')||0)/1000;
@@ -389,15 +426,7 @@ function bindPlayer(card){
    else if(event.key==='End')next=1;
    else return;
    event.preventDefault();
-   const entry=playbackByCard.get(card);
-   if(entry&&Number.isFinite(entry.audio.duration)&&entry.audio.duration>0)entry.audio.currentTime=next*entry.audio.duration;
-   wave.setAttribute('aria-valuenow',String(Math.round(next*1000)));
-   const progress=card.querySelector('[data-circle-voice-progress]');
-   const scrubber=card.querySelector('[data-circle-voice-scrubber]');
-   if(progress)progress.style.width=(next*100)+'%';
-   if(scrubber)scrubber.style.left=(next*100)+'%';
-   const bars=wave.querySelectorAll('i');
-   bars.forEach((bar,index)=>bar.classList.toggle('is-played',index<Math.round(next*bars.length)));
+   applySeek(next,playbackByCard.get(card));
   });
  }
  const speed=card.querySelector('[data-circle-voice-speed]');
@@ -416,16 +445,7 @@ function bindPlayer(card){
   if(activePlayback&&activePlayback.card!==card)stopPlayback(activePlayback.card);
   play.disabled=true;play.classList.add('is-loading');
   try{
-   if(!entry){
-    const url=await signedUrlFor(card);
-    const audio=new Audio(url);audio.preload='metadata';
-    entry={card,audio};
-    playbackByCard.set(card,entry);
-    audio.addEventListener('timeupdate',()=>updatePlayer(card));
-    audio.addEventListener('loadedmetadata',()=>updatePlayer(card));
-    audio.addEventListener('ended',()=>{audio.currentTime=0;updatePlayer(card);stopPlayback(card)});
-    audio.addEventListener('error',()=>{playbackByCard.delete(card);pendingSignedUrls.delete(card);stopPlayback(card)});
-   }
+   if(!entry){entry=await preparePlayback(card)}
    const speedIndex=Number(speed?.dataset.speedIndex||0);
    entry.audio.playbackRate=[1,1.5,2][speedIndex]||1;
    await entry.audio.play();
