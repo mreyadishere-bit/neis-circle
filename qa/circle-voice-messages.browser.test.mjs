@@ -144,7 +144,7 @@ try {
  assert.equal(sent.dictationCalls,0,'Circle voice-note recording must never transcribe');
 
  const body=await page.evaluate(()=>{const id=n=>n.toString(16).padStart(8,'0')+'-1111-4111-8111-111111111111';return window.NEISCircleVoiceMessages.encodeBody({path:id(1)+'/'+id(2)+'/'+id(3)+'.webm',durationMs:3200,mimeType:'audio/webm',bytes:2400})});
- await page.locator('#circleChatFlow').evaluate((flow,body)=>{flow.innerHTML='<div class="chat-message circle-message mine" data-message-id="5"><span class="bubble"><span class="message-text"></span></span></div>';flow.querySelector('.message-text').textContent=body},body);
+ await page.locator('#circleChatFlow').evaluate((flow,body)=>{flow.innerHTML='<div class="chat-message circle-message mine" data-message-id="5"><span class="bubble"><span class="message-text"></span><time>1 Dec, 16:48</time></span></div>';flow.querySelector('.message-text').textContent=body},body);
  await page.waitForSelector('#circleChatFlow .neis-circle-voice-player');
  assert.equal(await page.locator('#circleChatFlow .neis-circle-voice-seek,[data-circle-voice-seek]').count(),0,'sent voice messages use a single waveform scrubber');
  assert.equal(await page.locator('#circleChatFlow .neis-circle-voice-player .neis-circle-voice-track-top').count(),0,'sent voice messages omit the redundant label row');
