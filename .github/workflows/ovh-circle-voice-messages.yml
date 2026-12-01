@@ -10,7 +10,7 @@ on:
       - 'styles/circle-voice-messages-v1.css'
       - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
       - 'qa/circle-voice-messages.browser.test.mjs'
-  workflow_dispatch
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
