@@ -8,7 +8,7 @@ const PREFIX='[[NEIS_CIRCLE_VOICE_V1]]';
 const BUCKET='circle-audio';
 const MAX_DURATION_MS=5*60*1000;
 const MAX_BYTES=7_800_000;
-const SIGNED_URL_SECONDS=3600;
+const SIGNED_URL_SECONDS=600;
 const FORMATS=[
   {mime:'audio/webm;codecs=opus',base:'audio/webm',ext:'webm'},
   {mime:'audio/webm',base:'audio/webm',ext:'webm'},
@@ -18,6 +18,7 @@ const FORMATS=[
 let activeRecording=null;
 let activePreview=null;
 let activePlayback=null;
+function protectRefresh(){window.__NEISCircleVoiceBusy=!!(activeRecording||activePreview)}
 const playbackByCard=new WeakMap();
 const pendingSignedUrls=new WeakMap();
 
@@ -150,7 +151,7 @@ function renderPreviewPanel(session){
   '<div class="neis-circle-voice-wave" data-circle-preview-wave>'+buildBars('preview-'+session.durationMs,34)+'</div>'+
   '<input class="neis-circle-voice-seek" type="range" min="0" max="1000" step="1" value="0" data-circle-preview-seek aria-label="'+tr('Seek preview','تقديم أو إرجاع المعاينة')+'"></div></div>'+
   '<div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-discard>'+tr('Discard','حذف التسجيل')+'</button><button type="button" class="neis-circle-voice-redo" data-circle-voice-redo>'+tr('Record again','إعادة التسجيل')+'</button><button type="button" class="neis-circle-voice-send" data-circle-voice-send>'+tr('Send','إرسال')+' <span aria-hidden="true">➤</span></button></div>';
- const audio=new Audio(session.objectUrl);audio.preload='metadata';session.previewAudio=audio;activePreview=session;
+ const audio=new Audio(session.objectUrl);audio.preload='metadata';session.previewAudio=audio;activePreview=session;protectRefresh();
  const play=panel.querySelector('[data-circle-preview-play]');
  const seek=panel.querySelector('[data-circle-preview-seek]');
  const time=panel.querySelector('[data-circle-preview-time]');
@@ -184,6 +185,7 @@ function resetSession(session,{keepPanel=false}={}){
  if(session.objectUrl){URL.revokeObjectURL(session.objectUrl);session.objectUrl=''}
  if(activeRecording===session)activeRecording=null;
  if(activePreview===session)activePreview=null;
+ protectRefresh();
  if(session.form?.isConnected)setMicState(session.form,false);
  if(!keepPanel&&session.panel?.isConnected){session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML=''}
 }
@@ -213,6 +215,7 @@ async function startRecording(form,panel){
  catch(_){stream.getTracks().forEach(track=>track.stop());notify('Could not start the microphone.','تعذّر بدء الميكروفون.');return}
  const session={form,panel,stream,recorder,chunks:[],mime:chosen.base,ext:chosen.ext,startAt:performance.now(),durationMs:0,timer:null,discard:false,objectUrl:'',previewAudio:null};
  activeRecording=session;
+ protectRefresh();
  setMicState(form,true);
  renderRecordingPanel(session);
  const updateTimer=()=>{
@@ -421,7 +424,7 @@ function scheduleScan(){
 const observer=new MutationObserver(scheduleScan);
 if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});else scan();
-window.addEventListener('pagehide',()=>{if(activeRecording)discardRecording(activeRecording);if(activePreview)resetSession(activePreview);if(activePlayback)stopPlayback(activePlayback.card)});
+window.addEventListener('pagehide',()=>{if(activeRecording)discardRecording(activeRecording);if(activePreview)resetSession(activePreview);if(activePlayback)stopPlayback(activePlayback.card);window.__NEISCircleVoiceBusy=false});
 
 window.NEISCircleVoiceMessages={
  version:'1.0',
