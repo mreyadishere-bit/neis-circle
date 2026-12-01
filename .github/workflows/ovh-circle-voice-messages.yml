@@ -53,6 +53,7 @@ jobs:
           set -euo pipefail
           host="ubuntu@$OVH_HOST"
           stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
+          backup="/home/ubuntu/neis-backups/locks/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}.overlay.previous"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$host" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$host:$stage/05-social.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
@@ -67,6 +68,9 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
           set -Eeuo pipefail
           cd /home/ubuntu/neis-supabase
+          mkdir -p /home/ubuntu/neis-backups/locks
+          exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
+          flock -w 600 9
           stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
           new="/home/ubuntu/neis-frontend/releases/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
           overlay=docker-compose.frontend-public.yml
@@ -86,7 +90,10 @@ jobs:
           storage_check=$("${compose[@]}" exec -T db psql -X -Atq -U postgres -d postgres -c "SELECT (SELECT public=false AND file_size_limit=8388608 FROM storage.buckets WHERE id='circle-audio') AND (SELECT count(*)=3 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname IN ('neis_circle_audio_insert_member_v1','neis_circle_audio_select_members_v1','neis_circle_audio_delete_owner_or_manager_v1'));")
           test "$storage_check" = 't'
           echo CIRCLE_AUDIO_STORAGE=PRIVATE_AND_POLICY_VERIFIED
-          cp "$overlay" "$stage/overlay.previous"
+          test ! -e "$backup"
+          cp "$overlay" "$backup"
+          chmod 600 "$backup"
+          changed=0
           cp -a "$old" "$new"
           cp "$stage/05-social.js" "$new/scripts/05-social.js"
           cp "$stage/circle-voice-messages-v1.js" "$new/scripts/circle-voice-messages-v1.js"
@@ -129,10 +136,16 @@ jobs:
           if s.count(old)!=1: raise SystemExit('FRONTEND_MOUNT_MISMATCH')
           p.write_text(s.replace(old,new,1))
           PY
+          changed=1
           rollback(){
-            cp "$stage/overlay.previous" "$overlay"
-            "${compose[@]}" up -d --no-deps caddy || true
-            echo CIRCLE_VOICE_FRONTEND=ROLLED_BACK
+            if [ "$changed" = 1 ]; then
+              cp "$backup" "$overlay"
+              "${compose[@]}" config --quiet
+              "${compose[@]}" up -d --no-deps caddy || true
+              echo CIRCLE_VOICE_FRONTEND=ROLLED_BACK
+            else
+              echo CIRCLE_VOICE_FRONTEND=UNCHANGED_BEFORE_SWITCH
+            fi
           }
           trap rollback ERR
           "${compose[@]}" config --quiet
@@ -143,34 +156,50 @@ jobs:
           "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
           "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/circle-voice-messages-v1.css
           "${docker[@]}" exec "$cid" grep -Fq 'circle-voice-${{ github.run_id }}' /srv/neis-circle/index.html
+          active_mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          test "$active_mount" = "$new"
+          python3 - "${{ github.run_id }}" <<'PY'
+          import sys,time,urllib.request,urllib.error
+          run=sys.argv[1]
+          root='https://neiscircle.site/'
+          js='scripts/circle-voice-messages-v1.js?v=circle-voice-'+run
+          css='styles/circle-voice-messages-v1.css?v=circle-voice-'+run
+          def fetch(url,limit=8):
+              error=None
+              for attempt in range(limit):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache','Pragma':'no-cache'})
+                      with urllib.request.urlopen(req,timeout=20) as response:
+                          data=response.read(700000)
+                          if response.status==200:return data
+                          raise RuntimeError('HTTP_'+str(response.status))
+                  except Exception as exc:
+                      error=exc
+                      if attempt+1<limit:time.sleep(3)
+              raise RuntimeError('LIVE_FETCH_FAILED_'+str(error)[:120])
+          html=fetch(root+'?circle-voice-live='+run).decode('utf8','replace')
+          if js not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
+          js_body=fetch(root+js).decode('utf8','replace')
+          css_body=fetch(root+css).decode('utf8','replace')
+          if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
+          if '.neis-circle-voice-player' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
+          print('LIVE_CIRCLE_VOICE_HTML=PASS')
+          print('LIVE_CIRCLE_VOICE_JS=PASS')
+          print('LIVE_CIRCLE_VOICE_CSS=PASS')
+          PY
+          changed=0
           trap - ERR
           echo CIRCLE_VOICE_FRONTEND=DEPLOYED_AND_HASH_VERIFIED
           echo EXISTING_MESSAGE_TABLES_AND_ROWS=UNCHANGED
           echo DM_AND_EXISTING_DICTATION=UNCHANGED
           echo OTHER_BUCKETS_AND_POLICIES=UNCHANGED
           REMOTE
-      - name: Verify public Circle voice assets are served
+      - name: Confirm the locked remote deployment completed public verification
         id: verify_live
-        env:
-          RUN_ID: ${{ github.run_id }}
         run: |
-          python3 - <<'PY'
-          import os,urllib.request
-          root='https://neiscircle.site/'
-          request=urllib.request.Request(root,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
-          with urllib.request.urlopen(request,timeout=25) as response: html=response.read().decode('utf8','replace')
-          run=os.environ['RUN_ID']
-          for fragment in ('scripts/circle-voice-messages-v1.js?v=circle-voice-'+run,'styles/circle-voice-messages-v1.css?v=circle-voice-'+run):
-              assert fragment in html, 'LIVE_ASSET_REFERENCE_MISSING'
-              with urllib.request.urlopen('https://neiscircle.site/'+fragment,timeout=25) as response:
-                  payload=response.read()
-                  assert response.status==200 and len(payload)>300, 'LIVE_ASSET_NOT_SERVING'
-          print('LIVE_CIRCLE_VOICE_ASSETS=PASS')
-          print('LIVE_SOCIAL_COMPOSER_SCOPE=Circle-only')
-          PY
-
-      - name: Roll back the frontend mount if public verification fails
-        if: failure() && (steps.deploy_remote.outcome == 'failure' || steps.verify_live.outcome == 'failure')
+          echo CIRCLE_VOICE_PUBLIC_VERIFICATION=COMPLETED_WITH_RELEASE_LOCK
+      - name: Final safety rollback if remote deployment exited unexpectedly
+        if: failure() && steps.deploy_remote.outcome == 'failure'
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
@@ -178,19 +207,24 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
           set -Eeuo pipefail
           cd /home/ubuntu/neis-supabase
+          mkdir -p /home/ubuntu/neis-backups/locks
+          exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
+          flock -w 600 9
           stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
-          backup="$stage/overlay.previous"
-          if [ ! -s "$backup" ]; then echo CIRCLE_VOICE_ROLLBACK=NOT_REQUIRED; exit 0; fi
+          backup="/home/ubuntu/neis-backups/locks/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}.overlay.previous"
+          if [ ! -s "$backup" ]; then echo CIRCLE_VOICE_ROLLBACK=NO_BACKUP; exit 0; fi
           overlay=docker-compose.frontend-public.yml
           docker=(sudo -n /usr/bin/docker)
           compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
-          current=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}' 2>/dev/null || true)
-          if [[ "$current" == /home/ubuntu/neis-frontend/releases/circle-voice-* ]]; then
+          cid=$("${compose[@]}" ps -q caddy)
+          test -n "$cid"
+          current_mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          if [[ "$current_mount" == */circle-voice-${{ github.run_id }}-${{ github.run_attempt }} ]]; then
             cp "$backup" "$overlay"
             "${compose[@]}" config --quiet
             "${compose[@]}" up -d --no-deps caddy
             echo CIRCLE_VOICE_ROLLBACK=COMPLETE
           else
-            echo CIRCLE_VOICE_ROLLBACK=SKIPPED_UNEXPECTED_FRONTEND_MOUNT
+            echo CIRCLE_VOICE_ROLLBACK=NOT_NEEDED_ACTIVE_RELEASE_UNCHANGED
           fi
           REMOTE
