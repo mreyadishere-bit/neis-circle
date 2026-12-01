@@ -254,8 +254,8 @@
   const name=clean(row.full_name)||clean(row.username)||'this member';
   const verb=block?'Block':'Unblock';
   const confirmText=block?
-   'Block '+name+'?\\n\\nThis member will lose access to NEIS Circle. The action will be recorded in the moderation log.':
-   'Unblock '+name+'?\\n\\nThis will restore access if no separate restriction remains.';
+   'Block '+name+'?\n\nThis member will lose access to NEIS Circle. The action will be recorded in the moderation log.':
+   'Unblock '+name+'?\n\nThis will restore access if no separate restriction remains.';
   if(!window.confirm(confirmText))return;
   moderationPending.add(id);drawRows();setToast((block?'Blocking ':'Unblocking ')+name+'…');
   try{
