@@ -6,6 +6,7 @@ const voice=fs.readFileSync('scripts/circle-voice-messages-v1.js','utf8');
 const controls=fs.readFileSync('scripts/neis-circle-voice-recorder-20261201-v4.js','utf8');
 const dictation=fs.readFileSync('scripts/neis-chat-dictation-external-20261201-v4.js','utf8');
 const social=fs.readFileSync('scripts/05-social.js','utf8');
+const conversationData=fs.readFileSync('scripts/social/conversation-data-v179.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
 const css=fs.readFileSync('styles/neis-circle-voice-recorder-20261201-v4.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql','utf8');
@@ -13,6 +14,17 @@ assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
 assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
 assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
+assert.equal(index.split('scripts/social/conversation-data-v179.js').length-1,1);
+assert.match(conversationData,/\\.is\\('deleted_at',null\\)/,'initial conversation hydration excludes deleted messages at query time');
+assert.match(conversationData,/filter\\(message=>!message\\.deleted_at&&\\(!cleared\\|\\|/,'initial conversation hydration refuses deleted rows even if returned');
+const circleHistorySource=social.slice(social.indexOf('async function loadCircleHistory'),social.indexOf('const dmHistoryLoadedAt'));
+assert.match(circleHistorySource,/\\.is\\('deleted_at',null\\)/,'Circle history excludes deleted rows at query time');
+assert.match(circleHistorySource,/filter\\(message=>!message\\.deleted_at\\)/,'Circle refresh filters deleted rows before merging');
+assert.match(circleHistorySource,/&& !m\\.deleted_at|&&!m\\.deleted_at/,'Circle refresh cannot preserve a deleted local message');
+const dmHistorySource=social.slice(social.indexOf('async function loadConversationHistory'),social.indexOf('function conversationName'));
+assert.match(dmHistorySource,/\\.is\\('deleted_at',null\\)/,'DM history excludes deleted rows at query time');
+assert.match(dmHistorySource,/filter\\(m=>!m\\.deleted_at&&\\(!cleared\\|\\|/,'DM refresh refuses deleted rows even if returned');
+assert.match(dmHistorySource,/&& !m\\.deleted_at|&&!m\\.deleted_at/,'DM refresh cannot preserve a deleted local message');
 assert.ok(!index.includes('scripts/chat-voice-v1.js'));
 assert.ok(!index.includes('scripts/circle-chat-controls-v2.js'));
 assert.ok(!index.includes('scripts/circle-chat-voice-record-only-v3.js'));
@@ -52,9 +64,23 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea><button type="submit" data-chat-send>Send</button></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button></form></main>');
+ await page.setContent(`
+  <main id="view">
+   <form id="liveChatForm"><textarea id="liveChatInput"></textarea><button type="submit" data-chat-send>Send</button></form>
+   <section class="circle-panel circle-chat dm-like-circle-chat">
+    <div class="chat-head circle-chat-head">Circle</div>
+    <div class="chat-flow" id="circleChatFlow"></div>
+    <form class="chat-form" id="circleChatForm">
+     <button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle="circle">☺</button>
+     <textarea id="circleChatInput"></textarea>
+     <button type="submit" data-chat-send>Send</button>
+    </form>
+   </section>
+  </main>
+ `);
  await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dir='ltr'});
  await page.addStyleTag({path:'styles/app.css'});
+ await page.addStyleTag({path:'styles/mobile-v30.css'});
  await page.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v4.css'});
  await page.evaluate(()=>{
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
@@ -143,9 +169,15 @@ try {
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopWidth>=99&&recordingDesktopWidth<=100,'recording card is 100px wide on desktop');
+ const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(recordingDesktopFormWidth>=99&&recordingDesktopFormWidth<=100,'the visible recording form itself is 100px wide on desktop, not the full chat width');
  await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileWidth>=99&&recordingMobileWidth<=100,'recording card remains 100px wide on mobile');
+ const recordingMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(recordingMobileFormWidth>=99&&recordingMobileFormWidth<=100,'the visible recording form itself remains 100px wide on mobile');
+ const recordingButtonsFit=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1})});
+ assert.ok(recordingButtonsFit,'recording controls remain visible and contained inside the 100px card');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const recordingDarkBg=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(recordingDarkBg,recordingVisual.background,'recording panel surface adapts to dark mode');
@@ -159,7 +191,13 @@ try {
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopWidth>=99&&previewDesktopWidth<=100,'desktop preview is 100px wide');
+ const previewDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(previewDesktopFormWidth>=99&&previewDesktopFormWidth<=100,'the visible preview form itself is 100px wide on desktop');
  await page.setViewportSize({width:390,height:844});
+ const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(previewMobileFormWidth>=99&&previewMobileFormWidth<=100,'the visible preview form itself remains 100px wide on mobile');
+ const previewButtonsFit=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1})});
+ assert.ok(previewButtonsFit,'preview controls remain visible and contained inside the 100px card');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const previewDarkBg=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(previewDarkBg,previewVisual.background,'preview panel surface adapts to dark mode');

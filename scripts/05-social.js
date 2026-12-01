@@ -241,6 +241,7 @@ async function loadCirclePinnedMessages(circleId){
   const {data,error}=await sb.from('circle_messages')
     .select(chatFields.circleMessage)
     .eq('circle_id',circleId)
+    .is('deleted_at',null)
     .not('pinned_at','is',null)
     .or(`pin_expires_at.is.null,pin_expires_at.gt.${new Date().toISOString()}`)
     .order('pinned_at',{ascending:false});
@@ -2115,11 +2116,11 @@ async function loadCircleHistory(circleId,force=false){
   if(circleHistoryLoading.has(key))return;
   circleHistoryLoading.add(key);
   try{
-    const {data,error}=await sb.from('circle_messages').select('*').eq('circle_id',circleId).order('created_at',{ascending:false}).limit(200);
+    const {data,error}=await sb.from('circle_messages').select('*').eq('circle_id',circleId).is('deleted_at',null).order('created_at',{ascending:false}).limit(200);
     if(error){console.error('[NEIS circle history]',error);return}
-    const fetched=(data||[]).map(message=>({...message,profile:profileData(message.sender_id)})).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    const fetched=(data||[]).filter(message=>!message.deleted_at).map(message=>({...message,profile:profileData(message.sender_id)})).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
     const other=state.circleMessages.filter(m=>!same(m.circle_id,circleId));
-    const freshLocal=state.circleMessages.filter(m=>same(m.circle_id,circleId)&&same(m.sender_id,authUser.id)&&Date.now()-new Date(m.created_at).getTime()<30000&&!fetched.some(row=>same(row.id,m.id)));
+    const freshLocal=state.circleMessages.filter(m=>same(m.circle_id,circleId)&&!m.deleted_at&&same(m.sender_id,authUser.id)&&Date.now()-new Date(m.created_at).getTime()<30000&&!fetched.some(row=>same(row.id,m.id)));
     const preservedPins=state.circleMessages.filter(m=>same(m.circle_id,circleId)&&circleMessagePinActive(m)&&!fetched.some(row=>same(row.id,m.id)));
     const merged=[...fetched,...freshLocal,...preservedPins].filter((message,index,list)=>list.findIndex(item=>same(item.id,message.id))===index);
     state.circleMessages=[...other,...merged].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
@@ -2145,13 +2146,13 @@ async function loadConversationHistory(conversationId,force=false){
   if(dmHistoryLoading.has(key))return;
   dmHistoryLoading.add(key);
   try{
-    const {data,error}=await sb.from('messages').select('*').eq('conversation_id',conversationId).order('created_at',{ascending:false}).limit(200);
+    const {data,error}=await sb.from('messages').select('*').eq('conversation_id',conversationId).is('deleted_at',null).order('created_at',{ascending:false}).limit(200);
     if(error){console.error('[NEIS chat history]',error);return}
     const membershipRow=state.conversationMembers.find(m=>same(m.conversation_id,conversationId)&&same(m.user_id,authUser.id));
     const cleared=membershipRow?.cleared_at?new Date(membershipRow.cleared_at).getTime():0;
-    const fetched=(data||[]).filter(m=>!cleared||new Date(m.created_at).getTime()>cleared).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    const fetched=(data||[]).filter(m=>!m.deleted_at&&(!cleared||new Date(m.created_at).getTime()>cleared)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
     const other=state.liveMessages.filter(m=>!same(m.conversation_id,conversationId));
-    const freshLocal=state.liveMessages.filter(m=>same(m.conversation_id,conversationId)&&same(m.sender_id,authUser.id)&&Date.now()-new Date(m.created_at).getTime()<30000&&!fetched.some(row=>same(row.id,m.id)));
+    const freshLocal=state.liveMessages.filter(m=>same(m.conversation_id,conversationId)&&!m.deleted_at&&same(m.sender_id,authUser.id)&&Date.now()-new Date(m.created_at).getTime()<30000&&!fetched.some(row=>same(row.id,m.id)));
     state.liveMessages=[...other,...fetched,...freshLocal].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
     dmHistoryLoadedAt.set(key,Date.now());
     if(state.view==='messages'&&same(state.activeConversationId,conversationId)){

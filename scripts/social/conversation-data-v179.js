@@ -23,7 +23,7 @@
         const [conversationRes,membersRes,messagesRes]=await Promise.all([
           sb.from('conversations').select(fields.conversation).eq('id',conversationId).maybeSingle(),
           sb.from('conversation_members').select(fields.member).eq('conversation_id',conversationId),
-          sb.from('messages').select(fields.message).eq('conversation_id',conversationId).order('created_at',{ascending:false}).limit(200)
+          sb.from('messages').select(fields.message).eq('conversation_id',conversationId).is('deleted_at',null).order('created_at',{ascending:false}).limit(200)
         ]);
         if(conversationRes.error||!conversationRes.data){
           return {ok:false,reason:'conversation',error:conversationRes.error||null};
@@ -50,7 +50,7 @@
 
         if(!messagesRes.error){
           const cleared=mine.cleared_at?new Date(mine.cleared_at).getTime():0;
-          const rows=(messagesRes.data||[]).filter(message=>!cleared||new Date(message.created_at).getTime()>cleared);
+          const rows=(messagesRes.data||[]).filter(message=>!message.deleted_at&&(!cleared||new Date(message.created_at).getTime()>cleared));
           state.liveMessages=[
             ...(state.liveMessages||[]).filter(message=>!same(message.conversation_id,conversationId)),
             ...rows
