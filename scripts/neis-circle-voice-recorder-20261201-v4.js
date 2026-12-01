@@ -40,6 +40,7 @@ function toast(en,ar){
 }
 function setBusy(value){
  window.__NEISCircleVoiceBusy=!!value;
+ if(!value)Promise.resolve().then(()=>window.__NEISFlushCircleVoiceRender?.());
 }
 function ensurePanel(form){
  let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
@@ -145,6 +146,7 @@ function renderRecording(session){
  const p=session.panel;
  session.form.classList.add('neis-circle-voice-composing');
  p.className='neis-circle-voice-composer is-recording';
+ p.dataset.recorderVersion='v4';
  p.innerHTML=
   '<button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+voiceIcon('trash')+'</button>'+
   '<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>'+tr('Recording','جارٍ التسجيل')+'</b><time data-circle-voice-timer>0:00</time></div>'+
@@ -157,6 +159,7 @@ function renderPreview(session){
  const p=session.panel;
  session.form.classList.add('neis-circle-voice-composing');
  p.className='neis-circle-voice-composer is-preview';
+ p.dataset.recorderVersion='v4';
  p.innerHTML=
   '<button type="button" class="neis-circle-voice-cancel" data-circle-voice-discard aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+voiceIcon('trash')+'</button>'+
   '<div class="neis-circle-voice-preview-main"><button type="button" class="neis-circle-voice-preview-play" data-circle-preview-play aria-label="'+tr('Play preview','تشغيل المعاينة')+'">'+voiceIcon('play')+'</button>'+

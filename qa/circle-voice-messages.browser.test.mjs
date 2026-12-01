@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import {chromium} from 'playwright';
 
 const voice=fs.readFileSync('scripts/circle-voice-messages-v1.js','utf8');
+const legacyV2=fs.readFileSync('scripts/circle-chat-controls-v2.js','utf8');
+const legacyV3=fs.readFileSync('scripts/circle-chat-voice-record-only-v3.js','utf8');
 const controls=fs.readFileSync('scripts/neis-circle-voice-recorder-20261201-v4.js','utf8');
 const dictation=fs.readFileSync('scripts/neis-chat-dictation-external-20261201-v4.js','utf8');
 const social=fs.readFileSync('scripts/05-social.js','utf8');
@@ -14,6 +16,15 @@ assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
 assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
 assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
+assert.ok(index.indexOf('styles/neis-circle-voice-recorder-20261201-v4.css')>index.indexOf('styles/mobile-v30.css'),'recorder CSS must load after the mobile stylesheet');
+assert.ok(legacyV2.includes('function bindForm(form){return;'),'V2 legacy recorder must not mount');
+assert.ok(legacyV3.includes('function bindForm(form){return;'),'V3 legacy recorder must not mount');
+const activeRender=social.slice(social.indexOf('render=function(){'),social.indexOf('function openFullImage',social.indexOf('render=function(){')));
+assert.match(activeRender,/__NEISCircleVoiceBusy===true&&state\.view==='circle-detail'&&state\.circleTab==='chat'/,'same-route rerenders must defer while Circle recording/preview is active');
+assert.ok(social.includes('window.__NEISFlushCircleVoiceRender='));
+assert.match(social,/const msgs=state\.circleMessages\.filter\(m=>same\(m\.circle_id,c\.id\)&&!m\.deleted_at&&match\(/,'full Circle renders must not include deleted messages');
+const circleRealtime=social.slice(social.indexOf('async function handleCircleMessageRealtime'),social.indexOf('function handleMessageReactionRealtime',social.indexOf('async function handleCircleMessageRealtime')));
+assert.match(circleRealtime,/event==='UPDATE'&&incoming\.deleted_at/,'soft-delete realtime updates must remove the row from state');
 assert.equal(index.split('scripts/social/conversation-data-v179.js').length-1,1);
 assert.match(conversationData,/\.is\('deleted_at',null\)/,'initial conversation hydration excludes deleted messages at query time');
 assert.match(conversationData,/filter\(message=>!message\.deleted_at&&\(!cleared\|\|/,'initial conversation hydration refuses deleted rows even if returned');
@@ -91,7 +102,7 @@ try {
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
-  window.__recorders=[];window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];
+  window.__recorders=[];window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];window.__flushCalls=0;window.__NEISFlushCircleVoiceRender=()=>{window.__flushCalls++;return true};
   class Recorder {
    static isTypeSupported(t){return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].includes(t)}
    constructor(stream,options={}){this.mimeType=options.mimeType||'audio/webm';this.state='inactive';this.events={};this.ondataavailable=null;this.onstop=null;window.__recorders.push(this)}
@@ -144,6 +155,9 @@ try {
  await page.addScriptTag({path:'scripts/neis-chat-dictation-external-20261201-v4.js'});
  await page.waitForSelector('#liveChatForm .neis-voice-controls .neis-voice-mic');
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
+ await page.addScriptTag({path:'scripts/circle-chat-controls-v2.js'});
+ await page.addScriptTag({path:'scripts/circle-chat-voice-record-only-v3.js'});
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer').count(),0,'legacy recorder bundles must never create the old composer UI');
  await page.addScriptTag({path:'scripts/circle-voice-messages-v1.js'});
  await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v4.js'});
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
@@ -152,6 +166,7 @@ try {
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  assert.equal(await page.locator('#circleChatForm .neis-circle-dictation').count(),0);
  assert.equal(await page.locator('#circleChatForm button[data-circle-voice-record] svg').count(),1);
+ assert.equal(await page.locator('.neis-circle-voice-composer.is-recording').getAttribute('data-recorder-version'),null);
  assert.equal(await page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic').count(),1);
 
  // The single Circle microphone survives dynamic composer recreation.
@@ -186,6 +201,7 @@ try {
  assert.equal(await page.locator('#circleChatForm [data-circle-voice-stop]').count(),1);
  assert.equal(await page.evaluate(()=>window.__recorders.at(-1)?.state),'recording','MediaRecorder must remain active after a Circle composer rerender');
  assert.doesNotMatch(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').innerText(),/Cancel|Stop/,'the legacy text-button recorder UI must not appear');
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').getAttribute('data-recorder-version'),'v4','the visible active panel must be V4');
 
  assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'15px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.setViewportSize({width:1280,height:900});
@@ -240,6 +256,7 @@ try {
  const sent=await page.evaluate(()=>({size:window.__sent[0].blob.size,duration:window.__sent[0].durationMs,mime:window.__sent[0].mimeType,busy:window.__NEISCircleVoiceBusy,dictationCalls:window.__dictationCalls}));
  assert.ok(sent.size>1200);assert.ok(sent.duration>=400);assert.equal(sent.mime,'audio/webm');assert.equal(sent.busy,false);
  assert.equal(sent.dictationCalls,0,'Circle voice-note recording must never transcribe');
+ assert.ok(await page.evaluate(()=>window.__flushCalls>0),'deferred Circle render is flushed after the voice workflow ends');
 
  const body=await page.evaluate(()=>{const id=n=>n.toString(16).padStart(8,'0')+'-1111-4111-8111-111111111111';return window.NEISCircleVoiceMessages.encodeBody({path:id(1)+'/'+id(2)+'/'+id(3)+'.webm',durationMs:3200,mimeType:'audio/webm',bytes:2400})});
  await page.locator('#circleChatFlow').evaluate((flow,body)=>{flow.innerHTML='<div class="chat-message circle-message mine" data-message-id="5"><span class="bubble"><span class="message-text"></span><time>16:48</time><div class="message-reactions"></div><button type="button" class="message-actions-trigger">•••</button></span></div>';flow.querySelector('.message-text').textContent=body},body);

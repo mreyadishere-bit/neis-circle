@@ -57,7 +57,7 @@ function micMarkup(){
 function dictationMarkup(){
  return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 3v-5a2 2 0 0 1-3-2v-6a2 2 0 0 1 2-2Z"></path><path d="M8 9v3M11 7.5v6M14 9v3M17 10v2"></path></svg>';
 }
-function bindForm(form){
+function bindForm(form){return; // Disabled: V4 is the sole Circle recorder.
  if(!form)return;
  const input=form.querySelector('#circleChatInput');
  const send=form.querySelector('[data-chat-send]');
