@@ -39,6 +39,9 @@ assert.match(migration,/p\.account_status,'active'\)='deactivated'/);
 assert.match(migration,/existing_status='deactivated'/);
 assert.match(migration,/revoke all on function public\.main_admin_auth_set_block/);
 assert.match(deploy,/--dry-run-db/);
+assert.match(deploy,/def security_test_body\(\)/);
+assert.match(deploy,/body=transaction_body\(sql\)/);
+assert.match(deploy,/STAGED_MIGRATION_MISSING/);
 assert.match(deploy,/ADMIN_MEMBERS_BLOCK_RPC=VERIFIED/);
 assert.match(deploy,/main_admin_auth_set_block/);
 
