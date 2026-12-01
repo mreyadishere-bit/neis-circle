@@ -86,7 +86,7 @@ function renderPlayer(body){
  if(!meta||meta.invalid)return '<div class="neis-circle-voice-unavailable">'+tr('Voice message unavailable','التسجيل الصوتي غير متاح')+'</div>';
  return '<div class="neis-circle-voice-player" data-neis-circle-voice-player data-voice-path="'+escapeHtml(meta.path)+'" data-voice-duration="'+meta.durationMs+'">'+
   '<button type="button" class="neis-circle-voice-play" data-circle-voice-play aria-label="'+tr('Play voice message','تشغيل الرسالة الصوتية')+'"><span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span></button>'+
-  '<div class="neis-circle-voice-track"><div class="neis-circle-voice-track-top"><span>'+tr('Voice message','رسالة صوتية')+'</span><button type="button" class="neis-circle-voice-speed" data-circle-voice-speed data-speed-index="0">1x</button></div>'+
+  '<div class="neis-circle-voice-track"><div class="neis-circle-voice-track-top"><button type="button" class="neis-circle-voice-speed" data-circle-voice-speed data-speed-index="0">1x</button></div>'+
   '<div class="neis-circle-voice-wave" data-circle-voice-wave><span class="neis-circle-voice-progress" data-circle-voice-progress></span>'+buildBars(meta.path)+'</div>'+
   '<input class="neis-circle-voice-seek" type="range" min="0" max="1000" value="0" step="1" data-circle-voice-seek aria-label="'+tr('Seek voice message','تقديم أو إرجاع التسجيل')+'"></div>'+
   '<time class="neis-circle-voice-time" data-circle-voice-time>'+formatTime(meta.durationMs)+'</time></div>';
