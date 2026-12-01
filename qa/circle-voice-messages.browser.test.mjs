@@ -15,6 +15,9 @@ assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').
 assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
 assert.ok(!index.includes('scripts/chat-voice-v1.js'));
 assert.ok(!index.includes('scripts/circle-chat-controls-v2.js'));
+assert.ok(!index.includes('scripts/circle-chat-voice-record-only-v3.js'));
+assert.ok(!index.includes('scripts/chat-voice-non-circle-v2.js'));
+assert.ok(!index.includes('styles/circle-chat-voice-record-only-v3.css'));
 assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
 assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
 assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
