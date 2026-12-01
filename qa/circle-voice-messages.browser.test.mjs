@@ -13,6 +13,7 @@ assert.ok(index.indexOf('scripts/05-social.js')<index.indexOf('scripts/circle-vo
 assert.ok(index.indexOf('scripts/chat-voice-v1.js')<index.indexOf('scripts/circle-voice-messages-v1.js'));
 assert.ok(!voice.includes('liveChatInput')&&!voice.includes('magnusInput'));
 assert.ok(social.includes('window.NEISCircleVoiceChatBridge={'));
+assert.ok(social.includes('class="neis-circle-voice-trigger" data-circle-voice-record="1"'),'Circle voice-note control is part of the actual Circle chat composer markup');
 assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
@@ -27,7 +28,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button></form></main>');
+ await page.setContent('<main id="view"><form id="liveChatForm"><textarea id="liveChatInput"></textarea></form><div id="circleChatFlow"></div><form id="circleChatForm"><textarea id="circleChatInput"></textarea><button type="button" class="neis-circle-voice-trigger" data-circle-voice-record="1">Record voice message</button><button type="submit" data-chat-send>Send</button></form></main>');
  await page.evaluate(()=>{
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
@@ -50,6 +51,14 @@ try {
  await page.waitForTimeout(30);
  assert.equal(await page.locator('#circleChatForm [data-circle-voice-record]').count(),1);
  assert.equal(await page.locator('#liveChatForm [data-circle-voice-record]').count(),0);
+ // Retain the observer-based fallback for dynamically rebuilt Circle forms.
+ await page.locator('#circleChatForm').evaluate(form=>{
+  const replacement=form.cloneNode(true);
+  replacement.querySelector('[data-circle-voice-record]')?.remove();
+  replacement.removeAttribute('data-circle-voice-bound');
+  form.replaceWith(replacement);
+ });
+ await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
