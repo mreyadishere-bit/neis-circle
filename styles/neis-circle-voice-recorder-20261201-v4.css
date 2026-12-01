@@ -256,7 +256,7 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   animation:neis-circle-record-dot 1.2s ease-in-out infinite!important;
 }
 @keyframes neis-circle-record-dot{
-  50%{box-shadow:0 0 0 5px rgba(227,75,75,.12)!important}
+  50%{box-shadow:0 0 0 5px rgba(227,75,75,.12)}
 }
 #view #circleChatForm .neis-circle-voice-record-wave,
 #view #circleChatForm .neis-circle-voice-preview-track{
