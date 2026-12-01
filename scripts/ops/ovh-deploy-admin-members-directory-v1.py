@@ -35,10 +35,7 @@ def db(sql,check=True,timeout=100):
  result=call(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1",
   "-U","postgres","-d","postgres","-Atq"],stdin=sql,timeout=timeout,check=False)
  if check and result.returncode:
-  diagnostics=[]
-  for line in (result.stderr or "").splitlines():
-   if any(line.lstrip().startswith(prefix) for prefix in ("ERROR:","DETAIL:","HINT:","CONTEXT:","LINE ","POSITION:")):
-    diagnostics.append(line.strip()[:420])
+  diagnostics=[line.strip()[:420] for line in (result.stderr or "").splitlines()[-8:]]
   print("ADMIN_MEMBERS_DIRECTORY_DB_DIAGNOSTICS="+repr(diagnostics[:12]),file=sys.stderr)
   raise RuntimeError("DB_COMMAND_FAILED")
  return result
