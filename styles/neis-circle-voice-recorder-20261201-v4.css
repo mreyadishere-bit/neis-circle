@@ -390,7 +390,9 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
 /* Sent voice note: one compact player directly on the message bubble surface. */
 #view .circle-message .bubble:has(.neis-circle-voice-player){
   gap:3px!important;
-  padding:8px 11px!important;
+  padding-block:8px!important;
+  padding-inline-start:11px!important;
+  padding-inline-end:38px!important;
 }
 #view .circle-message .neis-circle-voice-player{
   box-sizing:border-box;
@@ -410,6 +412,7 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
 }
 #view .circle-message .neis-circle-voice-player-main{
   display:flex;
+  direction:ltr;
   align-items:center;
   gap:9px;
   width:100%;
