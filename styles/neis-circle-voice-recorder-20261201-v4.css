@@ -1010,3 +1010,11 @@ html[dir="rtl"] #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .ne
   grid-column:3!important;
   grid-row:2!important;
 }
+
+
+/* Let nested action groups participate in the compact card grid. */
+#view #circleChatForm .neis-circle-voice-composer.is-recording .neis-circle-voice-actions,
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-actions,
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-main{
+  display:contents!important;
+}
