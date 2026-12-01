@@ -4,8 +4,8 @@
  */
 (()=>{
 'use strict';
-if(window.__neisCircleVoiceRecorderV4)return;
-window.__neisCircleVoiceRecorderV4=true;
+if(window.__neisCircleVoiceRecorderV5)return;
+window.__neisCircleVoiceRecorderV5=true;
 
 const FORMATS=[
  {mime:'audio/webm;codecs=opus',base:'audio/webm'},
@@ -83,7 +83,12 @@ function bindForm(form){
  form.querySelector('.neis-voice-controls')?.remove();
  form.querySelector('.neis-circle-dictation')?.remove();
  if(form.nextElementSibling?.matches('.neis-voice-status'))form.nextElementSibling.remove();
- if(boundForms.has(form))return;
+ if(boundForms.has(form)){
+  // The Circle UI can update the inside of the existing form without replacing
+  // the form node. Re-arm the observer if another render removed our button.
+  if(form.querySelector('[data-circle-voice-record]'))return;
+  boundForms.delete(form);
+ }
 
  // Clear any legacy duplicate recorder before binding the single canonical control.
  form.querySelectorAll('[data-circle-voice-record]').forEach(node=>node.remove());
@@ -309,5 +314,5 @@ window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);
 });
-window.NEISCircleVoiceRecorderV4={version:'4.0',scan};
+window.NEISCircleVoiceRecorderV5={version:'5.1',scan};
 })();
