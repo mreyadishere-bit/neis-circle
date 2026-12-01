@@ -202,11 +202,11 @@ jobs:
           test -n "$cid"
           "${docker[@]}" exec "$cid" grep -Fq 'window.NEISCircleVoiceChatBridge=' /srv/neis-circle/scripts/05-social.js
           "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
-          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleChatVoiceRecordOnlyV3' /srv/neis-circle/scripts/circle-chat-voice-record-only-v3.js
-          "${docker[@]}" exec "$cid" grep -Fq 'const targets=["liveChatInput","magnusInput"]' /srv/neis-circle/scripts/chat-voice-non-circle-v2.js
-          "${docker[@]}" exec "$cid" grep -Fq 'sendVoiceMessage' /srv/neis-circle/scripts/circle-chat-voice-record-only-v3.js
-          "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/circle-chat-voice-record-only-v3.css
-          "${docker[@]}" exec "$cid" grep -Fq 'circle-record-only-${{ github.run_id }}' /srv/neis-circle/index.html
+          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceRecorderV4' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v4.js
+          "${docker[@]}" exec "$cid" grep -Fq 'const targets=["liveChatInput","magnusInput"]' /srv/neis-circle/scripts/neis-chat-dictation-external-20261201-v4.js
+          "${docker[@]}" exec "$cid" grep -Fq 'sendVoiceMessage' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v4.js
+          "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css
+          "${docker[@]}" exec "$cid" grep -Fq 'circle-record-only-v4-${{ github.run_id }}' /srv/neis-circle/index.html
           active_mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           test "$active_mount" = "$new"
           python3 - "${{ github.run_id }}" <<'PY'
@@ -214,9 +214,9 @@ jobs:
           run=sys.argv[1]
           root='https://neiscircle.site/'
           js='scripts/circle-voice-messages-v1.js?v=circle-voice-'+run
-          dictation='scripts/chat-voice-non-circle-v2.js?v=circle-non-circle-'+run
-          controls='scripts/circle-chat-voice-record-only-v3.js?v=circle-record-only-'+run
-          css='styles/circle-chat-voice-record-only-v3.css?v=circle-record-only-'+run
+          dictation='scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-v4-'+run
+          controls='scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-record-only-v4-'+run
+          css='styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-record-only-v4-'+run
           def fetch(url,limit=8):
               error=None
               for attempt in range(limit):
@@ -240,12 +240,12 @@ jobs:
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
           if 'const targets=["liveChatInput","magnusInput"]' not in dictation_body:raise RuntimeError('LIVE_CIRCLE_TRANSCRIPTION_EXCLUSION_MISMATCH')
-          if 'NEISCircleChatVoiceRecordOnlyV3' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
+          if 'NEISCircleVoiceRecorderV4' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
           print('LIVE_CIRCLE_VOICE_HTML=PASS')
           print('LIVE_NON_CIRCLE_DICTATION_JS=PASS')
           print('LIVE_CIRCLE_TRANSCRIPTION_EXCLUDED=PASS')
           print('LIVE_CIRCLE_CONTROLS_JS=PASS')
-          print('LIVE_CIRCLE_RECORD_ONLY_BUNDLE=PASS')
+          print('LIVE_CIRCLE_RECORD_ONLY_BUNDLE_V4=PASS')
           print('LIVE_CIRCLE_VOICE_JS=PASS')
           print('LIVE_CIRCLE_VOICE_CSS=PASS')
           PY
