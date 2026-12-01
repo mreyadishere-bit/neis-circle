@@ -227,8 +227,7 @@ try {
  });
  assert.ok(legacySiblingMetrics.width>=559&&legacySiblingMetrics.width<=560,'standalone legacy recorder panel also uses the 560px width');
  assert.ok(legacySiblingMetrics.centerOffset<=1,'standalone legacy recorder panel is centered');
- await page.locator('.neis-circle-voice-composer[data-circle-voice-panel]').last().evaluate(el=>el.remove());
- await page.locator('#circleChatForm').evaluate(el=>el.classList.add('neis-circle-voice-composing'));
+ await page.locator('#circleChatForm').evaluate(form=>{const legacy=form.previousElementSibling;if(legacy?.matches('.neis-circle-voice-composer[data-circle-voice-panel]'))legacy.remove();form.classList.add('neis-circle-voice-composing')});
  await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
