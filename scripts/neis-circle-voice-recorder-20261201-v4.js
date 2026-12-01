@@ -215,7 +215,7 @@ function renderPreview(session){
   '<div class="neis-circle-voice-inline-row">'+
    '<button type="button" class="neis-circle-voice-icon-btn neis-circle-voice-discard-icon" data-circle-voice-discard aria-label="'+tr('Discard recording','حذف التسجيل')+'" title="'+tr('Discard','حذف')+'">'+icon.trash+'</button>'+
    '<button type="button" class="neis-circle-voice-icon-btn neis-circle-voice-preview-play" data-circle-preview-play aria-label="'+tr('Play preview','تشغيل المعاينة')+'" title="'+tr('Play','تشغيل')+'">'+icon.play+'</button>'+
-   '<div class="neis-circle-voice-preview-track">'+renderWaveMarkup('preview-'+session.durationMs,42)+'</div>'+
+   '<div class="neis-circle-voice-preview-track">'+renderWaveMarkup('preview-'+session.durationMs,28)+'</div>'+
    '<time class="neis-circle-voice-preview-time" data-circle-preview-time>'+timeText(session.durationMs)+'</time>'+
    '<button type="button" class="neis-circle-voice-icon-btn neis-circle-voice-resume" data-circle-voice-resume aria-label="'+(canResume?tr('Resume recording','استكمال التسجيل'):tr('Record again','إعادة التسجيل'))+'" title="'+(canResume?tr('Resume recording','استكمال التسجيل'):tr('Record again','إعادة التسجيل'))+'">'+icon.mic+'</button>'+
    '<button type="button" class="neis-circle-voice-icon-btn neis-circle-voice-send" data-circle-voice-send aria-label="'+tr('Send voice message','إرسال الرسالة الصوتية')+'" title="'+tr('Send','إرسال')+'">'+icon.send+'</button>'+
