@@ -6,7 +6,7 @@
 "use strict";
 if(window.__neisChatVoiceV1)return;
 window.__neisChatVoiceV1=true;
-const targets=["liveChatInput","circleChatInput","magnusInput"];
+const targets=["liveChatInput","magnusInput"];
 const SUPPORTED=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
 // Keep one uninterrupted recording. Four-second cuts lose words at their edges.
 const MAX_RECORDING_BYTES=1_350_000;
