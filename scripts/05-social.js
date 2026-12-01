@@ -4129,7 +4129,7 @@ function bindV6(root=document){
   };}
   const circleInput=root.querySelector('#circleChatInput');if(circleInput){bindDmKeyboardBottom();bindComposerKeyboard(circleInput,root.querySelector('#circleChatForm'));circleInput.oninput=()=>setCircleDraft(state.activeCircleId,circleInput.value);circleInput.addEventListener('focus',()=>scrollActiveCircleChatToBottom(),{passive:true});circleInput.addEventListener('click',()=>scrollActiveCircleChatToBottom(),{passive:true})}
   // Deterministically bind the voice-note button immediately after the real Circle composer is rendered.
-  window.NEISCircleVoiceRecorderV5?.scan();
+  window.NEISCircleVoiceRecorderV4?.scan();
   root.querySelectorAll('[data-dm-reply-jump]').forEach(el=>{
     const jump=event=>{
       event.preventDefault();event.stopPropagation();
