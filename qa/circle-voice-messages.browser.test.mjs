@@ -138,7 +138,7 @@ try {
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
  const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i'));return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName}});
- assert.equal(recordingVisual.display,'flex');assert.equal(recordingVisual.height,'56px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
+ assert.equal(recordingVisual.display,'flex');assert.equal(recordingVisual.height,'54px');assert.equal(recordingVisual.radius,'14px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const recordingDarkBg=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(recordingDarkBg,recordingVisual.background,'recording panel surface adapts to dark mode');
@@ -148,7 +148,7 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'56px');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'54px');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const previewDarkBg=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(previewDarkBg,previewVisual.background,'preview panel surface adapts to dark mode');
