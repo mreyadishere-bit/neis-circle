@@ -215,7 +215,7 @@ try {
  // Test a normal direct press on the microphone itself before the overlay case.
  await record.click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
- await page.waitForTimeout(120);
+ await page.waitForTimeout(320);
  assert.ok(await page.locator('.neis-circle-voice-composer.is-recording').count()===1,'one physical press must not immediately stop the recorder');
  assert.equal(await page.evaluate(()=>window.__micRequests),1,'a direct microphone press starts recording');
  await page.locator('[data-circle-voice-stop]').click();
