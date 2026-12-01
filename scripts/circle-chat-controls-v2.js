@@ -58,27 +58,21 @@ function dictationMarkup(){
  return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 3v-5a2 2 0 0 1-3-2v-6a2 2 0 0 1 2-2Z"></path><path d="M8 9v3M11 7.5v6M14 9v3M17 10v2"></path></svg>';
 }
 function bindForm(form){
- if(!form||boundForms.has(form))return;
+ if(!form)return;
  const input=form.querySelector('#circleChatInput');
  const send=form.querySelector('[data-chat-send]');
  if(!input||!send)return;
 
- // The old microphone already has the working Arabic/English transcription
- // handler. Re-skin that exact button without replacing its event listener.
- const dictationWrap=form.querySelector('.neis-voice-controls');
- const dictationButton=dictationWrap?.querySelector('.neis-voice-mic');
- if(!dictationButton)return; // Wait until the established dictation control is mounted.
+ // Circle Chat has one microphone only: the voice-note recorder.
+ // Remove stale speech-to-text UI from previously cached page versions.
+ form.querySelector('.neis-voice-controls')?.remove();
+ form.querySelector('.neis-circle-dictation')?.remove();
+ if(form.nextElementSibling?.matches('.neis-voice-status'))form.nextElementSibling.remove();
+ if(boundForms.has(form))return;
 
- const oldRecord=form.querySelector('[data-circle-voice-record]');
- oldRecord?.remove();
- form.dataset.circleVoiceBound='1'; // prevent the legacy recorder from adding a competing handler.
-
- dictationButton.classList.add('neis-circle-dictation');
- dictationButton.innerHTML=dictationMarkup()+'<span class="neis-voice-stop" aria-hidden="true"></span>';
- dictationButton.setAttribute('aria-label',tr('Convert speech to text','تحويل الكلام إلى نص'));
- dictationButton.title=tr('Convert speech to text','تحويل الكلام إلى نص');
- dictationWrap.setAttribute('aria-label',tr('Speech to text','تحويل الكلام إلى نص'));
-
+ // Clear any legacy duplicate recorder before binding the single canonical control.
+ form.querySelectorAll('[data-circle-voice-record]').forEach(node=>node.remove());
+ form.dataset.circleVoiceBound='1';
  const record=document.createElement('button');
  record.type='button';
  record.className='neis-circle-voice-trigger';
@@ -86,7 +80,7 @@ function bindForm(form){
  record.innerHTML=micMarkup();
  record.setAttribute('aria-label',tr('Record a voice message','تسجيل رسالة صوتية'));
  record.title=tr('Record a voice message','تسجيل رسالة صوتية');
- form.insertBefore(record,dictationWrap);
+ form.insertBefore(record,send);
  const panel=ensurePanel(form);
  record.addEventListener('pointerdown',event=>event.preventDefault());
  record.addEventListener('click',()=>{
