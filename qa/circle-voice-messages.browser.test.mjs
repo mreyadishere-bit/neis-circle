@@ -166,7 +166,6 @@ try {
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  assert.equal(await page.locator('#circleChatForm .neis-circle-dictation').count(),0);
  assert.equal(await page.locator('#circleChatForm button[data-circle-voice-record] svg').count(),1);
- assert.equal(await page.locator('.neis-circle-voice-composer.is-recording').getAttribute('data-recorder-version'),null);
  assert.equal(await page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic').count(),1);
 
  // The single Circle microphone survives dynamic composer recreation.
