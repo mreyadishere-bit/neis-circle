@@ -32,8 +32,16 @@ def ensure(condition,label):
  if not condition: raise RuntimeError(label)
 
 def db(sql,check=True,timeout=100):
- return call(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1",
-  "-U","postgres","-d","postgres","-Atq"],stdin=sql,timeout=timeout,check=check)
+ result=call(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1",
+  "-U","postgres","-d","postgres","-Atq"],stdin=sql,timeout=timeout,check=False)
+ if check and result.returncode:
+  diagnostics=[]
+  for line in (result.stderr or "").splitlines():
+   if any(line.lstrip().startswith(prefix) for prefix in ("ERROR:","DETAIL:","HINT:","CONTEXT:","LINE ","POSITION:")):
+    diagnostics.append(line.strip()[:420])
+  print("ADMIN_MEMBERS_DIRECTORY_DB_DIAGNOSTICS="+repr(diagnostics[:12]),file=sys.stderr)
+  raise RuntimeError("DB_COMMAND_FAILED")
+ return result
 
 def staged_files():
  ensure(STAGE.is_dir(),"STAGING_MISSING")
@@ -299,7 +307,7 @@ if __name__=="__main__":
    "RELEASE_INDEX_INVALID","MULTI_SCHOOL_INSERTION_FAILED","ACTIVE_FRONTEND_VERIFICATION_FAILED",
    "ACTIVE_MOUNT_MISMATCH","CADDY_PROXY_ROUTES_CHANGED","FRONTEND_BIND_INVALID",
    "ACTIVE_RELEASE_INVALID","CADDY_NOT_RUNNING","ROLLBACK_OVERLAY_MISSING",
-   "BLOCK_RPC_PRIVILEGES_INVALID","COMMAND_FAILED"}
+   "BLOCK_RPC_PRIVILEGES_INVALID","DB_COMMAND_FAILED","COMMAND_FAILED"}
   reason=str(error) if str(error) in allowed else "UNEXPECTED"
   print("ADMIN_MEMBERS_DIRECTORY_DEPLOY=FAILED_"+phase.upper()+"_"+reason,file=sys.stderr)
   raise SystemExit(1)
