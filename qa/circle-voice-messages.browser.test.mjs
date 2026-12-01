@@ -218,24 +218,32 @@ try {
  assert.ok(recordingDesktopWidth>=419&&recordingDesktopWidth<=420,'recording card uses the compact 420px width on desktop');
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopFormWidth>560,'the parent form retains the full chat layout width without becoming the visible card');
+  const canonicalDock=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form),cs=getComputedStyle(card);return {rightGap:f.right-r.right,formPosition:fs.position,formDisplay:fs.display,cardPosition:cs.position,cardRight:cs.right}});
+  assert.ok(canonicalDock.rightGap>=-1&&canonicalDock.rightGap<=2,'normal V4 recording card is pinned to the right edge of its full-width shell');
+  assert.equal(canonicalDock.formPosition,'relative');
+  assert.equal(canonicalDock.formDisplay,'block');
+  assert.equal(canonicalDock.cardPosition,'absolute');
+  assert.equal(canonicalDock.cardRight,'0px');
  const recordingDock=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return p.right-r.right});
   assert.ok(recordingDock>=0&&recordingDock<=18,'the recording card is aligned to the right edge of its full-width composer shell');
- // The older renderer inserts its voice panel as a sibling immediately before the form.
- const legacySiblingMetrics=await page.evaluate(()=>{
-  const form=document.querySelector('#circleChatForm');
-  form.classList.remove('neis-circle-voice-composing');
-  const panel=document.createElement('div');
-  panel.className='neis-circle-voice-composer is-recording';
-  panel.dataset.circleVoicePanel='1';
-  panel.innerHTML='<div class="neis-circle-voice-live">Recording <time>0:44</time></div><div class="neis-circle-voice-record-wave"></div><div class="neis-circle-voice-actions"><button>Cancel</button><button>Stop</button></div>';
-  form.before(panel);
-  const r=panel.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();
-  return {width:r.width,centerOffset:Math.abs((r.left+r.right)/2-(p.left+p.right)/2)};
- });
- assert.ok(legacySiblingMetrics.width>=559&&legacySiblingMetrics.width<=560,'standalone legacy recorder panel also uses the 560px width');
- assert.ok(legacySiblingMetrics.centerOffset<=1,'standalone legacy recorder panel is centered');
- await page.locator('#circleChatForm').evaluate(form=>{const legacy=form.previousElementSibling;if(legacy?.matches('.neis-circle-voice-composer[data-circle-voice-panel]'))legacy.remove();form.classList.add('neis-circle-voice-composing')});
- await page.setViewportSize({width:390,height:844});
+ //   // Recreate the old production DOM shape, with a reply preview between the card and form.
+  await page.locator('#circleChatForm').evaluate(form=>{
+   form.classList.remove('neis-circle-voice-composing');
+   const panel=document.createElement('div');
+   panel.className='neis-circle-voice-composer is-recording';
+   panel.innerHTML='<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:44</time></div><div class="neis-circle-voice-record-wave"><i></i><i></i><i></i></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel>Cancel</button><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop>Stop</button></div>';
+   const reply=document.createElement('div');reply.className='circle-reply-preview';form.before(panel,reply);
+  });
+  await page.evaluate(()=>window.NEISCircleVoiceRecorderV4.scan());
+  const legacyCard=page.locator('#circleChatForm > .neis-circle-voice-composer.is-recording');
+  await legacyCard.waitFor();
+  assert.equal(await legacyCard.getAttribute('data-recorder-version'),'v4-compat');
+  const legacySiblingMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),cs=getComputedStyle(card);return {width:r.width,rightGap:f.right-r.right,position:cs.position,right:cs.right}});
+  assert.ok(legacySiblingMetrics.width>=419&&legacySiblingMetrics.width<=420,'legacy sibling recorder is constrained to 420px');
+  assert.ok(legacySiblingMetrics.rightGap>=-1&&legacySiblingMetrics.rightGap<=2,'legacy sibling recorder is anchored at the physical right edge');
+  assert.equal(legacySiblingMetrics.position,'absolute');
+  assert.equal(legacySiblingMetrics.right,'0px');
+await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
  const recordingMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
@@ -258,6 +266,10 @@ try {
  assert.ok(previewDesktopWidth>=419&&previewDesktopWidth<=420,'desktop preview uses the compact 420px width');
  const previewDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopFormWidth>560,'the preview parent retains the full chat layout width');
+  const previewDock=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),cs=getComputedStyle(card);return {rightGap:f.right-r.right,position:cs.position,right:cs.right}});
+  assert.ok(previewDock.rightGap>=-1&&previewDock.rightGap<=2,'preview card stays pinned to the physical right edge');
+  assert.equal(previewDock.position,'absolute');
+  assert.equal(previewDock.right,'0px');
  await page.setViewportSize({width:390,height:844});
  const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewMobileFormWidth>280&&previewMobileFormWidth<=390,'the preview form stays inside the mobile chat width');

@@ -42,6 +42,61 @@ function setBusy(value){
  window.__NEISCircleVoiceBusy=!!value;
  if(!value)Promise.resolve().then(()=>window.__NEISFlushCircleVoiceRender?.());
 }
+const composerLayoutSnapshots=new WeakMap();
+function restoreComposerLayout(form){
+ const snapshot=form&&composerLayoutSnapshots.get(form);
+ if(!snapshot)return;
+ for(const [node,properties] of snapshot.saved){
+  for(const [property,previous] of properties){
+   if(previous.value)node.style.setProperty(property,previous.value,previous.priority);
+   else node.style.removeProperty(property);
+  }
+ }
+ composerLayoutSnapshots.delete(form);
+}
+function applyComposerLayout(form,panel,mode){
+ if(!form||!panel)return;
+ let snapshot=composerLayoutSnapshots.get(form);
+ if(snapshot&&snapshot.panel!==panel){restoreComposerLayout(form);snapshot=null}
+ if(!snapshot){snapshot={panel,saved:new Map()};composerLayoutSnapshots.set(form,snapshot)}
+ const set=(node,styles)=>{
+  if(!node)return;
+  let saved=snapshot.saved.get(node);
+  if(!saved){saved=new Map();snapshot.saved.set(node,saved)}
+  for(const [property,value] of Object.entries(styles)){
+   if(!saved.has(property))saved.set(property,{value:node.style.getPropertyValue(property),priority:node.style.getPropertyPriority(property)});
+   node.style.setProperty(property,value,'important');
+  }
+ };
+ // The full-width Circle form becomes a transparent layout shell while active.
+ // The visible recording/preview card is independently pinned to its physical right edge.
+ set(form,{
+  'box-sizing':'border-box','display':'block','position':'relative','direction':'ltr',
+  'width':'100%','min-width':'0','max-width':'100%',
+  'height':'66px','min-height':'66px','max-height':'66px',
+  'margin':'10px 0','padding':'0','border':'0','outline':'0','border-radius':'0',
+  'background':'transparent','box-shadow':'none','overflow':'visible'
+ });
+ for(const child of [...form.children])if(child!==panel)set(child,{'display':'none'});
+ set(panel,{
+  'box-sizing':'border-box','display':'grid','position':'absolute',
+  'right':'0','left':'auto','top':'50%','transform':'translateY(-50%)',
+  'width':'min(420px, calc(100% - 16px))','min-width':'0','max-width':'420px',
+  'height':'56px','min-height':'56px','max-height':'56px',
+  'margin':'0','padding':'8px 12px','overflow':'hidden','direction':'ltr',
+  'border':'1px solid var(--line, #dce3e8)','border-radius':'18px',
+  'background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)'
+ });
+ if(mode==='recording'){
+  set(panel,{'grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0'});
+  set(panel.querySelector('.neis-circle-voice-actions'),{'display':'contents','margin':'0','padding':'0'});
+ }else{
+  set(panel,{'grid-template-columns':'30px 34px minmax(48px,1fr) 38px 32px 36px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'6px','row-gap':'0'});
+  set(panel.querySelector('.neis-circle-voice-preview-main'),{'display':'contents'});
+  set(panel.querySelector('.neis-circle-voice-actions'),{'display':'contents','margin':'0','padding':'0'});
+ }
+ panel.dataset.composerLayout='v4-inline';
+}
 function ensurePanel(form){
  let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
  if(!panel&&form.previousElementSibling?.matches('.neis-circle-voice-composer[data-circle-voice-panel]')){
@@ -122,6 +177,7 @@ function resetPreview(session=preview){
  if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
  if(session.detachTimeout)clearTimeout(session.detachTimeout);
  session.detachTimeout=null;
+ restoreComposerLayout(session.form);
  session.form?.classList.remove('neis-circle-voice-composing');
  session.panel?.classList.add('hidden');
  if(session.panel)session.panel.innerHTML='';
@@ -154,6 +210,7 @@ function renderRecording(session){
   '<div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop aria-label="'+tr('Stop recording','إيقاف التسجيل')+'" title="'+tr('Stop','إيقاف')+'">'+voiceIcon('stop')+'</button></div>';
  p.querySelector('[data-circle-voice-cancel]').onclick=()=>cancelRecording(session);
  p.querySelector('[data-circle-voice-stop]').onclick=()=>stopRecording(session);
+ applyComposerLayout(session.form,p,'recording');
 }
 function renderPreview(session){
  const p=session.panel;
@@ -194,6 +251,7 @@ function renderPreview(session){
   await startRecording(session.form,session.button,session.panel);
  };
  p.querySelector('[data-circle-voice-send]').onclick=()=>void sendVoice(session);
+ applyComposerLayout(session.form,p,'preview');
 }
 async function startRecording(form,button,panel){
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
@@ -275,6 +333,8 @@ function cancelRecording(session=active){
  try{if(session.recorder?.state==='recording')session.recorder.stop()}catch(_){}
  cleanupStream(session.stream);
  session.chunks=[];
+ restoreComposerLayout(session.form);
+ session.form?.classList.remove('neis-circle-voice-composing');
  session.panel.className='neis-circle-voice-composer hidden';session.panel.innerHTML='';
  updateRecordButton(session.button,false);
  setBusy(false);
@@ -301,6 +361,7 @@ async function sendVoice(session){
 }
 function adoptDetachedSession(session,form,isRecording){
  if(!session||!form||session.form===form)return;
+ restoreComposerLayout(session.form);
  const placeholder=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
  if(placeholder&&placeholder!==session.panel)placeholder.remove();
  if(session.panel)form.insertBefore(session.panel,form.firstChild);
@@ -308,6 +369,7 @@ function adoptDetachedSession(session,form,isRecording){
  session.button=form.querySelector('[data-circle-voice-record]');
  form.classList.add('neis-circle-voice-composing');
  updateRecordButton(session.button,isRecording);
+ applyComposerLayout(form,session.panel,isRecording?'recording':'preview');
  if(session.detachTimeout)clearTimeout(session.detachTimeout);
  session.detachTimeout=null;
  setBusy(true);
@@ -330,13 +392,15 @@ function normalizeLegacyPanel(form){
  // Adopt it into the form so the actual production CSS selectors always apply.
  if(panel&&panel.parentElement!==form)form.insertBefore(panel,form.firstChild);
  if(!panel)return null;
- if(panel.dataset.recorderVersion==='v4')return panel;
  const recording=panel.classList.contains('is-recording'),previewing=panel.classList.contains('is-preview');
  if(!recording&&!previewing)return panel;
+ if(panel.dataset.recorderVersion==='v4'){
+  applyComposerLayout(form,panel,recording?'recording':'preview');
+  return panel;
+ }
  panel.classList.remove('hidden');panel.dataset.circleVoicePanel='1';panel.dataset.recorderVersion='v4-compat';
  const important=(node,styles)=>{if(!node)return;for(const [key,value] of Object.entries(styles))node.style.setProperty(key,value,'important')};
- important(form,{'box-sizing':'border-box','display':'block','position':'relative','direction':'ltr','width':'100%','min-width':'0','max-width':'100%','height':'66px','min-height':'66px','max-height':'66px','margin':'10px 0','padding':'0','border':'0','outline':'0','border-radius':'0','background':'transparent','box-shadow':'none','overflow':'visible'});
- important(panel,{'box-sizing':'border-box','width':'min(420px, calc(100% - 16px))','min-width':'0','max-width':'420px','flex':'0 0 min(420px, calc(100% - 16px))','margin':'0 0 0 auto','margin-left':'auto','margin-right':'0','align-self':'flex-end','position':'absolute','right':'0','left':'auto','top':'50%','transform':'translateY(-50%)','overflow':'hidden','border':'1px solid var(--line, #dce3e8)','border-radius':'18px','background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)','padding':'8px 12px'});
+ applyComposerLayout(form,panel,recording?'recording':'preview');
  if(recording){
   important(panel,{'display':'grid','grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0','min-height':'58px','height':'58px'});
   const cancel=panel.querySelector('.neis-circle-voice-cancel,[data-circle-voice-cancel]'),stop=panel.querySelector('[data-circle-voice-stop]'),live=panel.querySelector('.neis-circle-voice-live'),wave=panel.querySelector('.neis-circle-voice-record-wave'),actions=panel.querySelector('.neis-circle-voice-actions');
