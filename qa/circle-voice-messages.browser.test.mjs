@@ -357,10 +357,10 @@ try {
   legacy.className='neis-circle-voice-composer is-recording';
   // Match the exact production legacy markup: sibling panel, no data-circle-voice-panel marker.
   legacy.innerHTML='<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:44</time></div><div class="neis-circle-voice-record-wave"><i></i><i></i><i></i></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel>Cancel</button><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop>■ Stop</button></div>';
-  form.before(legacy);
+  const reply=document.createElement('div');reply.className='circle-reply-preview';reply.textContent='Reply preview';form.before(legacy,reply);
  });
  await page.evaluate(()=>window.NEISCircleVoiceRecorderV4.scan());
- const adopted=page.locator('#circleChatForm').locator('xpath=preceding-sibling::*[1][contains(concat(" ",normalize-space(@class)," ")," neis-circle-voice-composer ") and contains(concat(" ",normalize-space(@class)," ")," is-recording ")]');
+ const adopted=page.locator('#circleChatForm > .neis-circle-voice-composer.is-recording');
  await adopted.waitFor();
  assert.equal(await adopted.getAttribute('data-recorder-version'),'v4-compat','V4 adopts the older sibling recorder panel');
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');

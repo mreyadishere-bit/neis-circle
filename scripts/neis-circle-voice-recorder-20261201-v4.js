@@ -323,8 +323,12 @@ function deferDetachedSessionCleanup(session,isRecording){
 function normalizeLegacyPanel(form){
  if(!form)return null;
  // Legacy recording UI is a sibling immediately before the chat form and has no data marker.
- let panel=form.previousElementSibling?.matches('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]')?form.previousElementSibling:null;
- if(!panel)panel=form.querySelector('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]');
+ const panelSelector='.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]';
+ const scope=form.closest('.circle-panel.circle-chat,.circle-chat,.dm-like-circle-chat')||form.parentElement;
+ let panel=form.querySelector(panelSelector)||form.previousElementSibling?.matches(panelSelector)&&form.previousElementSibling||scope?.querySelector(panelSelector)||null;
+ // Old reply previews or wrappers can sit between the legacy recorder and the form.
+ // Adopt it into the form so the actual production CSS selectors always apply.
+ if(panel&&panel.parentElement!==form)form.insertBefore(panel,form.firstChild);
  if(!panel)return null;
  if(panel.dataset.recorderVersion==='v4')return panel;
  const recording=panel.classList.contains('is-recording'),previewing=panel.classList.contains('is-preview');
