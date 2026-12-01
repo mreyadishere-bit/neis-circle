@@ -269,6 +269,16 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   border-radius:3px;
   background:currentColor;
   opacity:.7;
+  transform-origin:center;
+  animation:neis-circle-voice-live-wave .68s ease-in-out infinite alternate;
+}
+#view #circleChatForm .neis-circle-voice-record-wave i:nth-child(4n+1){animation-delay:-.52s}
+#view #circleChatForm .neis-circle-voice-record-wave i:nth-child(4n+2){animation-delay:-.34s}
+#view #circleChatForm .neis-circle-voice-record-wave i:nth-child(4n+3){animation-delay:-.16s}
+#view #circleChatForm .neis-circle-voice-record-wave i:nth-child(4n){animation-delay:0s}
+@keyframes neis-circle-voice-live-wave{
+  from{transform:scaleY(.48);opacity:.48}
+  to{transform:scaleY(1.14);opacity:.95}
 }
 #view #circleChatForm .neis-circle-voice-pause{
   color:#d64e59!important;
