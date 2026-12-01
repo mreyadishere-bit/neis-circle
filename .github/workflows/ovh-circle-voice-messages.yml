@@ -144,17 +144,17 @@ jobs:
               if len(found)!=1: raise SystemExit(label+'_COUNT='+str(len(found)))
               return re.sub(pattern,replacement,nonlocal_html,count=1)
           html=one(r'<script\b[^>]*src="scripts/05-social\.js(?:\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/05-social.js?v=circle-voice-{run}" defer></script>','SOCIAL_SCRIPT')
-          html=one(r'<script\b[^>]*src="scripts/(?:chat-voice-v1|chat-voice-non-circle-v2)\.js(?:\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/chat-voice-non-circle-v2.js?v=circle-non-circle-{run}" defer></script>','DICTATION_SCRIPT')
+          html=one(r'<script\b[^>]*src="scripts/(?:chat-voice-v1|chat-voice-non-circle-v2|neis-chat-dictation-external-20261201-v4)\.js(?:\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-v4-{run}" defer></script>','DICTATION_SCRIPT')
           css_pattern=r'<link\b[^>]*href="styles/chat-voice-v1\.css(?:\?[^\"]*)?"[^>]*>'
           css_count=len(list(re.finditer(css_pattern,html)))
           if css_count!=1: raise SystemExit('DICTATION_CSS_COUNT='+str(css_count))
-          new_css=f'<link rel="stylesheet" href="styles/circle-chat-voice-record-only-v3.css?v=circle-record-only-{run}">'
-          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3)\.css(?:\?[^\"]*)?"[^>]*>'
+          new_css=f'<link rel="stylesheet" href="styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-record-only-v4-{run}">'
+          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4)\.css(?:\?[^\"]*)?"[^>]*>'
           old_css_count=len(list(re.finditer(old_css_pattern,html)))
           if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
           if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
           else: html=re.sub(css_pattern,lambda m:m.group(0)+'\n  '+new_css,html,count=1)
-          voice_script_pattern=r'<script\b[^>]*src="scripts/chat-voice-non-circle-v2\.js(?:\?[^\"]*)?"[^>]*></script>'
+          voice_script_pattern=r'<script\b[^>]*src="scripts/neis-chat-dictation-external-20261201-v4\.js(?:\?[^\"]*)?"[^>]*></script>'
           if len(list(re.finditer(voice_script_pattern,html)))!=1: raise SystemExit('DICTATION_SCRIPT_COUNT')
           new_js=f'<script src="scripts/circle-voice-messages-v1.js?v=circle-voice-{run}" defer></script>'
           old_js_pattern=r'<script\b[^>]*src="scripts/circle-voice-messages-v1\.js(?:\?[^\"]*)?"[^>]*></script>'
@@ -162,9 +162,9 @@ jobs:
           if old_js_count>1: raise SystemExit('CIRCLE_VOICE_SCRIPT_DUPLICATE')
           if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
           else: html=re.sub(voice_script_pattern,lambda m:m.group(0)+'\n  '+new_js,html,count=1)
-          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/circle-chat-voice-record-only-v3.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
-          controls_script_pattern=r'<script\b[^>]*src="scripts/(?:circle-chat-controls-v2|circle-chat-voice-record-only-v3)\.js(?:\?[^\"]*)?"[^>]*></script>'
-          new_controls=f'<script src="scripts/circle-chat-voice-record-only-v3.js?v=circle-record-only-{run}" defer></script>'
+          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/neis-circle-voice-recorder-20261201-v4.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
+          controls_script_pattern=r'<script\b[^>]*src="scripts/(?:circle-chat-controls-v2|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4)\.js(?:\?[^\"]*)?"[^>]*></script>'
+          new_controls=f'<script src="scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-record-only-v4-{run}" defer></script>'
           old_controls_count=len(list(re.finditer(controls_script_pattern,html)))
           if old_controls_count>1: raise SystemExit('CIRCLE_CHAT_CONTROLS_DUPLICATE')
           if old_controls_count: html=re.sub(controls_script_pattern,new_controls,html,count=1)
@@ -172,8 +172,8 @@ jobs:
               circle_script_pattern=r'<script\b[^>]*src="scripts/circle-voice-messages-v1\.js(?:\?[^\\"]*)?"[^>]*></script>'
               if len(list(re.finditer(circle_script_pattern,html)))!=1: raise SystemExit('CIRCLE_VOICE_PLAYER_SCRIPT_COUNT')
               html=re.sub(circle_script_pattern,lambda m:m.group(0)+'\n  '+new_controls,html,count=1)
-          if html.count('scripts/circle-chat-voice-record-only-v3.js')!=1: raise SystemExit('CIRCLE_CHAT_CONTROLS_ASSET_REFERENCE_INVALID')
-          if 'scripts/chat-voice-v1.js' in html or 'scripts/circle-chat-controls-v2.js' in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
+          if html.count('scripts/neis-circle-voice-recorder-20261201-v4.js')!=1: raise SystemExit('CIRCLE_CHAT_CONTROLS_ASSET_REFERENCE_INVALID')
+          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' not in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
           if html.index('scripts/05-social.js')>html.index('scripts/circle-voice-messages-v1.js'): raise SystemExit('SOCIAL_BRIDGE_LOAD_ORDER_INVALID')
           p.write_text(html)
           PY
@@ -232,7 +232,7 @@ jobs:
               raise RuntimeError('LIVE_FETCH_FAILED_'+str(error)[:120])
           html=fetch(root+'?circle-voice-live='+run).decode('utf8','replace')
           if js not in html or dictation not in html or controls not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
-          if 'scripts/chat-voice-v1.js' in html or 'scripts/circle-chat-controls-v2.js' in html:raise RuntimeError('LIVE_HTML_STILL_REFERENCES_LEGACY_CIRCLE_ASSETS')
+          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' not in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
           js_body=fetch(root+js).decode('utf8','replace')
           dictation_body=fetch(root+dictation).decode('utf8','replace')
           controls_body=fetch(root+controls).decode('utf8','replace')
