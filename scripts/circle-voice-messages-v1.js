@@ -88,7 +88,7 @@ function renderPlayer(body){
   '<button type="button" class="neis-circle-voice-play" data-circle-voice-play aria-label="'+tr('Play voice message','تشغيل الرسالة الصوتية')+'"><span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span></button>'+
   '<div class="neis-circle-voice-track"><div class="neis-circle-voice-wave" data-circle-voice-wave role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-label="'+tr('Seek voice message','تقديم أو إرجاع التسجيل')+'">'+buildBars(meta.path,44)+'</div></div>'+
   '<button type="button" class="neis-circle-voice-speed" data-circle-voice-speed data-speed-index="0" aria-label="'+tr('Playback speed','سرعة التشغيل')+'">1x</button>'+
-  '<div class="neis-circle-voice-footer"><time class="neis-circle-voice-duration" data-circle-voice-time>'+formatTime(meta.durationMs)+'</time><time class="neis-circle-voice-timestamp" data-circle-voice-timestamp></time></div>'+
+  '<div class="neis-circle-voice-footer"><time class="neis-circle-voice-duration" data-circle-voice-time>'+formatTime(meta.durationMs)+'</time></div>'+
   '</div>';
 }
 function makePanel(form){
