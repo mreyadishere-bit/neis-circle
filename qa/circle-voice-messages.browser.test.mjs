@@ -25,7 +25,9 @@ assert.ok(controls.includes('NEISCircleVoiceRecorderV5'));
 assert.ok(controls.includes('__neisCircleVoiceRecorderV5'));
 assert.ok(controls.includes('boundForms.delete(form)'),'the microphone is restored if the same composer loses its button');
 assert.ok(controls.includes('function handleRecordClick(event)'),'voice-note clicks use delegated handling');
-assert.ok(controls.includes("document.addEventListener('click',handleRecordClick,true)"),'delegated click handler survives cloned composer buttons');
+assert.ok(controls.includes("window.addEventListener('pointerdown',handleRecordActivation,true)"),'voice recording starts before document capture handlers');
+assert.ok(controls.includes("window.addEventListener('click',handleRecordActivation,true)"),'keyboard click fallback is registered on window capture');
+assert.ok(controls.includes("event.stopImmediatePropagation()"),'legacy document capture cannot swallow Circle recorder activation');
 assert.ok(!controls.includes("record.addEventListener('pointerdown'"),'do not cancel pointerdown on the microphone control');
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
@@ -108,6 +110,13 @@ try {
    return {data:{text:'recognized words'},error:null};
   }}};
   window.toast=()=>{};
+  // Older document-capture handlers must not swallow the voice button gesture.
+  document.addEventListener('pointerdown',event=>{
+   if(event.target?.closest?.('[data-circle-voice-record]'))event.stopImmediatePropagation();
+  },true);
+  document.addEventListener('click',event=>{
+   if(event.target?.closest?.('[data-circle-voice-record]'))event.stopImmediatePropagation();
+  },true);
  });
 
  // Load the standard bilingual transcription module: it must keep Live Chat, but skip Circle Chat.
