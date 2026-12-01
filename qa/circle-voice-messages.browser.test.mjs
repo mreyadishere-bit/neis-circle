@@ -355,7 +355,7 @@ try {
   form.classList.remove('neis-circle-voice-composing');
   const legacy=document.createElement('div');
   legacy.className='neis-circle-voice-composer is-recording';
-  legacy.dataset.circleVoicePanel='1';
+  // Match the exact production legacy markup: sibling panel, no data-circle-voice-panel marker.
   legacy.innerHTML='<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:44</time></div><div class="neis-circle-voice-record-wave"><i></i><i></i><i></i></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel>Cancel</button><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop>■ Stop</button></div>';
   form.before(legacy);
  });
@@ -366,9 +366,11 @@ try {
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
- const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const r=form.querySelector('.neis-circle-voice-composer').getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),inside:form.contains(form.querySelector('.neis-circle-voice-composer'))}});
- assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'the adopted legacy card uses the 560px width');
- assert.ok(adoptedMetrics.centerError<=1,'the adopted legacy card is centered inside Circle chat');
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const r=form.previousElementSibling.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),isSibling:!form.contains(form.previousElementSibling),formWidth:form.getBoundingClientRect().width}});
+ assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'the real sibling legacy card uses the 560px width');
+ assert.ok(adoptedMetrics.centerError<=1,'the real sibling legacy card is centered inside Circle chat');
+ assert.ok(adoptedMetrics.isSibling,'the legacy panel remains separate from the text composer');
+ assert.ok(adoptedMetrics.formWidth>560,'the text composer retains its normal full width');
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
  await liveDictation.click();
