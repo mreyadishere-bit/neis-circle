@@ -84,7 +84,7 @@ function applyComposerLayout(form,panel,mode){
   'width':'min(420px, calc(100% - 16px))','min-width':'0','max-width':'420px',
   'height':'56px','min-height':'56px','max-height':'56px',
   'margin':'0','padding':'8px 12px','overflow':'hidden','direction':'ltr',
-  'border':'1px solid var(--line, #dce3e8)','border-radius':'18px',
+  'border':'1px solid var(--line, #dce3e8)','border-radius':'15px',
   'background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)'
  });
  if(mode==='recording'){
