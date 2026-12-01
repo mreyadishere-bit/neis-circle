@@ -366,12 +366,14 @@ try {
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
- const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),isInside:card.parentElement===form,formWidth:form.getBoundingClientRect().width}});
- assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'legacy card is constrained to 560px');
- console.log('LEGACY_CARD_CENTER_METRICS',JSON.stringify(adoptedMetrics));
- assert.ok(adoptedMetrics.centerError<=1,'legacy card is centered inside Circle chat');
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form);return {width:r.width,rightGap:p.right-r.right,isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow}});
+ assert.ok(adoptedMetrics.width>=419&&adoptedMetrics.width<=420,'recording card is constrained to 420px');
+ assert.ok(adoptedMetrics.rightGap>=0&&adoptedMetrics.rightGap<=18,'recording card is aligned to the right edge of Circle chat');
  assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
- assert.ok(adoptedMetrics.formWidth>560,'text composer retains its normal full width');
+ assert.ok(adoptedMetrics.formWidth>560,'form keeps full layout width without drawing a full-width card');
+ assert.equal(adoptedMetrics.formBorder,'0px','full-width parent form border is removed while recording');
+ assert.equal(adoptedMetrics.formBackground,'rgba(0, 0, 0, 0)','full-width parent form background is transparent');
+ assert.equal(adoptedMetrics.formShadow,'none','full-width parent form shadow is removed');
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
  await liveDictation.click();
