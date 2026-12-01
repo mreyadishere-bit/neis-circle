@@ -121,7 +121,7 @@ jobs:
           manifest={}
           for rel in files:
               target=root/rel
-              source=stage/rel
+              source=stage/Path(rel).name
               if not source.is_file() or source.is_symlink():
                   raise SystemExit('STAGED_FILE_INVALID_'+rel)
               if target.exists():
@@ -136,7 +136,7 @@ jobs:
           (backup/'manifest.json').write_text(json.dumps(manifest,indent=2))
           for rel in files:
               target=root/rel
-              source=stage/rel
+              source=stage/Path(rel).name
               target.parent.mkdir(parents=True,exist_ok=True)
               tmp=target.with_name(target.name+'.hotfix-'+os.environ['HOTFIX_RUN_ID']+'.tmp')
               shutil.copyfile(source,tmp)
