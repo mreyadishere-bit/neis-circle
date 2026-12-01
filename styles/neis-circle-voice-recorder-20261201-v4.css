@@ -1018,3 +1018,18 @@ html[dir="rtl"] #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .ne
 #view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-main{
   display:contents!important;
 }
+
+/* Center the existing compact pre-send panel within the Circle composer. */
+#view #circleChatForm.neis-circle-voice-composing{
+  align-self:center!important;
+  justify-content:center!important;
+  margin-inline:auto!important;
+}
+#view #circleChatForm.neis-circle-voice-composing > .neis-circle-voice-composer{
+  margin-inline:auto!important;
+}
+
+/* Lift only the sent-message waveform slightly clear of the timeline bar. */
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-wave{
+  transform:translateY(-2px)!important;
+}
