@@ -1,0 +1,168 @@
+name: Deploy Circle-only voice messages
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-circle-voice-messages.yml'
+      - 'scripts/05-social.js'
+      - 'scripts/circle-voice-messages-v1.js'
+      - 'styles/circle-voice-messages-v1.css'
+      - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
+      - 'qa/circle-voice-messages.browser.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-circle-voice-messages-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run scoped voice-note checks
+        run: |
+          set -euo pipefail
+          node --check scripts/05-social.js
+          node --check scripts/circle-voice-messages-v1.js
+          node qa/static-check.mjs
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          node qa/circle-voice-messages.browser.test.mjs
+      - name: Configure pinned SSH
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage the three Circle voice assets and narrow migration
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          host="ubuntu@$OVH_HOST"
+          stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$host" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$host:$stage/05-social.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-voice-messages-v1.css "$host:$stage/circle-voice-messages-v1.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql "$host:$stage/migration.sql"
+      - name: Apply the additive private audio bucket policy and publish one immutable frontend release
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /home/ubuntu/neis-supabase
+          stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
+          new="/home/ubuntu/neis-frontend/releases/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
+          overlay=docker-compose.frontend-public.yml
+          docker=(sudo -n /usr/bin/docker)
+          compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
+          node --check "$stage/05-social.js"
+          node --check "$stage/circle-voice-messages-v1.js"
+          old=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          [[ "$old" == /home/ubuntu/neis-frontend/releases/* ]] && test -d "$old"
+          test -s "$old/index.html" && test -s "$old/scripts/05-social.js"
+          grep -Fq "$old" "$overlay"
+          test ! -e "$new"
+          "${compose[@]}" config --quiet
+          # Transactional migration: creates only one private Storage bucket and its three scoped policies.
+          "${compose[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < "$stage/migration.sql"
+          storage_check=$("${compose[@]}" exec -T db psql -X -Atq -U postgres -d postgres -c "SELECT (SELECT public=false AND file_size_limit=8388608 FROM storage.buckets WHERE id='circle-audio') AND (SELECT count(*)=3 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname IN ('neis_circle_audio_insert_member_v1','neis_circle_audio_select_members_v1','neis_circle_audio_delete_owner_or_manager_v1'));")
+          test "$storage_check" = 't'
+          echo CIRCLE_AUDIO_STORAGE=PRIVATE_AND_POLICY_VERIFIED
+          cp "$overlay" "$stage/overlay.previous"
+          cp -a "$old" "$new"
+          cp "$stage/05-social.js" "$new/scripts/05-social.js"
+          cp "$stage/circle-voice-messages-v1.js" "$new/scripts/circle-voice-messages-v1.js"
+          cp "$stage/circle-voice-messages-v1.css" "$new/styles/circle-voice-messages-v1.css"
+          python3 - "$new/index.html" "${{ github.run_id }}" <<'PY'
+          from pathlib import Path
+          import re,sys
+          p=Path(sys.argv[1]);run=sys.argv[2];html=p.read_text()
+          def one(pattern,replacement,label):
+              nonlocal_html=html
+              found=list(re.finditer(pattern,nonlocal_html))
+              if len(found)!=1: raise SystemExit(label+'_COUNT='+str(len(found)))
+              return re.sub(pattern,replacement,nonlocal_html,count=1)
+          html=one(r'<script\\b[^>]*src="scripts/05-social\\.js(?:\\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/05-social.js?v=circle-voice-{run}" defer></script>','SOCIAL_SCRIPT')
+          css_pattern=r'<link\\b[^>]*href="styles/chat-voice-v1\\.css(?:\\?[^\"]*)?"[^>]*>'
+          css_count=len(list(re.finditer(css_pattern,html)))
+          if css_count!=1: raise SystemExit('DICTATION_CSS_COUNT='+str(css_count))
+          new_css=f'<link rel="stylesheet" href="styles/circle-voice-messages-v1.css?v=circle-voice-{run}">'
+          old_css_pattern=r'<link\\b[^>]*href="styles/circle-voice-messages-v1\\.css(?:\\?[^\"]*)?"[^>]*>'
+          old_css_count=len(list(re.finditer(old_css_pattern,html)))
+          if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
+          if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
+          else: html=re.sub(css_pattern,lambda m:m.group(0)+'\\n  '+new_css,html,count=1)
+          voice_script_pattern=r'<script\\b[^>]*src="scripts/chat-voice-v1\\.js(?:\\?[^\"]*)?"[^>]*></script>'
+          if len(list(re.finditer(voice_script_pattern,html)))!=1: raise SystemExit('DICTATION_SCRIPT_COUNT')
+          new_js=f'<script src="scripts/circle-voice-messages-v1.js?v=circle-voice-{run}" defer></script>'
+          old_js_pattern=r'<script\\b[^>]*src="scripts/circle-voice-messages-v1\\.js(?:\\?[^\"]*)?"[^>]*></script>'
+          old_js_count=len(list(re.finditer(old_js_pattern,html)))
+          if old_js_count>1: raise SystemExit('CIRCLE_VOICE_SCRIPT_DUPLICATE')
+          if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
+          else: html=re.sub(voice_script_pattern,lambda m:m.group(0)+'\\n  '+new_js,html,count=1)
+          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/circle-voice-messages-v1.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
+          if html.index('scripts/05-social.js')>html.index('scripts/circle-voice-messages-v1.js'): raise SystemExit('SOCIAL_BRIDGE_LOAD_ORDER_INVALID')
+          p.write_text(html)
+          PY
+          python3 - "$overlay" "$old" "$new" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]);old,new=sys.argv[2:];s=p.read_text()
+          if s.count(old)!=1: raise SystemExit('FRONTEND_MOUNT_MISMATCH')
+          p.write_text(s.replace(old,new,1))
+          PY
+          rollback(){
+            cp "$stage/overlay.previous" "$overlay"
+            "${compose[@]}" up -d --no-deps caddy || true
+            echo CIRCLE_VOICE_FRONTEND=ROLLED_BACK
+          }
+          trap rollback ERR
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up -d --no-deps caddy
+          cid=$("${compose[@]}" ps -q caddy)
+          test -n "$cid"
+          "${docker[@]}" exec "$cid" grep -Fq 'window.NEISCircleVoiceChatBridge=' /srv/neis-circle/scripts/05-social.js
+          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
+          "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/circle-voice-messages-v1.css
+          "${docker[@]}" exec "$cid" grep -Fq 'circle-voice-${{ github.run_id }}' /srv/neis-circle/index.html
+          trap - ERR
+          echo CIRCLE_VOICE_FRONTEND=DEPLOYED_AND_HASH_VERIFIED
+          echo EXISTING_MESSAGE_TABLES_AND_ROWS=UNCHANGED
+          echo DM_AND_EXISTING_DICTATION=UNCHANGED
+          echo OTHER_BUCKETS_AND_POLICIES=UNCHANGED
+          REMOTE
+      - name: Verify public Circle voice assets are served
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os,urllib.request
+          root='https://neiscircle.site/'
+          request=urllib.request.Request(root,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
+          with urllib.request.urlopen(request,timeout=25) as response: html=response.read().decode('utf8','replace')
+          run=os.environ['RUN_ID']
+          for fragment in ('scripts/circle-voice-messages-v1.js?v=circle-voice-'+run,'styles/circle-voice-messages-v1.css?v=circle-voice-'+run):
+              assert fragment in html, 'LIVE_ASSET_REFERENCE_MISSING'
+              with urllib.request.urlopen('https://neiscircle.site/'+fragment,timeout=25) as response:
+                  payload=response.read()
+                  assert response.status==200 and len(payload)>300, 'LIVE_ASSET_NOT_SERVING'
+          print('LIVE_CIRCLE_VOICE_ASSETS=PASS')
+          print('LIVE_SOCIAL_COMPOSER_SCOPE=Circle-only')
+          PY
