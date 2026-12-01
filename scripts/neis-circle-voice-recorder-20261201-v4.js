@@ -320,9 +320,49 @@ function deferDetachedSessionCleanup(session,isRecording){
   if(!isRecording&&preview===session&&!session.form?.isConnected)resetPreview(session);
  },1800);
 }
+function normalizeLegacyPanel(form){
+ if(!form)return null;
+ let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
+ if(!panel&&form.previousElementSibling?.matches('.neis-circle-voice-composer[data-circle-voice-panel]')){
+  panel=form.previousElementSibling;
+  form.insertBefore(panel,form.firstChild);
+ }
+ if(!panel)return null;
+ const recording=panel.classList.contains('is-recording');
+ const previewing=panel.classList.contains('is-preview');
+ if(!recording&&!previewing)return panel;
+ form.classList.add('neis-circle-voice-composing');
+ panel.classList.remove('hidden');
+ if(panel.dataset.recorderVersion!=='v4-compat')panel.dataset.recorderVersion='v4-compat';
+ const cancel=panel.querySelector('.neis-circle-voice-cancel');
+ if(cancel){
+  if(cancel.parentElement!==panel)panel.insertBefore(cancel,panel.firstChild);
+  if(!cancel.querySelector('svg'))cancel.innerHTML=voiceIcon('trash');
+  const label=tr('Discard recording','حذف التسجيل');
+  if(cancel.getAttribute('aria-label')!==label)cancel.setAttribute('aria-label',label);
+  if(cancel.title!==label)cancel.title=label;
+ }
+ const stop=panel.querySelector('[data-circle-voice-stop]');
+ if(stop){
+  if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');
+  const label=tr('Stop recording','إيقاف التسجيل');
+  if(stop.getAttribute('aria-label')!==label)stop.setAttribute('aria-label',label);
+  if(stop.title!==label)stop.title=label;
+ }
+ if(previewing){
+  const redo=panel.querySelector('[data-circle-voice-redo]');
+  const send=panel.querySelector('[data-circle-voice-send]');
+  const play=panel.querySelector('[data-circle-preview-play]');
+  if(redo&&!redo.querySelector('svg'))redo.innerHTML=voiceIcon('mic');
+  if(send&&!send.querySelector('svg'))send.innerHTML=voiceIcon('send');
+  if(play&&!play.querySelector('svg'))play.innerHTML=voiceIcon('play');
+ }
+ setBusy(true);
+ return panel;
+}
 function scan(){
  const form=document.querySelector('#circleChatForm');
- if(form)bindForm(form);
+ if(form){normalizeLegacyPanel(form);bindForm(form);}
  if(active&&!active.form.isConnected){
   if(form)adoptDetachedSession(active,form,true);
   else deferDetachedSessionCleanup(active,true);
@@ -342,7 +382,7 @@ if(document.documentElement)new MutationObserver(schedule).observe(document.docu
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});
 else scan();
 window.addEventListener('beforeunload',event=>{
- if(active||preview){event.preventDefault();event.returnValue='';return '';}
+ if(active||preview||window.__NEISCircleVoiceBusy===true){event.preventDefault();event.returnValue='';return '';}
 });
 window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);

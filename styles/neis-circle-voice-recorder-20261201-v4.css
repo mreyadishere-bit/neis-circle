@@ -1423,3 +1423,32 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   max-width:100%!important;
   margin:0!important;
 }
+
+/* Runtime compatibility: older Circle recorders mount the panel as a sibling of the form.
+   Keep that real DOM shape centered at the same 560px target, without relying on wrapper classes. */
+#view .neis-circle-voice-composer[data-circle-voice-panel]{
+  box-sizing:border-box!important;
+  width:min(560px,calc(100% - 32px))!important;
+  min-width:0!important;
+  max-width:560px!important;
+  margin:10px auto 14px!important;
+  align-self:center!important;
+}
+#view #circleChatForm.neis-circle-voice-composing,
+#view .circle-panel.circle-chat #circleChatForm.neis-circle-voice-composing{
+  box-sizing:border-box!important;
+  flex:0 1 560px!important;
+  width:min(560px,calc(100% - 32px))!important;
+  min-width:0!important;
+  max-width:560px!important;
+  margin:10px auto!important;
+  align-self:center!important;
+  justify-content:center!important;
+}
+#view #circleChatForm.neis-circle-voice-composing>.neis-circle-voice-composer[data-circle-voice-panel]{
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+}

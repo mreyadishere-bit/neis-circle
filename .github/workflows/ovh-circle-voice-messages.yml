@@ -263,6 +263,8 @@ jobs:
           if 'function adoptDetachedSession(' not in controls_body or "window.addEventListener('beforeunload'" not in controls_body:raise RuntimeError('LIVE_RECORDING_SESSION_GUARD_MISMATCH')
           if 'const targets=["liveChatInput","magnusInput"]' not in dictation_body:raise RuntimeError('LIVE_CIRCLE_TRANSCRIPTION_EXCLUSION_MISMATCH')
           if 'NEISCircleVoiceRecorderV4' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
+          if 'function normalizeLegacyPanel(form)' not in controls_body:raise RuntimeError('LIVE_LEGACY_PANEL_ADOPTION_MISMATCH')
+          if '#view .neis-circle-voice-composer[data-circle-voice-panel]' not in css_body:raise RuntimeError('LIVE_LEGACY_PANEL_WIDTH_SELECTOR_MISMATCH')
           print('LIVE_CIRCLE_VOICE_HTML=PASS')
           print('LIVE_DELETED_MESSAGE_HYDRATION_FILTER=PASS')
           print('LIVE_NON_CIRCLE_DICTATION_JS=PASS')
@@ -273,6 +275,7 @@ jobs:
           print('LIVE_CIRCLE_VOICE_CSS=PASS')
           print('LIVE_CIRCLE_CSS_LOAD_ORDER=PASS')
           print('LIVE_WHATSAPP_COMPOSER_LAYOUT=PASS')
+          print('LIVE_LEGACY_PANEL_ADOPTION=PASS')
           print('LIVE_LEGACY_RECORDER_DISABLED=PASS')
           print('LIVE_RECORDING_SESSION_GUARD=PASS')
           PY

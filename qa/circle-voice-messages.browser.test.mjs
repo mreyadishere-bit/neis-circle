@@ -60,6 +60,9 @@ assert.ok(css.includes('align-self:center!important')&&css.includes('margin-inli
 assert.ok(css.includes('transform:translateY(-2px)!important'),'sent voice waveform is lifted clear of the timeline');
 assert.ok(css.includes('width:min(560px,calc(100% - 32px))!important;'),'Circle recorder target width is 560px');
 assert.ok(css.includes('#view .circle-panel.circle-chat .neis-circle-voice-composer[data-circle-voice-panel]'),'both standalone and embedded Circle recorder panels are targeted');
+assert.ok(css.includes('#view .neis-circle-voice-composer[data-circle-voice-panel]'),'standalone legacy panel is centered without depending on wrapper classes');
+assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
+assert.ok(controls.includes("if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');"),'legacy text Stop control is converted to the V4 icon without detaching its handler');
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
@@ -71,6 +74,7 @@ assert.ok(voice.includes('window.NEISCircleVoiceMessages='));
 assert.ok(voice.includes('function mountComposer(){return;}'),'legacy text-button recorder must remain disabled');
 assert.ok(controls.includes('function adoptDetachedSession('),'active recording sessions must survive Circle form replacement');
 assert.ok(controls.includes("window.addEventListener('beforeunload'"),'browser refresh must be guarded while a voice recording or preview is active');
+assert.ok(controls.includes('window.__NEISCircleVoiceBusy===true'),'the refresh guard also protects recorder sessions owned by a legacy controller');
 assert.ok(social.includes('window.NEISCircleVoiceChatBridge={'));
 assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
@@ -343,6 +347,26 @@ try {
  assert.ok(Number(playback.range)>=230&&Number(playback.range)<=270);
 
 
+ // Adopt the real legacy DOM shape (a sibling card with text Cancel / Stop) into V4.
+ await page.locator('#circleChatForm').evaluate(form=>{
+  form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]')?.remove();
+  form.classList.remove('neis-circle-voice-composing');
+  const legacy=document.createElement('div');
+  legacy.className='neis-circle-voice-composer is-recording';
+  legacy.dataset.circleVoicePanel='1';
+  legacy.innerHTML='<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:44</time></div><div class="neis-circle-voice-record-wave"><i></i><i></i><i></i></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel>Cancel</button><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop>■ Stop</button></div>';
+  form.before(legacy);
+ });
+ await page.evaluate(()=>window.NEISCircleVoiceRecorderV4.scan());
+ const adopted=page.locator('#circleChatForm .neis-circle-voice-composer.is-recording');
+ await adopted.waitFor();
+ assert.equal(await adopted.getAttribute('data-recorder-version'),'v4-compat','V4 adopts the older sibling recorder panel');
+ assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
+ assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
+ assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const r=form.querySelector('.neis-circle-voice-composer').getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),inside:form.contains(form.querySelector('.neis-circle-voice-composer'))}});
+ assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'the adopted legacy card uses the 560px width');
+ assert.ok(adoptedMetrics.centerError<=1,'the adopted legacy card is centered inside Circle chat');
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
  await liveDictation.click();
