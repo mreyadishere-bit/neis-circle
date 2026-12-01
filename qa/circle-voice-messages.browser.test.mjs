@@ -368,6 +368,7 @@ try {
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
  const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),isInside:card.parentElement===form,formWidth:form.getBoundingClientRect().width}});
  assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'legacy card is constrained to 560px');
+ console.log('LEGACY_CARD_CENTER_METRICS',JSON.stringify(adoptedMetrics));
  assert.ok(adoptedMetrics.centerError<=1,'legacy card is centered inside Circle chat');
  assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
  assert.ok(adoptedMetrics.formWidth>560,'text composer retains its normal full width');
