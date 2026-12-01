@@ -67,10 +67,10 @@ jobs:
           exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
           flock -w 600 9
           docker=(sudo -n /usr/bin/docker)
-          compose=("\${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
-          cid=$("\${compose[@]}" ps -q caddy)
+          compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          cid=$("${compose[@]}" ps -q caddy)
           test -n "$cid"
-          active=$("\${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          active=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           case "$active" in /home/ubuntu/neis-frontend/releases/*) ;; *) echo HOTFIX_ACTIVE_RELEASE_INVALID; exit 1 ;; esac
           test -d "$active"
           test -s "$active/index.html"
