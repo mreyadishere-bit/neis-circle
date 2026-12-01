@@ -87,13 +87,35 @@ function applyComposerLayout(form,panel,mode){
   'border':'1px solid var(--line, #dce3e8)','border-radius':'15px',
   'background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)'
  });
+ const cancel=panel.querySelector('.neis-circle-voice-cancel,[data-circle-voice-cancel],[data-circle-voice-discard]');
+ const actions=panel.querySelector('.neis-circle-voice-actions');
  if(mode==='recording'){
+  const live=panel.querySelector('.neis-circle-voice-live');
+  const wave=panel.querySelector('.neis-circle-voice-record-wave');
+  const stop=panel.querySelector('[data-circle-voice-stop]');
   set(panel,{'grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0'});
-  set(panel.querySelector('.neis-circle-voice-actions'),{'display':'contents','margin':'0','padding':'0'});
+  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2'});
+  set(live,{'grid-column':'2','grid-row':'1','min-width':'max-content'});
+  // Waveform is decorative; it must never intercept the Stop button's hit area.
+  set(wave,{'grid-column':'3','grid-row':'1','width':'100%','min-width':'48px','max-width':'100%','pointer-events':'none','z-index':'0'});
+  set(actions,{'display':'flex','grid-column':'4','grid-row':'1','align-items':'center','justify-content':'center','width':'34px','min-width':'34px','max-width':'34px','height':'34px','margin':'0','padding':'0','z-index':'2','pointer-events':'auto'});
+  set(stop,{'display':'grid','place-items':'center','width':'34px','min-width':'34px','max-width':'34px','height':'34px','min-height':'34px','max-height':'34px','margin':'0','z-index':'3','pointer-events':'auto'});
  }else{
-  set(panel,{'grid-template-columns':'30px 34px minmax(48px,1fr) 38px 32px 36px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'6px','row-gap':'0'});
-  set(panel.querySelector('.neis-circle-voice-preview-main'),{'display':'contents'});
-  set(panel.querySelector('.neis-circle-voice-actions'),{'display':'contents','margin':'0','padding':'0'});
+  const main=panel.querySelector('.neis-circle-voice-preview-main');
+  const play=panel.querySelector('[data-circle-preview-play]');
+  const track=panel.querySelector('.neis-circle-voice-preview-track');
+  const time=panel.querySelector('.neis-circle-voice-preview-time');
+  const redo=panel.querySelector('[data-circle-voice-redo]');
+  const send=panel.querySelector('[data-circle-voice-send]');
+  set(panel,{'grid-template-columns':'30px 34px minmax(48px,1fr) 38px 74px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'6px','row-gap':'0'});
+  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2'});
+  set(main,{'display':'contents'});
+  set(play,{'grid-column':'2','grid-row':'1','z-index':'2'});
+  set(track,{'grid-column':'3','grid-row':'1','width':'100%','min-width':'0','z-index':'1'});
+  set(time,{'grid-column':'4','grid-row':'1'});
+  set(actions,{'display':'flex','grid-column':'5','grid-row':'1','align-items':'center','justify-content':'space-between','gap':'6px','width':'74px','min-width':'74px','max-width':'74px','margin':'0','padding':'0','z-index':'2'});
+  set(redo,{'flex':'0 0 32px','width':'32px','min-width':'32px'});
+  set(send,{'flex':'0 0 36px','width':'36px','min-width':'36px'});
  }
  panel.dataset.composerLayout='v4-inline';
 }
