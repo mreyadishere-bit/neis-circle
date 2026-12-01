@@ -200,23 +200,23 @@ try {
  await page.evaluate(()=>document.documentElement.dataset.theme='light');
  const playControl=player.locator('[data-circle-voice-play]');
  await playControl.click();
- await page.waitForFunction(()=>window.__audioInstances.length===1&&!window.__audioInstances[0].paused,'voice playback to start');
+ await page.waitForFunction(()=>window.__audioInstances.length>=2&&!window.__audioInstances.at(-1).paused,'voice playback to start');
  await page.waitForFunction(()=>document.querySelector('#circleChatFlow [data-circle-voice-play]')?.getAttribute('aria-pressed')==='true','playing control state to update');
- let playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
+ let playback=await page.evaluate(()=>({paused:window.__audioInstances.at(-1).paused,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
  assert.equal(playback.paused,false,'voice playback starts');
  assert.equal(playback.pressed,'true');
  assert.match(playback.label,/Pause|إيقاف مؤقت/);
- await page.evaluate(()=>{const audio=window.__audioInstances[0];audio.currentTime=1.1;audio.emit('timeupdate')});
+ await page.evaluate(()=>{const audio=window.__audioInstances.at(-1);audio.currentTime=1.1;audio.emit('timeupdate')});
  await playControl.click();
- playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,currentTime:window.__audioInstances[0].currentTime,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
+ playback=await page.evaluate(()=>({paused:window.__audioInstances.at(-1).paused,currentTime:window.__audioInstances.at(-1).currentTime,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
  assert.equal(playback.paused,true,'play button pauses the active voice note');
  assert.ok(Math.abs(playback.currentTime-1.1)<0.01,'pausing preserves the current playback position');
  assert.equal(playback.pressed,'false');
  assert.match(playback.label,/Play|تشغيل/);
  await playControl.click();
- await page.waitForFunction(()=>window.__audioInstances[0]&&!window.__audioInstances[0].paused,'paused voice note to resume');
+ await page.waitForFunction(()=>window.__audioInstances.at(-1)&&!window.__audioInstances.at(-1).paused,'paused voice note to resume');
  await page.waitForFunction(()=>document.querySelector('#circleChatFlow [data-circle-voice-play]')?.getAttribute('aria-pressed')==='true','resume control state to update');
- playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,currentTime:window.__audioInstances[0].currentTime}));
+ playback=await page.evaluate(()=>({paused:window.__audioInstances.at(-1).paused,currentTime:window.__audioInstances.at(-1).currentTime}));
  assert.equal(playback.paused,false,'the same button resumes playback');
  assert.ok(Math.abs(playback.currentTime-1.1)<0.01,'resume continues from the paused position');
  await player.locator('[data-circle-voice-speed]').click();
@@ -226,7 +226,7 @@ try {
  const seekBox=await seekControl.boundingBox();
  assert.ok(seekBox&&seekBox.width>100,'seek hit area covers the waveform');
  await page.mouse.click(seekBox.x+seekBox.width*.75,seekBox.y+seekBox.height/2);
- playback=await page.evaluate(()=>({currentTime:window.__audioInstances[0].currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
  assert.ok(Math.abs(playback.currentTime-2.25)<0.15,'tapping the waveform seeks forward');
  assert.equal(playback.range,'750');
  assert.equal(playback.progress,'75%');
@@ -235,7 +235,7 @@ try {
  await page.mouse.down();
  await page.mouse.move(seekBox2.x+seekBox2.width*.25,seekBox2.y+seekBox2.height/2,{steps:6});
  await page.mouse.up();
- playback=await page.evaluate(()=>({currentTime:window.__audioInstances[0].currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value}));
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value}));
  assert.ok(Math.abs(playback.currentTime-.75)<0.2,'dragging the waveform backward seeks to an earlier position');
  assert.ok(Number(playback.range)>=230&&Number(playback.range)<=270);
 
