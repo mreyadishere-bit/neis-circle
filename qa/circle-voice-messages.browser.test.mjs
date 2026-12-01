@@ -24,6 +24,11 @@ assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage')
 assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
+assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-active'),'voice preview replaces the Circle composer in place');
+assert.ok(css.includes('.neis-circle-voice-inline-wave'),'recording preview uses a single integrated waveform');
+assert.ok(css.includes('.circle-message .neis-circle-voice-player-main'),'sent voice notes use the compact bubble player');
+assert.ok(index.includes('neis-circle-voice-recorder-20261201-v4.js?v=20261201-v5'));
+assert.ok(index.includes('circle-voice-messages-v1.js?v=20261201-v5'));
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
 assert.ok(!controls.includes('Convert speech to text'));
 assert.ok(!dictation.includes('"circleChatInput"'),'Circle Chat is no longer a speech-to-text target');
@@ -38,7 +43,7 @@ assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
 assert.equal(migration.split('AND name ~*').length-1,3,'storage policies remain scoped to exact UUID audio paths');
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
 
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try {
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
