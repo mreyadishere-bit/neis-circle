@@ -200,6 +200,8 @@ try {
  await page.evaluate(()=>document.documentElement.dataset.theme='light');
  const playControl=player.locator('[data-circle-voice-play]');
  await playControl.click();
+ await page.waitForFunction(()=>window.__audioInstances.length===1&&!window.__audioInstances[0].paused,'voice playback to start');
+ await page.waitForFunction(()=>document.querySelector('#circleChatFlow [data-circle-voice-play]')?.getAttribute('aria-pressed')==='true','playing control state to update');
  let playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
  assert.equal(playback.paused,false,'voice playback starts');
  assert.equal(playback.pressed,'true');
@@ -212,6 +214,8 @@ try {
  assert.equal(playback.pressed,'false');
  assert.match(playback.label,/Play|تشغيل/);
  await playControl.click();
+ await page.waitForFunction(()=>window.__audioInstances[0]&&!window.__audioInstances[0].paused,'paused voice note to resume');
+ await page.waitForFunction(()=>document.querySelector('#circleChatFlow [data-circle-voice-play]')?.getAttribute('aria-pressed')==='true','resume control state to update');
  playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,currentTime:window.__audioInstances[0].currentTime}));
  assert.equal(playback.paused,false,'the same button resumes playback');
  assert.ok(Math.abs(playback.currentTime-1.1)<0.01,'resume continues from the paused position');
