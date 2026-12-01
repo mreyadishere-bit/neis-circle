@@ -14,7 +14,7 @@ assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('sc
 assert.ok(index.indexOf('scripts/chat-voice-v1.js')<index.indexOf('scripts/circle-chat-controls-v2.js'));
 assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
 assert.ok(controls.includes('Convert speech to text'));
-assert.ok(controls.includes('form.dataset.circleVoiceBound=\\'1\\''));
+assert.ok(controls.includes("form.dataset.circleVoiceBound='1'"));
 assert.ok(dictation.includes('chat-voice-transcribe'));
 assert.ok(voice.includes('window.NEISCircleVoiceMessages='));
 assert.ok(social.includes('window.NEISCircleVoiceChatBridge={'));
