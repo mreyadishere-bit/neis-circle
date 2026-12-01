@@ -68,8 +68,7 @@ function applyComposerLayout(form,panel,mode){
    node.style.setProperty(property,value,'important');
   }
  };
- // The full-width Circle form becomes a transparent layout shell while active.
- // The visible recording/preview card is independently pinned to its physical right edge.
+ // Keep the form as a transparent full-width shell; center the visible 100px card.
  set(form,{
   'box-sizing':'border-box','display':'block','position':'relative','direction':'ltr',
   'width':'100%','min-width':'0','max-width':'100%',
@@ -80,11 +79,11 @@ function applyComposerLayout(form,panel,mode){
  for(const child of [...form.children])if(child!==panel)set(child,{'display':'none'});
  set(panel,{
   'box-sizing':'border-box','display':'grid','position':'absolute',
-  'right':'0','left':'auto','top':'50%','transform':'translateY(-50%)',
-  'width':'min(420px, calc(100% - 16px))','min-width':'0','max-width':'420px',
+  'left':'50%','right':'auto','top':'50%','transform':'translate(-50%, -50%)',
+  'width':'100px','min-width':'100px','max-width':'100px',
   'height':'56px','min-height':'56px','max-height':'56px',
-  'margin':'0','padding':'8px 12px','overflow':'hidden','direction':'ltr',
-  'border':'1px solid var(--line, #dce3e8)','border-radius':'15px',
+  'margin':'0','padding':'4px','overflow':'hidden','direction':'ltr',
+  'border':'1px solid var(--line, #dce3e8)','border-radius':'13px',
   'background':'var(--card, #fff)','box-shadow':'0 2px 10px rgba(20,40,60,.06)'
  });
  const cancel=panel.querySelector('.neis-circle-voice-cancel,[data-circle-voice-cancel],[data-circle-voice-discard]');
@@ -93,13 +92,15 @@ function applyComposerLayout(form,panel,mode){
   const live=panel.querySelector('.neis-circle-voice-live');
   const wave=panel.querySelector('.neis-circle-voice-record-wave');
   const stop=panel.querySelector('[data-circle-voice-stop]');
-  set(panel,{'grid-template-columns':'30px max-content minmax(48px,1fr) 34px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'10px','row-gap':'0'});
-  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2'});
-  set(live,{'grid-column':'2','grid-row':'1','min-width':'max-content'});
-  // Waveform is decorative; it must never intercept the Stop button's hit area.
-  set(wave,{'grid-column':'3','grid-row':'1','width':'100%','min-width':'48px','max-width':'100%','pointer-events':'none','z-index':'0'});
-  set(actions,{'display':'flex','grid-column':'4','grid-row':'1','align-items':'center','justify-content':'center','width':'34px','min-width':'34px','max-width':'34px','height':'34px','margin':'0','padding':'0','z-index':'2','pointer-events':'auto'});
-  set(stop,{'display':'grid','place-items':'center','width':'34px','min-width':'34px','max-width':'34px','height':'34px','min-height':'34px','max-height':'34px','margin':'0','z-index':'3','pointer-events':'auto'});
+  set(panel,{'grid-template-columns':'22px minmax(0,1fr) 22px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'3px','row-gap':'0'});
+  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','padding':'0'});
+  set(live,{'grid-column':'2','grid-row':'1','display':'flex','align-items':'center','justify-content':'center','gap':'4px','width':'100%','min-width':'0','font-size':'10px'});
+  set(live?.querySelector('b'),{'display':'none'});
+  set(live?.querySelector('.neis-circle-voice-dot'),{'width':'7px','height':'7px','min-width':'7px','box-shadow':'none'});
+  set(live?.querySelector('time'),{'min-width':'0','font-size':'10px','white-space':'nowrap'});
+  set(wave,{'display':'none','pointer-events':'none'});
+  set(actions,{'display':'flex','grid-column':'3','grid-row':'1','align-items':'center','justify-content':'center','width':'22px','min-width':'22px','max-width':'22px','height':'24px','margin':'0','padding':'0','z-index':'2','pointer-events':'auto'});
+  set(stop,{'display':'grid','place-items':'center','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','margin':'0','padding':'0','z-index':'3','pointer-events':'auto'});
  }else{
   const main=panel.querySelector('.neis-circle-voice-preview-main');
   const play=panel.querySelector('[data-circle-preview-play]');
@@ -107,17 +108,19 @@ function applyComposerLayout(form,panel,mode){
   const time=panel.querySelector('.neis-circle-voice-preview-time');
   const redo=panel.querySelector('[data-circle-voice-redo]');
   const send=panel.querySelector('[data-circle-voice-send]');
-  set(panel,{'grid-template-columns':'30px 34px minmax(48px,1fr) 38px 74px','grid-template-rows':'40px','align-items':'center','justify-items':'center','column-gap':'6px','row-gap':'0'});
-  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2'});
+  set(panel,{'grid-template-columns':'22px 22px minmax(0,1fr)','grid-template-rows':'24px 18px','align-items':'center','justify-items':'center','column-gap':'2px','row-gap':'2px'});
+  set(cancel,{'grid-column':'1','grid-row':'1','z-index':'2','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','padding':'0'});
   set(main,{'display':'contents'});
-  set(play,{'grid-column':'2','grid-row':'1','z-index':'2'});
-  set(track,{'grid-column':'3','grid-row':'1','width':'100%','min-width':'0','z-index':'1'});
-  set(time,{'grid-column':'4','grid-row':'1'});
-  set(actions,{'display':'flex','grid-column':'5','grid-row':'1','align-items':'center','justify-content':'space-between','gap':'6px','width':'74px','min-width':'74px','max-width':'74px','margin':'0','padding':'0','z-index':'2'});
-  set(redo,{'flex':'0 0 32px','width':'32px','min-width':'32px'});
-  set(send,{'flex':'0 0 36px','width':'36px','min-width':'36px'});
+  set(play,{'grid-column':'2','grid-row':'1','z-index':'2','width':'22px','min-width':'22px','max-width':'22px','height':'22px','min-height':'22px','max-height':'22px','padding':'0'});
+  set(track,{'grid-column':'1 / span 2','grid-row':'2','width':'100%','min-width':'0','max-width':'100%','z-index':'1'});
+  set(track?.querySelector('.neis-circle-voice-wave'),{'height':'7px','min-width':'0','width':'100%'});
+  set(track?.querySelector('.neis-circle-voice-seek'),{'height':'5px','margin':'0','width':'100%'});
+  set(time,{'grid-column':'3','grid-row':'1','width':'100%','min-width':'0','font-size':'9px','text-align':'center','white-space':'nowrap'});
+  set(actions,{'display':'flex','grid-column':'3','grid-row':'2','align-items':'center','justify-content':'space-evenly','gap':'2px','width':'100%','min-width':'0','max-width':'100%','height':'18px','margin':'0','padding':'0','z-index':'2'});
+  set(redo,{'flex':'0 0 18px','width':'18px','min-width':'18px','max-width':'18px','height':'18px','min-height':'18px','max-height':'18px','padding':'0'});
+  set(send,{'flex':'0 0 18px','width':'18px','min-width':'18px','max-width':'18px','height':'18px','min-height':'18px','max-height':'18px','padding':'0'});
  }
- panel.dataset.composerLayout='v4-inline';
+ panel.dataset.composerLayout='v4-compact-100-centered';
 }
 function ensurePanel(form){
  let panel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
@@ -446,6 +449,8 @@ function normalizeLegacyPanel(form){
   const play=panel.querySelector('[data-circle-preview-play]'),redo=panel.querySelector('[data-circle-voice-redo]'),send=panel.querySelector('[data-circle-voice-send]'),discard=panel.querySelector('[data-circle-voice-discard]');
   for(const [node,iconName,label] of [[play,'play',tr('Play preview','تشغيل المعاينة')],[redo,'mic',tr('Record again','إعادة التسجيل')],[send,'send',tr('Send voice message','إرسال الرسالة الصوتية')],[discard,'trash',tr('Discard recording','حذف التسجيل')]])if(node){if(!node.querySelector('svg'))node.innerHTML=voiceIcon(iconName);node.setAttribute('aria-label',label);node.title=label;important(node,{'display':'grid','place-items':'center','width':'34px','height':'34px','min-width':'34px','padding':'0','border-radius':'50%'});}
  }
+ // Re-apply the compact card after converting legacy markup.
+ applyComposerLayout(form,panel,recording?'recording':'preview');
  setBusy(true);return panel;
 }
 function scan(){
