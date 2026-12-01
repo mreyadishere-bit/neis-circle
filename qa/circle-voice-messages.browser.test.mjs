@@ -45,6 +45,8 @@ assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
 assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
+assert.ok(social.includes('data-circle-voice-record'),'the real Circle composer renders its microphone control in the markup');
+assert.ok(social.includes('window.NEISCircleVoiceRecorderV5?.scan()'),'the real Circle render path explicitly binds the microphone after rendering');
 assert.equal(migration.split('AND name ~*').length-1,3,'storage policies remain scoped to exact UUID audio paths');
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
 
