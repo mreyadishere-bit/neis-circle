@@ -211,8 +211,8 @@ try {
  assert.ok(recordingDesktopWidth>=559&&recordingDesktopWidth<=560,'recording card matches the centered 560px highlighted width on desktop');
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopFormWidth>=559&&recordingDesktopFormWidth<=560,'the recording form matches the same 560px centered width');
- const recordingDock=await page.locator('#circleChatForm').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return {left:r.left-p.left,right:p.right-r.right}});
- assert.ok(Math.abs((recordingDock.left+recordingDock.right)/2)<=1,'the recording card is centered inside Circle chat');
+ const recordingDock=await page.locator('#circleChatForm').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return Math.abs((r.left+r.right)/2-(p.left+p.right)/2)});
+ assert.ok(recordingDock<=1,'the recording card is centered inside Circle chat');
  // The older renderer inserts its voice panel as a sibling immediately before the form.
  const legacySiblingMetrics=await page.evaluate(()=>{
   const form=document.querySelector('#circleChatForm');
