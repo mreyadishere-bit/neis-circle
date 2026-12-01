@@ -8,15 +8,12 @@ const dictation=fs.readFileSync('scripts/neis-chat-dictation-external-20261201-v
 const social=fs.readFileSync('scripts/05-social.js','utf8');
 const conversationData=fs.readFileSync('scripts/social/conversation-data-v179.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
-const css=fs.readFileSync('styles/neis-circle-voice-recorder-20261201-v6.css','utf8');
+const css=fs.readFileSync('styles/neis-circle-voice-recorder-20261201-v4.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql','utf8');
 assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
 assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
-assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v6.css').length-1,1);
-assert.ok(css.includes('align-self:flex-start!important;'),'the stylesheet constrains the outer Circle form');
-assert.ok(css.includes('width:100px!important;'),'the pre-send composer uses the requested 100px width');
-assert.ok(css.includes('display:contents!important;'),'nested action groups participate in the compact grid');
+assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
 assert.equal(index.split('scripts/social/conversation-data-v179.js').length-1,1);
 assert.match(conversationData,/\.is\('deleted_at',null\)/,'initial conversation hydration excludes deleted messages at query time');
 assert.match(conversationData,/filter\(message=>!message\.deleted_at&&\(!cleared\|\|/,'initial conversation hydration refuses deleted rows even if returned');
@@ -84,7 +81,7 @@ try {
  await page.evaluate(()=>{document.documentElement.dataset.theme='light';document.documentElement.dir='ltr'});
  await page.addStyleTag({path:'styles/app.css'});
  await page.addStyleTag({path:'styles/mobile-v30.css'});
- await page.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v6.css'});
+ await page.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v4.css'});
  await page.evaluate(()=>{
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
