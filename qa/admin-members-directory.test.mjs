@@ -1,5 +1,5 @@
-const fs = require('node:fs');
-const assert = require('node:assert/strict');
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
 
 const js = fs.readFileSync('scripts/admin-members-directory-v1.js', 'utf8');
 const css = fs.readFileSync('styles/admin-members-directory-v1.css', 'utf8');
