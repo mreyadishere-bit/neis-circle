@@ -99,20 +99,20 @@ jobs:
               found=list(re.finditer(pattern,nonlocal_html))
               if len(found)!=1: raise SystemExit(label+'_COUNT='+str(len(found)))
               return re.sub(pattern,replacement,nonlocal_html,count=1)
-          html=one(r'<script\\b[^>]*src="scripts/05-social\\.js(?:\\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/05-social.js?v=circle-voice-{run}" defer></script>','SOCIAL_SCRIPT')
-          css_pattern=r'<link\\b[^>]*href="styles/chat-voice-v1\\.css(?:\\?[^\"]*)?"[^>]*>'
+          html=one(r'<script\b[^>]*src="scripts/05-social\.js(?:\?[^\"]*)?"[^>]*></script>',f'<script src="scripts/05-social.js?v=circle-voice-{run}" defer></script>','SOCIAL_SCRIPT')
+          css_pattern=r'<link\b[^>]*href="styles/chat-voice-v1\.css(?:\?[^\"]*)?"[^>]*>'
           css_count=len(list(re.finditer(css_pattern,html)))
           if css_count!=1: raise SystemExit('DICTATION_CSS_COUNT='+str(css_count))
           new_css=f'<link rel="stylesheet" href="styles/circle-voice-messages-v1.css?v=circle-voice-{run}">'
-          old_css_pattern=r'<link\\b[^>]*href="styles/circle-voice-messages-v1\\.css(?:\\?[^\"]*)?"[^>]*>'
+          old_css_pattern=r'<link\b[^>]*href="styles/circle-voice-messages-v1\.css(?:\?[^\"]*)?"[^>]*>'
           old_css_count=len(list(re.finditer(old_css_pattern,html)))
           if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
           if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
           else: html=re.sub(css_pattern,lambda m:m.group(0)+'\\n  '+new_css,html,count=1)
-          voice_script_pattern=r'<script\\b[^>]*src="scripts/chat-voice-v1\\.js(?:\\?[^\"]*)?"[^>]*></script>'
+          voice_script_pattern=r'<script\b[^>]*src="scripts/chat-voice-v1\.js(?:\?[^\"]*)?"[^>]*></script>'
           if len(list(re.finditer(voice_script_pattern,html)))!=1: raise SystemExit('DICTATION_SCRIPT_COUNT')
           new_js=f'<script src="scripts/circle-voice-messages-v1.js?v=circle-voice-{run}" defer></script>'
-          old_js_pattern=r'<script\\b[^>]*src="scripts/circle-voice-messages-v1\\.js(?:\\?[^\"]*)?"[^>]*></script>'
+          old_js_pattern=r'<script\b[^>]*src="scripts/circle-voice-messages-v1\.js(?:\?[^\"]*)?"[^>]*></script>'
           old_js_count=len(list(re.finditer(old_js_pattern,html)))
           if old_js_count>1: raise SystemExit('CIRCLE_VOICE_SCRIPT_DUPLICATE')
           if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
@@ -166,3 +166,29 @@ jobs:
           print('LIVE_CIRCLE_VOICE_ASSETS=PASS')
           print('LIVE_SOCIAL_COMPOSER_SCOPE=Circle-only')
           PY
+
+      - name: Roll back the frontend mount if public verification fails
+        if: failure()
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /home/ubuntu/neis-supabase
+          stage="/home/ubuntu/neis-backups/circle-voice-${{ github.run_id }}-${{ github.run_attempt }}"
+          backup="$stage/overlay.previous"
+          if [ ! -s "$backup" ]; then echo CIRCLE_VOICE_ROLLBACK=NOT_REQUIRED; exit 0; fi
+          overlay=docker-compose.frontend-public.yml
+          docker=(sudo -n /usr/bin/docker)
+          compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          current=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}' 2>/dev/null || true)
+          if [[ "$current" == /home/ubuntu/neis-frontend/releases/circle-voice-* ]]; then
+            cp "$backup" "$overlay"
+            "${compose[@]}" config --quiet
+            "${compose[@]}" up -d --no-deps caddy
+            echo CIRCLE_VOICE_ROLLBACK=COMPLETE
+          else
+            echo CIRCLE_VOICE_ROLLBACK=SKIPPED_UNEXPECTED_FRONTEND_MOUNT
+          fi
+          REMOTE
