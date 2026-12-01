@@ -6,8 +6,11 @@ on:
       - '.github/workflows/ovh-circle-voice-messages.yml'
       - 'scripts/05-social.js'
       - 'scripts/chat-voice-v1.js'
+      - 'scripts/chat-voice-non-circle-v2.js'
       - 'scripts/circle-voice-messages-v1.js'
       - 'scripts/circle-chat-controls-v2.js'
+      - 'scripts/circle-chat-voice-record-only-v3.js'
+      - 'styles/circle-chat-voice-record-only-v3.css'
       - 'index.html'
       - 'styles/circle-voice-messages-v1.css'
       - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
@@ -34,6 +37,8 @@ jobs:
           node --check scripts/05-social.js
           node --check scripts/circle-voice-messages-v1.js
           node --check scripts/chat-voice-v1.js
+          node --check scripts/chat-voice-non-circle-v2.js
+          node --check scripts/circle-chat-voice-record-only-v3.js
           node qa/static-check.mjs
           npm install --no-save --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
@@ -63,6 +68,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-chat-controls-v2.js "$host:$stage/circle-chat-controls-v2.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/chat-voice-v1.js "$host:$stage/chat-voice-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/chat-voice-non-circle-v2.js "$host:$stage/chat-voice-non-circle-v2.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-chat-voice-record-only-v3.js "$host:$stage/circle-chat-voice-record-only-v3.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-chat-voice-record-only-v3.css "$host:$stage/circle-chat-voice-record-only-v3.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-voice-messages-v1.css "$host:$stage/circle-voice-messages-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql "$host:$stage/migration.sql"
       - name: Apply the additive private audio bucket policy and publish one immutable frontend release
@@ -82,11 +90,13 @@ jobs:
           overlay=docker-compose.frontend-public.yml
           docker=(sudo -n /usr/bin/docker)
           compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
-          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-chat-controls-v2.js" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
+          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-chat-controls-v2.js" && test -s "$stage/chat-voice-non-circle-v2.js" && test -s "$stage/circle-chat-voice-record-only-v3.js" && test -s "$stage/circle-chat-voice-record-only-v3.css" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
           node --check "$stage/05-social.js"
           node --check "$stage/circle-voice-messages-v1.js"
           node --check "$stage/chat-voice-v1.js"
           node --check "$stage/circle-chat-controls-v2.js"
+          node --check "$stage/chat-voice-non-circle-v2.js"
+          node --check "$stage/circle-chat-voice-record-only-v3.js"
           old=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           [[ "$old" == /home/ubuntu/neis-frontend/releases/* ]] && test -d "$old"
           test -s "$old/index.html" && test -s "$old/scripts/05-social.js" && test -s "$old/scripts/chat-voice-v1.js"
@@ -107,6 +117,9 @@ jobs:
           cp "$stage/circle-voice-messages-v1.js" "$new/scripts/circle-voice-messages-v1.js"
           cp "$stage/chat-voice-v1.js" "$new/scripts/chat-voice-v1.js"
           cp "$stage/circle-chat-controls-v2.js" "$new/scripts/circle-chat-controls-v2.js"
+          cp "$stage/chat-voice-non-circle-v2.js" "$new/scripts/chat-voice-non-circle-v2.js"
+          cp "$stage/circle-chat-voice-record-only-v3.js" "$new/scripts/circle-chat-voice-record-only-v3.js"
+          cp "$stage/circle-chat-voice-record-only-v3.css" "$new/styles/circle-chat-voice-record-only-v3.css"
           cp "$stage/circle-voice-messages-v1.css" "$new/styles/circle-voice-messages-v1.css"
           python3 - "$new/index.html" "${{ github.run_id }}" <<'PY'
           from pathlib import Path
