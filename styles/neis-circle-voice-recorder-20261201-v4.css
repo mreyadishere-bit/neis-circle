@@ -246,7 +246,10 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   border-radius:12px;
   background:rgba(0,0,0,.14)!important;
   color:inherit!important;
-  font:700 10.5px/1.2 inherit;
+  font-family:inherit;
+  font-weight:700;
+  font-size:10.5px;
+  line-height:1.2;
   cursor:pointer;
 }
 #view #circleChatFlow .bubble:not(.mine) .neis-circle-voice-speed{
