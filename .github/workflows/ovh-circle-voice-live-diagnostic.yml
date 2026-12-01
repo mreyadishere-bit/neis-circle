@@ -36,6 +36,16 @@ jobs:
           docker=['sudo','-n','/usr/bin/docker']
           raw=subprocess.run(docker+['inspect','supabase-caddy'],capture_output=True,text=True,timeout=20,check=True).stdout
           info=json.loads(raw)[0]
+          compose=['sudo','-n','/usr/bin/docker','compose','-f','docker-compose.yml','-f','docker-compose.security.yml','-f','docker-compose.caddy.yml','-f','docker-compose.frontend-public.yml','-f','docker-compose.auth-public-direct.yml']
+          cid=subprocess.run(compose+['ps','-q','caddy'],cwd='/home/ubuntu/neis-supabase',capture_output=True,text=True,timeout=25,check=True).stdout.strip()
+          print('FIXED_CADDY_CONTAINER='+str(info.get('Id','')[:12]))
+          print('FIXED_CADDY_NAME='+str(info.get('Name','')))
+          print('COMPOSE_CADDY_CONTAINER_ID='+cid[:12])
+          if cid:
+            compose_info=json.loads(subprocess.run(docker+['inspect',cid],capture_output=True,text=True,timeout=20,check=True).stdout)[0]
+            print('COMPOSE_CADDY_NAME='+str(compose_info.get('Name','')))
+            cm=[m['Source'] for m in compose_info.get('Mounts',[]) if m.get('Destination')=='/srv/neis-circle']
+            print('COMPOSE_CADDY_ACTIVE_RELEASE='+(cm[0].split('/')[-1] if len(cm)==1 else 'UNEXPECTED'))
           mounts=info.get('Mounts',[])
           roots=[m['Source'] for m in mounts if m.get('Destination')=='/srv/neis-circle' and m.get('Type')=='bind']
           confs=[m['Source'] for m in mounts if m.get('Destination')=='/etc/caddy' and m.get('Type')=='bind']
