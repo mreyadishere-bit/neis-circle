@@ -85,7 +85,7 @@ function renderPlayer(body){
  const meta=parseBody(body);
  if(!meta||meta.invalid)return '<div class="neis-circle-voice-unavailable">'+tr('Voice message unavailable','التسجيل الصوتي غير متاح')+'</div>';
  return '<div class="neis-circle-voice-player" data-neis-circle-voice-player data-voice-path="'+escapeHtml(meta.path)+'" data-voice-duration="'+meta.durationMs+'">'+
-  '<button type="button" class="neis-circle-voice-play" data-circle-voice-play aria-label="'+tr('Play voice message','تشغيل الرسالة الصوتية')+'"><span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span></button>'+
+  '<button type="button" class="neis-circle-voice-play" data-circle-voice-play aria-label="'+tr('Play voice message','تشغيل الرسالة الصوتية')+'" aria-pressed="false"><span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span></button>'+
   '<div class="neis-circle-voice-track"><div class="neis-circle-voice-track-top"><button type="button" class="neis-circle-voice-speed" data-circle-voice-speed data-speed-index="0">1x</button></div>'+
   '<div class="neis-circle-voice-wave" data-circle-voice-wave><span class="neis-circle-voice-progress" data-circle-voice-progress></span>'+buildBars(meta.path)+'</div>'+
   '<input class="neis-circle-voice-seek" type="range" min="0" max="1000" value="0" step="1" data-circle-voice-seek aria-label="'+tr('Seek voice message','تقديم أو إرجاع التسجيل')+'"></div>'+
@@ -309,7 +309,7 @@ function stopPlayback(card){
  if(!entry)return;
  try{entry.audio.pause()}catch(_){}
  if(card.isConnected){
-  const play=card.querySelector('[data-circle-voice-play]');if(play){play.innerHTML='<span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span>';play.setAttribute('aria-label',tr('Play voice message','تشغيل الرسالة الصوتية'))}
+  const play=card.querySelector('[data-circle-voice-play]');if(play){play.innerHTML='<span class="neis-circle-voice-play-icon" aria-hidden="true">▶</span>';play.setAttribute('aria-label',tr('Play voice message','تشغيل الرسالة الصوتية'));play.setAttribute('aria-pressed','false')}
  }
  if(activePlayback===entry)activePlayback=null;
 }
@@ -333,10 +333,27 @@ function bindPlayer(card){
  const path=card.dataset.voicePath;
  if(!validPath(path)){card.classList.add('is-unavailable');return}
  const seek=card.querySelector('[data-circle-voice-seek]');
- if(seek)seek.addEventListener('input',()=>{
-  const entry=playbackByCard.get(card);
-  if(entry&&Number.isFinite(entry.audio.duration))entry.audio.currentTime=(Number(seek.value)/1000)*entry.audio.duration;
- });
+ if(seek){
+  const seekToPosition=()=>{
+   const entry=playbackByCard.get(card);
+   if(!entry)return;
+   const fallbackDuration=Math.max(0,Number(card.dataset.voiceDuration||0)/1000);
+   const duration=Number.isFinite(entry.audio.duration)&&entry.audio.duration>0?entry.audio.duration:fallbackDuration;
+   if(!duration)return;
+   const target=Math.max(0,Math.min(duration,(Number(seek.value)/1000)*duration));
+   if(Number.isFinite(entry.audio.duration)&&entry.audio.duration>0){
+    try{entry.audio.currentTime=target;updatePlayer(card)}catch(_){entry.pendingSeek=target}
+   }else{
+    entry.pendingSeek=target;
+    const progress=card.querySelector('[data-circle-voice-progress]');
+    const time=card.querySelector('[data-circle-voice-time]');
+    if(progress)progress.style.width=(target/duration*100)+'%';
+    if(time)time.textContent=formatTime(target*1000);
+   }
+  };
+  seek.addEventListener('input',seekToPosition);
+  seek.addEventListener('change',seekToPosition);
+ }
  const speed=card.querySelector('[data-circle-voice-speed]');
  if(speed)speed.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
@@ -359,7 +376,13 @@ function bindPlayer(card){
     entry={card,audio};
     playbackByCard.set(card,entry);
     audio.addEventListener('timeupdate',()=>updatePlayer(card));
-    audio.addEventListener('loadedmetadata',()=>updatePlayer(card));
+    audio.addEventListener('loadedmetadata',()=>{
+     if(Number.isFinite(entry.pendingSeek)&&Number.isFinite(audio.duration)&&audio.duration>0){
+      try{audio.currentTime=Math.max(0,Math.min(audio.duration,entry.pendingSeek))}catch(_){}
+      entry.pendingSeek=null;
+     }
+     updatePlayer(card);
+    });
     audio.addEventListener('ended',()=>{audio.currentTime=0;updatePlayer(card);stopPlayback(card)});
     audio.addEventListener('error',()=>{playbackByCard.delete(card);pendingSignedUrls.delete(card);stopPlayback(card)});
    }
@@ -369,6 +392,7 @@ function bindPlayer(card){
    activePlayback=entry;
    play.innerHTML='<span class="neis-circle-voice-pause-icon" aria-hidden="true">Ⅱ</span>';
    play.setAttribute('aria-label',tr('Pause voice message','إيقاف مؤقت للرسالة الصوتية'));
+   play.setAttribute('aria-pressed','true');
   }catch(error){
    console.warn('[NEIS Circle voice playback]',String(error?.message||error).slice(0,100));
    notify('Could not play this voice message. Tap again to retry.','تعذّر تشغيل الرسالة الصوتية. اضغط مرة أخرى للمحاولة.');

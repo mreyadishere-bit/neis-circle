@@ -622,7 +622,9 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   opacity:0!important;
   accent-color:transparent!important;
   transform:none!important;
-  cursor:pointer!important;
+  cursor:ew-resize!important;
+  touch-action:pan-y!important;
+  pointer-events:auto!important;
 }
 #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-seek:focus-visible{
   outline:2px solid var(--accent,#006f5b)!important;

@@ -60,7 +60,7 @@ try {
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
-  window.__sent=[];window.__signed=[];window.__dictationCalls=0;
+  window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];
   class Recorder {
    static isTypeSupported(t){return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].includes(t)}
    constructor(stream,options={}){this.mimeType=options.mimeType||'audio/webm';this.state='inactive';this.events={};this.ondataavailable=null;this.onstop=null}
@@ -89,9 +89,10 @@ try {
   }
   window.MediaRecorder=Recorder;
   class FakeAudio {
-   constructor(src){this.src=src;this.paused=true;this.currentTime=0;this.duration=3;this.events={};this.playbackRate=1}
+   constructor(src){this.src=src;this.paused=true;this.currentTime=0;this.duration=3;this.readyState=1;this.events={};this.playbackRate=1;window.__audioInstances.push(this)}
    addEventListener(k,f){(this.events[k]??=[]).push(f)}
-   play(){this.paused=false;return Promise.resolve()}
+   emit(k){for(const f of this.events[k]||[])f()}
+   play(){this.paused=false;this.playCalls=(this.playCalls||0)+1;return Promise.resolve()}
    pause(){this.paused=true}
   }
   window.Audio=FakeAudio;
@@ -197,9 +198,43 @@ try {
  const desktopVoiceWidth=await page.locator('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(desktopVoiceWidth<=340,'sent voice bubble remains compact on desktop');
  await page.evaluate(()=>document.documentElement.dataset.theme='light');
- await page.locator('#circleChatFlow [data-circle-voice-play]').first().click();
- await page.locator('#circleChatFlow [data-circle-voice-speed]').first().click();
- assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').first().innerText(),'1.5x');
+ const playControl=player.locator('[data-circle-voice-play]');
+ await playControl.click();
+ let playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
+ assert.equal(playback.paused,false,'voice playback starts');
+ assert.equal(playback.pressed,'true');
+ assert.match(playback.label,/Pause|إيقاف مؤقت/);
+ await page.evaluate(()=>{const audio=window.__audioInstances[0];audio.currentTime=1.1;audio.emit('timeupdate')});
+ await playControl.click();
+ playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,currentTime:window.__audioInstances[0].currentTime,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
+ assert.equal(playback.paused,true,'play button pauses the active voice note');
+ assert.ok(Math.abs(playback.currentTime-1.1)<0.01,'pausing preserves the current playback position');
+ assert.equal(playback.pressed,'false');
+ assert.match(playback.label,/Play|تشغيل/);
+ await playControl.click();
+ playback=await page.evaluate(()=>({paused:window.__audioInstances[0].paused,currentTime:window.__audioInstances[0].currentTime}));
+ assert.equal(playback.paused,false,'the same button resumes playback');
+ assert.ok(Math.abs(playback.currentTime-1.1)<0.01,'resume continues from the paused position');
+ await player.locator('[data-circle-voice-speed]').click();
+ assert.equal(await player.locator('[data-circle-voice-speed]').innerText(),'1.5x');
+
+ const seekControl=player.locator('[data-circle-voice-seek]');
+ const seekBox=await seekControl.boundingBox();
+ assert.ok(seekBox&&seekBox.width>100,'seek hit area covers the waveform');
+ await page.mouse.click(seekBox.x+seekBox.width*.75,seekBox.y+seekBox.height/2);
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances[0].currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
+ assert.ok(Math.abs(playback.currentTime-2.25)<0.15,'tapping the waveform seeks forward');
+ assert.equal(playback.range,'750');
+ assert.equal(playback.progress,'75%');
+ const seekBox2=await seekControl.boundingBox();
+ await page.mouse.move(seekBox2.x+seekBox2.width*.78,seekBox2.y+seekBox2.height/2);
+ await page.mouse.down();
+ await page.mouse.move(seekBox2.x+seekBox2.width*.25,seekBox2.y+seekBox2.height/2,{steps:6});
+ await page.mouse.up();
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances[0].currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value}));
+ assert.ok(Math.abs(playback.currentTime-.75)<0.2,'dragging the waveform backward seeks to an earlier position');
+ assert.ok(Number(playback.range)>=230&&Number(playback.range)<=270);
+
 
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
