@@ -16,7 +16,7 @@ assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
 assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
 assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
-const stylesheetLinks=[...index.matchAll(/<link\\b[^>]*>/g)].filter(match=>/rel=["']stylesheet["']/.test(match[0]));
+const stylesheetLinks=[...index.matchAll(/<link\b[^>]*>/g)].filter(match=>/rel=["']stylesheet["']/.test(match[0]));
 assert.ok(stylesheetLinks.at(-1)?.[0].includes('styles/neis-circle-voice-recorder-20261201-v4.css'),'recorder CSS must be the last stylesheet in the full document, after mobile and later body stylesheets');
 assert.ok(legacyV2.includes('function bindForm(form){return;'),'V2 legacy recorder must not mount');
 assert.ok(legacyV3.includes('function bindForm(form){return;'),'V3 legacy recorder must not mount');
