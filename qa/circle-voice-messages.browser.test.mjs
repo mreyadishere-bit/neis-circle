@@ -180,8 +180,9 @@ try {
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
  const recordingMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileFormWidth>280&&recordingMobileFormWidth<=390,'the recording form stays within the mobile chat width');
- const recordingButtonsFit=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1})});
- assert.ok(recordingButtonsFit,'recording controls remain visible and contained inside the horizontal bar');
+ const recordingButtonsLayout=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const p=el.getBoundingClientRect();return {panel:{left:p.left,right:p.right,top:p.top,bottom:p.bottom,width:p.width,height:p.height,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth},buttons:[...el.querySelectorAll('button')].map(button=>{const r=button.getBoundingClientRect();return {className:button.className,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}})}});
+ const recordingButtonsFit=recordingButtonsLayout.buttons.every(r=>r.width>0&&r.left>=recordingButtonsLayout.panel.left-1&&r.right<=recordingButtonsLayout.panel.right+1&&r.top>=recordingButtonsLayout.panel.top-1&&r.bottom<=recordingButtonsLayout.panel.bottom+1);
+ assert.ok(recordingButtonsFit,'recording controls remain visible and contained inside the horizontal bar: '+JSON.stringify(recordingButtonsLayout));
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const recordingDarkBg=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(recordingDarkBg,recordingVisual.background,'recording panel surface adapts to dark mode');
