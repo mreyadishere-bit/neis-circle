@@ -406,14 +406,21 @@ function deferDetachedSessionCleanup(session,isRecording){
 }
 function normalizeLegacyPanel(form){
  if(!form)return null;
- // Legacy recording UI is a sibling immediately before the chat form and has no data marker.
+ // Prefer a visible active recorder over V4's own hidden empty placeholder.
+ // A legacy recorder can be inserted after V4 initially bound the form.
+ const activeSelector='.neis-circle-voice-composer.is-recording:not(.hidden),.neis-circle-voice-composer.is-preview:not(.hidden)';
  const panelSelector='.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview,.neis-circle-voice-composer[data-circle-voice-panel]';
  const scope=form.closest('.circle-panel.circle-chat,.circle-chat,.dm-like-circle-chat')||form.parentElement;
- let panel=form.querySelector(panelSelector)||form.previousElementSibling?.matches(panelSelector)&&form.previousElementSibling||scope?.querySelector(panelSelector)||null;
+ const activePanel=scope?[...scope.querySelectorAll(activeSelector)].find(node=>node!==form):null;
+ const siblingPanel=form.previousElementSibling?.matches(activeSelector)?form.previousElementSibling:null;
+ let panel=activePanel||siblingPanel||form.querySelector(panelSelector)||scope?.querySelector(panelSelector)||null;
  // Old reply previews or wrappers can sit between the legacy recorder and the form.
- // Adopt it into the form so the actual production CSS selectors always apply.
+ // Adopt the active card into the form so the production V4 layout owns its width and alignment.
  if(panel&&panel.parentElement!==form)form.insertBefore(panel,form.firstChild);
  if(!panel)return null;
+ // Remove V4's empty placeholder; otherwise the stale node could be selected again on the next scan.
+ const emptyPlaceholder=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]:not(.is-recording):not(.is-preview)');
+ if(emptyPlaceholder&&emptyPlaceholder!==panel)emptyPlaceholder.remove();
  const recording=panel.classList.contains('is-recording'),previewing=panel.classList.contains('is-preview');
  if(!recording&&!previewing)return panel;
  if(panel.dataset.recorderVersion==='v4'){
