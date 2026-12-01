@@ -7,6 +7,8 @@ on:
       - 'scripts/05-social.js'
       - 'scripts/chat-voice-v1.js'
       - 'scripts/circle-voice-messages-v1.js'
+      - 'scripts/circle-chat-controls-v2.js'
+      - 'index.html'
       - 'styles/circle-voice-messages-v1.css'
       - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
       - 'qa/circle-voice-messages.browser.test.mjs'
@@ -59,6 +61,7 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$host" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$host:$stage/05-social.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-chat-controls-v2.js "$host:$stage/circle-chat-controls-v2.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/chat-voice-v1.js "$host:$stage/chat-voice-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-voice-messages-v1.css "$host:$stage/circle-voice-messages-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql "$host:$stage/migration.sql"
@@ -79,10 +82,11 @@ jobs:
           overlay=docker-compose.frontend-public.yml
           docker=(sudo -n /usr/bin/docker)
           compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
-          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
+          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-chat-controls-v2.js" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
           node --check "$stage/05-social.js"
           node --check "$stage/circle-voice-messages-v1.js"
           node --check "$stage/chat-voice-v1.js"
+          node --check "$stage/circle-chat-controls-v2.js"
           old=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           [[ "$old" == /home/ubuntu/neis-frontend/releases/* ]] && test -d "$old"
           test -s "$old/index.html" && test -s "$old/scripts/05-social.js" && test -s "$old/scripts/chat-voice-v1.js"
@@ -102,6 +106,7 @@ jobs:
           cp "$stage/05-social.js" "$new/scripts/05-social.js"
           cp "$stage/circle-voice-messages-v1.js" "$new/scripts/circle-voice-messages-v1.js"
           cp "$stage/chat-voice-v1.js" "$new/scripts/chat-voice-v1.js"
+          cp "$stage/circle-chat-controls-v2.js" "$new/scripts/circle-chat-controls-v2.js"
           cp "$stage/circle-voice-messages-v1.css" "$new/styles/circle-voice-messages-v1.css"
           python3 - "$new/index.html" "${{ github.run_id }}" <<'PY'
           from pathlib import Path
@@ -132,6 +137,16 @@ jobs:
           if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
           else: html=re.sub(voice_script_pattern,lambda m:m.group(0)+'\n  '+new_js,html,count=1)
           if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/circle-voice-messages-v1.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
+          controls_script_pattern=r'<script\b[^>]*src="scripts/circle-chat-controls-v2\.js(?:\?[^\\"]*)?"[^>]*></script>'
+          new_controls=f'<script src="scripts/circle-chat-controls-v2.js?v=circle-chat-controls-{run}" defer></script>'
+          old_controls_count=len(list(re.finditer(controls_script_pattern,html)))
+          if old_controls_count>1: raise SystemExit('CIRCLE_CHAT_CONTROLS_DUPLICATE')
+          if old_controls_count: html=re.sub(controls_script_pattern,new_controls,html,count=1)
+          else:
+              circle_script_pattern=r'<script\b[^>]*src="scripts/circle-voice-messages-v1\.js(?:\?[^\\"]*)?"[^>]*></script>'
+              if len(list(re.finditer(circle_script_pattern,html)))!=1: raise SystemExit('CIRCLE_VOICE_PLAYER_SCRIPT_COUNT')
+              html=re.sub(circle_script_pattern,lambda m:m.group(0)+'\n  '+new_controls,html,count=1)
+          if html.count('scripts/circle-chat-controls-v2.js')!=1: raise SystemExit('CIRCLE_CHAT_CONTROLS_ASSET_REFERENCE_INVALID')
           if html.index('scripts/05-social.js')>html.index('scripts/circle-voice-messages-v1.js'): raise SystemExit('SOCIAL_BRIDGE_LOAD_ORDER_INVALID')
           p.write_text(html)
           PY
@@ -160,6 +175,7 @@ jobs:
           test -n "$cid"
           "${docker[@]}" exec "$cid" grep -Fq 'window.NEISCircleVoiceChatBridge=' /srv/neis-circle/scripts/05-social.js
           "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
+          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleChatVoiceControlsV2' /srv/neis-circle/scripts/circle-chat-controls-v2.js
           "${docker[@]}" exec "$cid" grep -Fq 'neis-circle-dictation' /srv/neis-circle/scripts/chat-voice-v1.js
           "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/circle-voice-messages-v1.css
           "${docker[@]}" exec "$cid" grep -Fq 'circle-voice-${{ github.run_id }}' /srv/neis-circle/index.html
@@ -171,6 +187,7 @@ jobs:
           root='https://neiscircle.site/'
           js='scripts/circle-voice-messages-v1.js?v=circle-voice-'+run
           dictation='scripts/chat-voice-v1.js?v=circle-voice-'+run
+          controls='scripts/circle-chat-controls-v2.js?v=circle-chat-controls-'+run
           css='styles/circle-voice-messages-v1.css?v=circle-voice-'+run
           def fetch(url,limit=8):
               error=None
@@ -186,15 +203,18 @@ jobs:
                       if attempt+1<limit:time.sleep(3)
               raise RuntimeError('LIVE_FETCH_FAILED_'+str(error)[:120])
           html=fetch(root+'?circle-voice-live='+run).decode('utf8','replace')
-          if js not in html or dictation not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
+          if js not in html or dictation not in html or controls not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
           js_body=fetch(root+js).decode('utf8','replace')
           dictation_body=fetch(root+dictation).decode('utf8','replace')
+          controls_body=fetch(root+controls).decode('utf8','replace')
           css_body=fetch(root+css).decode('utf8','replace')
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
           if 'neis-circle-dictation' not in dictation_body:raise RuntimeError('LIVE_DICTATION_JS_CONTENT_MISMATCH')
+          if 'NEISCircleChatVoiceControlsV2' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
           print('LIVE_CIRCLE_VOICE_HTML=PASS')
           print('LIVE_CIRCLE_DICTATION_JS=PASS')
+          print('LIVE_CIRCLE_CONTROLS_JS=PASS')
           print('LIVE_CIRCLE_VOICE_JS=PASS')
           print('LIVE_CIRCLE_VOICE_CSS=PASS')
           PY
