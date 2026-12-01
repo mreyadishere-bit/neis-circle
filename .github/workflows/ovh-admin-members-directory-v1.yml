@@ -1,0 +1,110 @@
+name: OVH Admin Members Directory V1
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-admin-members-directory-v1.yml'
+      - 'scripts/admin-members-directory-v1.js'
+      - 'styles/admin-members-directory-v1.css'
+      - 'scripts/ops/ovh-deploy-admin-members-directory-v1.py'
+      - 'qa/admin-members-directory.test.mjs'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-frontend-caddy-release
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate the admin directory and existing frontend contracts
+        run: |
+          set -euo pipefail
+          node --check scripts/admin-members-directory-v1.js
+          node qa/admin-members-directory.test.mjs
+          node qa/static-check.mjs
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage only the directory script and stylesheet
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/admin-members-directory-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/admin-members-directory-v1.js "$target:$stage/admin-members-directory-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/admin-members-directory-v1.css "$target:$stage/admin-members-directory-v1.css"
+      - name: Publish an immutable frontend release and verify active Caddy mount
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
+            "GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' python3 -" \
+            < scripts/ops/ovh-deploy-admin-members-directory-v1.py
+      - name: Verify the public admin-directory assets and auth endpoint
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          base='https://neiscircle.site/'
+          def get(path):
+            request=urllib.request.Request(base+path,headers={
+              'Cache-Control':'no-cache','User-Agent':'NEIS-Admin-Members-Release/1'})
+            with urllib.request.urlopen(request,timeout=18) as response:
+              assert response.status==200
+              return response.read().decode('utf-8','replace')
+          html=get('')
+          js=get('scripts/admin-members-directory-v1.js?v=20261202-v1')
+          css=get('styles/admin-members-directory-v1.css?v=20261202-v1')
+          assert 'styles/admin-members-directory-v1.css?v=20261202-v1' in html
+          assert 'scripts/admin-members-directory-v1.js?v=20261202-v1' in html
+          assert 'Members &amp; branches' in js and 'data-member-export' in js
+          assert 'amd-table-scroll' in css and 'position:sticky' in css
+          auth=urllib.request.urlopen('https://supabase.neiscircle.site/auth/v1/settings',timeout=18)
+          assert auth.status==200
+          print('LIVE_ADMIN_MEMBERS_DIRECTORY_JS=PASS')
+          print('LIVE_ADMIN_MEMBERS_DIRECTORY_CSS=PASS')
+          print('LIVE_ORIGINAL_AUTH_ENDPOINT=PASS')
+          print('LIVE_ADMIN_MEMBERS_DIRECTORY_RELEASE=VERIFIED')
+          PY
+      - name: Restore previous frontend release if a public check fails
+        if: failure()
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          if [ -f ~/.ssh/id_ed25519 ]; then
+            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
+              "GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' python3 - --rollback" \
+              < scripts/ops/ovh-deploy-admin-members-directory-v1.py || true
+          fi
