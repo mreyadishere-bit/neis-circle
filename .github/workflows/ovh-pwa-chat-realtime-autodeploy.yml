@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-pwa-chat-realtime-release
+  group: ovh-frontend-caddy-release
   cancel-in-progress: false
 jobs:
   deploy:
@@ -60,6 +60,9 @@ jobs:
           stage="/home/ubuntu/neis-backups/chat-realtime-${{ github.run_id }}"
           new="/home/ubuntu/neis-frontend/releases/chat-realtime-${{ github.run_id }}"
           cd "$root"
+          mkdir -p /home/ubuntu/neis-backups/locks
+          exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
+          flock -w 600 9
           overlay=docker-compose.frontend-public.yml
           test -f "$overlay" || { echo 'PREFLIGHT=OVERLAY_NOT_FOUND'; exit 1; }
           test ! -e "$new" || { echo 'PREFLIGHT=RELEASE_EXISTS'; exit 1; }
