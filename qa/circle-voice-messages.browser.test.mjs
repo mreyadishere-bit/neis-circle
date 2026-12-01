@@ -24,6 +24,9 @@ assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage')
 assert.ok(controls.includes('NEISCircleVoiceRecorderV5'));
 assert.ok(controls.includes('__neisCircleVoiceRecorderV5'));
 assert.ok(controls.includes('boundForms.delete(form)'),'the microphone is restored if the same composer loses its button');
+assert.ok(controls.includes('function handleRecordClick(event)'),'voice-note clicks use delegated handling');
+assert.ok(controls.includes("document.addEventListener('click',handleRecordClick,true)"),'delegated click handler survives cloned composer buttons');
+assert.ok(!controls.includes("record.addEventListener('pointerdown'"),'do not cancel pointerdown on the microphone control');
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
@@ -138,6 +141,11 @@ try {
  });
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
+
+ // Simulate the app replacing only the microphone button while retaining the same form.
+ // The replacement has no node-local listener; delegated handling must still start recording.
+ await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(button=>button.replaceWith(button.cloneNode(true)));
+ await page.waitForTimeout(40);
 
  // Original voice-note flow remains record -> stop -> preview -> send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
