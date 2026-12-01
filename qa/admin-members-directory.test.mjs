@@ -17,6 +17,9 @@ for (const token of [
 ]) assert.ok(js.includes(token), 'Missing member directory feature: ' + token);
 for (const token of ['Members &amp; branches','onboarding_complete','school_name','campus','interests','bio'])
   assert.ok(js.includes(token), 'Missing profile data support: ' + token);
+assert.match(js, /async function loadCompleteDirectory\(force=false\)/, 'Admin directory must explicitly load the full profiles collection.');
+assert.match(js, /\.range\(offset,offset\+pageSize-1\)/, 'Admin directory must page through all profiles instead of relying on Supabase default limits.');
+assert.match(js, /data-member-reload/, 'Admin can refresh the full directory.');
 assert.match(css, /\.amd-table-scroll\{[^}]*max-height:610px/s, 'Table must have an internal scroll area.');
 assert.match(css, /\.amd-table thead th\{[^}]*position:sticky/s, 'Table headings must remain visible while scrolling.');
 assert.match(html, /styles\/admin-members-directory-v1\.css\?v=20261202-v1/, 'Directory CSS must be loaded.');
