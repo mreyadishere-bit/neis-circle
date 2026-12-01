@@ -3,46 +3,45 @@ import fs from 'node:fs';
 import {chromium} from 'playwright';
 
 const voice=fs.readFileSync('scripts/circle-voice-messages-v1.js','utf8');
-const controls=fs.readFileSync('scripts/neis-circle-voice-recorder-20261201-v4.js','utf8');
+const controls=fs.readFileSync('scripts/circle-chat-controls-v2.js','utf8');
 const dictation=fs.readFileSync('scripts/neis-chat-dictation-external-20261201-v4.js','utf8');
 const social=fs.readFileSync('scripts/05-social.js','utf8');
 const index=fs.readFileSync('index.html','utf8');
-const css=fs.readFileSync('styles/neis-circle-voice-recorder-20261201-v4.css','utf8');
+const css=fs.readFileSync('styles/circle-voice-messages-v1.css','utf8');
 const migration=fs.readFileSync('supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql','utf8');
+
 assert.equal(index.split('scripts/circle-voice-messages-v1.js').length-1,1);
-assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').length-1,1);
+assert.equal(index.split('scripts/circle-chat-controls-v2.js').length-1,1);
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
-assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
+assert.equal(index.split('styles/circle-voice-messages-v1.css').length-1,1);
+assert.ok(!index.includes('scripts/neis-circle-voice-recorder-20261201-v4.js'));
+assert.ok(!index.includes('styles/neis-circle-voice-recorder-20261201-v4.css'));
 assert.ok(!index.includes('scripts/chat-voice-v1.js'));
-assert.ok(!index.includes('scripts/circle-chat-controls-v2.js'));
 assert.ok(!index.includes('scripts/circle-chat-voice-record-only-v3.js'));
 assert.ok(!index.includes('scripts/chat-voice-non-circle-v2.js'));
-assert.ok(!index.includes('styles/circle-chat-voice-record-only-v3.css'));
-assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
-assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
+assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/circle-chat-controls-v2.js'));
+assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/circle-chat-controls-v2.js'));
+assert.ok(controls.includes('window.NEISCircleChatVoiceControlsV2='));
 assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
-assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
+assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
+assert.ok(controls.includes('function renderPreview('));
+assert.ok(controls.includes('[data-circle-voice-send]'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
+assert.ok(css.includes('.neis-circle-voice-composer'));
 assert.ok(css.includes('.neis-circle-voice-player'));
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('.neis-circle-voice-preview-track')&&css.includes('.neis-circle-voice-seek'));
 assert.ok(!controls.includes('function pauseRecording(')&&!controls.includes('function resumeRecording('));
 assert.ok(!controls.includes('read receipt')&&!controls.includes('checkmark'));
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
-assert.ok(css.includes('opacity:0!important')&&css.includes('.neis-circle-voice-preview-track'));
-assert.ok(voice.includes('data-circle-voice-wave'));
-assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
-assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
-assert.ok(!controls.includes('Convert speech to text'));
-assert.ok(!dictation.includes('"circleChatInput"'),'Circle Chat is no longer a speech-to-text target');
-assert.ok(dictation.includes('"liveChatInput"')&&dictation.includes('"magnusInput"'),'non-Circle dictation targets are preserved');
+assert.ok(!dictation.includes('"circleChatInput"'),'Circle is a voice-note recorder, not a dictation target');
+assert.ok(dictation.includes('"liveChatInput"')&&dictation.includes('"magnusInput"'),'dictation remains available outside Circle');
 assert.ok(dictation.includes('chat-voice-transcribe'));
 assert.ok(voice.includes('window.NEISCircleVoiceMessages='));
 assert.ok(social.includes('window.NEISCircleVoiceChatBridge={'));
 assert.ok(social.includes("sb.storage.from('circle-audio').upload"));
 assert.ok(social.includes("sb.from('circle_messages').insert"));
 assert.ok(social.includes('createSignedUrl(path,600)'));
-assert.ok(social.includes('window.__NEISCircleVoiceBusy===true'));
+assert.ok(social.includes('window.NEISCircleChatVoiceControlsV2?.scan();'));
+assert.ok(!social.includes('NEISCircleVoiceRecorderV4'));
 assert.equal(migration.split('AND name ~*').length-1,3,'storage policies remain scoped to exact UUID audio paths');
 assert.ok(migration.includes('neis_circle_audio_select_members_v1'));
 
@@ -108,7 +107,7 @@ try {
  await page.waitForSelector('#liveChatForm .neis-voice-controls .neis-voice-mic');
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  await page.addScriptTag({path:'scripts/circle-voice-messages-v1.js'});
- await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v4.js'});
+ await page.addScriptTag({path:'scripts/circle-chat-controls-v2.js'});
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
@@ -127,19 +126,15 @@ try {
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
 
- // Original voice-note flow remains record -> stop -> preview -> send.
+ // First-conversion voice flow: one Circle microphone, then Stop -> preview -> Send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
- assert.equal(await page.locator('#circleChatForm.neis-circle-voice-composing > .neis-circle-voice-composer').count(),1);
- assert.equal(await page.locator('body > .neis-circle-voice-composer').count(),0,'the composer is inside Circle Chat input');
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
- assert.equal(await page.locator('[data-circle-voice-discard] svg').count(),1);
- assert.equal(await page.locator('[data-circle-preview-play] svg').count(),1);
- assert.equal(await page.locator('[data-circle-voice-redo] svg').count(),1);
- assert.equal(await page.locator('[data-circle-voice-send] svg').count(),1);
- assert.equal(await page.locator('.neis-circle-voice-composer').innerText().then(x=>/Voice message preview|Record again|Discard/.test(x)),false);
+ for(const selector of ['[data-circle-voice-discard]','[data-circle-preview-play]','[data-circle-voice-redo]','[data-circle-voice-send]']){
+  assert.equal(await page.locator(selector).count(),1,'missing original V2 voice action '+selector);
+ }
  await page.locator('[data-circle-preview-play]').click();
  await page.locator('[data-circle-voice-send]').click();
  await page.waitForFunction(()=>window.__sent.length===1);
@@ -154,10 +149,10 @@ try {
  assert.equal(await player.locator('[data-circle-voice-seek]').count(),1);
  assert.equal(await player.locator('[data-circle-voice-wave]').count(),1);
  assert.equal(await page.locator('#circleChatFlow .bubble > time').innerText(),'16:48');
- assert.doesNotMatch(await player.innerText(),/Voice message/i);
+ assert.match(await player.innerText(),/Voice message/i);
  await page.locator('#circleChatFlow [data-circle-voice-play]').click();
  await page.locator('#circleChatFlow [data-circle-voice-speed]').click();
- assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5x');
+ assert.equal(await page.locator('#circleChatFlow [data-circle-voice-speed]').innerText(),'1.5×');
 
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
@@ -169,8 +164,8 @@ try {
  assert.equal(await page.evaluate(()=>window.__sent.length),1,'speech-to-text outside Circle must not send a voice message');
  assert.equal(errors.length,0,errors.join('; '));
  await page.close();
- console.log('CIRCLE_SINGLE_MICROPHONE_RECORD_ONLY=PASS');
- console.log('CIRCLE_VOICE_NOTE_RECORD_PREVIEW_SEND_AND_PLAYBACK=PASS');
+ console.log('CIRCLE_INITIAL_SINGLE_MICROPHONE=PASS');
+ console.log('CIRCLE_FIRST_CONVERSION_RECORD_PREVIEW_SEND_AND_PLAYBACK=PASS');
  console.log('CIRCLE_MICROPHONE_SURVIVES_DYNAMIC_FORM_RENDER=PASS');
  console.log('CIRCLE_TRANSCRIPTION_REMOVED_AND_NON_CIRCLE_DICTATION_PRESERVED=PASS');
  console.log('VOICE_MESSAGES_CIRCLE_ONLY=PASS');
