@@ -266,7 +266,7 @@ async function loadCirclePinnedMessages(circleId){
 function circlePinExpiryText(message){return message.pin_expires_at?t('Until','حتى')+' '+when(message.pin_expires_at):t('Until unpinned','حتى إلغاء التثبيت')}
 function circlePinnedPanelInner(circleId){
   const pins=activeCirclePins(circleId);
-  return pins.map(message=>{const sender={...profileData(message.sender_id),...(message.profile||{})};return `<div class="circle-pinned-item"><button type="button" class="circle-pinned-open" data-circle-pin-jump="${esc(message.id)}"><span class="circle-pin-icon">📌</span><span><b>${esc(sender?.full_name||t('Student','طالب'))}</b><small dir="auto">${esc(message.body||t('Message','رسالة'))}</small><em>${esc(circlePinExpiryText(message))}</em></span></button>${canPinCircleMessage(circleId)?`<button type="button" class="circle-pinned-unpin" data-circle-unpin="${esc(message.id)}" aria-label="${t('Unpin message','إلغاء تثبيت الرسالة')}">×</button>`:''}</div>`}).join('');
+  return pins.map(message=>{const sender={...profileData(message.sender_id),...(message.profile||{})};return `<div class="circle-pinned-item"><button type="button" class="circle-pinned-open" data-circle-pin-jump="${esc(message.id)}"><span class="circle-pin-icon">📌</span><span><b>${esc(sender?.full_name||t('Student','طالب'))}</b><small dir="auto">${esc((window.NEISCircleVoiceMessages?.displayLabel?.(message.body)||message.body)||t('Message','رسالة'))}</small><em>${esc(circlePinExpiryText(message))}</em></span></button>${canPinCircleMessage(circleId)?`<button type="button" class="circle-pinned-unpin" data-circle-unpin="${esc(message.id)}" aria-label="${t('Unpin message','إلغاء تثبيت الرسالة')}">×</button>`:''}</div>`}).join('');
 }
 let circlePinExpiryTimer=null;
 function scheduleCirclePinExpiryRefresh(circleId){
@@ -2084,7 +2084,7 @@ function circleReplyComposer(circleId){
     ?state.circleMessages.find(m=>same(m.id,state.circleReplyTo.messageId)):null;
   if(!reply)return '';
   const sender=reply.profile||profileData(reply.sender_id);
-  return `<div class="dm-reply-preview circle-reply-preview" data-circle-reply-preview><div><b>${esc(sender?.full_name||t('Student','طالب'))}</b><span dir="auto">${esc(reply.deleted_at?t('Message deleted','تم حذف الرسالة'):reply.body||t('Message','رسالة'))}</span></div><button type="button" data-cancel-circle-reply aria-label="${t('Cancel reply','إلغاء الرد')}" onpointerdown="event.preventDefault();event.stopPropagation();window.cancelCircleReply?.();return false" onclick="event.preventDefault();event.stopPropagation();window.cancelCircleReply?.();return false">×</button></div>`;
+  return `<div class="dm-reply-preview circle-reply-preview" data-circle-reply-preview><div><b>${esc(sender?.full_name||t('Student','طالب'))}</b><span dir="auto">${esc(reply.deleted_at?t('Message deleted','تم حذف الرسالة'):(window.NEISCircleVoiceMessages?.displayLabel?.(reply.body)||reply.body)||t('Message','رسالة'))}</span></div><button type="button" data-cancel-circle-reply aria-label="${t('Cancel reply','إلغاء الرد')}" onpointerdown="event.preventDefault();event.stopPropagation();window.cancelCircleReply?.();return false" onclick="event.preventDefault();event.stopPropagation();window.cancelCircleReply?.();return false">×</button></div>`;
 }
 function setCircleReplyTarget(messageId){
   const message=state.circleMessages.find(m=>same(m.id,messageId));
@@ -2273,16 +2273,84 @@ async function copyMeetingInvite(m){if(!m)return;const link=meetingInviteLink(m)
 function meetingCard(m){const d=new Date(m.starts_at),day=new Intl.DateTimeFormat(state.lang==='ar'?'ar-EG':'en-GB',{day:'2-digit'}).format(d),month=new Intl.DateTimeFormat(state.lang==='ar'?'ar-EG':'en-GB',{month:'short'}).format(d),manageable=same(m.creator_id,authUser.id)||canModerateCircle(m.circle_id),canJoin=membership(m.circle_id)?.status==='active'||state.isAdmin,ended=!!m.ended_at,endAt=d.getTime()+Number(m.duration_minutes||60)*60000,live=!ended&&Date.now()>=d.getTime()&&Date.now()<endAt,status=ended?t('Ended','انتهى'):live?t('Live','مباشر'):t('Upcoming','قادم');return `<article class="meeting-card ${ended?'ended':''}" data-meeting-card="${esc(m.id)}"><time class="meeting-date" datetime="${esc(m.starts_at)}"><b>${day}</b><span>${month}</span></time><div><div class="meeting-card-title"><h3>${esc(m.title)}</h3><span class="status-pill ${live?'live':''}">${status}</span></div><p>${esc(m.description||t('Circle video meeting','اجتماع فيديو للمجتمع'))}</p><p>${when(m.starts_at)} · ${m.duration_minutes} ${t('min','دقيقة')} · ${t('by','بواسطة')} ${esc(m.creator?.full_name||profileData(m.creator_id).full_name)}</p><div class="meeting-actions">${canJoin&&!ended?`<button class="primary" data-join-meeting="${m.id}">${t('Join meeting','دخول الاجتماع')}</button>`:!canJoin&&!ended?`<button class="secondary" data-v6-circle-join="${m.circle_id}">${t('Join Circle to attend','انضم للمجتمع للحضور')}</button>`:''}<button class="secondary" data-copy-meeting-invite="${m.id}">${t('Invite link','رابط الدعوة')}</button>${manageable&&!ended&&live?`<button class="secondary danger" data-end-meeting="${m.id}">${t('End meeting','إنهاء الاجتماع')}</button>`:''}${manageable&&!live?`<button class="secondary danger" data-delete-meeting="${m.id}">${t('Delete','حذف')}</button>`:''}</div></div></article>`}
 function circleMessageBubble(m,previous){
   const mine=same(m.sender_id,authUser.id),manageable=mine||canModerateCircle(m.circle_id),grouped=previous&&same(previous.sender_id,m.sender_id)&&(new Date(m.created_at)-new Date(previous.created_at)<300000),quoted=m.reply_to_id?state.circleMessages.find(x=>same(x.id,m.reply_to_id)):null,sender={...profileData(m.sender_id),...(m.profile||{})},pinned=circleMessagePinActive(m);
-  const quote=quoted?(()=>{const qp={...profileData(quoted.sender_id),...(quoted.profile||{})};return `<div class="message-reply-quote" role="button" tabindex="0" data-circle-reply-jump="${esc(quoted.id)}" aria-label="${t('Go to original message','الانتقال إلى الرسالة الأصلية')}"><b>${esc(qp?.full_name||t('Student','طالب'))}</b><span dir="auto">${esc(quoted.deleted_at?t('Message deleted','تم حذف الرسالة'):quoted.body||t('Message','رسالة'))}</span></div>`})():'';
+  const quote=quoted?(()=>{const qp={...profileData(quoted.sender_id),...(quoted.profile||{})};return `<div class="message-reply-quote" role="button" tabindex="0" data-circle-reply-jump="${esc(quoted.id)}" aria-label="${t('Go to original message','الانتقال إلى الرسالة الأصلية')}"><b>${esc(qp?.full_name||t('Student','طالب'))}</b><span dir="auto">${esc(quoted.deleted_at?t('Message deleted','تم حذف الرسالة'):(window.NEISCircleVoiceMessages?.displayLabel?.(quoted.body)||quoted.body)||t('Message','رسالة'))}</span></div>`})():'';
   const sharedCard=m.deleted_at?'':sharedChatContentCard(m);
   return `<div class="chat-message circle-message ${mine?'mine':''} ${grouped?'grouped':''} ${m.deleted_at?'deleted':''} ${pinned?'is-pinned':''}" data-message-id="${esc(m.id)}" data-circle-message-id="${esc(m.id)}" data-message-deletable="${manageable?'1':'0'}" data-message-pinnable="${canPinCircleMessage(m.circle_id)&&!m.deleted_at?'1':'0'}">${circleChatAvatar(sender)}<div class="circle-message-stack">${!mine&&!grouped?`<button class="circle-message-author author-link" data-open-profile="${m.sender_id}">${esc(sender?.full_name||t('Student','طالب'))}</button>`:''}<span class="bubble ${mine?'mine':''}">${quote}<span class="message-text" dir="auto">${m.deleted_at?t('Message deleted','تم حذف الرسالة'):safeChatLinks(m.body)}</span>${sharedCard}<time>${when(m.created_at)}${m.edited_at?` · ${t('edited','معدلة')}`:''}${pinned?` · 📌 ${t('pinned','مثبتة')}`:''}</time><div class="message-reactions">${m.deleted_at?'':messageReactionChips('circle',m.id)}</div>${!m.deleted_at?`<button type="button" class="message-actions-trigger" data-message-actions-trigger aria-label="${t('Message actions','خيارات الرسالة')}">•••</button>`:''}</span></div></div>`
 }
+window.NEISCircleVoiceChatBridge={
+  async sendVoiceMessage({blob,durationMs,mimeType}={}){
+    const circleId=state.activeCircleId,userId=authUser?.id;
+    if(!sb||!userId||!circleId||state.view!=='circle-detail'||state.circleTab!=='chat')throw new Error('Circle chat is no longer active');
+    const member=(state.circleMembers||[]).find(row=>same(row.circle_id,circleId)&&same(row.user_id,userId));
+    if(!member||member.status!=='active')throw new Error('An active Circle membership is required');
+    if(!(blob instanceof Blob)||!window.NEISCircleVoiceMessages?.encodeBody)throw new Error('Voice recording is unavailable');
+    const baseMime=String(mimeType||blob.type||'audio/webm').split(';')[0];
+    const ext=baseMime==='audio/mp4'?'m4a':baseMime==='audio/ogg'?'ogg':'webm';
+    const randomId=window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return(ch==='x'?r:(r&3|8)).toString(16)});
+    const path=userId+'/'+circleId+'/'+randomId+'.'+ext;
+    const chatForm=$('#circleChatForm');
+    if(!chatForm)throw new Error('Circle composer is unavailable');
+    if(chatForm.dataset.sending==='1')throw new Error('A Circle message is already being sent');
+    const sendButton=chatForm.querySelector('[data-chat-send]');
+    chatForm.dataset.sending='1';if(sendButton)sendButton.disabled=true;
+    const reply=activeCircleReply();
+    let uploaded=false;
+    try{
+      const upload=await sb.storage.from('circle-audio').upload(path,blob,{contentType:baseMime,cacheControl:'3600',upsert:false});
+      if(upload.error)throw upload.error;
+      uploaded=true;
+      const body=window.NEISCircleVoiceMessages.encodeBody({bucket:'circle-audio',path,durationMs,mimeType:baseMime,bytes:blob.size});
+      const result=await sb.from('circle_messages').insert({
+        circle_id:circleId,
+        sender_id:userId,
+        body,
+        reply_to_id:reply?.id||null
+      }).select(chatFields.circleMessage).single();
+      if(result.error)throw result.error;
+      const message={...result.data,profile:profileData(userId)};
+      if(!state.circleMessages.some(item=>same(item.id,message.id)))state.circleMessages.push(message);
+      state.circleMessages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      if(reply&&state.circleReplyTo&&same(state.circleReplyTo.circleId,circleId)&&same(state.circleReplyTo.messageId,reply.id))clearCircleReplyTarget();
+      if(state.view==='circle-detail'&&state.circleTab==='chat'&&same(state.activeCircleId,circleId)){
+        const flow=$('#circleChatFlow');
+        if(flow&&!flow.querySelector('[data-message-id="'+CSS.escape(String(message.id))+'"]')){
+          const before=state.circleMessages.filter(item=>same(item.circle_id,circleId)&&!item.deleted_at&&!same(item.id,message.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).at(-1);
+          flow.insertAdjacentHTML('beforeend',circleMessageBubble(message,before));
+          flow.scrollTop=flow.scrollHeight;
+          bindV6(flow);
+          scrollActiveCircleChatToBottom();
+        }
+        syncCirclePinnedPanel(circleId);
+      }
+      return message;
+    }catch(error){
+      if(uploaded)await sb.storage.from('circle-audio').remove([path]).catch(()=>{});
+      throw error;
+    }finally{
+      chatForm.dataset.sending='';
+      if(sendButton)sendButton.disabled=false;
+    }
+  },
+  async createPlaybackUrl(path){
+    if(typeof path!=='string'||!/^([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.(webm|m4a|ogg)$/i.test(path))throw new Error('Invalid voice attachment path');
+    const {data,error}=await sb.storage.from('circle-audio').createSignedUrl(path,3600);
+    if(error||!data?.signedUrl)throw error||new Error('Could not create a secure playback link');
+    return data.signedUrl;
+  },
+  async removeAttachment(path){
+    if(typeof path!=='string'||!/^([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.(webm|m4a|ogg)$/i.test(path))return false;
+    const {error}=await sb.storage.from('circle-audio').remove([path]);
+    if(error)throw error;
+    return true;
+  }
+};
+
 function confirmAction(title,copy){return new Promise(resolve=>{openModal(`<div class="modal-head"><div><h2>${esc(title)}</h2><p>${esc(copy)}</p></div><button class="close" data-confirm-no>×</button></div><p class="confirm-copy">${t('This action is saved to the database and cannot be undone.','سيُحفظ هذا الإجراء في قاعدة البيانات ولا يمكن التراجع عنه.')}</p><div class="modal-actions"><button class="secondary" data-confirm-no>${t('Cancel','إلغاء')}</button><button class="primary danger" data-confirm-yes>${t('Delete','حذف')}</button></div>`);$$('[data-confirm-no]').forEach(b=>b.onclick=()=>{closeModal();resolve(false)});$('[data-confirm-yes]').onclick=()=>{closeModal();resolve(true)}})}
 async function removeMediaUrl(url){if(!url)return;const marker='/storage/v1/object/public/community-media/',i=url.indexOf(marker);if(i<0)return;const path=decodeURIComponent(url.slice(i+marker.length));if(path)await sb.storage.from('community-media').remove([path])}
 async function deletePost(id){const p=byId(state.posts,id);if(!p||!await confirmAction(t('Delete post?','حذف المنشور؟'),p.title))return;const {error}=await sb.from('posts').delete().eq('id',id);if(error){toast(safeError(error,'delete this post'));return}handlePostRealtime({eventType:'DELETE',old:{id:p.id}});for(const url of postImages(p))await removeMediaUrl(url);toast(t('Post deleted.','تم حذف المنشور.'))}
 async function deleteGalleryItem(id){const g=byId(state.gallery,id);if(!g||!await confirmAction(t('Delete gallery item?','حذف عنصر المعرض؟'),(g.caption_en||g.caption_ar||t('This image','هذه الصورة'))))return;const {error}=await sb.from('gallery_items').delete().eq('id',id);if(error){toast(safeError(error,'delete this gallery item'));return}state.gallery=state.gallery.filter(item=>!same(item.id,id));window.NEISSecondaryData?.invalidate?.('gallery');window.NEISSecondaryData?.seed?.('gallery',state.gallery);await removeMediaUrl(g.image_url);render();toast(t('Gallery item deleted.','تم حذف عنصر المعرض.'))}
 async function deleteArticle(id){const a=byId(state.articles,id);if(!a||!await confirmAction(t('Delete article?','حذف المقال؟'),a.title_en||a.title_ar))return;const {error}=await sb.from('articles').delete().eq('id',id);if(error){toast(safeError(error,'delete this article'));return}state.articles=state.articles.filter(item=>!same(item.id,id));window.NEISSecondaryData?.invalidate?.('articles');window.NEISSecondaryData?.seed?.('articles',state.articles);await removeMediaUrl(a.cover_url);render();toast(t('Article deleted.','تم حذف المقال.'))}
-async function deleteCircleMessage(id){const m=byId(state.circleMessages,id);if(!m||!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('It will remain as a deleted-message marker.','ستبقى علامة توضح أن الرسالة حُذفت.')))return;const {data,error}=await sb.rpc('neis_circle_delete_message',{p_message_id:Number(id)});if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}await handleCircleMessageRealtime({eventType:'UPDATE',new:data,old:m})}
+async function deleteCircleMessage(id){const m=byId(state.circleMessages,id);if(!m||!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('It will remain as a deleted-message marker.','ستبقى علامة توضح أن الرسالة حُذفت.')))return false;const {data,error}=await sb.rpc('neis_circle_delete_message',{p_message_id:Number(id)});if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return false}if(String(m.body||'').startsWith('[[NEIS_CIRCLE_VOICE_V1]]'))await window.NEISCircleVoiceMessages?.removeAttachment?.(m.body);await handleCircleMessageRealtime({eventType:'UPDATE',new:data,old:m});return true}
 async function deleteDirectMessage(id){const m=byId(state.liveMessages,id);if(!m||(!same(m.sender_id,authUser.id)&&!state.isAdmin)||!await confirmAction(t('Permanently delete message?','حذف الرسالة نهائيًا؟'),t('The message will disappear for everyone and cannot be restored.','ستختفي الرسالة لدى الجميع ولا يمكن استعادتها.')))return;const messageId=String(id||'').trim();if(!messageId){toast(t('This message could not be identified.','تعذر تحديد هذه الرسالة.'));return}const {data,error}=await sb.rpc('delete_direct_message',{message_id_input:messageId});if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}state.liveMessages=state.liveMessages.filter(item=>!same(item.id,messageId));render();toast(t('Message permanently deleted.','تم حذف الرسالة نهائيًا.'))}
 async function deleteConversation(id){
   if(!id||!await confirmAction(
@@ -4158,7 +4226,7 @@ window.NEISChatActionBridge={
       if(!message)return {canDelete:false,canEdit:false,canPin:false,isPinned:false};
       return {
         canDelete:!message.deleted_at&&(same(message.sender_id,authUser?.id)||canModerateCircle(message.circle_id)),
-        canEdit:!message.deleted_at&&same(message.sender_id,authUser?.id),
+        canEdit:!message.deleted_at&&same(message.sender_id,authUser?.id)&&!String(message.body||'').startsWith('[[NEIS_CIRCLE_VOICE_V1]]'),
         canPin:!message.deleted_at&&canPinCircleMessage(message.circle_id),
         isPinned:circleMessagePinActive(message)
       };
