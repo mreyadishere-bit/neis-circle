@@ -605,15 +605,15 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
 #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-seek{
   position:absolute!important;
   z-index:5!important;
-  top:50%!important;
+  top:17px!important;
   left:0!important;
   width:100%!important;
-  height:24px!important;
+  height:21px!important;
   margin:0!important;
   padding:0!important;
   opacity:0!important;
   accent-color:transparent!important;
-  transform:translateY(-50%)!important;
+  transform:none!important;
   cursor:pointer!important;
 }
 #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-seek:focus-visible{
