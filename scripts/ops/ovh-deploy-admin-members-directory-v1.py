@@ -68,7 +68,9 @@ def deploy():
  ensure("scripts/02-content-admin.js" in live_index and
   "scripts/multi-school-v1.js" in live_index and
   "</head>" in live_index and "</body>" in live_index,"EXPECTED_ADMIN_APP_MISSING")
- ensure(CSS_REF not in live_index and JS_REF not in live_index,"DIRECTORY_ALREADY_REFERENCED")
+ css_already=CSS_REF in live_index
+ js_already=JS_REF in live_index
+ ensure(css_already==js_already,"DIRECTORY_REFERENCE_MISMATCH")
  ensure(live_index.count("scripts/multi-school-v1.js")==1,"MULTI_SCHOOL_SCRIPT_COUNT_INVALID")
  ensure(not DEST.exists() and not Path(str(DEST)+".building").exists(),"RELEASE_ALREADY_EXISTS")
  original_overlay=OVERLAY.read_text()
@@ -81,10 +83,13 @@ def deploy():
  shutil.copytree(source,temp)
  shutil.copy2(staged_js,temp/"scripts/admin-members-directory-v1.js")
  shutil.copy2(staged_css,temp/"styles/admin-members-directory-v1.css")
- html=live_index.replace("</head>",'  <link rel="stylesheet" href="'+CSS_REF+'">'+"\n"+'</head>',1)
- pattern=r'(<script\b[^>]*src="scripts/multi-school-v1\.js(?:\?[^"]*)?"[^>]*></script>)'
- updated,count=re.subn(pattern,lambda match:match.group(1)+'\n  <script src="'+JS_REF+'" defer></script>',html,count=1)
- ensure(count==1,"MULTI_SCHOOL_INSERTION_FAILED")
+ html=live_index
+ if CSS_REF not in html:
+  html=html.replace("</head>",'  <link rel="stylesheet" href="'+CSS_REF+'">'+"\n"+'</head>',1)
+ if JS_REF not in html:
+  pattern=r'(<script\b[^>]*src="scripts/multi-school-v1\.js(?:\?[^"]*)?"[^>]*></script>)'
+  updated,count=re.subn(pattern,lambda match:match.group(1)+'\n  <script src="'+JS_REF+'" defer></script>',html,count=1)
+  ensure(count==1,"MULTI_SCHOOL_INSERTION_FAILED")
  (temp/"index.html").write_text(updated)
  ensure(sum(item.is_file() for item in temp.rglob("*"))==files_before+2,"RELEASE_FILE_COUNT_MISMATCH")
  ensure(CSS_REF in updated and JS_REF in updated and updated.count("scripts/admin-members-directory-v1.js")==1,
