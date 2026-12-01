@@ -1272,3 +1272,11 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   #view #circleChatForm .neis-circle-voice-preview-track{min-width:36px!important}
   #view #circleChatForm .neis-circle-voice-live b{display:none!important}
 }
+
+/* Keep every action on the same WhatsApp-style horizontal control row. */
+#view #circleChatForm .neis-circle-voice-composer,
+#view #circleChatForm .neis-circle-voice-composer.is-recording,
+#view #circleChatForm .neis-circle-voice-composer.is-preview{
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+}
