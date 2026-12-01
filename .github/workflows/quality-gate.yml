@@ -75,6 +75,8 @@ jobs:
           sleep 2
       - name: Run browser smoke
         run: npm run qa:smoke
+      - name: Run Circle voice-message browser regression
+        run: node qa/circle-voice-messages.browser.test.mjs
       - name: Print server log on failure
         if: failure()
         run: cat /tmp/neis-http.log || true
