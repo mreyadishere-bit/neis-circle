@@ -175,8 +175,9 @@ function bindWaveSeek(wave,session,audio){
   const rect=wave.getBoundingClientRect();
   if(!rect.width)return;
   const ratio=clamp((clientX-rect.left)/rect.width,0,1);
-  const duration=Number.isFinite(audio.duration)?audio.duration:session.durationMs/1000;
-  if(duration>0)audio.currentTime=ratio*duration;
+  const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
+  if(duration)audio.currentTime=ratio*duration;
+  else session.pendingPreviewSeek=ratio;
   updateWave(wave,ratio);
  };
  wave.addEventListener('pointerdown',event=>{
@@ -196,8 +197,9 @@ function bindWaveSeek(wave,session,audio){
   else if(event.key==='End')next=1;
   else return;
   event.preventDefault();
-  const duration=Number.isFinite(audio.duration)?audio.duration:session.durationMs/1000;
-  if(duration>0)audio.currentTime=next*duration;
+  const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
+  if(duration)audio.currentTime=next*duration;
+  else session.pendingPreviewSeek=next;
   updateWave(wave,next);
  });
 }
@@ -230,6 +232,10 @@ function renderPreview(session){
  const time=p.querySelector('[data-circle-preview-time]');
  const update=()=>{
   const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:session.durationMs/1000;
+  if(Number.isFinite(audio.duration)&&audio.duration>0&&Number.isFinite(session.pendingPreviewSeek)){
+   audio.currentTime=session.pendingPreviewSeek*audio.duration;
+   delete session.pendingPreviewSeek;
+  }
   const current=audio.ended?duration:(audio.currentTime||0);
   updateWave(wave,duration?current/duration:0);
   if(time)time.textContent=audio.ended?timeText(session.durationMs):timeText(current*1000)+' / '+timeText(session.durationMs);
