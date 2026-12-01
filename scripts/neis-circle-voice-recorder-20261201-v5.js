@@ -4,7 +4,7 @@
  */
 (()=>{
 'use strict';
-if(window.NEISCircleVoiceRecorderV5?.version==='5.4')return;
+if(window.NEISCircleVoiceRecorderV5?.version==='5.5')return;
 window.__neisCircleVoiceRecorderV5=true;
 
 const FORMATS=[
@@ -18,7 +18,7 @@ const MAX_BYTES=7_800_000;
 let active=null;
 let preview=null;
 const boundForms=new WeakSet();
-const boundActivationForms=new WeakSet();
+let lastInputActivation=null;
 const isArabic=()=>String(document.documentElement.lang||'').toLowerCase().startsWith('ar');
 const tr=(en,ar)=>isArabic()?ar:en;
 const timeText=ms=>{
@@ -78,22 +78,6 @@ function bindForm(form){
  const input=form.querySelector('#circleChatInput');
  const send=form.querySelector('[data-chat-send]');
  if(!input||!send)return;
- // Backup activation at the composer level, retained if the button node is replaced.
- if(!boundActivationForms.has(form)){
-  const activateFromComposer=event=>{
-   if((event.type==='pointerdown'||event.type==='mousedown')&&(event.button!==0||event.isPrimary===false))return;
-   const target=event.target?.closest?.('[data-circle-voice-record]');
-   if(!target||!form.contains(target))return;
-   if(event.type==='click')event.preventDefault();
-   event.stopImmediatePropagation();
-   activateRecordButton(target);
-  };
-  form.addEventListener('pointerdown',activateFromComposer,true);
-  form.addEventListener('mousedown',activateFromComposer,true);
-  form.addEventListener('touchstart',activateFromComposer,true);
-  form.addEventListener('click',activateFromComposer,true);
-  boundActivationForms.add(form);
- }
 
  // Circle Chat has one microphone only: the voice-note recorder.
  // Remove stale speech-to-text UI from previously cached page versions.
@@ -173,14 +157,31 @@ function handleRecordActivation(event){
  if((event.type==='pointerdown'||event.type==='mousedown')&&(event.isPrimary===false||event.button!==0))return;
  const target=findRecordButtonAtPoint(event);
  if(!target)return;
- // Capture before other handlers, including a transparent layer above the composer.
+ // Pointer activation begins on pointerdown. The browser then emits mousedown
+ // and click for the same gesture; never interpret those compatibility events
+ // as a second press (which would immediately stop a new recording).
+ if(event.type==='click'&&event.detail>0){
+  if(lastInputActivation?.target===target)lastInputActivation=null;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  return;
+ }
+ const now=performance.now();
+ if(event.type==='click'&&lastInputActivation?.target===target&&now-lastInputActivation.at<800){
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  return;
+ }
  event.stopImmediatePropagation();
  if(event.type==='click')event.preventDefault();
+ else lastInputActivation={target,at:now};
  activateRecordButton(target);
 }
 window.addEventListener('pointerdown',handleRecordActivation,true);
-window.addEventListener('mousedown',handleRecordActivation,true);
-window.addEventListener('touchstart',handleRecordActivation,true);
+if(typeof window.PointerEvent!=='function'){
+ window.addEventListener('mousedown',handleRecordActivation,true);
+ window.addEventListener('touchstart',handleRecordActivation,true);
+}
 window.addEventListener('click',handleRecordActivation,true);
 
 function cleanupStream(stream){
@@ -388,5 +389,5 @@ window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);
 });
-window.NEISCircleVoiceRecorderV5={version:'5.4',scan,activateRecordButton};
+window.NEISCircleVoiceRecorderV5={version:'5.5',scan,activateRecordButton};
 })();

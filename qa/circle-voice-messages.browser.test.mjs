@@ -27,10 +27,11 @@ assert.ok(controls.includes('boundForms.delete(form)'),'the microphone is restor
 assert.ok(controls.includes('function handleRecordActivation(event)'),'voice-note activation is captured before document handlers');
 assert.ok(controls.includes("window.addEventListener('pointerdown',handleRecordActivation,true)"),'voice recording starts before document capture handlers');
 assert.ok(controls.includes("window.addEventListener('click',handleRecordActivation,true)"),'keyboard click fallback is registered on window capture');
-assert.ok(controls.includes("window.addEventListener('mousedown',handleRecordActivation,true)"),'mouse fallback is registered on window capture');
-assert.ok(controls.includes("window.addEventListener('touchstart',handleRecordActivation,true)"),'touch fallback is registered on window capture');
+assert.ok(controls.includes("if(typeof window.PointerEvent!=='function')")||controls.includes("if(typeof window.PointerEvent!== 'function')"),'legacy mouse/touch fallback is limited to browsers without Pointer Events');
+assert.ok(controls.includes("event.type==='click'&&event.detail>0"),'compatibility click cannot activate a second time after pointerdown');
 assert.ok(controls.includes('event.composedPath()'),'mic activation supports composed and retargeted events');
-assert.ok(controls.includes('const boundActivationForms=new WeakSet()'),'composer-local fallback stays bound when a button node is replaced');
+assert.ok(!controls.includes("form.addEventListener('mousedown'"),'the form does not bind a duplicate mouse activation path');
+assert.ok(!controls.includes("form.addEventListener('touchstart'"),'the form does not bind a duplicate touch activation path');
 assert.ok(controls.includes('is-requesting'),'the mic shows pending permission feedback');
 assert.ok(controls.includes("event.stopImmediatePropagation()"),'legacy document capture cannot swallow Circle recorder activation');
 assert.ok(!controls.includes("record.addEventListener('pointerdown'"),'do not cancel pointerdown on the microphone control');
@@ -169,7 +170,7 @@ try {
  // A previous V4 global must not prevent V5 from initializing.
  await page.evaluate(()=>{window.__neisCircleVoiceRecorderV4=true});
  await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v5.js'});
- await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.4');
+ await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.5');
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
@@ -214,6 +215,8 @@ try {
  // Test a normal direct press on the microphone itself before the overlay case.
  await record.click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
+ await page.waitForTimeout(120);
+ assert.ok(await page.locator('.neis-circle-voice-composer.is-recording').count()===1,'one physical press must not immediately stop the recorder');
  assert.equal(await page.evaluate(()=>window.__micRequests),1,'a direct microphone press starts recording');
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
@@ -232,6 +235,8 @@ try {
  assert.ok(blockerBox,'overlay fixture must cover the microphone');
  await page.mouse.click(blockerBox.x+blockerBox.width/2,blockerBox.y+blockerBox.height/2);
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
+ await page.waitForTimeout(120);
+ assert.ok(await page.locator('.neis-circle-voice-composer.is-recording').count()===1,'overlay-recovered press must remain one recording');
  assert.equal(await page.evaluate(()=>window.__micRequests),2,'a press intercepted by a transparent overlay still starts recording');
  assert.equal(await page.evaluate(()=>window.__documentMicEvents),0,'window capture handles the mic before document handlers');
  await page.locator('#mic-hit-test-blocker').evaluate(blocker=>blocker.remove());
