@@ -219,7 +219,7 @@ try {
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopFormWidth>560,'the parent form retains the full chat layout width without becoming the visible card');
  const recordingDock=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return p.right-r.right});
-  assert.ok(recordingDock>=0&&recordingDock<=18,'the recording card is aligned to the right edge of Circle chat');
+  assert.ok(recordingDock>=0&&recordingDock<=18,'the recording card is aligned to the right edge of its full-width composer shell');
  // The older renderer inserts its voice panel as a sibling immediately before the form.
  const legacySiblingMetrics=await page.evaluate(()=>{
   const form=document.querySelector('#circleChatForm');
@@ -367,9 +367,9 @@ try {
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
- const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form);return {width:r.width,rightGap:p.right-r.right,isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow}});
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form);return {width:r.width,rightGap:f.right-r.right,isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow}});
  assert.ok(adoptedMetrics.width>=419&&adoptedMetrics.width<=420,'recording card is constrained to 420px');
- assert.ok(adoptedMetrics.rightGap>=0&&adoptedMetrics.rightGap<=18,'recording card is aligned to the right edge of Circle chat');
+ assert.ok(adoptedMetrics.rightGap>=-1&&adoptedMetrics.rightGap<=2,'recording card is aligned to the right edge of Circle chat');
  assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
  assert.ok(adoptedMetrics.formWidth>560,'form keeps full layout width without drawing a full-width card');
  assert.equal(adoptedMetrics.formBorder,'0px','full-width parent form border is removed while recording');
