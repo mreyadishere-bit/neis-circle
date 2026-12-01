@@ -21,7 +21,9 @@ assert.ok(!index.includes('styles/circle-chat-voice-record-only-v3.css'));
 assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v5.js'));
 assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v5.js'));
 assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
-assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
+assert.ok(controls.includes('NEISCircleVoiceRecorderV5'));
+assert.ok(controls.includes('__neisCircleVoiceRecorderV5'));
+assert.ok(controls.includes('boundForms.delete(form)'),'the microphone is restored if the same composer loses its button');
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
@@ -108,7 +110,10 @@ try {
  await page.waitForSelector('#liveChatForm .neis-voice-controls .neis-voice-mic');
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  await page.addScriptTag({path:'scripts/circle-voice-messages-v1.js'});
+ // A previous V4 global must not prevent V5 from initializing.
+ await page.evaluate(()=>{window.__neisCircleVoiceRecorderV4=true});
  await page.addScriptTag({path:'scripts/neis-circle-voice-recorder-20261201-v5.js'});
+ await page.waitForFunction(()=>window.NEISCircleVoiceRecorderV5?.version==='5.1');
  const record=page.locator('#circleChatForm [data-circle-voice-record]');
  await record.waitFor();
  assert.equal(await record.count(),1);
@@ -116,6 +121,11 @@ try {
  assert.equal(await page.locator('#circleChatForm .neis-circle-dictation').count(),0);
  assert.equal(await page.locator('#circleChatForm button[data-circle-voice-record] svg').count(),1);
  assert.equal(await page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic').count(),1);
+
+ // The same form can survive a child-only rerender that removes the microphone.
+ await record.evaluate(button=>button.remove());
+ await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
+ assert.equal(await record.count(),1,'V5 restores the microphone on the same form node');
 
  // The single Circle microphone survives dynamic composer recreation.
  await page.locator('#circleChatForm').evaluate(form=>{
