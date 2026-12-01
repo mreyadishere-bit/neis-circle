@@ -164,7 +164,7 @@ jobs:
           css_count=len(list(re.finditer(css_pattern,html)))
           if css_count!=1: raise SystemExit('DICTATION_CSS_COUNT='+str(css_count))
           new_css=f'<link rel="stylesheet" href="styles/neis-circle-voice-recorder-20261201-v6.css?v=circle-record-only-v6-{run}">'
-          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4|neis-circle-voice-recorder-20261201-v6)\\.css(?:\?[^\"]*)?"[^>]*>'
+          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4|neis-circle-voice-recorder-20261201-v6)\.css(?:\?[^\"]*)?"[^>]*>'
           old_css_count=len(list(re.finditer(old_css_pattern,html)))
           if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
           if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
