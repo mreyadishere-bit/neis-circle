@@ -566,3 +566,11 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   pointer-events:auto!important;
   touch-action:manipulation!important;
 }
+
+
+/* v5.6 — visible feedback while the browser requests microphone access. */
+#view #circleChatForm .neis-circle-voice-trigger.is-requesting{
+  color:var(--accent,#256d86)!important;
+  background:color-mix(in srgb,var(--accent,#256d86) 12%,transparent)!important;
+  opacity:.9!important;
+}
