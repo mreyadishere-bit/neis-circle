@@ -77,6 +77,8 @@ def deploy():
  ensure(original_overlay.count(str(source))==1,"OVERLAY_SOURCE_MISMATCH")
  files_before=sum(item.is_file() for item in source.rglob("*"))
  ensure(files_before>100,"SOURCE_RELEASE_INCOMPLETE")
+ additional_files=sum(not (source/relative).is_file() for relative in (
+  "scripts/admin-members-directory-v1.js","styles/admin-members-directory-v1.css"))
 
  phase="build_release"
  temp=Path(str(DEST)+".building")
@@ -84,6 +86,7 @@ def deploy():
  shutil.copy2(staged_js,temp/"scripts/admin-members-directory-v1.js")
  shutil.copy2(staged_css,temp/"styles/admin-members-directory-v1.css")
  html=live_index
+ updated=html
  if CSS_REF not in html:
   html=html.replace("</head>",'  <link rel="stylesheet" href="'+CSS_REF+'">'+"\n"+'</head>',1)
  if JS_REF not in html:
@@ -91,7 +94,7 @@ def deploy():
   updated,count=re.subn(pattern,lambda match:match.group(1)+'\n  <script src="'+JS_REF+'" defer></script>',html,count=1)
   ensure(count==1,"MULTI_SCHOOL_INSERTION_FAILED")
  (temp/"index.html").write_text(updated)
- ensure(sum(item.is_file() for item in temp.rglob("*"))==files_before+2,"RELEASE_FILE_COUNT_MISMATCH")
+ ensure(sum(item.is_file() for item in temp.rglob("*"))==files_before+additional_files,"RELEASE_FILE_COUNT_MISMATCH")
  ensure(CSS_REF in updated and JS_REF in updated and updated.count("scripts/admin-members-directory-v1.js")==1,
   "RELEASE_INDEX_INVALID")
  temp.rename(DEST)
