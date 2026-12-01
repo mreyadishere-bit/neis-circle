@@ -1364,3 +1364,12 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   min-width:0!important;
   max-width:100%!important;
 }
+
+/* The legacy preview flex-basis also needs to be cleared, not only its width. */
+#view #circleChatForm .neis-circle-voice-composer.is-preview{
+  flex:1 1 auto!important;
+  flex-basis:100%!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
