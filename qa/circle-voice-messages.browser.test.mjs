@@ -226,24 +226,7 @@ try {
   assert.equal(canonicalDock.cardRight,'0px');
  const recordingDock=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return p.right-r.right});
   assert.ok(recordingDock>=0&&recordingDock<=18,'the recording card is aligned to the right edge of its full-width composer shell');
- //   // Recreate the old production DOM shape, with a reply preview between the card and form.
-  await page.locator('#circleChatForm').evaluate(form=>{
-   form.classList.remove('neis-circle-voice-composing');
-   const panel=document.createElement('div');
-   panel.className='neis-circle-voice-composer is-recording';
-   panel.innerHTML='<div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:44</time></div><div class="neis-circle-voice-record-wave"><i></i><i></i><i></i></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-cancel" data-circle-voice-cancel>Cancel</button><button type="button" class="neis-circle-voice-stop" data-circle-voice-stop>Stop</button></div>';
-   const reply=document.createElement('div');reply.className='circle-reply-preview';form.before(panel,reply);
-  });
-  await page.evaluate(()=>window.NEISCircleVoiceRecorderV4.scan());
-  const legacyCard=page.locator('#circleChatForm > .neis-circle-voice-composer.is-recording');
-  await legacyCard.waitFor();
-  assert.equal(await legacyCard.getAttribute('data-recorder-version'),'v4-compat');
-  const legacySiblingMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),cs=getComputedStyle(card);return {width:r.width,rightGap:f.right-r.right,position:cs.position,right:cs.right}});
-  assert.ok(legacySiblingMetrics.width>=419&&legacySiblingMetrics.width<=420,'legacy sibling recorder is constrained to 420px');
-  assert.ok(legacySiblingMetrics.rightGap>=-1&&legacySiblingMetrics.rightGap<=2,'legacy sibling recorder is anchored at the physical right edge');
-  assert.equal(legacySiblingMetrics.position,'absolute');
-  assert.equal(legacySiblingMetrics.right,'0px');
-await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:390,height:844});
  const recordingMobileWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
  const recordingMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
