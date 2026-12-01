@@ -59,6 +59,7 @@ CREATE POLICY neis_circle_audio_insert_member_v1
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
   bucket_id='circle-audio'
+  AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$'
   AND split_part(name,'/',1)=(SELECT auth.uid()::text)
   AND CASE
     WHEN split_part(name,'/',2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -72,6 +73,7 @@ CREATE POLICY neis_circle_audio_select_members_v1
 ON storage.objects FOR SELECT TO authenticated
 USING (
   bucket_id='circle-audio'
+  AND name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webm|m4a|ogg)$'
   AND CASE
     WHEN split_part(name,'/',2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     THEN public.circle_role(split_part(name,'/',2)::uuid) IS NOT NULL OR public.is_admin()
