@@ -142,6 +142,7 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   min-height:66px!important;
   max-height:66px!important;
   align-items:center!important;
+  justify-content:flex-start!important;
   gap:0!important;
   padding:5px 6px!important;
   overflow:hidden!important;
@@ -150,11 +151,13 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   display:none!important;
 }
 #view #circleChatForm .neis-circle-voice-composer{
+  box-sizing:border-box!important;
   display:flex!important;
-  flex:1 1 100%!important;
+  flex:0 1 420px!important;
   align-items:center!important;
   gap:9px!important;
-  width:100%!important;
+  width:min(100%,420px)!important;
+  max-width:420px!important;
   min-width:0!important;
   height:56px!important;
   min-height:56px!important;
@@ -172,11 +175,9 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
 #view #circleChatForm .neis-circle-voice-composer.hidden{display:none!important}
 /* Keep the stopped-recording preview compact instead of stretching across the chat composer. */
 #view #circleChatForm .neis-circle-voice-composer.is-preview{
-  box-sizing:border-box!important;
-  flex:0 1 400px!important;
-  width:min(100%,400px)!important;
-  max-width:400px!important;
-  min-width:0!important;
+  flex:0 1 420px!important;
+  width:min(100%,420px)!important;
+  max-width:420px!important;
 }
 @keyframes neis-circle-voice-panel-in{
   from{opacity:.72;transform:translateY(2px)}
@@ -770,6 +771,12 @@ html[data-theme="dark"] #view #circleChatFlow .chat-message.mine .bubble:has(.ne
     max-height:54px!important;
     gap:6px!important;
     padding-inline:7px!important;
+  }
+  #view #circleChatForm .neis-circle-voice-composer,
+  #view #circleChatForm .neis-circle-voice-composer.is-preview{
+    flex:1 1 100%!important;
+    width:100%!important;
+    max-width:100%!important;
   }
   #view #circleChatForm .neis-circle-voice-composer.is-preview{
     flex-basis:360px!important;
