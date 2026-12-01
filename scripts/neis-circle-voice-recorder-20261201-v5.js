@@ -161,6 +161,7 @@ function handleRecordActivation(event){
  // and click for the same gesture; never interpret those compatibility events
  // as a second press (which would immediately stop a new recording).
  if(event.type==='click'&&event.detail>0){
+  if(lastInputActivation?.target===target)lastInputActivation=null;
   event.preventDefault();
   event.stopImmediatePropagation();
   return;
