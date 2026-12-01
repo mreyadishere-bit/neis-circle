@@ -4229,7 +4229,8 @@ window.NEISChatActionBridge={
         canDelete:!message.deleted_at&&(same(message.sender_id,authUser?.id)||canModerateCircle(message.circle_id)),
         canEdit:!message.deleted_at&&same(message.sender_id,authUser?.id)&&!String(message.body||'').startsWith('[[NEIS_CIRCLE_VOICE_V1]]'),
         canPin:!message.deleted_at&&canPinCircleMessage(message.circle_id),
-        isPinned:circleMessagePinActive(message)
+        isPinned:circleMessagePinActive(message),
+        isVoice:String(message.body||'').startsWith('[[NEIS_CIRCLE_VOICE_V1]]')
       };
     }
     const message=state.liveMessages.find(item=>same(item.id,key));
@@ -4345,6 +4346,7 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
     const canEdit=meta?.canEdit===true;
     const canPin=isCircle&&meta?.canPin===true;
     const isPinned=isCircle&&meta?.isPinned===true;
+    const isVoice=isCircle&&meta?.isVoice===true;
     const text=bubble?.querySelector?.('.message-text')?.textContent||'';
 
     const dialog=ensureDialog();
@@ -4362,9 +4364,9 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
         </button>
         ${canEdit?`<button type="button" class="neis-message-dialog-action" data-message-dialog-edit><span>${tr('Edit','تعديل')}</span><b>✎</b></button>`:''}
         ${canPin?`<button type="button" class="neis-message-dialog-action" data-message-dialog-pin><span>${isPinned?tr('Unpin message','إلغاء تثبيت الرسالة'):tr('Pin message','تثبيت الرسالة')}</span><b>📌</b></button>`:''}
-        <button type="button" class="neis-message-dialog-action" data-message-dialog-copy>
+        ${!isVoice?`<button type="button" class="neis-message-dialog-action" data-message-dialog-copy>
           <span>${tr('Copy message','نسخ الرسالة')}</span><b>⧉</b>
-        </button>
+        </button>`:''}
         ${canDelete?`<button type="button" class="neis-message-dialog-action danger" data-message-dialog-delete><span>${tr('Delete message','حذف الرسالة')}</span><b>⌫</b></button>`:''}
       </div>
     `;
