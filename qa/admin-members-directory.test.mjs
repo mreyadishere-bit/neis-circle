@@ -17,7 +17,7 @@ assert.match(js,/data-member-toast/);
 assert.match(js,/columns='[^']*account_status/);
 assert.match(js,/p_reason:block\?/);
 assert.match(js,/if\(!state\?\.isAdmin\|\|state\?\.view!=='admin'/);
-assert.match(js,/function isProtectedAdmin\(row\)/);
+assert.match(js,/const isProtectedAdmin=row=>/);
 assert.match(js,/\['admin','super_admin','owner'\]\.includes\(role\)/);
 assert.match(js,/MAIN_ADMIN_ID/);
 assert.match(css,/--amd-border:var\(--line/);
