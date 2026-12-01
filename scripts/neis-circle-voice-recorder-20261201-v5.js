@@ -4,7 +4,7 @@
  */
 (()=>{
 'use strict';
-if(window.__neisCircleVoiceRecorderV5)return;
+if(window.NEISCircleVoiceRecorderV5?.version==='5.2')return;
 window.__neisCircleVoiceRecorderV5=true;
 
 const FORMATS=[
@@ -107,18 +107,41 @@ function bindForm(form){
 
  boundForms.add(form);
 }
-function handleRecordClick(event){
+let requesting=false;
+function activateRecordButton(target){
+ const form=target?.closest?.('#circleChatForm');
+ if(!form||!form.querySelector('#circleChatInput'))return;
+ if(active?.form===form){stopRecording(active);return}
+ if(active||preview||requesting)return;
+ const panel=ensurePanel(form);
+ requesting=true;
+ target.setAttribute('aria-busy','true');
+ target.title=tr('Requesting microphone access…','جارٍ طلب إذن الميكروفون…');
+ toast('Requesting microphone access…','جارٍ طلب إذن الميكروفون…');
+ Promise.resolve(startRecording(form,target,panel))
+  .catch(error=>{
+   console.warn('[NEIS Circle recorder activation]',String(error?.message||error).slice(0,140));
+   toast('Could not start the microphone. Check browser permissions.','تعذّر بدء الميكروفون. راجع أذونات المتصفح.');
+  })
+  .finally(()=>{
+   requesting=false;
+   if(target?.isConnected){
+    target.removeAttribute('aria-busy');
+    target.title=tr('Record a voice message','تسجيل رسالة صوتية');
+   }
+  });
+}
+function handleRecordActivation(event){
  const target=event.target?.closest?.('[data-circle-voice-record]');
  if(!target)return;
- const form=target.closest('#circleChatForm');
- if(!form||!form.querySelector('#circleChatInput'))return;
- event.preventDefault();
- const panel=ensurePanel(form);
- if(active?.form===form){stopRecording(active);return}
- if(active||preview)return;
- void startRecording(form,target,panel);
+ // Run before document-level capture handlers used by unrelated legacy modules.
+ event.stopImmediatePropagation();
+ if(event.type==='click')event.preventDefault();
+ if(event.type==='pointerdown'&&(event.button!==0||event.isPrimary===false))return;
+ activateRecordButton(target);
 }
-document.addEventListener('click',handleRecordClick,true);
+window.addEventListener('pointerdown',handleRecordActivation,true);
+window.addEventListener('click',handleRecordActivation,true);
 
 function cleanupStream(stream){
  try{stream?.getTracks?.().forEach(track=>track.stop())}catch(_){}
@@ -324,5 +347,5 @@ window.addEventListener('pagehide',()=>{
  if(active)cancelRecording(active);
  if(preview)resetPreview(preview);
 });
-window.NEISCircleVoiceRecorderV5={version:'5.1',scan};
+window.NEISCircleVoiceRecorderV5={version:'5.2',scan,activateRecordButton};
 })();
