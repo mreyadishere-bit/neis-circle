@@ -360,6 +360,7 @@ try {
  const adopted=page.locator('#circleChatForm > .neis-circle-voice-composer.is-recording');
  await adopted.waitFor();
  assert.equal(await adopted.getAttribute('data-recorder-version'),'v4-compat','V4 adopts the older sibling recorder panel');
+ assert.equal(await page.locator('#circleChatForm > .neis-circle-voice-composer[data-circle-voice-panel]:not(.is-recording):not(.is-preview)').count(),0,'the empty V4 placeholder is removed after adopting a visible legacy panel');
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
