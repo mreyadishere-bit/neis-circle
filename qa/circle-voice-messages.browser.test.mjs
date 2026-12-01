@@ -20,7 +20,7 @@ assert.ok(!index.includes('scripts/chat-voice-non-circle-v2.js'));
 assert.ok(!index.includes('styles/circle-chat-voice-record-only-v3.css'));
 assert.ok(index.indexOf('scripts/circle-voice-messages-v1.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
 assert.ok(index.indexOf('scripts/neis-chat-dictation-external-20261201-v4.js')<index.indexOf('scripts/neis-circle-voice-recorder-20261201-v4.js'));
-assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage'));
+assert.ok(controls.includes('window.NEISCircleVoiceChatBridge?.sendVoiceMessage')&&controls.includes('bridge.sendVoiceMessage'));
 assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
