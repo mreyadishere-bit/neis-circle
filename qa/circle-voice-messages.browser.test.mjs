@@ -25,7 +25,7 @@ assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
-assert.ok(css.includes('.neis-circle-voice-preview-wave'));
+assert.ok(css.includes('.neis-circle-voice-preview-track')&&css.includes('.neis-circle-voice-seek'));
 assert.ok(!controls.includes('function pauseRecording(')&&!controls.includes('function resumeRecording('));
 assert.ok(!controls.includes('read receipt')&&!controls.includes('checkmark'));
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
