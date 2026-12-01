@@ -1,0 +1,78 @@
+name: Read-only Circle voice deployment status
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ovh-circle-voice-status.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned SSH
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Check active frontend and private bucket without changing anything
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /home/ubuntu/neis-supabase
+          docker=(sudo -n /usr/bin/docker)
+          compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          cid=$("${compose[@]}" ps -q caddy)
+          test -n "$cid"
+          mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
+          if [[ "$mount" == */circle-voice-* ]]; then echo LIVE_FRONTEND_RELEASE=VOICE_CANDIDATE; else echo LIVE_FRONTEND_RELEASE=PREVIOUS_OR_OTHER; fi
+          if test -s "$mount/scripts/circle-voice-messages-v1.js" && test -s "$mount/styles/circle-voice-messages-v1.css"; then echo LIVE_VOICE_FILES=YES; else echo LIVE_VOICE_FILES=NO; fi
+          if grep -Fq 'scripts/circle-voice-messages-v1.js' "$mount/index.html"; then echo LIVE_VOICE_HTML_REFERENCE=YES; else echo LIVE_VOICE_HTML_REFERENCE=NO; fi
+          if grep -Fq 'Maintenance · NEIS Circle' "$mount/index.html" || grep -Fq 'maintenance-page' "$mount/index.html"; then echo LIVE_HOME_MODE=MAINTENANCE; else echo LIVE_HOME_MODE=APP; fi
+          stage=/home/ubuntu/neis-backups/circle-voice-46648839449-1
+          if test -s "$stage/overlay.previous"; then echo PREVIOUS_OVERLAY_BACKUP=YES; else echo PREVIOUS_OVERLAY_BACKUP=NO; fi
+          storage=$("${compose[@]}" exec -T db psql -X -Atq -U postgres -d postgres -c "SELECT (SELECT public=false FROM storage.buckets WHERE id='circle-audio') AND (SELECT count(*)=3 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname IN ('neis_circle_audio_insert_member_v1','neis_circle_audio_select_members_v1','neis_circle_audio_delete_owner_or_manager_v1'));")
+          if [ "$storage" = 't' ]; then echo PRIVATE_CIRCLE_AUDIO_STORAGE=READY; else echo PRIVATE_CIRCLE_AUDIO_STORAGE=NOT_READY; fi
+          REMOTE
+      - name: Check public cache and asset response without showing content
+        env:
+          RUN_ID: 46648839449
+        run: |
+          python3 - <<'PY'
+          import os,urllib.request,urllib.error
+          run=os.environ['RUN_ID']
+          urls=[
+            ('HOME','https://neiscircle.site/?circle-voice-status='+run),
+            ('VOICE_JS','https://neiscircle.site/scripts/circle-voice-messages-v1.js?v=circle-voice-'+run),
+            ('VOICE_CSS','https://neiscircle.site/styles/circle-voice-messages-v1.css?v=circle-voice-'+run)
+          ]
+          for label,url in urls:
+            req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache','Pragma':'no-cache'})
+            try:
+              with urllib.request.urlopen(req,timeout=20) as response:
+                body=response.read(600000)
+                text=body.decode('utf8','replace')
+                if label=='HOME': ok=('scripts/circle-voice-messages-v1.js?v=circle-voice-'+run in text); marker='HTML_REFERENCE'
+                elif label=='VOICE_JS': ok=('NEISCircleVoiceMessages' in text); marker='JS_CONTENT'
+                else: ok=('.neis-circle-voice-player' in text); marker='CSS_CONTENT'
+                print(label+'_HTTP='+str(response.status))
+                print(label+'_'+marker+'='+('YES' if ok else 'NO'))
+            except urllib.error.HTTPError as error:
+              print(label+'_HTTP='+str(error.code))
+              print(label+'_FETCH=FAILED')
+            except Exception:
+              print(label+'_HTTP=NETWORK_ERROR')
+              print(label+'_FETCH=FAILED')
+          PY
