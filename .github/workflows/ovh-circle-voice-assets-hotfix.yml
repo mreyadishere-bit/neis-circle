@@ -31,9 +31,9 @@ jobs:
           grep -Fq '.neis-circle-voice-player' styles/neis-circle-voice-recorder-20261201-v4.css
       - name: Configure pinned SSH
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
-          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
@@ -43,11 +43,11 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Stage only the four missing Circle voice assets
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
           host="ubuntu@$OVH_HOST"
-          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-\${{ github.run_id }}"
+          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-${{ github.run_id }}"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$host" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/circle-voice-messages-v1.js "$host:$stage/circle-voice-messages-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-chat-dictation-external-20261201-v4.js "$host:$stage/neis-chat-dictation-external-20261201-v4.js"
@@ -55,14 +55,14 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$host:$stage/neis-circle-voice-recorder-20261201-v4.css"
       - name: Atomically restore assets in active release and verify public responses
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -Eeuo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -se' <<'REMOTE'
           set -Eeuo pipefail
           cd /home/ubuntu/neis-supabase
-          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-\${{ github.run_id }}"
-          backup="/home/ubuntu/neis-backups/locks/circle-voice-assets-hotfix-\${{ github.run_id }}"
+          stage="/home/ubuntu/neis-backups/circle-voice-assets-hotfix-${{ github.run_id }}"
+          backup="/home/ubuntu/neis-backups/locks/circle-voice-assets-hotfix-${{ github.run_id }}"
           mkdir -p /home/ubuntu/neis-backups/locks
           exec 9>/home/ubuntu/neis-backups/locks/frontend-release.lock
           flock -w 600 9
@@ -82,7 +82,7 @@ jobs:
           for f in circle-voice-messages-v1.js neis-chat-dictation-external-20261201-v4.js neis-circle-voice-recorder-20261201-v4.js neis-circle-voice-recorder-20261201-v4.css; do test -s "$stage/$f"; done
           test ! -e "$backup"
           install -d -m 700 "$backup"
-          export ACTIVE_RELEASE="$active" STAGE_DIR="$stage" BACKUP_DIR="$backup" HOTFIX_RUN_ID="\${{ github.run_id }}"
+          export ACTIVE_RELEASE="$active" STAGE_DIR="$stage" BACKUP_DIR="$backup" HOTFIX_RUN_ID="${{ github.run_id }}"
           rollback(){
             if [ -s "$backup/manifest.json" ]; then
               python3 - <<'PY'
