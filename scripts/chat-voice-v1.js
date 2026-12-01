@@ -222,19 +222,26 @@ async function start(input,button,status){
 function mount(input){
  const form=input.closest("form");
  if(!form||form.querySelector(".neis-voice-controls"))return;
+ const isCircle=input.id==="circleChatInput";
  const wrap=document.createElement("span");wrap.className="neis-voice-controls";
- const mic=document.createElement("button");mic.type="button";mic.className="neis-voice-mic ttai-mic";
- mic.setAttribute("aria-label",tr("بدء أو إيقاف الإملاء الصوتي العربي والإنجليزي","Start or stop bilingual voice dictation"));
+ const mic=document.createElement("button");mic.type="button";
+ mic.className="neis-voice-mic ttai-mic"+(isCircle?" neis-circle-dictation":"");
+ mic.setAttribute("aria-label",isCircle
+  ?tr("بدء الإملاء الصوتي العربي والإنجليزي","Start bilingual speech-to-text")
+  :tr("بدء أو إيقاف الإملاء الصوتي العربي والإنجليزي","Start or stop bilingual voice dictation"));
  mic.setAttribute("aria-pressed","false");
- mic.title=tr("إملاء عربي وإنجليزي تلقائي","Automatic Arabic and English dictation");
- mic.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
+ mic.title=isCircle
+  ?tr("تحويل الكلام إلى نص","Convert speech to text")
+  :tr("إملاء عربي وإنجليزي تلقائي","Automatic Arabic and English dictation");
+ mic.innerHTML=isCircle
+  ?'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 3v-5a2 2 0 0 1-3-2v-6a2 2 0 0 1 2-2Z"/><path d="M8 9v3M11 7.5v6M14 9v3M17 10v2"/></svg>'
+  :'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>';
  const status=document.createElement("span");status.className="neis-voice-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  mic.addEventListener("click",()=>{void start(input,mic,status)});
  mic.addEventListener("pointerdown",e=>e.preventDefault());
  const wave=document.createElement("span");
  wave.className="neis-voice-wave";wave.setAttribute("aria-hidden","true");
  wave.innerHTML="<i></i><i></i><i></i><i></i><i></i>";
- mic.insertAdjacentHTML("beforeend",'<span class="neis-voice-stop" aria-hidden="true"></span>');
  wrap.append(wave,mic);
  const send=form.querySelector('button[type=submit],[data-chat-send],#magnusSend');
  if(send)form.insertBefore(wrap,send);else form.append(wrap);
