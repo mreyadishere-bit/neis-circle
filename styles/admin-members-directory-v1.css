@@ -1,0 +1,182 @@
+/* NEIS Circle — refined admin member directory. */
+#view .amd-directory{
+  --amd-border:var(--line,#dce5df);
+  --amd-soft:var(--soft,#f2f6f3);
+  --amd-ink:var(--ink,#172a24);
+  --amd-muted:var(--muted,#738079);
+  padding:0!important;margin:20px 0!important;overflow:hidden;
+  border:1px solid var(--amd-border);border-radius:23px;background:var(--card,#fff);
+  box-shadow:0 12px 34px rgba(28,50,40,.045);
+}
+#view .amd-directory *{box-sizing:border-box}
+#view .amd-header{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:25px 27px 22px;border-bottom:1px solid var(--amd-border);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--accent,#006f5b) 5%,var(--card,#fff)),var(--card,#fff) 60%);
+}
+#view .amd-eyebrow{display:block;margin-bottom:7px;color:var(--accent,#006f5b);font-size:9px;font-weight:850;letter-spacing:.15em}
+#view .amd-header h2{margin:0;color:var(--amd-ink);font-size:21px;font-weight:750;letter-spacing:-.035em}
+#view .amd-header p{margin:7px 0 0;color:var(--amd-muted);font-size:11.5px;line-height:1.55}
+#view .amd-header-total{
+  display:grid;justify-items:end;gap:3px;min-width:100px;padding:10px 14px;
+  border:1px solid var(--amd-border);border-radius:15px;background:var(--card,#fff);
+}
+#view .amd-header-total span{color:var(--amd-muted);font-size:8px;font-weight:850;letter-spacing:.12em}
+#view .amd-header-total strong{color:var(--amd-ink);font-size:23px;line-height:1;font-variant-numeric:tabular-nums}
+#view .amd-stats{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+  padding:17px 22px;border-bottom:1px solid var(--amd-border);background:var(--card,#fff);
+}
+#view .amd-stat{
+  display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;
+  border:1px solid var(--amd-border);border-radius:14px;background:var(--card,#fff);
+}
+#view .amd-stat-icon{
+  display:grid;place-items:center;flex:0 0 33px;width:33px;height:33px;
+  border-radius:11px;background:var(--amd-soft);color:var(--accent,#006f5b);font-size:17px;
+}
+#view .amd-stat-icon.students{color:#287b62;background:color-mix(in srgb,#287b62 10%,var(--card))}
+#view .amd-stat-icon.admins{color:#7860a8;background:color-mix(in srgb,#7860a8 11%,var(--card))}
+#view .amd-stat-icon.incomplete{color:#a16d2c;background:color-mix(in srgb,#c58c3a 12%,var(--card))}
+#view .amd-stat-icon.schools{color:#477a9b;background:color-mix(in srgb,#477a9b 11%,var(--card))}
+#view .amd-stat>div{display:grid;gap:3px;min-width:0}
+#view .amd-stat small{overflow:hidden;color:var(--amd-muted);font-size:9px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+#view .amd-stat strong{color:var(--amd-ink);font-size:18px;line-height:1;font-weight:760;font-variant-numeric:tabular-nums}
+#view .amd-controls{padding:17px 22px 16px;background:var(--amd-soft);border-bottom:1px solid var(--amd-border)}
+#view .amd-search-row{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+#view .amd-search{
+  display:flex;align-items:center;flex:1 1 460px;min-width:0;height:43px;
+  border:1px solid var(--amd-border);border-radius:12px;background:var(--card,#fff);
+  overflow:hidden;color:var(--amd-muted);
+}
+#view .amd-search>span{padding:0 0 0 13px;font-size:22px;line-height:1}
+#view .amd-search select{
+  flex:0 0 132px;width:132px;height:100%;min-width:0;padding:0 9px;
+  border:0;border-right:1px solid var(--amd-border);border-radius:0;background:transparent;
+  color:var(--amd-muted);font-size:10px;outline:0;
+}
+#view .amd-search input{
+  flex:1 1 auto;width:100%;min-width:0;height:100%;padding:0 13px;
+  border:0;border-radius:0;background:transparent;color:var(--amd-ink);font-size:11.5px;outline:0;
+}
+#view .amd-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 9%,transparent)}
+#view .amd-reset,#view .amd-export{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;
+  height:41px;min-height:41px;padding:0 14px;border:1px solid var(--amd-border);
+  border-radius:11px;background:var(--card,#fff);color:var(--amd-ink);font-size:10.5px;font-weight:700;
+  cursor:pointer;white-space:nowrap;
+}
+#view .amd-reset:hover{border-color:var(--accent);color:var(--accent)}
+#view .amd-export{border-color:var(--accent);background:var(--accent);color:#fff}
+#view .amd-export:hover{filter:brightness(.96)}
+#view .amd-filter-grid{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
+}
+#view .amd-filter-grid label{display:grid;gap:6px;min-width:0}
+#view .amd-filter-grid label>span{
+  color:var(--amd-muted);font-size:8.5px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;
+}
+#view .amd-filter-grid select{
+  width:100%;min-width:0;height:39px;min-height:39px;padding:0 10px;
+  border:1px solid var(--amd-border);border-radius:10px;background:var(--card,#fff);
+  color:var(--amd-ink);font-size:10.5px;outline:0;
+}
+#view .amd-filter-grid select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 9%,transparent)}
+#view .amd-table-scroll{
+  width:100%;max-height:610px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--amd-muted) var(--amd-soft);
+}
+#view .amd-table{
+  width:100%;min-width:1050px;border-collapse:separate;border-spacing:0;
+  table-layout:fixed;background:var(--card,#fff);font-size:11px;
+}
+#view .amd-table thead th{
+  position:sticky;top:0;z-index:3;height:42px;padding:0 14px;
+  border-bottom:1px solid var(--amd-border);background:var(--amd-soft);
+  color:var(--amd-muted);font-size:8.5px;font-weight:850;letter-spacing:.095em;
+  text-align:left;white-space:nowrap;
+}
+#view .amd-table thead th:first-child{padding-left:20px}
+#view .amd-table thead th button{
+  display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;
+  color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;
+}
+#view .amd-table thead th button:hover{color:var(--accent)}
+#view .amd-table thead th button span{font-size:12px;opacity:.7}
+#view .amd-table th:nth-child(1){width:26%}
+#view .amd-table th:nth-child(2){width:18%}
+#view .amd-table th:nth-child(3){width:15%}
+#view .amd-table th:nth-child(4){width:12%}
+#view .amd-table th:nth-child(5){width:12%}
+#view .amd-table th:nth-child(6){width:10%}
+#view .amd-table th:nth-child(7){width:17%}
+#view .amd-table tbody tr{transition:background .13s ease}
+#view .amd-table tbody tr:hover td{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+#view .amd-table td{
+  height:64px;padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--amd-border) 78%,transparent);
+  color:var(--amd-ink);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#view .amd-table td:first-child{padding-left:20px}
+#view .amd-member-cell{display:flex;align-items:center;gap:11px;min-width:0}
+#view .amd-avatar{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;
+  border:1px solid color-mix(in srgb,var(--accent) 15%,var(--amd-border));border-radius:12px;
+  background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--accent);
+  font-size:10px;font-weight:850;letter-spacing:.02em;
+}
+#view .amd-member-copy{display:grid;gap:4px;min-width:0}
+#view .amd-member-copy strong{overflow:hidden;color:var(--amd-ink);font-size:11px;font-weight:750;text-overflow:ellipsis}
+#view .amd-member-copy small{overflow:hidden;color:var(--amd-muted);font-size:9px;text-overflow:ellipsis}
+#view .amd-member-copy small i{padding:0 2px;font-style:normal;opacity:.65}
+#view .amd-school{color:var(--amd-ink);font-weight:650}
+#view .amd-branch{display:inline-block;max-width:100%;overflow:hidden;padding:5px 8px;border:1px solid var(--amd-border);border-radius:8px;background:var(--amd-soft);color:var(--amd-muted);font-size:9px;text-overflow:ellipsis}
+#view .amd-grade{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--accent);font-size:9px;font-weight:750}
+#view .amd-role,#view .amd-profile{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;font-size:9px;font-weight:750}
+#view .amd-role.student{background:color-mix(in srgb,#2d8a68 9%,var(--card));color:#287b62}
+#view .amd-role.admin{background:color-mix(in srgb,#7860a8 11%,var(--card));color:#7257a6}
+#view .amd-role.super,#view .amd-role.owner{background:color-mix(in srgb,#bd8a3e 14%,var(--card));color:#936b2e}
+#view .amd-role.other{background:var(--amd-soft);color:var(--amd-muted)}
+#view .amd-profile{background:var(--amd-soft);color:var(--amd-muted)}
+#view .amd-profile i{width:6px;height:6px;border-radius:50%;background:currentColor}
+#view .amd-profile.complete{background:color-mix(in srgb,#2d8a68 9%,var(--card));color:#287b62}
+#view .amd-profile.incomplete{background:color-mix(in srgb,#bd8a3e 13%,var(--card));color:#936b2e}
+#view .amd-profile.unknown{background:var(--amd-soft);color:var(--amd-muted)}
+#view .amd-interests{display:block;overflow:hidden;color:var(--amd-muted);font-size:9.5px;text-overflow:ellipsis}
+#view .amd-muted{color:var(--amd-muted);font-size:9.5px}
+#view .amd-empty{display:grid;justify-items:center;gap:6px;padding:38px 15px;text-align:center}
+#view .amd-empty strong{color:var(--amd-ink);font-size:12px}
+#view .amd-empty span{color:var(--amd-muted);font-size:10px}
+#view .amd-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 20px;border-top:1px solid var(--amd-border);background:var(--card,#fff);
+}
+#view .amd-footer>span:first-child{color:var(--amd-ink);font-size:10px;font-weight:750;font-variant-numeric:tabular-nums}
+#view .amd-footer-note{color:var(--amd-muted);font-size:9px}
+@media(max-width:1120px){
+ #view .amd-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #view .amd-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ #view .amd-header{padding:20px 17px}
+ #view .amd-header h2{font-size:19px}
+ #view .amd-header-total{min-width:77px;padding:9px}
+ #view .amd-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:13px}
+ #view .amd-stat{padding:9px}
+ #view .amd-controls{padding:13px}
+ #view .amd-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ #view .amd-search{grid-column:1/-1;width:100%}
+ #view .amd-reset,#view .amd-export{width:100%;padding:0 9px}
+ #view .amd-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #view .amd-table-scroll{max-height:560px}
+ #view .amd-table{min-width:1010px}
+ #view .amd-table td{height:60px}
+ #view .amd-footer{padding:11px 14px}
+}
+@media(max-width:390px){
+ #view .amd-header{gap:10px}
+ #view .amd-header p{max-width:220px}
+ #view .amd-stat-icon{flex-basis:29px;width:29px;height:29px}
+ #view .amd-stat small{font-size:8px}
+ #view .amd-search select{flex-basis:105px;width:105px}
+ #view .amd-filter-grid{grid-template-columns:minmax(0,1fr)}
+}
