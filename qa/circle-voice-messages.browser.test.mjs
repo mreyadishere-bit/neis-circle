@@ -347,7 +347,8 @@ try {
 
  // Adopt the real legacy DOM shape (a sibling card with text Cancel / Stop) into V4.
  await page.locator('#circleChatForm').evaluate(form=>{
-  form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]')?.remove();
+  const placeholder=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
+  if(!placeholder)throw new Error('expected the hidden V4 placeholder before legacy-panel adoption');
   form.classList.remove('neis-circle-voice-composing');
   const legacy=document.createElement('div');
   legacy.className='neis-circle-voice-composer is-recording';
