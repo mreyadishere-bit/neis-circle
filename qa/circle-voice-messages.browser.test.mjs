@@ -367,10 +367,13 @@ try {
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
- const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form);return {width:r.width,rightGap:f.right-r.right,isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow}});
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form),cs=getComputedStyle(card);return {width:r.width,rightGap:f.right-r.right,isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow,formPosition:fs.position,cardPosition:cs.position,cardRight:cs.right}});
  assert.ok(adoptedMetrics.width>=419&&adoptedMetrics.width<=420,'recording card is constrained to 420px');
  console.log('LEGACY_RECORDER_ALIGNMENT_METRICS',JSON.stringify(adoptedMetrics));
- assert.ok(adoptedMetrics.rightGap>=-1&&adoptedMetrics.rightGap<=2,'recording card is aligned to the right edge of Circle chat');
+ assert.ok(adoptedMetrics.rightGap>=-1&&adoptedMetrics.rightGap<=2,'recording card is physically anchored to the right edge of its full-width composer shell');
+ assert.equal(adoptedMetrics.formPosition,'relative','full-width composer shell anchors the compact card');
+ assert.equal(adoptedMetrics.cardPosition,'absolute','compact card uses physical right positioning, not direction-dependent flex alignment');
+ assert.equal(adoptedMetrics.cardRight,'0px','compact card is pinned to right:0');
  assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
  assert.ok(adoptedMetrics.formWidth>560,'form keeps full layout width without drawing a full-width card');
  assert.equal(adoptedMetrics.formBorder,'0px','full-width parent form border is removed while recording');

@@ -1482,3 +1482,20 @@ html[data-theme="dark"] #view #circleChatForm .neis-circle-voice-composer{
   grid-template-columns:30px 34px minmax(0,1fr) 38px 32px 36px!important;
   grid-template-rows:minmax(0,1fr)!important;
 }
+
+
+/* Physical-right anchoring avoids RTL flex-end ambiguity. */
+#view #circleChatForm.neis-circle-voice-composing,
+#view .circle-panel.circle-chat #circleChatForm.neis-circle-voice-composing{
+  display:block!important;position:relative!important;direction:ltr!important;
+  flex:0 0 66px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:66px!important;min-height:66px!important;max-height:66px!important;
+  margin:10px 0!important;padding:0!important;border:0!important;outline:0!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+#view #circleChatForm.neis-circle-voice-composing>.neis-circle-voice-composer[data-circle-voice-panel],
+#view .circle-panel.circle-chat #circleChatForm.neis-circle-voice-composing>.neis-circle-voice-composer[data-circle-voice-panel]{
+  position:absolute!important;right:0!important;left:auto!important;top:50%!important;
+  transform:translateY(-50%)!important;box-sizing:border-box!important;display:grid!important;
+  width:min(420px,calc(100% - 16px))!important;min-width:0!important;max-width:420px!important;margin:0!important;
+}
