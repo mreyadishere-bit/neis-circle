@@ -366,11 +366,11 @@ try {
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
  assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
- const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const r=form.previousElementSibling.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),isSibling:!form.contains(form.previousElementSibling),formWidth:form.getBoundingClientRect().width}});
- assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'the real sibling legacy card uses the 560px width');
- assert.ok(adoptedMetrics.centerError<=1,'the real sibling legacy card is centered inside Circle chat');
- assert.ok(adoptedMetrics.isSibling,'the legacy panel remains separate from the text composer');
- assert.ok(adoptedMetrics.formWidth>560,'the text composer retains its normal full width');
+ const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),p=form.closest('.circle-panel').getBoundingClientRect();return {width:r.width,centerError:Math.abs((r.left+r.right)/2-(p.left+p.right)/2),isInside:card.parentElement===form,formWidth:form.getBoundingClientRect().width}});
+ assert.ok(adoptedMetrics.width>=559&&adoptedMetrics.width<=560,'legacy card is constrained to 560px');
+ assert.ok(adoptedMetrics.centerError<=1,'legacy card is centered inside Circle chat');
+ assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
+ assert.ok(adoptedMetrics.formWidth>560,'text composer retains its normal full width');
  // Speech-to-text remains functional on the regular Live Chat composer.
  const liveDictation=page.locator('#liveChatForm .neis-voice-controls .neis-voice-mic');
  await liveDictation.click();
