@@ -44,6 +44,10 @@ jobs:
           root=Path(roots[0]);html=(root/'index.html').read_text(errors='replace')
           caddy=(Path(confs[0])/'Caddyfile').read_text(errors='replace')
           print('ACTIVE_RELEASE='+root.name)
+          for rel in ('scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/neis-circle-voice-recorder-20261201-v4.css','scripts/circle-voice-messages-v1.js'):
+            target=root/rel
+            print('ACTIVE_FILE_'+rel.replace('/','_')+'_EXISTS='+str(target.is_file()))
+            print('ACTIVE_FILE_'+rel.replace('/','_')+'_BYTES='+str(target.stat().st_size if target.is_file() else 0))
           print('INDEX_V4_DICTIONARY='+str('neis-chat-dictation-external-20261201-v4.js' in html))
           print('INDEX_V4_RECORDER='+str('neis-circle-voice-recorder-20261201-v4.js' in html))
           print('INDEX_V4_STYLES='+str('neis-circle-voice-recorder-20261201-v4.css' in html))
