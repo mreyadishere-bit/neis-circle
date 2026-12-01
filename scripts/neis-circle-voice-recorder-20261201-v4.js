@@ -327,7 +327,7 @@ function normalizeLegacyPanel(form){
   panel=form.previousElementSibling;
   form.insertBefore(panel,form.firstChild);
  }
- if(!panel)return null;
+ if(!panel||panel.dataset.recorderVersion==='v4')return panel;
  const recording=panel.classList.contains('is-recording');
  const previewing=panel.classList.contains('is-preview');
  if(!recording&&!previewing)return panel;
