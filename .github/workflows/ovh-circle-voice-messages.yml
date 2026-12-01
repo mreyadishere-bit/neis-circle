@@ -14,6 +14,8 @@ on:
       - 'scripts/neis-chat-dictation-external-20261201-v4.js'
       - 'scripts/neis-circle-voice-recorder-20261201-v4.js'
       - 'styles/neis-circle-voice-recorder-20261201-v4.css'
+      - 'scripts/neis-circle-voice-recorder-20261201-v5.js'
+      - 'styles/neis-circle-voice-recorder-20261201-v5.css'
       - 'index.html'
       - 'styles/circle-voice-messages-v1.css'
       - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
@@ -85,6 +87,8 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-chat-dictation-external-20261201-v4.js "$host:$stage/neis-chat-dictation-external-20261201-v4.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-circle-voice-recorder-20261201-v4.js "$host:$stage/neis-circle-voice-recorder-20261201-v4.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$host:$stage/neis-circle-voice-recorder-20261201-v4.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/neis-circle-voice-recorder-20261201-v5.js "$host:$stage/neis-circle-voice-recorder-20261201-v5.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v5.css "$host:$stage/neis-circle-voice-recorder-20261201-v5.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/circle-voice-messages-v1.css "$host:$stage/circle-voice-messages-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql "$host:$stage/migration.sql"
       - name: Apply the additive private audio bucket policy and publish one immutable frontend release
@@ -104,7 +108,7 @@ jobs:
           overlay=docker-compose.frontend-public.yml
           docker=(sudo -n /usr/bin/docker)
           compose=("${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
-          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-chat-controls-v2.js" && test -s "$stage/chat-voice-non-circle-v2.js" && test -s "$stage/circle-chat-voice-record-only-v3.js" && test -s "$stage/circle-chat-voice-record-only-v3.css" && test -s "$stage/neis-chat-dictation-external-20261201-v4.js" && test -s "$stage/neis-circle-voice-recorder-20261201-v4.js" && test -s "$stage/neis-circle-voice-recorder-20261201-v4.css" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
+          test -s "$stage/05-social.js" && test -s "$stage/circle-voice-messages-v1.js" && test -s "$stage/chat-voice-v1.js" && test -s "$stage/circle-chat-controls-v2.js" && test -s "$stage/chat-voice-non-circle-v2.js" && test -s "$stage/circle-chat-voice-record-only-v3.js" && test -s "$stage/circle-chat-voice-record-only-v3.css" && test -s "$stage/neis-chat-dictation-external-20261201-v4.js" && test -s "$stage/neis-circle-voice-recorder-20261201-v4.js" && test -s "$stage/neis-circle-voice-recorder-20261201-v4.css" && test -s "$stage/neis-circle-voice-recorder-20261201-v5.js" && test -s "$stage/neis-circle-voice-recorder-20261201-v5.css" && test -s "$stage/circle-voice-messages-v1.css" && test -s "$stage/migration.sql"
           node --check "$stage/05-social.js"
           node --check "$stage/circle-voice-messages-v1.js"
           node --check "$stage/chat-voice-v1.js"
@@ -113,6 +117,7 @@ jobs:
           node --check "$stage/circle-chat-voice-record-only-v3.js"
           node --check "$stage/neis-chat-dictation-external-20261201-v4.js"
           node --check "$stage/neis-circle-voice-recorder-20261201-v4.js"
+          node --check "$stage/neis-circle-voice-recorder-20261201-v5.js"
           old=$("${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           [[ "$old" == /home/ubuntu/neis-frontend/releases/* ]] && test -d "$old"
           test -s "$old/index.html" && test -s "$old/scripts/05-social.js" && test -s "$old/scripts/chat-voice-v1.js"
@@ -139,6 +144,8 @@ jobs:
           cp "$stage/neis-chat-dictation-external-20261201-v4.js" "$new/scripts/neis-chat-dictation-external-20261201-v4.js"
           cp "$stage/neis-circle-voice-recorder-20261201-v4.js" "$new/scripts/neis-circle-voice-recorder-20261201-v4.js"
           cp "$stage/neis-circle-voice-recorder-20261201-v4.css" "$new/styles/neis-circle-voice-recorder-20261201-v4.css"
+          cp "$stage/neis-circle-voice-recorder-20261201-v5.js" "$new/scripts/neis-circle-voice-recorder-20261201-v5.js"
+          cp "$stage/neis-circle-voice-recorder-20261201-v5.css" "$new/styles/neis-circle-voice-recorder-20261201-v5.css"
           cp "$stage/circle-voice-messages-v1.css" "$new/styles/circle-voice-messages-v1.css"
           python3 - "$new/index.html" "${{ github.run_id }}" <<'PY'
           from pathlib import Path
@@ -154,8 +161,8 @@ jobs:
           css_pattern=r'<link\b[^>]*href="styles/chat-voice-v1\.css(?:\?[^\"]*)?"[^>]*>'
           css_count=len(list(re.finditer(css_pattern,html)))
           if css_count!=1: raise SystemExit('DICTATION_CSS_COUNT='+str(css_count))
-          new_css=f'<link rel="stylesheet" href="styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-record-only-v4-{run}">'
-          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4)\.css(?:\?[^\"]*)?"[^>]*>'
+          new_css=f'<link rel="stylesheet" href="styles/neis-circle-voice-recorder-20261201-v5.css?v=circle-record-only-v5-{run}">'
+          old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4|neis-circle-voice-recorder-20261201-v5)\.css(?:\?[^\"]*)?"[^>]*>'
           old_css_count=len(list(re.finditer(old_css_pattern,html)))
           if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
           if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
@@ -168,9 +175,9 @@ jobs:
           if old_js_count>1: raise SystemExit('CIRCLE_VOICE_SCRIPT_DUPLICATE')
           if old_js_count: html=re.sub(old_js_pattern,new_js,html,count=1)
           else: html=re.sub(voice_script_pattern,lambda m:m.group(0)+'\n  '+new_js,html,count=1)
-          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/neis-circle-voice-recorder-20261201-v4.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
-          controls_script_pattern=r'<script\b[^>]*src="scripts/(?:circle-chat-controls-v2|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4)\.js(?:\?[^\"]*)?"[^>]*></script>'
-          new_controls=f'<script src="scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-record-only-v4-{run}" defer></script>'
+          if html.count('scripts/circle-voice-messages-v1.js')!=1 or html.count('styles/neis-circle-voice-recorder-20261201-v5.css')!=1: raise SystemExit('CIRCLE_VOICE_ASSET_REFERENCE_INVALID')
+          controls_script_pattern=r'<script\b[^>]*src="scripts/(?:circle-chat-controls-v2|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4|neis-circle-voice-recorder-20261201-v5)\.js(?:\?[^\"]*)?"[^>]*></script>'
+          new_controls=f'<script src="scripts/neis-circle-voice-recorder-20261201-v5.js?v=circle-record-only-v5-{run}" defer></script>'
           old_controls_count=len(list(re.finditer(controls_script_pattern,html)))
           if old_controls_count>1: raise SystemExit('CIRCLE_CHAT_CONTROLS_DUPLICATE')
           if old_controls_count: html=re.sub(controls_script_pattern,new_controls,html,count=1)
@@ -178,8 +185,8 @@ jobs:
               circle_script_pattern=r'<script\b[^>]*src="scripts/circle-voice-messages-v1\.js(?:\?[^\\"]*)?"[^>]*></script>'
               if len(list(re.finditer(circle_script_pattern,html)))!=1: raise SystemExit('CIRCLE_VOICE_PLAYER_SCRIPT_COUNT')
               html=re.sub(circle_script_pattern,lambda m:m.group(0)+'\n  '+new_controls,html,count=1)
-          if html.count('scripts/neis-circle-voice-recorder-20261201-v4.js')!=1: raise SystemExit('CIRCLE_CHAT_CONTROLS_ASSET_REFERENCE_INVALID')
-          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' not in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
+          if html.count('scripts/neis-circle-voice-recorder-20261201-v5.js')!=1: raise SystemExit('CIRCLE_CHAT_CONTROLS_ASSET_REFERENCE_INVALID')
+          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v5.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
           if html.index('scripts/05-social.js')>html.index('scripts/circle-voice-messages-v1.js'): raise SystemExit('SOCIAL_BRIDGE_LOAD_ORDER_INVALID')
           p.write_text(html)
           PY
@@ -208,26 +215,30 @@ jobs:
           test -n "$cid"
           "${docker[@]}" exec "$cid" grep -Fq 'window.NEISCircleVoiceChatBridge=' /srv/neis-circle/scripts/05-social.js
           "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceMessages' /srv/neis-circle/scripts/circle-voice-messages-v1.js
-          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceRecorderV4' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v4.js
+          "${docker[@]}" exec "$cid" grep -Fq 'NEISCircleVoiceRecorderV4' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
+          "${docker[@]}" exec "$cid" grep -Fq "session.form.classList.add('neis-circle-voice-composing')" /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
           "${docker[@]}" exec "$cid" grep -Fq 'const targets=["liveChatInput","magnusInput"]' /srv/neis-circle/scripts/neis-chat-dictation-external-20261201-v4.js
-          "${docker[@]}" exec "$cid" grep -Fq 'sendVoiceMessage' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v4.js
-          "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css
-          "${docker[@]}" exec "$cid" grep -Fq 'circle-record-only-v4-${{ github.run_id }}' /srv/neis-circle/index.html
+          "${docker[@]}" exec "$cid" grep -Fq 'sendVoiceMessage' /srv/neis-circle/scripts/neis-circle-voice-recorder-20261201-v5.js
+          "${docker[@]}" exec "$cid" grep -Fq '#view #circleChatForm.neis-circle-voice-composing' /srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v5.css
+          "${docker[@]}" exec "$cid" test -s /srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v5.css
+          "${docker[@]}" exec "$cid" grep -Fq 'circle-record-only-v5-${{ github.run_id }}' /srv/neis-circle/index.html
           active_mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           test "$active_mount" = "$new"
-          python3 - "${{ github.run_id }}" <<'PY'
-          import sys,time,urllib.request,urllib.error
+          STAGE_DIR="$stage" python3 - "${{ github.run_id }}" <<'PY'
+          import sys,time,urllib.request,urllib.error,hashlib,os
+          from pathlib import Path
           run=sys.argv[1]
+          stage=Path(os.environ['STAGE_DIR'])
           root='https://neiscircle.site/'
           js='scripts/circle-voice-messages-v1.js?v=circle-voice-'+run
           dictation='scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-v4-'+run
-          controls='scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-record-only-v4-'+run
-          css='styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-record-only-v4-'+run
+          controls='scripts/neis-circle-voice-recorder-20261201-v5.js?v=circle-record-only-v5-'+run
+          css='styles/neis-circle-voice-recorder-20261201-v5.css?v=circle-record-only-v5-'+run
           def fetch(url,limit=8):
               error=None
               for attempt in range(limit):
                   try:
-                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache','Pragma':'no-cache'})
+                      req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
                       with urllib.request.urlopen(req,timeout=20) as response:
                           data=response.read(700000)
                           if response.status==200:return data
@@ -238,7 +249,7 @@ jobs:
               raise RuntimeError('LIVE_FETCH_FAILED_'+str(error)[:120])
           html=fetch(root+'?circle-voice-live='+run).decode('utf8','replace')
           if js not in html or dictation not in html or controls not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
-          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' not in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
+          if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v5.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
           js_body=fetch(root+js).decode('utf8','replace')
           dictation_body=fetch(root+dictation).decode('utf8','replace')
           controls_body=fetch(root+controls).decode('utf8','replace')
@@ -247,17 +258,36 @@ jobs:
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
           if 'const targets=["liveChatInput","magnusInput"]' not in dictation_body:raise RuntimeError('LIVE_CIRCLE_TRANSCRIPTION_EXCLUSION_MISMATCH')
           if 'NEISCircleVoiceRecorderV4' not in controls_body or 'sendVoiceMessage' not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_JS_CONTENT_MISMATCH')
+          if "session.form.classList.add('neis-circle-voice-composing')" not in controls_body or "voiceIcon('trash')" not in controls_body:raise RuntimeError('LIVE_CIRCLE_CONTROLS_LAYOUT_MISMATCH')
+          if '#view #circleChatForm.neis-circle-voice-composing' not in css_body or 'height:52px!important' not in css_body:raise RuntimeError('LIVE_CIRCLE_CSS_LAYOUT_MISMATCH')
+          expected={
+              'scripts/circle-voice-messages-v1.js':stage/'circle-voice-messages-v1.js',
+              'scripts/neis-chat-dictation-external-20261201-v4.js':stage/'neis-chat-dictation-external-20261201-v4.js',
+              'scripts/neis-circle-voice-recorder-20261201-v5.js':stage/'neis-circle-voice-recorder-20261201-v5.js',
+              'styles/neis-circle-voice-recorder-20261201-v5.css':stage/'neis-circle-voice-recorder-20261201-v5.css',
+          }
+          live={
+              'scripts/circle-voice-messages-v1.js':js_body.encode('utf8'),
+              'scripts/neis-chat-dictation-external-20261201-v4.js':dictation_body.encode('utf8'),
+              'scripts/neis-circle-voice-recorder-20261201-v5.js':controls_body.encode('utf8'),
+              'styles/neis-circle-voice-recorder-20261201-v5.css':css_body.encode('utf8'),
+          }
+          for path,source in expected.items():
+              expected_hash=hashlib.sha256(source.read_bytes()).hexdigest()
+              actual_hash=hashlib.sha256(live[path]).hexdigest()
+              if actual_hash!=expected_hash:raise RuntimeError('LIVE_SHA256_MISMATCH_'+path+'_expected_'+expected_hash+'_actual_'+actual_hash)
+              print('LIVE_SHA256_MATCH='+path)
           print('LIVE_CIRCLE_VOICE_HTML=PASS')
           print('LIVE_NON_CIRCLE_DICTATION_JS=PASS')
           print('LIVE_CIRCLE_TRANSCRIPTION_EXCLUDED=PASS')
           print('LIVE_CIRCLE_CONTROLS_JS=PASS')
-          print('LIVE_CIRCLE_RECORD_ONLY_BUNDLE_V4=PASS')
+          print('LIVE_CIRCLE_RECORD_ONLY_BUNDLE_V5=PASS')
           print('LIVE_CIRCLE_VOICE_JS=PASS')
           print('LIVE_CIRCLE_VOICE_CSS=PASS')
           PY
           changed=0
           trap - ERR
-          echo CIRCLE_VOICE_FRONTEND=DEPLOYED_AND_HASH_VERIFIED
+          echo CIRCLE_VOICE_FRONTEND=DEPLOYED_AND_SHA256_VERIFIED
           echo EXISTING_MESSAGE_TABLES_AND_ROWS=UNCHANGED
           echo DM_DICTATION_BEHAVIOR=UNCHANGED
           echo CIRCLE_CHAT=VOICE_RECORDING_ONLY
