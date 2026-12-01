@@ -111,16 +111,25 @@ function mountComposer(){
  if(!form)return;
  if(form.dataset.circleVoiceBound==='1')return;
  form.dataset.circleVoiceBound='1';
- const button=document.createElement('button');
+ // The primary control is rendered with the Circle composer, so it does not
+ // depend on a MutationObserver to become visible after the chat is opened.
+ let button=form.querySelector('[data-circle-voice-record]');
+ if(!button){
+  button=document.createElement('button');
+  button.type='button';
+  button.className='neis-circle-voice-trigger';
+  button.dataset.circleVoiceRecord='1';
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg>';
+  const send=form.querySelector('[data-chat-send]');
+  if(send)form.insertBefore(button,send);else form.appendChild(button);
+ }
+ button.classList.add('neis-circle-voice-trigger');
  button.type='button';
- button.className='neis-circle-voice-trigger';
- button.dataset.circleVoiceRecord='1';
  button.setAttribute('aria-label',tr('Record voice message','تسجيل رسالة صوتية'));
  button.title=tr('Record a voice message','سجّل رسالة صوتية');
- button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg>';
- const send=form.querySelector('[data-chat-send]');
- if(send)form.insertBefore(button,send);else form.appendChild(button);
- const panel=makePanel(form);
+ const previous=form.previousElementSibling;
+ const panel=previous?.matches('.neis-circle-voice-composer[data-circle-voice-panel]')
+  ?previous:makePanel(form);
  button.addEventListener('pointerdown',event=>event.preventDefault());
  button.addEventListener('click',()=>{
   if(activeRecording?.form===form){stopRecording(activeRecording);return}
