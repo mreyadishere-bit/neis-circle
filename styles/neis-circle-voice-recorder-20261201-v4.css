@@ -630,6 +630,7 @@ html[dir="rtl"] #view .circle-message .neis-circle-voice-footer{direction:ltr}
   #view .circle-message .neis-circle-voice-footer{padding-inline-start:37px}
 }
 @media(prefers-reduced-motion:reduce){
-  #view #circleChatForm .neis-circle-voice-dot{animation:none}
+  #view #circleChatForm .neis-circle-voice-dot,
+  #view #circleChatForm .neis-circle-voice-record-wave i{animation:none}
   #view #circleChatForm .neis-circle-voice-icon-btn{transition:none}
 }
