@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned SSH
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
-          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
@@ -28,7 +28,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Read active frontend and public cache headers without changing production
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'python3 -' <<'PY'
