@@ -65,6 +65,19 @@ jobs:
           print('INDEX_LEGACY_RECORDER='+str('scripts/circle-chat-controls-v2.js' in html))
           print('CADDY_HAS_STATIC_CACHE_REVALIDATION='+str('NEIS_STATIC_CODE_REVALIDATION_V1' in caddy))
           print('CADDY_HAS_NO_CACHE_HEADER='+str('header @neisCodeAssets Cache-Control "no-cache"' in caddy))
+          rootdir=Path('/home/ubuntu/neis-supabase')
+          overlay=(rootdir/'docker-compose.frontend-public.yml').read_text(errors='replace')
+          for line in overlay.splitlines():
+            if '/srv/neis-circle' in line:print('OVERLAY_FRONTEND_MOUNT='+line.strip())
+          for line in caddy.splitlines():
+            if re.search(r'\broot\b.*\/srv\/neis-circle',line):print('CADDY_ROOT_LINE='+line.strip())
+          expected=Path('/home/ubuntu/neis-frontend/releases/circle-voice-46667667588-1')
+          print('EXPECTED_CIRCLE_RELEASE_EXISTS='+str(expected.is_dir()))
+          for rel in ('index.html','scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/neis-circle-voice-recorder-20261201-v4.css','scripts/circle-voice-messages-v1.js'):
+            f=expected/rel
+            print('EXPECTED_RELEASE_FILE_'+rel.replace('/','_')+'_EXISTS='+str(f.is_file()))
+          releases=sorted(Path('/home/ubuntu/neis-frontend/releases').glob('*'),key=lambda p:p.stat().st_mtime,reverse=True)[:8]
+          print('RECENT_RELEASE_DIRS='+','.join(p.name for p in releases))
           run='46667667588'
           urls={
             'HTML_ROOT':'https://neiscircle.site/',
