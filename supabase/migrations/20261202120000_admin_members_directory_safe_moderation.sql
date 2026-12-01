@@ -87,6 +87,13 @@ begin
     raise exception 'administrator_accounts_are_protected'
       using errcode='42501';
   end if;
+  if resolved_user is not null and exists (
+    select 1 from public.profiles p
+    where p.id=resolved_user and coalesce(p.account_status,'active')='deactivated'
+  ) then
+    raise exception 'This account was deactivated and must be restored separately'
+      using errcode='22023';
+  end if;
   if resolved_user=auth.uid() then
     raise exception 'cannot_block_yourself' using errcode='42501';
   end if;
