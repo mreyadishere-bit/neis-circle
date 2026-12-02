@@ -9,6 +9,9 @@ const academicMigration = read('supabase/migrations/20261202130000_university_st
 const about = read('about.html');
 const index = read('index.html');
 const llms = read('public/llms.txt');
+const robots = read('robots.txt');
+const androidManifest = JSON.parse(read('mobile/android/latest.json'));
+const androidActivity = read('mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java');
 const voiceCss = read('styles/neis-circle-voice-recorder-20261201-v4.css');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
@@ -34,10 +37,17 @@ for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asa
   assert.ok(organization.member.some(person => person.name === name && person.jobTitle === 'Administrator'), name + ' must be listed as an organization administrator.');
   assert.ok(website.maintainer.some(person => person['@id'] === 'https://neiscircle.site/#' + name.toLowerCase().replaceAll(' ','-')), name + ' must be listed as a site maintainer.');
 }
-assert.ok(llms.includes('Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled.'), 'llms.txt must contain the requested administrator statement.');
+assert.ok(llms.includes('NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.'), 'llms.txt must contain the requested administrator statement.');
+assert.ok(robots.includes('User-agent: *') && robots.includes('Allow: /llms.txt') && robots.includes('Allow: /public/llms.txt'), 'robots.txt must allow the site and both LLM summary routes.');
+for (const bot of ['GPTBot','OAI-SearchBot','ClaudeBot','Claude-SearchBot','PerplexityBot']) assert.ok(robots.includes('User-agent: ' + bot), bot + ' must be explicitly allowed to crawl.');
+assert.equal(androidManifest.tag_name, 'android-1');
+assert.ok(Array.isArray(androidManifest.assets), 'The Android update manifest must expose an assets array.');
+assert.ok(androidActivity.includes('https://neiscircle.site/mobile/android/latest.json'), 'The Android updater must use the official site-hosted manifest.');
+assert.ok(!androidActivity.includes('api.github.com') && !androidActivity.includes('mreyadishere-bit/neis-circle'), 'The Android updater must not depend on an external repository API.');
 assert.ok(deploy.includes('STAGE/"public/llms.txt"') && deploy.includes('tmp/"llms.txt"'), 'The deployer must publish llms.txt to the website root.');
-assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt'), 'The workflow must stage the public llms.txt source.');
-assert.ok(liveVerifier.includes('base + "/llms.txt"') && liveVerifier.includes('PUBLIC_LLMS_TXT=PASS'), 'The post-deploy verifier must test the public llms.txt route.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
+assert.ok(deploy.includes('STAGE/"robots.txt"') && deploy.includes('mobile/android/latest.json'), 'The deployer must stage and publish crawler rules and the Android update manifest.');
+assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt') && wf.includes('robots.txt') && wf.includes('mobile/android/latest.json'), 'The workflow must stage llms.txt, robots.txt and the Android manifest.');
+assert.ok(liveVerifier.includes('base + "/llms.txt"') && liveVerifier.includes('PUBLIC_LLMS_TXT=PASS') && liveVerifier.includes('PUBLIC_ROBOTS_TXT=PASS') && liveVerifier.includes('PUBLIC_ANDROID_UPDATE_MANIFEST=PASS'), 'The post-deploy verifier must test public machine-readable resources.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');

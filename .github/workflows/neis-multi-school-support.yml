@@ -14,6 +14,9 @@ on:
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
       - 'public/llms.txt'
+      - 'robots.txt'
+      - 'mobile/android/latest.json'
+      - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
       - 'scripts/desktop-hover-rail-v1.js'
       - '.github/workflows/neis-multi-school-support.yml'
@@ -30,6 +33,9 @@ on:
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
       - 'public/llms.txt'
+      - 'robots.txt'
+      - 'mobile/android/latest.json'
+      - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
       - '.github/workflows/neis-multi-school-support.yml'
 permissions:
@@ -81,8 +87,10 @@ jobs:
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes mobile/android/latest.json "$target:$stage/mobile/android/latest.json"
       - name: Apply additive migration and activate frontend atomically
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -137,7 +145,17 @@ jobs:
           with urllib.request.urlopen(base + "/public/llms.txt", timeout=15) as response:
               public_llms_text = response.read().decode("utf8", "replace")
               assert response.status == 200
-          assert "Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled." in llms_text and llms_text == public_llms_text
+          assert "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." in llms_text and llms_text == public_llms_text
+          with urllib.request.urlopen(base + "/robots.txt", timeout=15) as response:
+              robots_text = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "User-agent: *" in robots_text and "Allow: /llms.txt" in robots_text
+          assert all(bot in robots_text for bot in ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"])
+          with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
+              android_manifest = __import__("json").loads(response.read().decode("utf8", "replace"))
+              assert response.status == 200 and isinstance(android_manifest.get("assets"), list)
+          with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
+              assert response.status == 200
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           with urllib.request.urlopen(base + "/about.html", timeout=15) as response:
               about = response.read().decode("utf8", "replace")

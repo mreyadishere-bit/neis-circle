@@ -1,4 +1,46 @@
 User-agent: *
 Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: Googlebot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: Bingbot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: Claude-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /public/llms.txt
 
 Sitemap: https://neiscircle.site/sitemap.xml

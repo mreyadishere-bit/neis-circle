@@ -174,11 +174,11 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             HttpURLConnection connection = null;
             try {
-                URL url = new URL("https://api.github.com/repos/mreyadishere-bit/neis-circle/releases/latest");
+                URL url = new URL("https://neiscircle.site/mobile/android/latest.json");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(8000);
-                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("User-Agent", "NEIS-Circle-Android");
                 if (connection.getResponseCode() != 200) return;
 

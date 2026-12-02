@@ -62,8 +62,18 @@ jobs:
           with urllib.request.urlopen(base + "/public/llms.txt", timeout=15) as response:
               public_llms_text = response.read().decode("utf8", "replace")
               assert response.status == 200
-          assert "Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled." in llms_text and llms_text == public_llms_text
+          assert "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." in llms_text and llms_text == public_llms_text
+          with urllib.request.urlopen(base + "/robots.txt", timeout=15) as response:
+              robots_text = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "User-agent: *" in robots_text and "Allow: /llms.txt" in robots_text
+          assert all(bot in robots_text for bot in ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot"])
+          with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
+              android_manifest = __import__("json").loads(response.read().decode("utf8", "replace"))
+              assert response.status == 200 and isinstance(android_manifest.get("assets"), list)
           print("PUBLIC_ADMIN_METADATA=PASS")
+          print("PUBLIC_ROBOTS_TXT=PASS")
+          print("PUBLIC_ANDROID_UPDATE_MANIFEST=PASS")
           print("PUBLIC_LLMS_TXT=PASS")
           print("PUBLIC_APP=PASS")
           print("PUBLIC_RESPONSIVE_STUDENT_CARDS=PASS")
