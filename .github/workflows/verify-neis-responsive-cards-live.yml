@@ -1,17 +1,14 @@
 name: Verify NEIS responsive student cards live
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/verify-neis-responsive-cards-live.yml'
-      - 'index.html'
-      - 'scripts/multi-school-v1.js'
-      - 'scripts/05-social.js'
+  workflow_run:
+    workflows: ["NEIS Multi-School Support"]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify-live:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

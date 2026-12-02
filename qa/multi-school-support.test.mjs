@@ -15,7 +15,7 @@ const auth = read('scripts/03-auth-i18n.js');
 const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.5-mobile-tablet-profile-cards/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
 assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
@@ -90,7 +90,8 @@ assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar sta
 assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.5-mobile-tablet-profile-cards/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/05-social\.js\?v=20261202-profile-card-text-stack/, 'Connections card markup must load from the updated social asset.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const responsiveCardMarker=multi.indexOf('/* RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY */');
