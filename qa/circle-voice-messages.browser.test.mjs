@@ -56,7 +56,7 @@ assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('opacity:0!important')&&css.includes('.neis-circle-voice-preview-track'));
 assert.ok(css.includes('html[data-theme="dark"] #view #circleChatFlow .chat-message.mine'));
 assert.ok(css.includes('#view #circleChatFlow .bubble:has(.neis-circle-voice-player)'));
-assert.ok(css.includes('transform:translateY(-2px)!important'),'sent voice waveform is lifted clear of the timeline');
+assert.ok(css.includes('transform:translateY(-6px)!important'),'sent voice waveform is lifted clear of the timeline');
 assert.ok(css.includes('width:min(420px,calc(100% - 16px))!important;'),'visible Circle recorder target width is 420px');
 assert.ok(css.includes('justify-content:flex-end!important'),'Circle recorder shell aligns its compact card to the right');
 assert.ok(css.includes('background:transparent!important;box-shadow:none!important'),'full-width parent form is visually removed while recording');
@@ -288,7 +288,7 @@ try {
  assert.equal(await page.locator('#circleChatFlow .bubble > time').first().innerText(),'16:48');
  assert.doesNotMatch(await player.innerText(),/Voice message/i);
  const lightVisual=await page.evaluate(()=>{const own=document.querySelector('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)'),incoming=document.querySelector('#circleChatFlow .chat-message:not(.mine) .bubble:has(.neis-circle-voice-player)'),p=own.querySelector('.neis-circle-voice-player'),wave=own.querySelector('.neis-circle-voice-wave');return {ownBg:getComputedStyle(own).backgroundColor,incomingBg:getComputedStyle(incoming).backgroundColor,playerDisplay:getComputedStyle(p).display,grid:getComputedStyle(p).gridTemplateColumns,waveDirection:getComputedStyle(wave).direction,waveTransform:getComputedStyle(wave).transform,width:own.getBoundingClientRect().width}});
- assert.notEqual(lightVisual.ownBg,lightVisual.incomingBg,'sender and recipient voice bubbles keep a visual distinction');assert.equal(lightVisual.playerDisplay,'grid');assert.equal(lightVisual.waveDirection,'ltr');assert.equal(lightVisual.waveTransform,'matrix(1, 0, 0, 1, 0, -2)');assert.ok(lightVisual.width<=340);
+ assert.notEqual(lightVisual.ownBg,lightVisual.incomingBg,'sender and recipient voice bubbles keep a visual distinction');assert.equal(lightVisual.playerDisplay,'grid');assert.equal(lightVisual.waveDirection,'ltr');assert.equal(lightVisual.waveTransform,'matrix(1, 0, 0, 1, 0, -6)');assert.ok(lightVisual.width<=340);
  await page.evaluate(()=>document.documentElement.dir='rtl');
  const rtlVoice=await page.locator('#circleChatFlow .chat-message.mine .bubble:has(.neis-circle-voice-player)').evaluate(el=>({direction:getComputedStyle(el.querySelector('.neis-circle-voice-wave')).direction,width:el.getBoundingClientRect().width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
  assert.equal(rtlVoice.direction,'ltr','waveform fill and playback direction must remain chronological in RTL');assert.ok(rtlVoice.scrollWidth<=rtlVoice.clientWidth+1,'RTL voice bubble has no horizontal overflow');
