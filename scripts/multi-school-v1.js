@@ -22,7 +22,7 @@
   state.profile.school_name=schoolOf(state.profile);
 
   const OTHER_VALUE='__other__';
-  const GRADE_YEAR_OPTIONS=[
+  const ACADEMIC_STATUS_OPTIONS=[
     ...Array.from({length:3},(_,i)=>'Grade '+(i+10)),
     'Undergraduate','Graduate'
   ];
@@ -72,7 +72,7 @@
   function gradeField(id,value){
     return choiceField({
       id,label:text('School Grade / University Status','الصف الدراسي / الحالة الجامعية'),value,
-      options:GRADE_YEAR_OPTIONS,placeholder:text('Choose grade or status','اختر الصف أو الحالة'),
+      options:ACADEMIC_STATUS_OPTIONS,placeholder:text('Choose grade or status','اختر الصف أو الحالة'),
       required:true,allowBlank:true,allowOther:false,
       help:text('School students: Grade 10–12. University students: choose Undergraduate or Graduate.','لطلاب المدارس: الصف 10–12. ولطلاب الجامعات: اختر Undergraduate أو Graduate.')
     });
@@ -127,7 +127,7 @@
   }
   function validateChoiceFields(prefix){
     const grade=document.getElementById(prefix+'Grade');
-    if(!grade||!GRADE_YEAR_OPTIONS.includes(grade.value)){
+    if(!grade||!ACADEMIC_STATUS_OPTIONS.includes(grade.value)){
       grade?.focus();return false;
     }
     const school=document.getElementById(prefix+'School');
