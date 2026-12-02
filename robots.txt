@@ -2,45 +2,81 @@ User-agent: *
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: Googlebot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: Bingbot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: OAI-SearchBot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: ChatGPT-User
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: ClaudeBot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: Claude-SearchBot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 User-agent: PerplexityBot
 Allow: /
 Allow: /llms.txt
 Allow: /public/llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
 
 Sitemap: https://neiscircle.site/sitemap.xml

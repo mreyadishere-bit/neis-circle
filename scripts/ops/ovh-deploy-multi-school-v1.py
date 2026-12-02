@@ -25,6 +25,52 @@ def sql(statement):
     return run(COMPOSE+["exec","-T","db","psql","-X","-U","postgres","-d","postgres","-Atqc",statement])
 
 
+def validate_public_metadata(document):
+    head=document.split("</head>",1)[0]
+    description="NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
+    author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
+    tags=['<meta name="description" content="'+description+'">','<meta property="og:description" content="'+description+'">','<meta name="twitter:description" content="'+description+'">',author_meta]
+    if any(tag not in head for tag in tags): raise RuntimeError("PUBLIC_SEO_META_CONTRACT_FAILED")
+    marker='<script type="application/ld+json">'
+    if head.count(marker)!=1: raise RuntimeError("JSON_LD_SCRIPT_CONTRACT_FAILED")
+    schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
+    graph=schema.get("@graph",[])
+    organization=next((item for item in graph if item.get("@type")=="Organization"),None)
+    website=next((item for item in graph if item.get("@type")=="WebSite"),None)
+    if not organization or not website or organization.get("name")!="NEIS Students Sadat Branch": raise RuntimeError("JSON_LD_ENTITIES_CONTRACT_FAILED")
+    names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
+    members=organization.get("member",[])
+    if [m.get("name") for m in members]!=names or any(m.get("jobTitle")!="Administrator" for m in members): raise RuntimeError("JSON_LD_ADMIN_MEMBERS_CONTRACT_FAILED")
+    if website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
+    website_description=website.get("description","")
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
+        if feature not in website_description: raise RuntimeError("JSON_LD_FEATURE_CONTRACT_FAILED:"+feature)
+    public_text=" ".join([description,website_description,organization.get("description","")]).lower()
+    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification","founder","creator","developer"]
+    if any(term in public_text for term in excluded): raise RuntimeError("PUBLIC_SEO_EXCLUSION_CONTRACT_FAILED")
+
+
+def validate_llms_document(content):
+    required=["NEIS Circle is an independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students.","NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."]
+    if any(value not in content for value in required): raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
+        if feature not in content: raise RuntimeError("LLMS_TXT_FEATURE_CONTRACT_FAILED:"+feature)
+    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification","founder","creator","developer"]
+    if any(term in content.lower() for term in excluded): raise RuntimeError("LLMS_TXT_EXCLUSION_CONTRACT_FAILED")
+
+
+def validate_robots_document(content):
+    normalized=content.replace("\\r\\n","\\n").strip()
+    groups=[group for group in normalized.split("\\n\\n") if group.startswith("User-agent:")]
+    if not groups: raise RuntimeError("ROBOTS_CRAWLER_CONTRACT_FAILED")
+    required=["Allow: /","Allow: /llms.txt","Allow: /public/llms.txt","Disallow: /login","Disallow: /signin","Disallow: /auth","Disallow: /api"]
+    for group in groups:
+        if any(rule not in group for rule in required): raise RuntimeError("ROBOTS_ROUTE_CONTRACT_FAILED:"+group.splitlines()[0])
+    for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","PerplexityBot"]:
+        if "User-agent: "+bot not in normalized: raise RuntimeError("ROBOTS_BOT_CONTRACT_FAILED:"+bot)
+    if "Sitemap: https://neiscircle.site/sitemap.xml" not in normalized: raise RuntimeError("ROBOTS_SITEMAP_CONTRACT_FAILED")
+
+
 def patch_auth_profile(path):
     source=path.read_text()
     patches=[
@@ -70,10 +116,10 @@ def main():
     staged_social=(STAGE/"05-social.js").read_text()
     if "profile-message-icon" not in staged_social or "profile-message-icon" not in js or "person-card-copy" not in staged_social or "person-card-copy" not in js or "person-tags-mobile" not in js: raise RuntimeError("PROFILE_CARD_TEXT_STACK_CONTRACT_FAILED")
     staged_llms=(STAGE/"public/llms.txt").read_text()
-    expected_admins="NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
-    if "NEIS Circle" not in staged_llms or expected_admins not in staged_llms: raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
+    validate_llms_document(staged_llms)
     robots=(STAGE/"robots.txt").read_text()
-    if "User-agent: *" not in robots or "Allow: /llms.txt" not in robots or "Allow: /public/llms.txt" not in robots or "User-agent: GPTBot" not in robots or "User-agent: OAI-SearchBot" not in robots or "User-agent: PerplexityBot" not in robots: raise RuntimeError("ROBOTS_CRAWLER_CONTRACT_FAILED")
+    validate_robots_document(robots)
+    validate_public_metadata(html)
     android_manifest=json.loads((STAGE/"mobile/android/latest.json").read_text())
     if not isinstance(android_manifest.get("tag_name"),str) or not isinstance(android_manifest.get("assets"),list): raise RuntimeError("ANDROID_UPDATE_MANIFEST_CONTRACT_FAILED")
     author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
@@ -198,10 +244,10 @@ def main():
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
-        author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
-        if author_meta not in live_html or 'type="application/ld+json"' not in live_html or any(name not in live_html.split("</head>",1)[0] for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("LIVE_ADMIN_METADATA_VERIFY_FAILED")
-        if "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." not in live_llms or live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_VERIFY_FAILED")
-        if "User-agent: *" not in live_robots or "Allow: /llms.txt" not in live_robots or "Allow: /public/llms.txt" not in live_robots or "User-agent: GPTBot" not in live_robots or "User-agent: OAI-SearchBot" not in live_robots or "User-agent: PerplexityBot" not in live_robots: raise RuntimeError("LIVE_ROBOTS_VERIFY_FAILED")
+        validate_public_metadata(live_html)
+        validate_llms_document(live_llms)
+        if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
+        validate_robots_document(live_robots)
         live_manifest=json.loads(live_android_manifest)
         if not isinstance(live_manifest.get("tag_name"),str) or not isinstance(live_manifest.get("assets"),list): raise RuntimeError("LIVE_ANDROID_MANIFEST_VERIFY_FAILED")
         if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in live_html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
