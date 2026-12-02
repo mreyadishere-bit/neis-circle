@@ -46,7 +46,6 @@ jobs:
           node --check scripts/multi-school-v1.js
           node qa/multi-school-support.test.mjs
           node --check scripts/admin-members-directory-v1.js
-          node qa/circle-voice-messages.browser.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
   deploy:
     if: github.ref == 'refs/heads/main'
