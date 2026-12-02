@@ -125,7 +125,7 @@ def main():
     os.chmod(dump,0o600);os.chmod(profile_backup/"SHA256",0o600)
     print("ACADEMIC_STATUS_PROFILES_BACKUP=VERIFIED_PRIVATE")
     run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=academic_migration.encode(),timeout=120)
-    remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+")
+    remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+$' or lower(btrim(coalesce(grade,'')))='postgraduate'")
     if remaining!="0": raise RuntimeError("ACADEMIC_STATUS_NORMALIZATION_VERIFY_FAILED")
     print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
     tmp=Path(str(target)+".building")
