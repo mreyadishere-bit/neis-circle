@@ -8,6 +8,7 @@ const migration = read('supabase/migrations/20261129180000_multi_school_support.
 const academicMigration = read('supabase/migrations/20261202130000_university_status_cleanup.sql');
 const about = read('about.html');
 const index = read('index.html');
+const voiceCss = read('styles/neis-circle-voice-recorder-20261201-v4.css');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
@@ -15,6 +16,7 @@ const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.3-university-status/, 'Multi-school layer must load after the existing app layers.');
+assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
