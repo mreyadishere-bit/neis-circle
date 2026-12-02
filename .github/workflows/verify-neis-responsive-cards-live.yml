@@ -1,0 +1,49 @@
+name: Verify NEIS responsive student cards live
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-neis-responsive-cards-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify public app and responsive card asset
+        run: |
+          python3 - <<'PY'
+          import time
+          import urllib.request
+
+          base = "https://neiscircle.site"
+          last_error = None
+          for attempt in range(12):
+              try:
+                  req = urllib.request.Request(base + "/", headers={"Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      html = response.read().decode("utf8", "replace")
+                      assert response.status == 200
+                  break
+              except Exception as error:
+                  last_error = error
+                  if attempt == 11:
+                      raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
+                  time.sleep(5)
+
+          asset = base + "/scripts/multi-school-v1.js?v=2.4-student-cards-mobile-tablet"
+          with urllib.request.urlopen(asset, timeout=15) as response:
+              js = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY" in js
+          assert "@media(max-width:1023px)" in js
+          assert "#view .discover-connections-grid" in js
+          assert "#view .connections-people-grid" in js
+          assert "height:152px!important" in js
+          assert "width:48px!important;height:48px!important" in js
+          print("PUBLIC_APP=PASS")
+          print("PUBLIC_RESPONSIVE_STUDENT_CARDS=PASS")
+          print("DESKTOP_BREAKPOINT=1024PX")
+          PY
