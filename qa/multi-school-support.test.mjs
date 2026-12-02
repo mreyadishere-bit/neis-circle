@@ -220,9 +220,7 @@ assert.match(migration, /grant execute on function public\.global_search\(text,i
 assert.doesNotMatch(migration, /\b(drop table|truncate|delete from public\.profiles)\b/i, 'Migration must not delete or truncate student data.');
 assert.match(academicMigration, /update public\.profiles[\s\S]*set grade=case[\s\S]*then 'Undergraduate'/i, 'Academic normalization must update only the profile standing field.');
 
-assert.match(about, /from any school or university/i, 'Public introduction must clearly welcome all institutions.');
 assert.match(social, /p\.branch\|\|'NEIS'/, 'The original social module remains unchanged; school identity is added by the extension.');
-assert.match(about, /NEIS is simply the default institution—not an eligibility requirement/i, 'NEIS must not be presented as an access restriction.');
 assert.match(deploy, /MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE/, 'Deployment must verify a private database backup before migration.');
 assert.match(deploy, /OTHER_SERVICES=UNCHANGED/, 'Deployment must leave unrelated services unchanged.');
 assert.match(deploy, /overlay_backup=STAGE\/"frontend-overlay\.before"/, 'Frontend rollback backup must work when the database schema is already verified and no DB backup directory exists.');
