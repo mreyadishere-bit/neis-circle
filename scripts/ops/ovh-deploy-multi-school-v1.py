@@ -125,7 +125,68 @@ def main():
     os.chmod(dump,0o600);os.chmod(profile_backup/"SHA256",0o600)
     print("ACADEMIC_STATUS_PROFILES_BACKUP=VERIFIED_PRIVATE")
     run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=academic_migration.encode(),timeout=120)
-    remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+$'")
+    remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+")
+    if remaining!="0": raise RuntimeError("ACADEMIC_STATUS_NORMALIZATION_VERIFY_FAILED")
+    print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
+    tmp=Path(str(target)+".building")
+    shutil.copytree(source,tmp)
+    shutil.copy2(STAGE/"index.html",tmp/"index.html")
+    shutil.copy2(STAGE/"about.html",tmp/"about.html")
+    shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
+    shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
+    shutil.copy2(STAGE/"neis-circle-voice-recorder-20261201-v4.css",tmp/"styles/neis-circle-voice-recorder-20261201-v4.css")
+    shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
+    auth_path=tmp/"scripts/03-auth-i18n.js"
+    auth_source=auth_path.read_text()
+    if "window.NEISAuthHooks" not in auth_source:
+        anchor="const v3Load=loadLiveData;"
+        if auth_source.count(anchor)!=1: raise RuntimeError("AUTH_HOOK_PATCH_ANCHOR_MISMATCH")
+        hook_start=staged_auth.find("window.NEISAuthHooks={")
+        hook_end=staged_auth.find("};",hook_start)
+        if hook_start<0 or hook_end<0: raise RuntimeError("AUTH_HOOK_SOURCE_INVALID")
+        hooks=staged_auth[hook_start:hook_end+2]+chr(10)
+        auth_source=auth_source.replace(anchor,hooks+anchor,1)
+        auth_path.write_text(auth_source)
+    patch_auth_profile(auth_path)
+    if "window.NEISAuthHooks" not in auth_path.read_text(): raise RuntimeError("AUTH_HOOK_PATCH_VERIFY_FAILED")
+    if not (tmp/"scripts/multi-school-v1.js").is_file(): raise RuntimeError("FRONTEND_ASSET_COPY_FAILED")
+    tmp.rename(target)
+    # The staging directory always exists, even when the schema is already verified and no DB backup is needed.
+    overlay_backup=STAGE/"frontend-overlay.before"
+    shutil.copy2(OVERLAY,overlay_backup)
+    OVERLAY.write_text(old_overlay.replace(str(source),str(target),1))
+    try:
+        run(COMPOSE+["config","--quiet"],timeout=45)
+        run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+        raw_live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
+        live=raw_live[0] if isinstance(raw_live,list) else raw_live
+        live_mounts=[Path(m["Source"]) for m in live.get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
+        if live_mounts!=[target]: raise RuntimeError("CADDY_MOUNT_VERIFY_FAILED")
+        cid=run(COMPOSE+["ps","-q","caddy"])
+        live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
+        live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
+        live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
+        live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
+        live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
+        live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
+        live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
+        if "scripts/multi-school-v1.js?v=2.3-university-status" not in live_html or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        print("MULTI_SCHOOL_FRONTEND=ACTIVE")
+    except Exception:
+        OVERLAY.write_text(old_overlay)
+        try: run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+        except Exception: pass
+        raise
+    print("MULTI_SCHOOL_RELEASE=PASS")
+    print("OTHER_SERVICES=UNCHANGED")
+    print("AUTH_AND_STORAGE=UNCHANGED")
+
+if __name__=="__main__":
+    try: main()
+    except Exception as error:
+        print("MULTI_SCHOOL_RELEASE=FAILED:"+str(error),file=sys.stderr)
+        sys.exit(1)
+ or lower(btrim(coalesce(grade,'')))='postgraduate'")
     if remaining!="0": raise RuntimeError("ACADEMIC_STATUS_NORMALIZATION_VERIFY_FAILED")
     print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
     tmp=Path(str(target)+".building")
