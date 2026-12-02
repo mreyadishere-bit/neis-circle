@@ -214,9 +214,9 @@ def main():
     if not str(source).startswith(str(RELEASES)+"/") or not (source/"index.html").is_file(): raise RuntimeError("ACTIVE_FRONTEND_UNEXPECTED")
     old_overlay=OVERLAY.read_text()
     if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
-    caddy_configs=[Path(m["Source"])/"Caddyfile" for m in inspect.get("Mounts",[]) if m.get("Destination")=="/etc/caddy" and m.get("Type")=="bind"]
-    if len(caddy_configs)!=1 or not caddy_configs[0].is_file(): raise RuntimeError("CADDY_CONFIG_MOUNT_AMBIGUOUS")
-    caddy_path=caddy_configs[0]
+    caddy_file_mounts=[Path(m["Source"]) for m in inspect.get("Mounts",[]) if m.get("Destination")=="/etc/caddy/Caddyfile" and m.get("Type")=="bind"]
+    if len(caddy_file_mounts)!=1 or not caddy_file_mounts[0].is_file(): raise RuntimeError("CADDYFILE_BIND_MOUNT_AMBIGUOUS")
+    caddy_path=caddy_file_mounts[0]
     old_caddy=caddy_path.read_text()
     new_caddy=patch_about_caddy_routes(old_caddy)
     target=RELEASES/("multi-school-"+RUN_ID)
@@ -321,6 +321,9 @@ def main():
             run(DOCKER+["exec","supabase-caddy","caddy","validate","--config","/etc/caddy/Caddyfile"],timeout=50)
         run(COMPOSE+["config","--quiet"],timeout=45)
         run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+        cid=run(COMPOSE+["ps","-q","caddy"])
+        if caddy_changed:
+            run(DOCKER+["exec",cid,"caddy","reload","--config","/etc/caddy/Caddyfile"],timeout=50)
         raw_live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
         live=raw_live[0] if isinstance(raw_live,list) else raw_live
         live_mounts=[Path(m["Source"]) for m in live.get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
@@ -359,8 +362,13 @@ def main():
         OVERLAY.write_text(old_overlay)
         if caddy_changed:
             caddy_path.write_text(old_caddy)
-        try: run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
-        except Exception: pass
+        try:
+            run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
+            if caddy_changed:
+                rollback_cid=run(COMPOSE+["ps","-q","caddy"])
+                run(DOCKER+["exec",rollback_cid,"caddy","reload","--config","/etc/caddy/Caddyfile"],timeout=50)
+        except Exception:
+            pass
         raise
     print("MULTI_SCHOOL_RELEASE=PASS")
     print("OTHER_SERVICES=UNCHANGED")
