@@ -61,7 +61,7 @@ assert.ok(css.includes('height:50px!important;')&&css.includes('height:32px!impo
 assert.ok(css.includes('bottom:2px!important;')&&css.includes('height:2px!important;'),'sent player progress rail is separated beneath the waveform');
 assert.ok(css.includes('width:min(420px,calc(100% - 16px))!important;'),'active recording card is capped at 420px and remains responsive');
 assert.ok(css.includes('left:50%!important;')&&css.includes('right:auto!important;'),'active recording card is centered rather than docked to an edge');
-assert.ok(css.includes('justify-content:flex-end!important'),'Circle recorder shell aligns its compact card to the right');
+assert.ok(css.includes('grid-template-columns:30px max-content minmax(0,1fr) 34px!important;'),'Circle recorder uses one compact horizontal row');
 assert.ok(css.includes('background:transparent!important;box-shadow:none!important'),'full-width parent form is visually removed while recording');
 assert.ok(css.includes('border:0!important;outline:0!important;border-radius:0!important'),'full-width parent form border is removed while recording');
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing>.neis-circle-voice-composer[data-circle-voice-panel]'),'embedded recorder card has a dedicated compact layout');
