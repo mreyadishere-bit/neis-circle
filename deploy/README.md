@@ -2,9 +2,9 @@
 
 ## Single upload to finish deployment
 
-Upload the **exact ZIP** `NEIS_Circle_Complete_Share_Assets.zip` into this `deploy/` folder in GitHub, then commit it to `main`.
+Upload the **exact ZIP** `NEIS_Circle_Complete_Share_Assets.zip` into this `deploy/` folder to the deployment drop folder, then trigger the approved release pipeline.
 
-The workflow `.github/workflows/ovh-approved-share-images-20261119.yml` is configured to run automatically on that upload, using the existing OVH Actions environment and SSH secrets. It validates the sixteen uploaded WebP images, generates section-specific HTML social previews, publishes a guarded immutable OVH frontend release, and validates public pages externally.
+The approved release pipeline validates the uploaded assets using the protected OVH deployment environment and server credentials. It validates the sixteen uploaded WebP images, generates section-specific HTML social previews, publishes a guarded immutable OVH frontend release, and validates public pages externally.
 
 **Root domain:** `https://neiscircle.site/` uses `assets/share/home-main.webp`, the revised three-student picture with warmer, natural skin tones.
 

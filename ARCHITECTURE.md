@@ -8,7 +8,7 @@ This refactor is intentionally incremental. The rule is: **no feature removal, n
 - Duplicate/missing asset checks for `index.html`.
 - Guard against loading obsolete Home Poll modules.
 - Browser boot smoke test in Chromium.
-- GitHub Actions quality gate on pull requests to `main`.
+- Automated CI quality gate on proposed changes.
 - Architecture baseline reporting for global function overrides.
 
 ## Phase 1 — One data/realtime coordinator
@@ -38,7 +38,7 @@ Each module gets one public API. Modules must not replace another module's globa
 
 ## Phase 3 — Build pipeline
 
-Move to Vite/ES modules while keeping GitHub Pages:
+Move to Vite/ES modules while keeping the existing OVH static delivery path:
 
 - minification
 - tree-shaking

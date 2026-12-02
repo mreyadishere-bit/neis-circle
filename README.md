@@ -1,7 +1,7 @@
 # NEIS Circle
 
 Private, bilingual (English / العربية) student knowledge network. Static front end hosted on
-GitHub Pages (`CNAME`), Supabase for auth, data and storage.
+OVH behind Caddy, Supabase for auth, data and storage.
 
 ## Layout
 
