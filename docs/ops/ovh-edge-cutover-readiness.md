@@ -10,7 +10,7 @@ Status: NOT READY for production cutover. Non-destructive runbook.
 - Historical snapshot is restored in staging, not current OVH production; current site uses Supabase Cloud.
 
 ## Secure secrets setup
-1. Obtain missing settings from service owners using a private secret manager or restrictive server-owned env file. NEVER commit or paste secret values in GitHub issues, pull requests, workflows or action logs.
+1. Obtain missing settings from service owners using a private secret manager or restrictive server-owned env file. NEVER commit or paste secret values in public issue trackers, code reviews, workflows or build logs.
 2. Verify the four Supabase variables refer to intended OVH deployment; Cloud secrets might not authenticate against OVH. Do not replace the working Cloud values in the live site.
 3. Check that Firebase JSON parses; LiveKit URL, API key and secret belong to the same server; sender email is verified; SITE_URL matches approved public origin.
 4. Inject values into the Edge Compose service securely; ensure correct file permissions. Be aware that docker inspect and docker compose config can reveal secret values in output; do not publish either output.
