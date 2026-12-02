@@ -52,19 +52,19 @@ jobs:
           print('ACTIVE_RELEASE_PATH='+str(release))
           print('ACTIVE_INDEX_SHA256='+hashlib.sha256(html_path.read_bytes()).hexdigest())
 
-          tags=list(re.finditer(r'<link\\b[^>]*>',html,re.I))
+          tags=list(re.finditer(r"<link\b[^>]*>",html,re.I))
           styles=[]
           for m in tags:
               tag=m.group(0)
-              if re.search(r'rel=["\\']stylesheet["\\']',tag,re.I):
-                  href=re.search(r'href=["\\']([^"\\']+)',tag,re.I)
+              if re.search(r"""rel=["']stylesheet["']""",tag,re.I):
+                  href=re.search(r"""href=["']([^"']+)""",tag,re.I)
                   if href: styles.append(href.group(1))
           print('ACTIVE_STYLESHEET_COUNT='+str(len(styles)))
           print('ACTIVE_LAST_8_STYLESHEETS='+' || '.join(styles[-8:]))
           vcss=[x for x in styles if 'neis-circle-voice-recorder-20261201-v4.css' in x]
           print('ACTIVE_V4_CSS_REFERENCE_COUNT='+str(len(vcss)))
           print('ACTIVE_V4_CSS_IS_LAST_STYLESHEET='+str(bool(styles and vcss and styles[-1]==vcss[-1])))
-          scripts=re.findall(r'<script\\b[^>]*src=["\\']([^"\\']+)["\\'][^>]*>',html,re.I)
+          scripts=re.findall(r"""<script\b[^>]*src=["']([^"']+)["'][^>]*>""",html,re.I)
           for token in ('circle-voice-messages-v1.js','neis-circle-voice-recorder-20261201-v4.js','neis-chat-dictation-external-20261201-v4.js','circle-chat-controls-v2.js','circle-chat-voice-record-only-v3.js','chat-voice-v1.js'):
               found=[x for x in scripts if token in x]
               print('ACTIVE_SCRIPT_'+token.replace('.','_').replace('-','_')+'_COUNT='+str(len(found)))
@@ -93,7 +93,8 @@ jobs:
               print('ACTIVE_JS_MARKER_'+str(abs(hash(marker)))+'='+str(marker in js))
 
           sw=release/'neis-pwa-sw.js'
-          print('ACTIVE_SW_VERSION='+((re.search(r'const VERSION\\s*=\\s*["\\']([^"\\']+)',sw.read_text(errors='replace')).group(1)) if sw.is_file() and re.search(r'const VERSION\\s*=\\s*["\\']([^"\\']+)',sw.read_text(errors='replace')) else 'MISSING'))
+          match=re.search(r"""const VERSION\s*=\s*["']([^"']+)""",sw.read_text(errors='replace')) if sw.is_file() else None
+          print('ACTIVE_SW_VERSION='+(match.group(1) if match else 'MISSING'))
           confs=[m['Source'] for m in actual.get('Mounts',[]) if m.get('Destination')=='/etc/caddy' and m.get('Type')=='bind']
           if len(confs)==1:
               cf=Path(confs[0])/'Caddyfile'
