@@ -8,6 +8,7 @@ BACKUPS=Path("/home/ubuntu/neis-backups")
 RELEASES=Path("/home/ubuntu/neis-frontend/releases")
 OVERLAY=ROOT/"docker-compose.frontend-public.yml"
 RUN_ID=os.environ.get("NEIS_MULTI_SCHOOL_RUN_ID","")
+UI_ONLY=os.environ.get("NEIS_UI_ONLY","")=="1"
 STAGE=BACKUPS/("multi-school-"+RUN_ID)
 FILES=("docker-compose.yml","docker-compose.security.yml","docker-compose.caddy.yml",
        "docker-compose.frontend-public.yml","docker-compose.auth-public-direct.yml")
@@ -54,7 +55,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js"):
+    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -62,10 +63,11 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=2.4-student-cards-mobile-tablet" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=2.5-mobile-tablet-profile-cards" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     if "from any school or university" not in (STAGE/"about.html").read_text(): raise RuntimeError("ABOUT_CONTRACT_FAILED")
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth or "school_name:p.school_name||'NEIS'" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
+    if "profile-message-icon" not in (STAGE/"05-social.js").read_text() or "profile-message-icon" not in js: raise RuntimeError("PROFILE_CARD_MESSAGE_ICON_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
     raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -78,61 +80,65 @@ def main():
     if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
     target=RELEASES/("multi-school-"+RUN_ID)
     if target.exists(): raise RuntimeError("TARGET_ALREADY_EXISTS")
-    schema_ready=sql("""
-      select
-        exists(select 1 from information_schema.columns
-          where table_schema='public' and table_name='profiles' and column_name='school_name'
-            and data_type='text' and is_nullable='NO' and column_default like '%NEIS%')
-        and exists(select 1 from pg_constraint
-          where conname='profiles_school_name_length_check' and convalidated)
-        and to_regclass('public.profiles_school_name_lower_idx') is not null
-        and to_regprocedure('public.global_search(text,integer)') is not null
-    """)=="t"
-    if schema_ready:
-        # The additive migration has already been applied and verified. Do not
-        # take another full database dump or issue any database writes for a UI-only update.
-        print("MULTI_SCHOOL_SCHEMA=ALREADY_VERIFIED")
+    if UI_ONLY:
+        print("DATABASE_UNCHANGED=TRUE")
     else:
-        db_size=int(sql("select pg_database_size('postgres')"))
-        if shutil.disk_usage(BACKUPS).free < int(db_size*1.3)+536870912: raise RuntimeError("INSUFFICIENT_BACKUP_SPACE")
-        backup=BACKUPS/("multi-school-db-"+RUN_ID)
-        backup.mkdir(mode=0o700)
-        dump=backup/"pre-multi-school.dump"
+        schema_ready=sql("""
+          select
+            exists(select 1 from information_schema.columns
+              where table_schema='public' and table_name='profiles' and column_name='school_name'
+                and data_type='text' and is_nullable='NO' and column_default like '%NEIS%')
+            and exists(select 1 from pg_constraint
+              where conname='profiles_school_name_length_check' and convalidated)
+            and to_regclass('public.profiles_school_name_lower_idx') is not null
+            and to_regprocedure('public.global_search(text,integer)') is not null
+        """)=="t"
+        if schema_ready:
+            # The additive migration has already been applied and verified. Do not
+            # take another full database dump or issue any database writes for a UI-only update.
+            print("MULTI_SCHOOL_SCHEMA=ALREADY_VERIFIED")
+        else:
+            db_size=int(sql("select pg_database_size('postgres')"))
+            if shutil.disk_usage(BACKUPS).free < int(db_size*1.3)+536870912: raise RuntimeError("INSUFFICIENT_BACKUP_SPACE")
+            backup=BACKUPS/("multi-school-db-"+RUN_ID)
+            backup.mkdir(mode=0o700)
+            dump=backup/"pre-multi-school.dump"
+            with dump.open("wb") as out:
+                p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl"],stdout=out,stderr=subprocess.PIPE,timeout=240)
+            if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("DATABASE_BACKUP_FAILED")
+            check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
+            if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
+            digest=hashlib.sha256(dump.read_bytes()).hexdigest()
+            (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\n")
+            os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
+            print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
+            run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
+            verified=sql("select data_type='text' and is_nullable='NO' and column_default like '%NEIS%' from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='school_name'")
+            if verified!="t": raise RuntimeError("MULTI_SCHOOL_SCHEMA_VERIFY_FAILED")
+            print("MULTI_SCHOOL_SCHEMA=VERIFIED")
+        # Back up the profiles table privately before normalizing existing university-year values.
+        profile_backup=BACKUPS/("academic-status-profiles-"+RUN_ID)
+        profile_backup.mkdir(mode=0o700)
+        dump=profile_backup/"profiles-before-status-normalization.dump"
         with dump.open("wb") as out:
-            p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl"],stdout=out,stderr=subprocess.PIPE,timeout=240)
-        if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("DATABASE_BACKUP_FAILED")
+            p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl","--table=public.profiles"],stdout=out,stderr=subprocess.PIPE,timeout=180)
+        if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("ACADEMIC_STATUS_BACKUP_FAILED")
         check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
-        if check.returncode: raise RuntimeError("DATABASE_BACKUP_VERIFY_FAILED")
+        if check.returncode: raise RuntimeError("ACADEMIC_STATUS_BACKUP_VERIFY_FAILED")
         digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-        (backup/"SHA256").write_text(digest+"  pre-multi-school.dump\n")
-        os.chmod(dump,0o600);os.chmod(backup/"SHA256",0o600)
-        print("MULTI_SCHOOL_DB_BACKUP=VERIFIED_PRIVATE")
-        run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=migration.encode(),timeout=120)
-        verified=sql("select data_type='text' and is_nullable='NO' and column_default like '%NEIS%' from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='school_name'")
-        if verified!="t": raise RuntimeError("MULTI_SCHOOL_SCHEMA_VERIFY_FAILED")
-        print("MULTI_SCHOOL_SCHEMA=VERIFIED")
-    # Back up the profiles table privately before normalizing existing university-year values.
-    profile_backup=BACKUPS/("academic-status-profiles-"+RUN_ID)
-    profile_backup.mkdir(mode=0o700)
-    dump=profile_backup/"profiles-before-status-normalization.dump"
-    with dump.open("wb") as out:
-        p=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_dump","-U","postgres","-d","postgres","--format=custom","--no-owner","--no-acl","--table=public.profiles"],stdout=out,stderr=subprocess.PIPE,timeout=180)
-    if p.returncode or not dump.is_file() or dump.stat().st_size==0: raise RuntimeError("ACADEMIC_STATUS_BACKUP_FAILED")
-    check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
-    if check.returncode: raise RuntimeError("ACADEMIC_STATUS_BACKUP_VERIFY_FAILED")
-    digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-    (profile_backup/"SHA256").write_text(digest+"  profiles-before-status-normalization.dump\n")
-    os.chmod(dump,0o600);os.chmod(profile_backup/"SHA256",0o600)
-    print("ACADEMIC_STATUS_PROFILES_BACKUP=VERIFIED_PRIVATE")
-    run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=academic_migration.encode(),timeout=120)
-    remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+$' or lower(btrim(coalesce(grade,'')))='postgraduate'")
-    if remaining!="0": raise RuntimeError("ACADEMIC_STATUS_NORMALIZATION_VERIFY_FAILED")
-    print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
+        (profile_backup/"SHA256").write_text(digest+"  profiles-before-status-normalization.dump\n")
+        os.chmod(dump,0o600);os.chmod(profile_backup/"SHA256",0o600)
+        print("ACADEMIC_STATUS_PROFILES_BACKUP=VERIFIED_PRIVATE")
+        run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=academic_migration.encode(),timeout=120)
+        remaining=sql("select count(*) from public.profiles where lower(btrim(coalesce(grade,''))) ~ '^year[[:space:]]*[0-9]+$' or lower(btrim(coalesce(grade,'')))='postgraduate'")
+        if remaining!="0": raise RuntimeError("ACADEMIC_STATUS_NORMALIZATION_VERIFY_FAILED")
+        print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
     tmp=Path(str(target)+".building")
     shutil.copytree(source,tmp)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"about.html",tmp/"about.html")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
+    shutil.copy2(STAGE/"05-social.js",tmp/"scripts/05-social.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
     shutil.copy2(STAGE/"neis-circle-voice-recorder-20261201-v4.css",tmp/"styles/neis-circle-voice-recorder-20261201-v4.css")
     shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
@@ -165,12 +171,13 @@ def main():
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
+        live_social=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/05-social.js"])
         live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
         live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
-        if "scripts/multi-school-v1.js?v=2.4-student-cards-mobile-tablet" not in live_html or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=2.5-mobile-tablet-profile-cards" not in live_html or "scripts/05-social.js?v=20261202-profile-card-message-icon" not in live_html or "profile-message-icon" not in live_social or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
