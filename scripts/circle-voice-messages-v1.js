@@ -302,7 +302,8 @@ function applyPendingSeek(entry){
  const target=Math.max(0,Math.min(ceiling,entry.pendingSeek));
  try{
   // Setting currentTime is valid even when WebM reports Infinity/NaN; use stored duration for the target.
-  if(Math.abs(Number(audio.currentTime)-target)>.06)audio.currentTime=target;
+  const before=Number(audio.currentTime);
+  if(!Number.isFinite(before)||Math.abs(before-target)>.06)audio.currentTime=target;
   const current=Number(audio.currentTime);
   if(Number.isFinite(current)&&Math.abs(current-target)<=.12)entry.pendingSeek=null;
  }catch(_){
