@@ -89,7 +89,7 @@ jobs:
               assert response.status == 200
           assert "User-agent: *" in robots_text and "Allow: /" in robots_text
           assert "Allow: /llms.txt" in robots_text and "Allow: /public/llms.txt" in robots_text
-          robot_groups = [block for block in robots_text.split("\\n\\n") if block.startswith("User-agent:")]
+          robot_groups = [block for block in robots_text.split("\n\n") if block.startswith("User-agent:")]
           assert robot_groups and all(all("Disallow: " + route in block for route in ["/login","/signin","/auth","/api"]) for block in robot_groups)
           assert all("User-agent: " + bot in robots_text for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","PerplexityBot"])
           with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
