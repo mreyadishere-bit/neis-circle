@@ -18,6 +18,7 @@ on:
       - 'sitemap.xml'
       - 'public/llms.txt'
       - 'robots.txt'
+      - 'public/indexnow-key.txt'
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
@@ -35,8 +36,11 @@ on:
       - 'scripts/desktop-hover-rail-v1.js'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
+      - 'about.html'
+      - 'sitemap.xml'
       - 'public/llms.txt'
       - 'robots.txt'
+      - 'public/indexnow-key.txt'
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
@@ -93,6 +97,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/indexnow-key.txt "$target:$stage/public/indexnow-key.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes mobile/android/latest.json "$target:$stage/mobile/android/latest.json"
       - name: Apply additive migration and activate frontend atomically
         env:
@@ -177,7 +182,7 @@ jobs:
           assert "Allow: /llms.txt" in robots_text and "Allow: /public/llms.txt" in robots_text
           robot_groups = [block for block in robots_text.split("\n\n") if block.startswith("User-agent:")]
           assert robot_groups and all(all("Disallow: " + route in block for route in ["/login","/signin","/auth","/api"]) for block in robot_groups)
-          assert all("User-agent: " + bot in robots_text for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","PerplexityBot"])
+          assert all("User-agent: " + bot in robots_text for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Perplexity-User","Applebot","Meta-WebIndexer","Meta-ExternalFetcher"])
           with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
               android_manifest = __import__("json").loads(response.read().decode("utf8", "replace"))
               assert response.status == 200 and isinstance(android_manifest.get("assets"), list)
@@ -192,6 +197,28 @@ jobs:
           assert expected_about_admin in about
           assert all(feature in about for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English and Arabic"])
           assert all(term not in about.lower() for term in ["github","database","google sign-in","mobile number registration","phone number verification"])
+          about_head = about.split("</head>", 1)[0]
+          about_json_open = '<script type="application/ld+json">'
+          about_json_start = about_head.index(about_json_open)
+          about_json_end = about_head.index("</script>", about_json_start)
+          about_schema = __import__("json").loads(about_head[about_json_start + len(about_json_open):about_json_end].strip())
+          about_graph = about_schema.get("@graph", [])
+          about_org = next(item for item in about_graph if item.get("@type") == "Organization")
+          about_site = next(item for item in about_graph if item.get("@type") == "WebSite")
+          about_page = next(item for item in about_graph if item.get("@type") == "AboutPage")
+          assert [person.get("name") for person in about_org.get("member", [])] == admin_names
+          assert about_org.get("@id") == organization.get("@id")
+          assert about_site.get("@id") == website.get("@id")
+          assert about_page.get("@id") == "https://neiscircle.site/about#webpage"
+          assert about_page.get("mainEntity") == {"@id": website.get("@id")}
+          assert about_page.get("isPartOf") == {"@id": website.get("@id")}
+          assert '<link rel="about" href="https://neiscircle.site/about">' in about_head
+          assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in about_head
+          assert '<link rel="about" href="https://neiscircle.site/about">' in head
+          assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
+          with urllib.request.urlopen(base + "/indexnow-key.txt", timeout=15) as response:
+              indexnow_key = response.read().decode("utf8", "replace").strip()
+              assert response.status == 200 and indexnow_key == "a1c8e4f20b7d4a6f9c3e1d8b5a2f6074"
           with urllib.request.urlopen(base + "/sitemap.xml", timeout=15) as response:
               sitemap_xml = response.read().decode("utf8", "replace")
               assert response.status == 200
@@ -200,4 +227,34 @@ jobs:
           print("PUBLIC_MULTI_SCHOOL_APP=PASS")
           print("PUBLIC_RESPONSIVE_PROFILE_CARDS=PASS")
           print("DATABASE_UNCHANGED=TRUE")
+          PY
+      - name: Notify participating search engines through IndexNow
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+
+          payload = {
+              "host": "neiscircle.site",
+              "key": "a1c8e4f20b7d4a6f9c3e1d8b5a2f6074",
+              "keyLocation": "https://neiscircle.site/indexnow-key.txt",
+              "urlList": [
+                  "https://neiscircle.site/",
+                  "https://neiscircle.site/about",
+                  "https://neiscircle.site/llms.txt",
+                  "https://neiscircle.site/sitemap.xml"
+              ]
+          }
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  print("INDEXNOW_SUBMISSION=" + ("PASS" if response.status in (200, 202) else "HTTP_" + str(response.status)))
+          except Exception as error:
+              print("INDEXNOW_SUBMISSION=NOT_CONFIRMED:" + type(error).__name__)
           PY

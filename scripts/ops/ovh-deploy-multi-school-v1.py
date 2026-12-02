@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Atomic, additive multi-school frontend + schema release on OVH."""
-import hashlib, json, os, shutil, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -43,6 +43,9 @@ def validate_public_metadata(document):
     members=organization.get("member",[])
     if [m.get("name") for m in members]!=names or any(m.get("jobTitle")!="Administrator" for m in members): raise RuntimeError("JSON_LD_ADMIN_MEMBERS_CONTRACT_FAILED")
     if website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
+    about_page=next((item for item in graph if item.get("@type")=="AboutPage" and item.get("@id")=="https://neiscircle.site/about#webpage"),None)
+    if not about_page or website.get("hasPart")!={"@id":about_page.get("@id")} or about_page.get("isPartOf")!={"@id":website.get("@id")}: raise RuntimeError("JSON_LD_ABOUT_LINK_CONTRACT_FAILED")
+    if '<link rel="about" href="https://neiscircle.site/about">' not in head or '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("HOMEPAGE_ABOUT_LINK_CONTRACT_FAILED")
     website_description=website.get("description","")
     for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
         if feature not in website_description: raise RuntimeError("JSON_LD_FEATURE_CONTRACT_FAILED:"+feature)
@@ -52,7 +55,7 @@ def validate_public_metadata(document):
 
 
 def validate_llms_document(content):
-    required=["NEIS Circle is an independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students.","NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."]
+    required=["NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.","Official About page: https://neiscircle.site/about","NEIS Circle is an independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students.","NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."]
     if any(value not in content for value in required): raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
     for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
         if feature not in content: raise RuntimeError("LLMS_TXT_FEATURE_CONTRACT_FAILED:"+feature)
@@ -67,7 +70,7 @@ def validate_robots_document(content):
     required=["Allow: /","Allow: /llms.txt","Allow: /public/llms.txt","Disallow: /login","Disallow: /signin","Disallow: /auth","Disallow: /api"]
     for group in groups:
         if any(rule not in group for rule in required): raise RuntimeError("ROBOTS_ROUTE_CONTRACT_FAILED:"+group.splitlines()[0])
-    for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","PerplexityBot"]:
+    for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Perplexity-User","Applebot","Meta-WebIndexer","Meta-ExternalFetcher"]:
         if "User-agent: "+bot not in normalized: raise RuntimeError("ROBOTS_BOT_CONTRACT_FAILED:"+bot)
     if "Sitemap: https://neiscircle.site/sitemap.xml" not in normalized: raise RuntimeError("ROBOTS_SITEMAP_CONTRACT_FAILED")
 
@@ -85,7 +88,20 @@ def validate_about_document(content):
         if feature not in body: raise RuntimeError("ABOUT_FEATURE_CONTRACT_FAILED:"+feature)
     excluded=["github","database","google sign-in","mobile number registration","phone number verification","login wall"]
     if any(term in content.lower() for term in excluded): raise RuntimeError("ABOUT_EXCLUDED_COPY_CONTRACT_FAILED")
-    if any(name in head for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ABOUT_ADMIN_NAMES_IN_METADATA")
+    meta_description=re.search(r'<meta name="description" content="([^"]*)">',head)
+    if not meta_description or any(name in meta_description.group(1) for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ABOUT_ADMIN_NAMES_IN_DESCRIPTION")
+    marker='<script type="application/ld+json">'
+    if head.count(marker)!=1: raise RuntimeError("ABOUT_JSON_LD_MISSING")
+    schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
+    graph=schema.get("@graph",[])
+    organization=next((item for item in graph if item.get("@type")=="Organization"),None)
+    website=next((item for item in graph if item.get("@type")=="WebSite"),None)
+    page=next((item for item in graph if item.get("@type")=="AboutPage"),None)
+    expected_names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
+    if not organization or organization.get("@id")!="https://neiscircle.site/#organization" or [person.get("name") for person in organization.get("member",[])]!=expected_names: raise RuntimeError("ABOUT_ORGANIZATION_SCHEMA_CONTRACT_FAILED")
+    if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
+    if not page or page.get("@id")!="https://neiscircle.site/about#webpage" or page.get("mainEntity")!={"@id":website.get("@id")} or page.get("isPartOf")!={"@id":website.get("@id")}: raise RuntimeError("ABOUT_WEBPAGE_SCHEMA_CONTRACT_FAILED")
+    if '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("ABOUT_LLMS_ALTERNATE_LINK_MISSING")
 
 
 def validate_public_sitemap(content):
@@ -96,6 +112,9 @@ def validate_public_sitemap(content):
     locations=[element.text for element in root.iter() if element.tag.endswith("}loc")]
     if locations.count("https://neiscircle.site/")!=1 or locations.count("https://neiscircle.site/about")!=1: raise RuntimeError("SITEMAP_REQUIRED_URLS_MISSING")
     if "https://neiscircle.site/about.html" in locations: raise RuntimeError("SITEMAP_OLD_ABOUT_URL_PRESENT")
+    for loc in ["https://neiscircle.site/","https://neiscircle.site/about"]:
+        url_node=next((node for node in root if any(child.tag.endswith("}loc") and child.text==loc for child in node)),None)
+        if url_node is None or not any(child.tag.endswith("}lastmod") and child.text=="2026-12-02" for child in url_node): raise RuntimeError("SITEMAP_LASTMOD_MISSING:"+loc)
 
 
 def patch_about_caddy_routes(config):
@@ -178,7 +197,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -197,6 +216,8 @@ def main():
     if "profile-message-icon" not in staged_social or "profile-message-icon" not in js or "person-card-copy" not in staged_social or "person-card-copy" not in js or "person-tags-mobile" not in js: raise RuntimeError("PROFILE_CARD_TEXT_STACK_CONTRACT_FAILED")
     staged_llms=(STAGE/"public/llms.txt").read_text()
     validate_llms_document(staged_llms)
+    indexnow_key=(STAGE/"public/indexnow-key.txt").read_text().strip()
+    if not re.fullmatch(r"[a-f0-9]{32}",indexnow_key): raise RuntimeError("INDEXNOW_KEY_FORMAT_INVALID")
     robots=(STAGE/"robots.txt").read_text()
     validate_robots_document(robots)
     validate_public_metadata(html)
@@ -286,6 +307,8 @@ def main():
     (tmp/"public").mkdir(parents=True,exist_ok=True)
     shutil.copy2(STAGE/"public/llms.txt",tmp/"public/llms.txt")
     shutil.copy2(STAGE/"public/llms.txt",tmp/"llms.txt")
+    shutil.copy2(STAGE/"public/indexnow-key.txt",tmp/"public/indexnow-key.txt")
+    shutil.copy2(STAGE/"public/indexnow-key.txt",tmp/"indexnow-key.txt")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
     shutil.copy2(STAGE/"05-social.js",tmp/"scripts/05-social.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
@@ -333,6 +356,8 @@ def main():
         live_android_manifest=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/mobile/android/latest.json"])
         live_llms=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/llms.txt"])
         live_public_llms=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/public/llms.txt"])
+        live_indexnow_key=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/indexnow-key.txt"]).strip()
+        live_public_indexnow_key=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/public/indexnow-key.txt"]).strip()
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
         live_social=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/05-social.js"])
         live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
@@ -352,6 +377,7 @@ def main():
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
+        if live_indexnow_key!=indexnow_key or live_public_indexnow_key!=indexnow_key: raise RuntimeError("LIVE_INDEXNOW_KEY_MISMATCH")
         validate_robots_document(live_robots)
         live_manifest=json.loads(live_android_manifest)
         if not isinstance(live_manifest.get("tag_name"),str) or not isinstance(live_manifest.get("assets"),list): raise RuntimeError("LIVE_ANDROID_MANIFEST_VERIFY_FAILED")

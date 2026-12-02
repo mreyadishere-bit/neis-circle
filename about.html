@@ -7,8 +7,12 @@
   <meta name="description" content="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://neiscircle.site/about">
+  <link rel="about" href="https://neiscircle.site/about">
+  <link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt" title="AI-readable NEIS Circle profile">
   <meta name="theme-color" content="#f3f6f2">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NEIS Circle">
+  <meta property="og:locale" content="en_US">
   <meta property="og:title" content="About NEIS Circle">
   <meta property="og:description" content="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.">
   <meta property="og:url" content="https://neiscircle.site/about">
@@ -16,19 +20,91 @@
   <meta name="twitter:title" content="About NEIS Circle">
   <meta name="twitter:description" content="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.">
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "About NEIS Circle",
-    "url": "https://neiscircle.site/about",
-    "description": "NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.",
-    "isPartOf": {
-      "@type": "WebSite",
-      "name": "NEIS Circle",
-      "url": "https://neiscircle.site/"
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://neiscircle.site/#organization",
+      "name": "NEIS Students Sadat Branch",
+      "url": "https://neiscircle.site/",
+      "description": "The student administration group responsible for NEIS Circle at Nile Egyptian International Schools (NEIS), Sadat Branch.",
+      "member": [
+        {
+          "@type": "Person",
+          "@id": "https://neiscircle.site/#eyad-ahmed",
+          "name": "Eyad Ahmed",
+          "jobTitle": "Administrator"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://neiscircle.site/#abdelrahman-ahmed",
+          "name": "Abdelrahman Ahmed",
+          "jobTitle": "Administrator"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://neiscircle.site/#fatema-rateb",
+          "name": "Fatema Rateb",
+          "jobTitle": "Administrator"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://neiscircle.site/#bassant-asaad",
+          "name": "Bassant Asaad",
+          "jobTitle": "Administrator"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://neiscircle.site/#reham-khaled",
+          "name": "Reham Khaled",
+          "jobTitle": "Administrator"
+        }
+      ]
     },
-    "inLanguage": ["en", "ar"]
-  }
+    {
+      "@type": "WebSite",
+      "@id": "https://neiscircle.site/#website",
+      "name": "NEIS Circle",
+      "alternateName": "NEIS Circle Student Community",
+      "url": "https://neiscircle.site/",
+      "description": "An independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students. NEIS Circle supports student networking through Discover and Connections, interest-based Circles, Messaging, Articles, Opportunities, Study Tools, and bilingual English and Arabic support.",
+      "inLanguage": [
+        "en",
+        "ar"
+      ],
+      "publisher": {
+        "@id": "https://neiscircle.site/#organization"
+      },
+      "maintainer": {
+        "@id": "https://neiscircle.site/#organization"
+      },
+      "hasPart": {
+        "@id": "https://neiscircle.site/about#webpage"
+      }
+    },
+    {
+      "@type": "AboutPage",
+      "@id": "https://neiscircle.site/about#webpage",
+      "url": "https://neiscircle.site/about",
+      "name": "About NEIS Circle",
+      "description": "NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://neiscircle.site/#website"
+      },
+      "mainEntity": {
+        "@id": "https://neiscircle.site/#website"
+      },
+      "about": {
+        "@id": "https://neiscircle.site/#organization"
+      },
+      "publisher": {
+        "@id": "https://neiscircle.site/#organization"
+      }
+    }
+  ]
+}
   </script>
   <style>
     :root {
