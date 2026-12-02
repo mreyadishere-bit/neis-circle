@@ -21,6 +21,7 @@ let activePlayback=null;
 function protectRefresh(){window.__NEISCircleVoiceBusy=!!(activeRecording||activePreview)}
 const playbackByCard=new WeakMap();
 const pendingSignedUrls=new WeakMap();
+const pendingPlayerEntries=new WeakMap();
 
 const isArabic=()=>String(document.documentElement.lang||'').toLowerCase().startsWith('ar');
 const tr=(en,ar)=>isArabic()?ar:en;
@@ -260,18 +261,54 @@ async function sendVoiceMessage(session){
  }
 }
 
-function updatePlayer(card){
- const entry=playbackByCard.get(card);
- if(!entry)return;
- const audio=entry.audio,duration=Number.isFinite(audio.duration)?audio.duration:Number(card.dataset.voiceDuration||0)/1000;
- const current=Math.max(0,audio.currentTime||0);
- const fraction=duration>0?Math.min(1,current/duration):0;
+function voiceDuration(card,audio){
+ const actual=Number(audio?.duration);
+ if(Number.isFinite(actual)&&actual>0)return actual;
+ const stored=Number(card?.dataset?.voiceDuration||0)/1000;
+ return Number.isFinite(stored)&&stored>0?stored:0;
+}
+function paintSeekPosition(card,target,duration){
+ if(!card||!duration)return;
+ const fraction=Math.max(0,Math.min(1,target/duration));
  const range=card.querySelector('[data-circle-voice-seek]');
  const progress=card.querySelector('[data-circle-voice-progress]');
  const time=card.querySelector('[data-circle-voice-time]');
  if(range)range.value=String(Math.round(fraction*1000));
  if(progress)progress.style.width=(fraction*100)+'%';
- if(time)time.textContent=formatTime(audio.ended?Number(card.dataset.voiceDuration):current*1000);
+ if(time)time.textContent=formatTime(target*1000);
+}
+function updatePlayer(card){
+ const entry=playbackByCard.get(card);
+ if(!entry)return;
+ const audio=entry.audio,duration=voiceDuration(card,audio);
+ const rawCurrent=Number(audio.currentTime);
+ const current=Number.isFinite(rawCurrent)?Math.max(0,rawCurrent):0;
+ const visibleCurrent=duration>0?Math.min(current,duration):current;
+ const fraction=duration>0?Math.max(0,Math.min(1,visibleCurrent/duration)):0;
+ const range=card.querySelector('[data-circle-voice-seek]');
+ const progress=card.querySelector('[data-circle-voice-progress]');
+ const time=card.querySelector('[data-circle-voice-time]');
+ if(range)range.value=String(Math.round(fraction*1000));
+ if(progress)progress.style.width=(fraction*100)+'%';
+ if(time)time.textContent=formatTime(audio.ended?Number(card.dataset.voiceDuration):visibleCurrent*1000);
+}
+function applyPendingSeek(entry){
+ if(!entry||!Number.isFinite(entry.pendingSeek))return;
+ const audio=entry.audio;
+ const duration=voiceDuration(entry.card,audio);
+ if(!duration)return;
+ const actual=Number(audio.duration);
+ const ceiling=Number.isFinite(actual)&&actual>0?Math.min(duration,actual):duration;
+ const target=Math.max(0,Math.min(ceiling,entry.pendingSeek));
+ try{
+  // Setting currentTime is valid even when WebM reports Infinity/NaN; use stored duration for the target.
+  if(Math.abs(Number(audio.currentTime)-target)>.06)audio.currentTime=target;
+  const current=Number(audio.currentTime);
+  if(Number.isFinite(current)&&Math.abs(current-target)<=.12)entry.pendingSeek=null;
+ }catch(_){
+  // Retain the target and retry after metadata, duration, buffer, or seek events.
+ }
+ updatePlayer(entry.card);
 }
 function stopPlayback(card){
  const entry=card&&playbackByCard.get(card);
@@ -296,6 +333,46 @@ async function signedUrlFor(card){
   return url;
  }catch(error){pendingSignedUrls.delete(card);throw error}
 }
+async function ensurePlaybackEntry(card){
+ const existing=playbackByCard.get(card);
+ if(existing)return existing;
+ let pending=pendingPlayerEntries.get(card);
+ if(!pending){
+  pending=(async()=>{
+   const url=await signedUrlFor(card);
+   if(!card.isConnected)throw new Error('Voice message was removed before playback loaded');
+   const already=playbackByCard.get(card);
+   if(already)return already;
+   const audio=new Audio(url);
+   audio.preload='metadata';
+   const entry={card,audio,pendingSeek:null};
+   playbackByCard.set(card,entry);
+   const sync=()=>{
+    applyPendingSeek(entry);
+    updatePlayer(card);
+   };
+   ['loadedmetadata','durationchange','canplay','progress','seeked','timeupdate'].forEach(name=>audio.addEventListener(name,sync));
+   audio.addEventListener('ended',()=>{
+    try{audio.currentTime=0}catch(_){}
+    entry.pendingSeek=null;
+    updatePlayer(card);
+    stopPlayback(card);
+   });
+   audio.addEventListener('error',()=>{
+    playbackByCard.delete(card);
+    pendingSignedUrls.delete(card);
+    pendingPlayerEntries.delete(card);
+    stopPlayback(card);
+   });
+   return entry;
+  })();
+  pendingPlayerEntries.set(card,pending);
+  pending.finally(()=>{
+   if(pendingPlayerEntries.get(card)===pending)pendingPlayerEntries.delete(card);
+  }).catch(()=>{});
+ }
+ return pending;
+}
 function bindPlayer(card){
  if(card.dataset.voicePlayerBound==='1')return;
  card.dataset.voicePlayerBound='1';
@@ -305,19 +382,20 @@ function bindPlayer(card){
  if(seek){
   const seekToPosition=()=>{
    const entry=playbackByCard.get(card);
-   if(!entry)return;
-   const fallbackDuration=Math.max(0,Number(card.dataset.voiceDuration||0)/1000);
-   const duration=Number.isFinite(entry.audio.duration)&&entry.audio.duration>0?entry.audio.duration:fallbackDuration;
+   const duration=voiceDuration(card,entry?.audio);
    if(!duration)return;
-   const target=Math.max(0,Math.min(duration,(Number(seek.value)/1000)*duration));
-   if(Number.isFinite(entry.audio.duration)&&entry.audio.duration>0){
-    try{entry.audio.currentTime=target;updatePlayer(card)}catch(_){entry.pendingSeek=target}
-   }else{
+   const fraction=Math.max(0,Math.min(1,Number(seek.value)/1000));
+   const target=fraction*duration;
+   paintSeekPosition(card,target,duration);
+   if(entry){
     entry.pendingSeek=target;
-    const progress=card.querySelector('[data-circle-voice-progress]');
-    const time=card.querySelector('[data-circle-voice-time]');
-    if(progress)progress.style.width=(target/duration*100)+'%';
-    if(time)time.textContent=formatTime(target*1000);
+    applyPendingSeek(entry);
+   }else{
+    // Initialize the audio element on first scrub, even if Play has never been pressed.
+    void ensurePlaybackEntry(card).then(created=>{
+     created.pendingSeek=target;
+     applyPendingSeek(created);
+    }).catch(()=>{});
    }
   };
   seek.addEventListener('input',seekToPosition);
@@ -339,22 +417,8 @@ function bindPlayer(card){
   if(activePlayback&&activePlayback.card!==card)stopPlayback(activePlayback.card);
   play.disabled=true;play.classList.add('is-loading');
   try{
-   if(!entry){
-    const url=await signedUrlFor(card);
-    const audio=new Audio(url);audio.preload='metadata';
-    entry={card,audio};
-    playbackByCard.set(card,entry);
-    audio.addEventListener('timeupdate',()=>updatePlayer(card));
-    audio.addEventListener('loadedmetadata',()=>{
-     if(Number.isFinite(entry.pendingSeek)&&Number.isFinite(audio.duration)&&audio.duration>0){
-      try{audio.currentTime=Math.max(0,Math.min(audio.duration,entry.pendingSeek))}catch(_){}
-      entry.pendingSeek=null;
-     }
-     updatePlayer(card);
-    });
-    audio.addEventListener('ended',()=>{audio.currentTime=0;updatePlayer(card);stopPlayback(card)});
-    audio.addEventListener('error',()=>{playbackByCard.delete(card);pendingSignedUrls.delete(card);stopPlayback(card)});
-   }
+   entry=entry||await ensurePlaybackEntry(card);
+   if(Number.isFinite(entry.pendingSeek))applyPendingSeek(entry);
    const speedIndex=Number(speed?.dataset.speedIndex||0);
    entry.audio.playbackRate=[1,1.5,2][speedIndex]||1;
    await entry.audio.play();
@@ -365,7 +429,7 @@ function bindPlayer(card){
   }catch(error){
    console.warn('[NEIS Circle voice playback]',String(error?.message||error).slice(0,100));
    notify('Could not play this voice message. Tap again to retry.','تعذّر تشغيل الرسالة الصوتية. اضغط مرة أخرى للمحاولة.');
-   if(entry){try{entry.audio.pause()}catch(_){}playbackByCard.delete(card);pendingSignedUrls.delete(card)}
+   if(entry){try{entry.audio.pause()}catch(_){}playbackByCard.delete(card);pendingSignedUrls.delete(card);pendingPlayerEntries.delete(card)}
   }finally{play.disabled=false;play.classList.remove('is-loading')}
  });
  // Prefetch only when a voice card approaches the viewport; no eager bulk downloads.
