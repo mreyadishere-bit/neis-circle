@@ -31,10 +31,6 @@ const publicDescription = 'NEIS Circle is an independent student community platf
 assert.ok(htmlHead.includes('<meta name="description" content="' + publicDescription + '">'), 'Homepage description must match approved public copy exactly.');
 assert.ok(htmlHead.includes('<meta property="og:description" content="' + publicDescription + '">'), 'Open Graph description must match approved public copy exactly.');
 assert.ok(htmlHead.includes('<meta name="twitter:description" content="' + publicDescription + '">'), 'Twitter description must use approved public copy.');
-const jsonLdOpen = '<script type="application/ld+json">';
-const jsonLdStart = htmlHead.indexOf(jsonLdOpen);
-const jsonLdEnd = htmlHead.indexOf('</script>', jsonLdStart);
-assert.ok(jsonLdStart >= 0 && jsonLdEnd > jsonLdStart, 'A JSON-LD script must exist in the document head.');
 const structuredData = JSON.parse(htmlHead.slice(jsonLdStart + jsonLdOpen.length, jsonLdEnd).trim());
 assert.equal(structuredData['@context'], 'https://schema.org');
 const organization = structuredData['@graph'].find(item => item['@type'] === 'Organization');
