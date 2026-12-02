@@ -29,6 +29,9 @@ jobs:
           grep -Fq 'sendVoiceMessage' scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq '.neis-circle-voice-trigger' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq '.neis-circle-voice-player' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'width:min(420px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'grid-template-rows:minmax(0,1fr)!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'Sent-message player spacing: waveform above a separate, fine progress rail.' styles/neis-circle-voice-recorder-20261201-v4.css
       - name: Configure pinned SSH
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
@@ -72,6 +75,7 @@ jobs:
           test -n "$cid"
           active=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           case "$active" in /home/ubuntu/neis-frontend/releases/*) ;; *) echo HOTFIX_ACTIVE_RELEASE_INVALID; exit 1 ;; esac
+          grep -Fq "$active" docker-compose.frontend-public.yml || { echo HOTFIX_OVERLAY_DOES_NOT_MATCH_ACTIVE_RELEASE; exit 1; }
           test -d "$active"
           test -s "$active/index.html"
           grep -Fq 'neis-chat-dictation-external-20261201-v4.js' "$active/index.html"
@@ -133,6 +137,11 @@ jobs:
                   manifest[rel]={'existed':True}
               else:
                   manifest[rel]={'existed':False}
+          index_path=root/'index.html'
+          if index_path.is_symlink() or not index_path.is_file():
+              raise SystemExit('ACTIVE_INDEX_FILE_UNSAFE')
+          shutil.copy2(index_path,backup/'index.html')
+          manifest['index.html']={'existed':True}
           (backup/'manifest.json').write_text(json.dumps(manifest,indent=2))
           for rel in files:
               target=root/rel
@@ -144,53 +153,114 @@ jobs:
               os.replace(tmp,target)
               if target.stat().st_size != source.stat().st_size:
                   raise SystemExit('ACTIVE_COPY_VERIFY_FAILED_'+rel)
+          import re
+          index_path=root/'index.html'
+          html=index_path.read_text(errors='replace')
+          run=os.environ['HOTFIX_RUN_ID']
+          specs=[
+            ('css',r'''<link\b(?=[^>]*href=["'][^"']*styles/neis-circle-voice-recorder-20261201-v4\.css(?:\?[^"']*)?["'])[^>]*>''',
+             f'<link rel="stylesheet" href="styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-voice-hotfix-{run}">'),
+            ('dictation',r'''<script\b(?=[^>]*src=["'][^"']*scripts/neis-chat-dictation-external-20261201-v4\.js(?:\?[^"']*)?["'])[^>]*>\s*</script>''',
+             f'<script src="scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-hotfix-{run}" defer></script>'),
+            ('player',r'''<script\b(?=[^>]*src=["'][^"']*scripts/circle-voice-messages-v1\.js(?:\?[^"']*)?["'])[^>]*>\s*</script>''',
+             f'<script src="scripts/circle-voice-messages-v1.js?v=circle-player-hotfix-{run}" defer></script>'),
+            ('recorder',r'''<script\b(?=[^>]*src=["'][^"']*scripts/neis-circle-voice-recorder-20261201-v4\.js(?:\?[^"']*)?["'])[^>]*>\s*</script>''',
+             f'<script src="scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-recorder-hotfix-{run}" defer></script>')
+          ]
+          new_tags={}
+          for label,pattern,replacement in specs:
+              matches=list(re.finditer(pattern,html,re.I))
+              if len(matches)!=1: raise SystemExit('ACTIVE_'+label.upper()+'_TAG_COUNT='+str(len(matches)))
+              html=re.sub(pattern,'',html,count=1,flags=re.I)
+              new_tags[label]=replacement
+          if '</body>' not in html: raise SystemExit('ACTIVE_BODY_CLOSE_MISSING')
+          tail='\n  '+new_tags['css']+'\n  '+new_tags['dictation']+'\n  '+new_tags['player']+'\n  '+new_tags['recorder']+'\n'
+          html=html.replace('</body>',tail+'</body>',1)
+          if html.count('styles/neis-circle-voice-recorder-20261201-v4.css')!=1: raise SystemExit('ACTIVE_V4_CSS_DUPLICATE')
+          if html.count('scripts/neis-circle-voice-recorder-20261201-v4.js')!=1: raise SystemExit('ACTIVE_V4_RECORDER_DUPLICATE')
+          if any(x in html for x in ('scripts/chat-voice-v1.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')):
+              raise SystemExit('ACTIVE_LEGACY_RECORDER_REFERENCE_PRESENT')
+          stylesheet_tags=[m.group(0) for m in re.finditer(r'<link\b[^>]*>',html,re.I) if re.search(r'rel=["\']stylesheet["\']',m.group(0),re.I)]
+          if not stylesheet_tags or 'circle-voice-hotfix-'+run not in stylesheet_tags[-1]:
+              raise SystemExit('ACTIVE_VOICE_CSS_NOT_LAST')
+          script_refs=re.findall(r'''<script\b[^>]*src=["']([^"']+)["'][^>]*>''',html,re.I)
+          if not script_refs or 'circle-recorder-hotfix-'+run not in script_refs[-1]:
+              raise SystemExit('ACTIVE_VOICE_RECORDER_NOT_LAST_SCRIPT')
+          if html.index('scripts/05-social.js')>html.index('scripts/circle-voice-messages-v1.js'):
+              raise SystemExit('ACTIVE_SOCIAL_BRIDGE_ORDER_INVALID')
+          tmp=index_path.with_name('index.html.hotfix-'+run+'.tmp')
+          tmp.write_text(html)
+          os.chmod(tmp,0o644)
+          os.replace(tmp,index_path)
           print('ACTIVE_RELEASE='+root.name)
           print('CIRCLE_VOICE_ASSETS_COPIED=4')
+          print('ACTIVE_INDEX_VOICE_ASSET_URLS_BUSTED=4')
+          print('ACTIVE_VOICE_CSS_IS_LAST_STYLESHEET=PASS')
+          print('ACTIVE_VOICE_RECORDER_IS_LAST_SCRIPT=PASS')
+          print('ACTIVE_INDEX_BACKUP=READY')
           PY
           python3 - <<'PY'
-          import os,urllib.request
+          import hashlib,os,re,urllib.request
           from pathlib import Path
           root=Path(os.environ['ACTIVE_RELEASE'])
-          html=(root/'index.html').read_text(errors='replace')
-          required=[
-            'scripts/circle-voice-messages-v1.js',
-            'scripts/neis-chat-dictation-external-20261201-v4.js',
-            'scripts/neis-circle-voice-recorder-20261201-v4.js',
-            'styles/neis-circle-voice-recorder-20261201-v4.css'
-          ]
-          for path in required:
-              if path not in html: raise SystemExit('ACTIVE_HTML_REF_MISSING_'+path)
-          checks=[
-            ('scripts/circle-voice-messages-v1.js','window.NEISCircleVoiceMessages=','javascript'),
-            ('scripts/neis-chat-dictation-external-20261201-v4.js','const targets=["liveChatInput","magnusInput"]','javascript'),
-            ('scripts/neis-circle-voice-recorder-20261201-v4.js','NEISCircleVoiceRecorderV4','javascript'),
-            ('styles/neis-circle-voice-recorder-20261201-v4.css','.neis-circle-voice-trigger','css')
-          ]
           run=os.environ['HOTFIX_RUN_ID']
-          for path,marker,kind in checks:
-              url='https://neiscircle.site/'+path+'?circle-voice-asset-hotfix='+run
-              req=urllib.request.Request(url,headers={'User-Agent':'NEIS-Circle-Voice-Hotfix/1.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
+          html_path=root/'index.html'
+          html_bytes=html_path.read_bytes()
+          html=html_bytes.decode('utf-8','replace')
+          css_ref='styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-voice-hotfix-'+run
+          dictation_ref='scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-hotfix-'+run
+          player_ref='scripts/circle-voice-messages-v1.js?v=circle-player-hotfix-'+run
+          recorder_ref='scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-recorder-hotfix-'+run
+          for label,ref in [('CSS',css_ref),('DICTATION',dictation_ref),('PLAYER',player_ref),('RECORDER',recorder_ref)]:
+              if ref not in html: raise SystemExit('ACTIVE_INDEX_URL_MISSING_'+label)
+          stylesheet_tags=[m.group(0) for m in re.finditer(r'<link\b[^>]*>',html,re.I) if re.search(r'rel=["\']stylesheet["\']',m.group(0),re.I)]
+          script_refs=re.findall(r'''<script\b[^>]*src=["']([^"']+)["'][^>]*>''',html,re.I)
+          if not stylesheet_tags or css_ref not in stylesheet_tags[-1]: raise SystemExit('ACTIVE_VOICE_CSS_NOT_LAST')
+          if not script_refs or recorder_ref not in script_refs[-1]: raise SystemExit('ACTIVE_VOICE_RECORDER_NOT_LAST')
+          if script_refs.index(dictation_ref)>script_refs.index(recorder_ref) or script_refs.index(player_ref)>script_refs.index(recorder_ref):
+              raise SystemExit('ACTIVE_VOICE_SCRIPT_ORDER_INVALID')
+          assets=[
+            ('CSS','styles/neis-circle-voice-recorder-20261201-v4.css',css_ref,'text/css',
+             ('width:min(420px,calc(100% - 16px))!important;','grid-template-rows:minmax(0,1fr)!important;','display:inline!important;','Sent-message player spacing: waveform above a separate, fine progress rail.')),
+            ('DICTATION','scripts/neis-chat-dictation-external-20261201-v4.js',dictation_ref,'javascript',
+             ('const targets=["liveChatInput","magnusInput"]',)),
+            ('PLAYER','scripts/circle-voice-messages-v1.js',player_ref,'javascript',
+             ('window.NEISCircleVoiceMessages=',)),
+            ('RECORDER','scripts/neis-circle-voice-recorder-20261201-v4.js',recorder_ref,'javascript',
+             ('function applyComposerLayout(form,panel,mode)','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='))
+          ]
+          for label,local_path,ref,kind,markers in assets:
+              local=(root/local_path).read_bytes()
+              url='https://neiscircle.site/'+ref
+              req=urllib.request.Request(url,headers={'User-Agent':'NEIS-Circle-Voice-Hotfix/2.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
               with urllib.request.urlopen(req,timeout=25) as response:
-                  body=response.read(800000)
+                  body=response.read(900000)
                   ctype=(response.headers.get('Content-Type') or '').lower()
-                  if response.status!=200: raise SystemExit('PUBLIC_STATUS_'+path)
+                  if response.status!=200: raise SystemExit('PUBLIC_STATUS_'+label)
                   if kind=='javascript' and not any(x in ctype for x in ('javascript','ecmascript')):
-                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+path+'_'+ctype)
-                  if kind=='css' and 'text/css' not in ctype:
-                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+path+'_'+ctype)
-                  text=body.decode('utf-8','replace')
-                  if marker not in text: raise SystemExit('PUBLIC_BODY_MARKER_MISSING_'+path)
-                  if len(body)<1000: raise SystemExit('PUBLIC_ASSET_TOO_SMALL_'+path)
-                  print('PUBLIC_ASSET_OK='+path+';TYPE='+ctype+';BYTES='+str(len(body)))
-          page_req=urllib.request.Request('https://neiscircle.site/?circle-voice-index='+run,headers={'Cache-Control':'no-cache','User-Agent':'NEIS-Circle-Voice-Hotfix/1.0'})
+                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+label+'_'+ctype)
+                  if kind=='text/css' and 'text/css' not in ctype:
+                      raise SystemExit('PUBLIC_CONTENT_TYPE_'+label+'_'+ctype)
+                  text=body.decode('utf8','replace')
+                  if any(marker not in text for marker in markers): raise SystemExit('PUBLIC_BODY_MARKER_MISSING_'+label)
+                  if body!=local: raise SystemExit('PUBLIC_BODY_DIFFERS_FROM_ACTIVE_'+label)
+                  print('PUBLIC_ASSET_MATCHES_ACTIVE='+label+';BYTES='+str(len(body))+';SHA256='+hashlib.sha256(body).hexdigest())
+          page_req=urllib.request.Request('https://neiscircle.site/?circle-voice-index='+run,headers={'Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity','User-Agent':'NEIS-Circle-Voice-Hotfix/2.0'})
           with urllib.request.urlopen(page_req,timeout=25) as response:
-              page=response.read(800000).decode('utf-8','replace')
-              if response.status!=200 or 'neis-circle-voice-recorder-20261201-v4.js' not in page:
-                  raise SystemExit('PUBLIC_INDEX_V4_REFERENCE_MISSING')
-              if 'scripts/chat-voice-v1.js' in page or 'scripts/circle-chat-controls-v2.js' in page:
-                  raise SystemExit('PUBLIC_INDEX_LEGACY_VOICE_REFERENCE_PRESENT')
-              print('PUBLIC_INDEX_V4_REFERENCE=PASS')
-          print('CIRCLE_VOICE_ASSETS_PUBLICALLY_VERIFIED=4')
+              page=response.read(900000)
+              page_text=page.decode('utf8','replace')
+              if response.status!=200: raise SystemExit('PUBLIC_INDEX_STATUS')
+              if page!=html_bytes: raise SystemExit('PUBLIC_INDEX_DIFFERS_FROM_ACTIVE')
+              if css_ref not in page_text or recorder_ref not in page_text: raise SystemExit('PUBLIC_INDEX_V4_URL_MISSING')
+              public_styles=[m.group(0) for m in re.finditer(r'<link\b[^>]*>',page_text,re.I) if re.search(r'rel=["\']stylesheet["\']',m.group(0),re.I)]
+              public_scripts=re.findall(r'''<script\b[^>]*src=["']([^"']+)["'][^>]*>''',page_text,re.I)
+              if not public_styles or css_ref not in public_styles[-1]: raise SystemExit('PUBLIC_VOICE_CSS_NOT_LAST')
+              if not public_scripts or recorder_ref not in public_scripts[-1]: raise SystemExit('PUBLIC_VOICE_RECORDER_NOT_LAST')
+              print('PUBLIC_INDEX_MATCHES_ACTIVE=PASS')
+              print('PUBLIC_VOICE_CSS_IS_LAST_STYLESHEET=PASS')
+              print('PUBLIC_VOICE_RECORDER_IS_LAST_SCRIPT=PASS')
+          print('CIRCLE_VOICE_ASSETS_PUBLICLY_VERIFIED=4')
+          print('CIRCLE_VOICE_ACTIVE_RELEASE_PATCH=SUCCESS')
           PY
           trap - ERR
           echo CIRCLE_VOICE_ASSET_HOTFIX=SUCCESS
