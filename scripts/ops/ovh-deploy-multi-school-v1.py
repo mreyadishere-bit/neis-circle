@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Atomic, additive multi-school frontend + schema release on OVH."""
 import hashlib, json, os, shutil, subprocess, sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT=Path("/home/ubuntu/neis-supabase")
@@ -71,6 +72,52 @@ def validate_robots_document(content):
     if "Sitemap: https://neiscircle.site/sitemap.xml" not in normalized: raise RuntimeError("ROBOTS_SITEMAP_CONTRACT_FAILED")
 
 
+def validate_about_document(content):
+    canonical='<link rel="canonical" href="https://neiscircle.site/about">'
+    description="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic."
+    administration="NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+    head=content.split("</head>",1)[0]
+    body=content[content.find("<body>")+6:content.find("</body>")] if "<body>" in content and "</body>" in content else ""
+    if canonical not in head or '<meta name="robots" content="index,follow,max-image-preview:large">' not in head: raise RuntimeError("ABOUT_CANONICAL_OR_INDEXING_CONTRACT_FAILED")
+    if '<meta name="description" content="'+description+'">' not in head: raise RuntimeError("ABOUT_DESCRIPTION_CONTRACT_FAILED")
+    if content.count(administration)!=1 or description not in body: raise RuntimeError("ABOUT_PUBLIC_COPY_CONTRACT_FAILED")
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English","Arabic"]:
+        if feature not in body: raise RuntimeError("ABOUT_FEATURE_CONTRACT_FAILED:"+feature)
+    excluded=["github","database","google sign-in","mobile number registration","phone number verification","login wall"]
+    if any(term in content.lower() for term in excluded): raise RuntimeError("ABOUT_EXCLUDED_COPY_CONTRACT_FAILED")
+    if any(name in head for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ABOUT_ADMIN_NAMES_IN_METADATA")
+
+
+def validate_public_sitemap(content):
+    try:
+        root=ET.fromstring(content)
+    except ET.ParseError as error:
+        raise RuntimeError("SITEMAP_XML_INVALID") from error
+    locations=[element.text for element in root.iter() if element.tag.endswith("}loc")]
+    if locations.count("https://neiscircle.site/")!=1 or locations.count("https://neiscircle.site/about")!=1: raise RuntimeError("SITEMAP_REQUIRED_URLS_MISSING")
+    if "https://neiscircle.site/about.html" in locations: raise RuntimeError("SITEMAP_OLD_ABOUT_URL_PRESENT")
+
+
+def patch_about_caddy_routes(config):
+    site_marker="neiscircle.site, www.neiscircle.site {"
+    if config.count(site_marker)!=1: raise RuntimeError("ABOUT_CADDY_SITE_BLOCK_AMBIGUOUS")
+    site_start=config.index(site_marker)
+    site_end=config.find("\n}\n",site_start)
+    if site_end<0: raise RuntimeError("ABOUT_CADDY_SITE_BLOCK_UNTERMINATED")
+    site=config[site_start:site_end]
+    about_route="  handle /about {\n    rewrite * /about.html\n    file_server\n  }"
+    html_redirect="  handle /about.html {\n    redir /about 301\n  }"
+    slash_redirect="  handle /about/ {\n    redir /about 301\n  }"
+    present=[route in site for route in (about_route,html_redirect,slash_redirect)]
+    if all(present): return config
+    if any(present): raise RuntimeError("ABOUT_CADDY_ROUTE_PARTIALLY_CONFIGURED")
+    fallback="  handle {\n    try_files {path} /index.html\n    file_server\n  }"
+    if site.count(fallback)!=1: raise RuntimeError("ABOUT_CADDY_FALLBACK_PATTERN_CHANGED")
+    routes="\n".join([about_route,html_redirect,slash_redirect])+"\n"
+    updated_site=site.replace(fallback,routes+fallback,1)
+    return config[:site_start]+updated_site+config[site_end:]
+
+
 def patch_auth_profile(path):
     source=path.read_text()
     patches=[
@@ -101,7 +148,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","robots.txt","mobile/android/latest.json"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -110,7 +157,10 @@ def main():
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
     if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
-    if "from any school or university" not in (STAGE/"about.html").read_text(): raise RuntimeError("ABOUT_CONTRACT_FAILED")
+    staged_about=(STAGE/"about.html").read_text()
+    validate_about_document(staged_about)
+    staged_sitemap=(STAGE/"sitemap.xml").read_text()
+    validate_public_sitemap(staged_sitemap)
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth or "school_name:p.school_name||'NEIS'" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
     staged_social=(STAGE/"05-social.js").read_text()
@@ -134,6 +184,11 @@ def main():
     if not str(source).startswith(str(RELEASES)+"/") or not (source/"index.html").is_file(): raise RuntimeError("ACTIVE_FRONTEND_UNEXPECTED")
     old_overlay=OVERLAY.read_text()
     if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
+    caddy_configs=[Path(m["Source"])/"Caddyfile" for m in inspect.get("Mounts",[]) if m.get("Destination")=="/etc/caddy" and m.get("Type")=="bind"]
+    if len(caddy_configs)!=1 or not caddy_configs[0].is_file(): raise RuntimeError("CADDY_CONFIG_MOUNT_AMBIGUOUS")
+    caddy_path=caddy_configs[0]
+    old_caddy=caddy_path.read_text()
+    new_caddy=patch_about_caddy_routes(old_caddy)
     target=RELEASES/("multi-school-"+RUN_ID)
     if target.exists(): raise RuntimeError("TARGET_ALREADY_EXISTS")
     if UI_ONLY:
@@ -193,6 +248,7 @@ def main():
     shutil.copytree(source,tmp)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"about.html",tmp/"about.html")
+    shutil.copy2(STAGE/"sitemap.xml",tmp/"sitemap.xml")
     shutil.copy2(STAGE/"robots.txt",tmp/"robots.txt")
     (tmp/"mobile/android").mkdir(parents=True,exist_ok=True)
     shutil.copy2(STAGE/"mobile/android/latest.json",tmp/"mobile/android/latest.json")
@@ -222,9 +278,17 @@ def main():
     tmp.rename(target)
     # The staging directory always exists, even when the schema is already verified and no DB backup is needed.
     overlay_backup=STAGE/"frontend-overlay.before"
+    caddy_backup=STAGE/"Caddyfile.before-about-route"
     shutil.copy2(OVERLAY,overlay_backup)
+    shutil.copy2(caddy_path,caddy_backup)
+    os.chmod(caddy_backup,0o600)
+    caddy_changed=False
     OVERLAY.write_text(old_overlay.replace(str(source),str(target),1))
     try:
+        if new_caddy!=old_caddy:
+            caddy_path.write_text(new_caddy)
+            caddy_changed=True
+            run(DOCKER+["exec","supabase-caddy","caddy","validate","--config","/etc/caddy/Caddyfile"],timeout=50)
         run(COMPOSE+["config","--quiet"],timeout=45)
         run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
         raw_live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -243,17 +307,24 @@ def main():
         live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
+        live_sitemap=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/sitemap.xml"])
+        live_caddy=run(DOCKER+["exec",cid,"cat","/etc/caddy/Caddyfile"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
+        validate_about_document(live_about)
+        validate_public_sitemap(live_sitemap)
+        if any(route not in live_caddy for route in ["handle /about {","rewrite * /about.html","handle /about.html {","redir /about 301"]): raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
         validate_robots_document(live_robots)
         live_manifest=json.loads(live_android_manifest)
         if not isinstance(live_manifest.get("tag_name"),str) or not isinstance(live_manifest.get("assets"),list): raise RuntimeError("LIVE_ANDROID_MANIFEST_VERIFY_FAILED")
-        if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in live_html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in live_html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
+        if caddy_changed:
+            caddy_path.write_text(old_caddy)
         try: run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
         except Exception: pass
         raise

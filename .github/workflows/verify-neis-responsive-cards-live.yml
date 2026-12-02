@@ -98,6 +98,20 @@ jobs:
           print("PUBLIC_ADMIN_METADATA=PASS")
           print("PUBLIC_ROBOTS_TXT=PASS")
           print("PUBLIC_ANDROID_UPDATE_MANIFEST=PASS")
+          with urllib.request.urlopen(base + "/about", timeout=15) as response:
+              about_html = response.read().decode("utf8", "replace")
+              assert response.status == 200 and response.geturl() == base + "/about"
+              assert "text/html" in response.headers.get("Content-Type", "")
+          expected_about_admin = "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+          assert expected_about_admin in about_html
+          assert all(feature in about_html for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English and Arabic"])
+          with urllib.request.urlopen(base + "/sitemap.xml", timeout=15) as response:
+              sitemap_xml = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "<loc>https://neiscircle.site/about</loc>" in sitemap_xml
+          assert "https://neiscircle.site/about.html" not in sitemap_xml
+          print("PUBLIC_ABOUT_PAGE=PASS")
+          print("PUBLIC_SITEMAP=PASS")
           print("PUBLIC_LLMS_TXT=PASS")
           print("PUBLIC_APP=PASS")
           print("PUBLIC_RESPONSIVE_STUDENT_CARDS=PASS")

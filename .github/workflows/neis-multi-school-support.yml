@@ -10,9 +10,12 @@ on:
       - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
       - 'scripts/03-auth-i18n.js'
       - 'about.html'
+      - 'sitemap.xml'
       - 'qa/multi-school-support.test.mjs'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
+      - 'about.html'
+      - 'sitemap.xml'
       - 'public/llms.txt'
       - 'robots.txt'
       - 'mobile/android/latest.json'
@@ -86,7 +89,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
@@ -181,9 +184,19 @@ jobs:
           with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
               assert response.status == 200
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
-          with urllib.request.urlopen(base + "/about.html", timeout=15) as response:
+          with urllib.request.urlopen(base + "/about", timeout=15) as response:
               about = response.read().decode("utf8", "replace")
-              assert response.status == 200 and "from any school or university" in about
+              assert response.status == 200 and response.geturl() == base + "/about"
+              assert "text/html" in response.headers.get("Content-Type", "")
+          expected_about_admin = "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+          assert expected_about_admin in about
+          assert all(feature in about for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English and Arabic"])
+          assert all(term not in about.lower() for term in ["github","database","google sign-in","mobile number registration","phone number verification"])
+          with urllib.request.urlopen(base + "/sitemap.xml", timeout=15) as response:
+              sitemap_xml = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "<loc>https://neiscircle.site/about</loc>" in sitemap_xml
+          assert "https://neiscircle.site/about.html" not in sitemap_xml
           print("PUBLIC_MULTI_SCHOOL_APP=PASS")
           print("PUBLIC_RESPONSIVE_PROFILE_CARDS=PASS")
           print("DATABASE_UNCHANGED=TRUE")
