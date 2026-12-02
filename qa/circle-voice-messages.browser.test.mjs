@@ -291,12 +291,13 @@ try {
   const selectors=['.neis-circle-voice-cancel','.neis-circle-voice-preview-play','.neis-circle-voice-preview-track','.neis-circle-voice-preview-time','.neis-circle-voice-redo','.neis-circle-voice-send'];
   const items=selectors.map(selector=>{const node=el.querySelector(selector),r=node.getBoundingClientRect(),s=getComputedStyle(node);return {selector,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,flexShrink:s.flexShrink}});
   const track=el.querySelector('.neis-circle-voice-preview-track'),time=el.querySelector('.neis-circle-voice-preview-time');
-  return {items,flexWrap:getComputedStyle(el).flexWrap,trackMinWidth:getComputedStyle(track).minWidth,timeWhiteSpace:getComputedStyle(time).whiteSpace};
+  return {items,flexWrap:getComputedStyle(el).flexWrap,trackMinWidth:parseFloat(getComputedStyle(track).minWidth),timeWhiteSpace:getComputedStyle(time).whiteSpace};
  });
  assert.equal(previewRow.flexWrap,'nowrap','preview uses one unwrapped horizontal row');
  assert.equal(previewRow.trackMinWidth,'0','waveform/progress track can shrink without pushing into controls');
  assert.equal(previewRow.timeWhiteSpace,'nowrap','duration timer never wraps');
- assert.ok(previewRow.items.every(item=>item.width>0&&item.flexShrink==='0'),'all preview controls and timer keep their width');
+ assert.ok(previewRow.items.every((item,i)=>item.width>0&&(i===2||item.flexShrink==='0')),'buttons and timer keep their size while the waveform track stays flexible');
+ assert.equal(previewRow.items[2].flexShrink,'1','the waveform track remains the only shrinkable middle section');
  assert.ok(previewRow.items.every((item,i)=>i===0||item.left>=previewRow.items[i-1].right-1),'delete, play, waveform, timer, mic and send stay separated without overlap');
  assert.ok(previewRow.items[2].width>=45,'waveform/progress receives the available middle width');
  assert.ok(previewRow.items.every(item=>Math.abs((item.top+item.bottom)/2-(previewRow.items[0].top+previewRow.items[0].bottom)/2)<=3),'all preview elements share one aligned row');
