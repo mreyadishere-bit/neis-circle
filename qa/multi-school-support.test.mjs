@@ -15,6 +15,7 @@ const social = read('scripts/05-social.js');
 const auth = read('scripts/03-auth-i18n.js');
 const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
+const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.yml');
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
@@ -36,7 +37,7 @@ for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asa
 assert.ok(llms.includes('Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled.'), 'llms.txt must contain the requested administrator statement.');
 assert.ok(deploy.includes('STAGE/"public/llms.txt"') && deploy.includes('tmp/"llms.txt"'), 'The deployer must publish llms.txt to the website root.');
 assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt'), 'The workflow must stage the public llms.txt source.');
-assert.ok(verifier.includes('base + "/llms.txt"') && verifier.includes('PUBLIC_LLMS_TXT=PASS'), 'The post-deploy verifier must test the public llms.txt route.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
+assert.ok(liveVerifier.includes('base + "/llms.txt"') && liveVerifier.includes('PUBLIC_LLMS_TXT=PASS'), 'The post-deploy verifier must test the public llms.txt route.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
