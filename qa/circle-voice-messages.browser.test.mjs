@@ -70,12 +70,18 @@ assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> 
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('border:0!important;')&&css.includes('outline:0!important;')&&css.includes('border-radius:0!important;'),'full-width parent form border is removed while recording');
 assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-recording{')&&css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{'),'recording and preview cards each have dedicated compact layouts');
 assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
+assert.ok(controls.includes("session.panel.className='neis-circle-voice-composer hidden'"),'discarding a preview removes preview-specific CSS state and hides the neutral placeholder');
+assert.ok(controls.includes('session.blob=null')&&controls.includes('session.objectUrl=null')&&controls.includes('session.audio=null'),'discarding a preview clears Blob, URL and audio state');
+assert.ok(voice.includes('function ensurePlaybackEntry(card){')&&voice.includes('function voiceDuration(card,audio){'),'sent voice seeking initializes paused players and falls back to stored durations');
+assert.ok(voice.includes('audio.durationchange')||voice.includes("'durationchange'"),'voice seeking retries when media duration metadata changes');
+assert.ok(css.includes('pointer-events:auto!important;')&&css.includes('touch-action:pan-y!important;'),'sent voice progress range keeps an interactive touch/mouse hit area');
 assert.ok(controls.includes("if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');"),'legacy text Stop control is converted to the V4 icon without detaching its handler');
 assert.ok(controls.includes("'grid-template-columns':'30px max-content minmax(0,1fr) 34px'"),'legacy panel uses a horizontal grid without a fixed minimum-width waveform track');
 assert.ok(controls.includes("const panelWidth=recording?'min(420px, calc(100% - 16px))':'min(460px, calc(100% - 16px))'"),'recording and preview use their dedicated responsive widths');
 assert.ok(controls.includes("'left':'50%'"),'recorder controller centers the active recording panel');
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
+assert.ok(voice.includes('entry.pendingSeek=target')&&voice.includes('applyPendingSeek(entry)'),'seek input stores and applies scrub targets across asynchronous media loading');
 assert.ok(controls.includes("form.querySelector('.neis-voice-controls')?.remove()"));
 assert.ok(!controls.includes('Convert speech to text'));
 assert.ok(!dictation.includes('"circleChatInput"'),'Circle Chat is no longer a speech-to-text target');
@@ -120,7 +126,10 @@ try {
   Object.defineProperty(window,'isSecureContext',{configurable:true,value:true});
   window.AudioContext=undefined;window.webkitAudioContext=undefined;
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}});
-  window.__recorders=[];window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];window.__flushCalls=0;window.__NEISFlushCircleVoiceRender=()=>{window.__flushCalls++;return true};
+  window.__recorders=[];window.__sent=[];window.__signed=[];window.__dictationCalls=0;window.__audioInstances=[];window.__flushCalls=0;window.__fakeAudioDuration=3;window.__createdVoiceObjectUrls=[];window.__revokedVoiceObjectUrls=[];window.__NEISFlushCircleVoiceRender=()=>{window.__flushCalls++;return true};
+  const nativeCreateObjectURL=URL.createObjectURL.bind(URL),nativeRevokeObjectURL=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{const url=nativeCreateObjectURL(blob);window.__createdVoiceObjectUrls.push(url);return url};
+  URL.revokeObjectURL=url=>{window.__revokedVoiceObjectUrls.push(url);return nativeRevokeObjectURL(url)};
   class Recorder {
    static isTypeSupported(t){return ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].includes(t)}
    constructor(stream,options={}){this.mimeType=options.mimeType||'audio/webm';this.state='inactive';this.events={};this.ondataavailable=null;this.onstop=null;window.__recorders.push(this)}
@@ -149,11 +158,13 @@ try {
   }
   window.MediaRecorder=Recorder;
   class FakeAudio {
-   constructor(src){this.src=src;this.paused=true;this.currentTime=0;this.duration=3;this.readyState=1;this.events={};this.playbackRate=1;window.__audioInstances.push(this)}
+   constructor(src){this.src=src;this.paused=true;this.currentTime=0;this.duration=window.__fakeAudioDuration??3;this.readyState=1;this.events={};this.playbackRate=1;this.loadCalls=0;window.__audioInstances.push(this)}
    addEventListener(k,f){(this.events[k]??=[]).push(f)}
    emit(k){for(const f of this.events[k]||[])f()}
    play(){this.paused=false;this.playCalls=(this.playCalls||0)+1;return Promise.resolve()}
    pause(){this.paused=true}
+   removeAttribute(name){if(name==='src')this.src=''}
+   load(){this.loadCalls++}
   }
   window.Audio=FakeAudio;
   window.NEISCircleVoiceChatBridge={
@@ -190,12 +201,13 @@ try {
  await page.locator('#circleChatForm').evaluate(form=>{
   const replacement=document.createElement('form');
   replacement.id='circleChatForm';replacement.className='chat-form';
-  replacement.innerHTML='<textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
+  replacement.innerHTML='<button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle="circle">☺</button><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
   form.replaceWith(replacement);
  });
  await page.waitForFunction(()=>document.querySelectorAll('#circleChatForm [data-circle-voice-record]').length===1);
  assert.equal(await page.locator('#circleChatForm .neis-voice-controls').count(),0);
  const micRestingStyle=await page.locator('#circleChatForm [data-circle-voice-record]').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,borderRadius:s.borderRadius,background:s.backgroundColor,color:s.color}});
+ const defaultComposerWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
 
  // Original voice-note flow remains record -> stop -> preview -> send.
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
@@ -206,7 +218,7 @@ try {
  await page.locator('#circleChatForm').evaluate(form=>{
   const replacement=document.createElement('form');
   replacement.id='circleChatForm';replacement.className='chat-form';
-  replacement.innerHTML='<textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
+  replacement.innerHTML='<button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle="circle">☺</button><textarea id="circleChatInput"></textarea><button type="submit" data-chat-send>Send</button>';
   form.replaceWith(replacement);
  });
  await page.waitForFunction(()=>{
@@ -314,6 +326,38 @@ try {
  assert.equal(await page.locator('[data-circle-voice-redo] svg').count(),1);
  assert.equal(await page.locator('[data-circle-voice-send] svg').count(),1);
  assert.equal(await page.locator('.neis-circle-voice-composer').innerText().then(x=>/Voice message preview|Record again|Discard/.test(x)),false);
+ // Discard an actively playing preview: the full default input row must return immediately.
+ await page.locator('[data-circle-preview-play]').click();
+ const discardedPreviewUrl=await page.evaluate(()=>window.__createdVoiceObjectUrls.at(-1));
+ const discardedPreviewAudioIndex=await page.evaluate(()=>window.__audioInstances.length-1);
+ await page.locator('[data-circle-voice-discard]').click();
+ await page.waitForFunction(()=>{
+  const form=document.querySelector('#circleChatForm'),panel=form?.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]');
+  return !!form&&!form.classList.contains('neis-circle-voice-composing')&&panel?.className==='neis-circle-voice-composer hidden'&&window.__NEISCircleVoiceBusy===false;
+ });
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer.is-preview').count(),0,'discard fully removes preview mode');
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer').count(),1,'only the neutral hidden placeholder remains');
+ assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer').getAttribute('class'),'neis-circle-voice-composer hidden');
+ assert.equal(await page.locator('#circleChatForm .chat-emoji-toggle').isVisible(),true,'discard restores the emoji control');
+ assert.equal(await page.locator('#circleChatForm #circleChatInput').isVisible(),true,'discard restores the full-width message input');
+ assert.equal(await page.locator('#circleChatForm [data-circle-voice-record]').isVisible(),true,'discard restores the microphone button');
+ assert.equal(await page.locator('#circleChatForm [data-chat-send]').isVisible(),true,'discard restores the normal send button');
+ const idleAfterDiscard=await page.locator('#circleChatForm').evaluate(el=>({width:el.getBoundingClientRect().width,position:getComputedStyle(el).position,height:el.getBoundingClientRect().height}));
+ assert.ok(Math.abs(idleAfterDiscard.width-defaultComposerWidth)<=1,'discard restores the original full-width composer');
+ assert.ok(idleAfterDiscard.height>40,'discard restores the normal composer height');
+ const discardedAudio=await page.evaluate(index=>{const audio=window.__audioInstances[index];return {paused:audio.paused,src:audio.src,loadCalls:audio.loadCalls}},discardedPreviewAudioIndex);
+ assert.equal(discardedAudio.paused,true,'discard stops preview playback');
+ assert.equal(discardedAudio.src,'','discard detaches the preview Blob URL from audio');
+ assert.ok(discardedAudio.loadCalls>0,'discard resets the detached audio element');
+ assert.ok(await page.evaluate(url=>window.__revokedVoiceObjectUrls.includes(url),discardedPreviewUrl),'discard revokes the preview object URL');
+ assert.equal(await page.evaluate(()=>window.__NEISCircleVoiceBusy),false,'discard clears the refresh/busy state');
+
+ // Record again and complete a normal preview -> send flow.
+ await page.locator('#circleChatForm [data-circle-voice-record]').click();
+ await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
+ await page.waitForTimeout(450);
+ await page.locator('[data-circle-voice-stop]').click();
+ await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  await page.locator('[data-circle-preview-play]').click();
  await page.locator('[data-circle-voice-send]').click();
  await page.waitForFunction(()=>window.__sent.length===1);
@@ -375,19 +419,37 @@ try {
  const seekControl=player.locator('[data-circle-voice-seek]');
  const seekBox=await seekControl.boundingBox();
  assert.ok(seekBox&&seekBox.width>100,'seek hit area covers the waveform');
+ // Seek before pressing Play and with WebM-style Infinity metadata: stored message duration is authoritative.
+ await page.evaluate(()=>{window.__fakeAudioDuration=Infinity});
  await page.mouse.click(seekBox.x+seekBox.width*.75,seekBox.y+seekBox.height/2);
- playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
- assert.ok(Math.abs(playback.currentTime-2.25)<0.15,'tapping the waveform seeks forward');
+ await page.waitForFunction(()=>window.__audioInstances.length>=3,'scrubbing initializes an audio element even before Play');
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,duration:window.__audioInstances.at(-1).duration,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
+ assert.equal(playback.duration,Infinity,'test media reproduces the WebM Infinity metadata edge case');
+ assert.ok(Math.abs(playback.currentTime-2.4)<0.15,'first scrub seeks to 75% using the stored 3.2s duration even before playback');
  assert.ok(Number(playback.range)>=730&&Number(playback.range)<=790,'waveform tap lands near the requested position');
  assert.equal(playback.progress,(Number(playback.range)/10)+'%','visual playback progress follows the seek position');
+ await playControl.click();
+ await page.waitForFunction(()=>window.__audioInstances.at(-1)&&!window.__audioInstances.at(-1).paused,'voice playback to start from a preselected seek position');
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,paused:window.__audioInstances.at(-1).paused}));
+ assert.ok(Math.abs(playback.currentTime-2.4)<0.15,'playback starts from the scrubbed position');
  const seekBox2=await seekControl.boundingBox();
  await page.mouse.move(seekBox2.x+seekBox2.width*.78,seekBox2.y+seekBox2.height/2);
  await page.mouse.down();
  await page.mouse.move(seekBox2.x+seekBox2.width*.25,seekBox2.y+seekBox2.height/2,{steps:6});
  await page.mouse.up();
  playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value}));
- assert.ok(Math.abs(playback.currentTime-.75)<0.2,'dragging the waveform backward seeks to an earlier position');
- assert.ok(Number(playback.range)>=230&&Number(playback.range)<=270);
+ assert.ok(Math.abs(playback.currentTime-.8)<0.2,'dragging the waveform backward seeks while playing with Infinity metadata');
+ assert.ok(Number(playback.range)>=230&&Number(playback.range)<=270,'drag thumb follows backward scrub');
+
+ // NaN duration also falls back to the stored metadata; timeupdate continues to synchronize the range.
+ await page.evaluate(()=>{const audio=window.__audioInstances.at(-1);audio.duration=NaN;audio.emit('durationchange')});
+ await page.mouse.click(seekBox2.x+seekBox2.width*.5,seekBox2.y+seekBox2.height/2);
+ playback=await page.evaluate(()=>({currentTime:window.__audioInstances.at(-1).currentTime,range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value}));
+ assert.ok(Math.abs(playback.currentTime-1.6)<0.15,'scrubbing with NaN duration uses the stored 3.2s duration');
+ await page.evaluate(()=>{const audio=window.__audioInstances.at(-1);audio.currentTime=2;audio.emit('timeupdate')});
+ playback=await page.evaluate(()=>({range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
+ assert.ok(Number(playback.range)>=610&&Number(playback.range)<=640,'timeupdate keeps the scrubber thumb synchronized');
+ assert.equal(playback.progress,(Number(playback.range)/10)+'%','timeupdate keeps the progress fill synchronized');
 
 
  // Adopt the real legacy DOM shape (a sibling card with text Cancel / Stop) into V4.
