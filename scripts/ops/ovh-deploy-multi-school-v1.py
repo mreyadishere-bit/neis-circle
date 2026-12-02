@@ -321,9 +321,8 @@ def main():
             run(DOCKER+["exec","supabase-caddy","caddy","validate","--config","/etc/caddy/Caddyfile"],timeout=50)
         run(COMPOSE+["config","--quiet"],timeout=45)
         run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
-        cid=run(COMPOSE+["ps","-q","caddy"])
         if caddy_changed:
-            run(DOCKER+["exec",cid,"caddy","reload","--config","/etc/caddy/Caddyfile"],timeout=50)
+            run(COMPOSE+["restart","caddy"],timeout=120)
         raw_live=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
         live=raw_live[0] if isinstance(raw_live,list) else raw_live
         live_mounts=[Path(m["Source"]) for m in live.get("Mounts",[]) if m.get("Destination")=="/srv/neis-circle"]
@@ -365,8 +364,7 @@ def main():
         try:
             run(COMPOSE+["up","-d","--no-deps","caddy"],timeout=165)
             if caddy_changed:
-                rollback_cid=run(COMPOSE+["ps","-q","caddy"])
-                run(DOCKER+["exec",rollback_cid,"caddy","reload","--config","/etc/caddy/Caddyfile"],timeout=50)
+                run(COMPOSE+["restart","caddy"],timeout=120)
         except Exception:
             pass
         raise
