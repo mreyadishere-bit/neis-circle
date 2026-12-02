@@ -63,7 +63,7 @@ assert.ok(css.includes('width:min(420px,calc(100% - 16px))!important;'),'active 
 assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-recording{'),'active recording has its own dedicated layout rather than inheriting preview sizing');
 assert.ok(css.includes('grid-template-rows:minmax(0,1fr)!important;'),'active recording controls stay on one row');
 assert.ok(css.includes('.neis-circle-voice-live b{')&&css.includes('display:inline!important;'),'the active Recording label remains visible');
-assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{'),'the 100px size is scoped to the stopped preview only');
+assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{')&&css.includes('width:min(460px,calc(100% - 16px))!important;')&&css.includes('flex-wrap:nowrap!important;'),'stopped preview uses the responsive wide single-row layout');
 assert.ok(css.includes('left:50%!important;')&&css.includes('right:auto!important;'),'active recording card is centered rather than docked to an edge');
 assert.ok(css.includes('grid-template-columns:30px max-content minmax(0,1fr) 34px!important;'),'Circle recorder uses one compact horizontal row');
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('background:transparent!important;')&&css.includes('box-shadow:none!important;'),'full-width parent form is visually removed while recording');
@@ -72,7 +72,7 @@ assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-rec
 assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
 assert.ok(controls.includes("if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');"),'legacy text Stop control is converted to the V4 icon without detaching its handler');
 assert.ok(controls.includes("'grid-template-columns':'30px max-content minmax(0,1fr) 34px'"),'legacy panel uses a horizontal grid without a fixed minimum-width waveform track');
-assert.ok(controls.includes("const panelWidth=recording?'min(420px, calc(100% - 16px))':'100px'"),'active recording uses the responsive 420px width while preview remains compact');
+assert.ok(controls.includes("const panelWidth=recording?'min(420px, calc(100% - 16px))':'min(460px, calc(100% - 16px))'"),'recording and preview use their dedicated responsive widths');
 assert.ok(controls.includes("'left':'50%'"),'recorder controller centers the active recording panel');
 assert.ok(voice.includes('data-circle-voice-wave'));
 assert.ok(voice.includes('data-circle-voice-seek'),'the existing accessible range control remains functional under the waveform');
