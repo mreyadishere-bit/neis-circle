@@ -22,7 +22,7 @@ assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Instituti
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
 assert.match(multi, /'Undergraduate','Graduate'/, 'University members must choose only Undergraduate or Graduate.');
 assert.doesNotMatch(multi, /Year '\+\(i\+1\)|Postgraduate|Grade \/ Year|year\. University students/, 'University year choices and year-based labels must be removed.');
-assert.ok(academicMigration.includes("set grade='Undergraduate'") && academicMigration.includes("^year\\s*[0-9]+$") && academicMigration.includes("'postgraduate' then 'Graduate'"), 'Existing university year selections must be migrated to Undergraduate.');
+assert.ok(/set grade=case[\s\S]*then 'Undergraduate'/i.test(academicMigration) && academicMigration.includes("^year\\s*[0-9]+$") && academicMigration.includes("'postgraduate' then 'Graduate'"), 'Existing university year selections must be migrated to Undergraduate.');
 assert.match(multi, /Array\.from\(\{length:3\},\(_,i\)=>'Grade '\+\(i\+10\)\)/, 'School grade choices must be limited to Grade 10, 11 and 12.');
 assert.doesNotMatch(multi, /Array\.from\(\{length:12\},\(_,i\)=>'Grade '\+\(i\+1\)\)/, 'Grades 1–9 must not be offered.');
 assert.match(multi, /required:true,allowBlank:true,allowOther:false/, 'Grade selection must not allow manually entering Grade 1–9 as a custom value.');
