@@ -110,8 +110,8 @@ def validate_about_document(content):
     creator=next((item for item in graph if item.get("@type")=="Person" and item.get("@id")=="https://neiscircle.site/#eyad-ahmed"),None)
     expected_names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
     if not organization or organization.get("@id")!="https://neiscircle.site/#organization" or [person.get("name") for person in organization.get("member",[])]!=expected_names: raise RuntimeError("ABOUT_ORGANIZATION_SCHEMA_CONTRACT_FAILED")
-    if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
     if not creator or creator.get("name")!="Eyad Ahmed": raise RuntimeError("ABOUT_CREATOR_SCHEMA_CONTRACT_FAILED")
+    if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
     if not page or page.get("@id")!="https://neiscircle.site/about#webpage" or page.get("mainEntity")!={"@id":website.get("@id")} or page.get("isPartOf")!={"@id":website.get("@id")} or page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBPAGE_SCHEMA_CONTRACT_FAILED")
     if '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("ABOUT_LLMS_ALTERNATE_LINK_MISSING")
 
