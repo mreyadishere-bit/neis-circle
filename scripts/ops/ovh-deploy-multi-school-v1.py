@@ -110,12 +110,12 @@ def patch_about_caddy_routes(config):
         ("html","  handle /about.html {\n    redir /about 301\n  }"),
         ("slash","  handle /about/ {\n    redir /about 301\n  }")
     ]
-    present=[route in site for _,route in routes]
-    if all(present): return config
-    if any(present): raise RuntimeError("ABOUT_CADDY_ROUTE_PARTIALLY_CONFIGURED")
+    direct_routes=["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]
+    if all(route in site for route in direct_routes): return config
+    if any(route in site for route in direct_routes) or any(route in site for _,route in routes):
+        raise RuntimeError("ABOUT_CADDY_ROUTE_PARTIALLY_CONFIGURED")
     lines=site.splitlines(True)
     fallback_index=None
-    fallback_end=None
     fallback_indent=None
     for index in range(len(lines)-1,-1,-1):
         line=lines[index]
@@ -127,18 +127,23 @@ def patch_about_caddy_routes(config):
                 block="".join(lines[index:end+1])
                 if "try_files " in block and "/index.html" in block and "file_server" in block:
                     fallback_index=index
-                    fallback_end=end
                     fallback_indent=indent
                 break
         if fallback_index is not None: break
-    if fallback_index is None: raise RuntimeError("ABOUT_CADDY_FALLBACK_HANDLER_NOT_FOUND")
-    indent=" "*fallback_indent
-    route_text="".join(
-        indent+block.replace("\n", "\n"+indent) + "\n"
-        for _,block in routes
-    )
-    lines.insert(fallback_index,route_text)
-    updated_site="".join(lines)
+    if fallback_index is not None:
+        indent=" "*fallback_indent
+        route_text="".join(
+            indent+block.replace("\n", "\n"+indent) + "\n"
+            for _,block in routes
+        )
+        lines.insert(fallback_index,route_text)
+        updated_site="".join(lines)
+    else:
+        root_line="  root * /srv/neis-circle"
+        if site.count(root_line)!=1 or "try_files " not in site or "file_server" not in site:
+            raise RuntimeError("ABOUT_CADDY_FALLBACK_LAYOUT_UNSUPPORTED")
+        route_text="  redir /about.html /about 301\n  redir /about/ /about 301\n  rewrite /about /about.html\n"
+        updated_site=site.replace(root_line,root_line+"\n"+route_text.rstrip("\n"),1)
     if updated_site==site: raise RuntimeError("ABOUT_CADDY_ROUTE_PATCH_NOOP")
     return config[:site_start]+updated_site+config[site_end:]
 
@@ -337,7 +342,7 @@ def main():
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
         validate_about_document(live_about)
         validate_public_sitemap(live_sitemap)
-        if any(route not in live_caddy for route in ["handle /about {","rewrite * /about.html","handle /about.html {","redir /about 301"]): raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
+        if any(route not in live_caddy for route in ["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]): raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
