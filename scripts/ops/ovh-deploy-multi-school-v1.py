@@ -121,7 +121,7 @@ def main():
     check=subprocess.run(COMPOSE+["exec","-T","-u","postgres","db","pg_restore","--list"],stdin=dump.open("rb"),stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=90)
     if check.returncode: raise RuntimeError("ACADEMIC_STATUS_BACKUP_VERIFY_FAILED")
     digest=hashlib.sha256(dump.read_bytes()).hexdigest()
-    (profile_backup/"SHA256").write_text(digest+"  profiles-before-status-normalization.dump\\n")
+    (profile_backup/"SHA256").write_text(digest+"  profiles-before-status-normalization.dump\n")
     os.chmod(dump,0o600);os.chmod(profile_backup/"SHA256",0o600)
     print("ACADEMIC_STATUS_PROFILES_BACKUP=VERIFIED_PRIVATE")
     run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","--single-transaction","-U","postgres","-d","postgres"],data=academic_migration.encode(),timeout=120)
