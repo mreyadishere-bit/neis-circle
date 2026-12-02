@@ -173,11 +173,80 @@ html[dir="rtl"] .neis-circle-voice-actions{direction:rtl}
   animation:neis-circle-voice-panel-in .16s ease-out both;
 }
 #view #circleChatForm .neis-circle-voice-composer.hidden{display:none!important}
-/* Keep the stopped-recording preview compact instead of stretching across the chat composer. */
+/* Stopped-recording preview: full-width horizontal control row, centered in the composer. */
 #view #circleChatForm .neis-circle-voice-composer.is-preview{
-  flex:0 0 100px!important;
-  width:100px!important;
-  max-width:100px!important;
+  display:flex!important;
+  flex:0 1 460px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  width:min(460px,calc(100% - 16px))!important;
+  min-width:min(380px,calc(100% - 16px))!important;
+  max-width:460px!important;
+  padding:0 12px!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-cancel,
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-play,
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-redo,
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-send{
+  flex-shrink:0!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-main{
+  display:flex!important;
+  flex:1 1 0%!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-width:0!important;
+  width:auto!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-play{
+  flex:0 0 34px!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:34px!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-track{
+  display:flex!important;
+  flex:1 1 0%!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:4px!important;
+  min-width:0!important;
+  width:auto!important;
+  max-width:none!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-wave{
+  width:100%!important;
+  height:18px!important;
+  min-width:0!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-seek{
+  flex:0 0 4px!important;
+  width:100%!important;
+  height:4px!important;
+  min-height:4px!important;
+  margin:0!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-preview-time{
+  flex:0 0 auto!important;
+  min-width:36px!important;
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#view #circleChatForm .neis-circle-voice-composer.is-preview .neis-circle-voice-actions{
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
 }
 @keyframes neis-circle-voice-panel-in{
   from{opacity:.72;transform:translateY(2px)}
