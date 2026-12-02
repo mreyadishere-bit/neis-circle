@@ -5,6 +5,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const multi = read('scripts/multi-school-v1.js');
 const rail = read('scripts/desktop-hover-rail-v1.js');
 const migration = read('supabase/migrations/20261129180000_multi_school_support.sql');
+const academicMigration = read('supabase/migrations/20261202130000_university_status_cleanup.sql');
 const about = read('about.html');
 const index = read('index.html');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
@@ -13,10 +14,13 @@ const auth = read('scripts/03-auth-i18n.js');
 const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.3-university-status/, 'Multi-school layer must load after the existing app layers.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
-assert.match(multi, /GRADE_YEAR_OPTIONS/, 'Grade/year must remain a selectable list.');
+assert.match(multi, /const GRADE_YEAR_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
+assert.match(multi, /'Undergraduate','Graduate'/, 'University members must choose only Undergraduate or Graduate.');
+assert.doesNotMatch(multi, /Year '\+\(i\+1\)|Postgraduate|Grade \/ Year|year\. University students/, 'University year choices and year-based labels must be removed.');
+assert.match(academicMigration, /set grade='Undergraduate'[\s\S]*\^year\\\\s\*\[0-9\]\+\$/, 'Existing university year selections must be migrated to Undergraduate.');
 assert.match(multi, /Array\.from\(\{length:3\},\(_,i\)=>'Grade '\+\(i\+10\)\)/, 'School grade choices must be limited to Grade 10, 11 and 12.');
 assert.doesNotMatch(multi, /Array\.from\(\{length:12\},\(_,i\)=>'Grade '\+\(i\+1\)\)/, 'Grades 1–9 must not be offered.');
 assert.match(multi, /required:true,allowBlank:true,allowOther:false/, 'Grade selection must not allow manually entering Grade 1–9 as a custom value.');
@@ -68,7 +72,7 @@ assert.match(auth, /school_name:p\.school_name\|\|'NEIS'/, 'The signed-in profil
 assert.match(auth, /select\('onboarding_complete,username,grade,branch,school_name'\)/, 'Profile retry must recognize university students without branches.');
 assert.match(multi, /Branch \/ Campus \(optional\)/, 'Campus/branch must remain optional for universities and schools without branches.');
 assert.match(multi, /discoverSchoolFilter/, 'Student discovery must include a school filter.');
-assert.match(multi, /discoverGradeFilter/, 'Student discovery must retain a grade/year filter.');
+assert.match(multi, /discoverGradeFilter/, 'Student discovery must retain a school grade / university status filter.');
 assert.match(multi, /discoverBranchFilter/, 'Student discovery must retain a branch/campus filter.');
 assert.match(multi, /Same school/, 'The old same-branch shortcut must become institution-aware.');
 assert.match(multi, /matchesSearch\(query,p\.full_name,p\.username,p\.grade,p\.branch,p\.campus,p\.school_name/, 'Discovery search must include institution and campus.');
@@ -84,7 +88,7 @@ assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar sta
 assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.2&stability=20261129/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.3-university-status/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const vm = await import('node:vm');
@@ -111,6 +115,7 @@ assert.match(migration, /drop function if exists public\.global_search\(text,int
 assert.match(migration, /language sql stable security invoker set search_path=public/i, 'Search must retain invoker security and RLS.');
 assert.match(migration, /grant execute on function public\.global_search\(text,integer\) to authenticated/i, 'Search must remain authenticated-only.');
 assert.doesNotMatch(migration, /\b(drop table|truncate|delete from public\.profiles)\b/i, 'Migration must not delete or truncate student data.');
+assert.match(academicMigration, /update public\.profiles[\s\S]*set grade='Undergraduate'/i, 'Academic normalization must update only the profile standing field.');
 
 assert.match(about, /from any school or university/i, 'Public introduction must clearly welcome all institutions.');
 assert.match(social, /p\.branch\|\|'NEIS'/, 'The original social module remains unchanged; school identity is added by the extension.');
