@@ -474,7 +474,11 @@ function normalizeLegacyPanel(form){
   if(cancel){if(!cancel.querySelector('svg'))cancel.innerHTML=voiceIcon('trash');const label=tr('Discard recording','حذف التسجيل');cancel.setAttribute('aria-label',label);cancel.title=label;important(cancel,{'grid-column':'1','grid-row':'1','display':'grid','place-items':'center','width':'30px','height':'30px','min-width':'30px','padding':'0','border-radius':'50%'});}
   if(live)important(live,{'grid-column':'2','grid-row':'1','display':'flex','align-items':'center','justify-content':'center','gap':'6px','width':'auto','min-width':'max-content','font-size':'12px','white-space':'nowrap'});
   if(wave)important(wave,{'grid-column':'3','grid-row':'1','display':'flex','align-items':'center','justify-content':'space-between','gap':'3px','width':'100%','min-width':'0','height':'28px','overflow':'hidden'});
-  if(actions){important(actions,{'display':'contents','margin':'0','padding':'0'});if(stop&&stop.parentElement!==panel)panel.appendChild(stop);}
+  if(actions){
+   important(actions,{'display':'flex','margin':'0','padding':'0'});
+   if(cancel&&cancel.parentElement!==panel)panel.insertBefore(cancel,live||wave||actions);
+   if(stop&&stop.parentElement!==actions)actions.appendChild(stop);
+  }
   if(stop){if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');const label=tr('Stop recording','إيقاف التسجيل');stop.setAttribute('aria-label',label);stop.title=label;important(stop,{'grid-column':'4','grid-row':'1','display':'grid','place-items':'center','width':'34px','height':'34px','min-width':'34px','padding':'0','border-radius':'50%'});}
  }else{
   const main=panel.querySelector('.neis-circle-voice-preview-main'),actions=panel.querySelector('.neis-circle-voice-actions');
