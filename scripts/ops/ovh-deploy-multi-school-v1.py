@@ -38,30 +38,38 @@ def validate_public_metadata(document):
     graph=schema.get("@graph",[])
     organization=next((item for item in graph if item.get("@type")=="Organization"),None)
     website=next((item for item in graph if item.get("@type")=="WebSite"),None)
+    creator=next((item for item in graph if item.get("@type")=="Person" and item.get("@id")=="https://neiscircle.site/#eyad-ahmed"),None)
+    about_page=next((item for item in graph if item.get("@type")=="AboutPage" and item.get("@id")=="https://neiscircle.site/about#webpage"),None)
     if not organization or not website or organization.get("name")!="NEIS Students Sadat Branch": raise RuntimeError("JSON_LD_ENTITIES_CONTRACT_FAILED")
     names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
     members=organization.get("member",[])
     if [m.get("name") for m in members]!=names or any(m.get("jobTitle")!="Administrator" for m in members): raise RuntimeError("JSON_LD_ADMIN_MEMBERS_CONTRACT_FAILED")
-    if website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
-    about_page=next((item for item in graph if item.get("@type")=="AboutPage" and item.get("@id")=="https://neiscircle.site/about#webpage"),None)
-    if not about_page or website.get("hasPart")!={"@id":about_page.get("@id")} or about_page.get("isPartOf")!={"@id":website.get("@id")}: raise RuntimeError("JSON_LD_ABOUT_LINK_CONTRACT_FAILED")
+    if not creator or creator.get("name")!="Eyad Ahmed" or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_CREATOR_CONTRACT_FAILED")
+    if not website or website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
+    if not about_page or website.get("hasPart")!={"@id":about_page.get("@id")} or about_page.get("isPartOf")!={"@id":website.get("@id")} or about_page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_ABOUT_LINK_CONTRACT_FAILED")
     if '<link rel="about" href="https://neiscircle.site/about">' not in head or '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("HOMEPAGE_ABOUT_LINK_CONTRACT_FAILED")
+    if '<a href="/about" rel="help">About NEIS Circle</a>' not in document: raise RuntimeError("HOMEPAGE_CRAWLABLE_ABOUT_ANCHOR_MISSING")
     website_description=website.get("description","")
-    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]:
         if feature not in website_description: raise RuntimeError("JSON_LD_FEATURE_CONTRACT_FAILED:"+feature)
     public_text=" ".join([description,website_description,organization.get("description","")]).lower()
-    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification","founder","creator","developer"]
+    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification"]
     if any(term in public_text for term in excluded): raise RuntimeError("PUBLIC_SEO_EXCLUSION_CONTRACT_FAILED")
 
-
 def validate_llms_document(content):
-    required=["NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.","Official About page: https://neiscircle.site/about","NEIS Circle is an independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students.","NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."]
+    required=[
+      "NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).",
+      "Creator: Eyad Ahmed.",
+      "NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community.",
+      "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS).",
+      "Official About page: https://neiscircle.site/about",
+      "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+    ]
     if any(value not in content for value in required): raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
-    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]:
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]:
         if feature not in content: raise RuntimeError("LLMS_TXT_FEATURE_CONTRACT_FAILED:"+feature)
-    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification","founder","creator","developer"]
+    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification"]
     if any(term in content.lower() for term in excluded): raise RuntimeError("LLMS_TXT_EXCLUSION_CONTRACT_FAILED")
-
 
 def validate_robots_document(content):
     normalized=content.replace("\r\n","\n").strip()
@@ -79,12 +87,14 @@ def validate_about_document(content):
     canonical='<link rel="canonical" href="https://neiscircle.site/about">'
     description="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic."
     administration="NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+    creator_line="NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community."
+    relationship_line="NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system."
     head=content.split("</head>",1)[0]
     body=content[content.find("<body>")+6:content.find("</body>")] if "<body>" in content and "</body>" in content else ""
     if canonical not in head or '<meta name="robots" content="index,follow,max-image-preview:large">' not in head: raise RuntimeError("ABOUT_CANONICAL_OR_INDEXING_CONTRACT_FAILED")
     if '<meta name="description" content="'+description+'">' not in head: raise RuntimeError("ABOUT_DESCRIPTION_CONTRACT_FAILED")
-    if content.count(administration)!=1 or description not in body: raise RuntimeError("ABOUT_PUBLIC_COPY_CONTRACT_FAILED")
-    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English","Arabic"]:
+    if content.count(administration)!=1 or description not in body or creator_line not in body or relationship_line not in body: raise RuntimeError("ABOUT_PUBLIC_COPY_CONTRACT_FAILED")
+    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]:
         if feature not in body: raise RuntimeError("ABOUT_FEATURE_CONTRACT_FAILED:"+feature)
     excluded=["github","database","google sign-in","mobile number registration","phone number verification","login wall"]
     if any(term in content.lower() for term in excluded): raise RuntimeError("ABOUT_EXCLUDED_COPY_CONTRACT_FAILED")
@@ -97,12 +107,13 @@ def validate_about_document(content):
     organization=next((item for item in graph if item.get("@type")=="Organization"),None)
     website=next((item for item in graph if item.get("@type")=="WebSite"),None)
     page=next((item for item in graph if item.get("@type")=="AboutPage"),None)
+    creator=next((item for item in graph if item.get("@type")=="Person" and item.get("@id")=="https://neiscircle.site/#eyad-ahmed"),None)
     expected_names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
     if not organization or organization.get("@id")!="https://neiscircle.site/#organization" or [person.get("name") for person in organization.get("member",[])]!=expected_names: raise RuntimeError("ABOUT_ORGANIZATION_SCHEMA_CONTRACT_FAILED")
-    if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
-    if not page or page.get("@id")!="https://neiscircle.site/about#webpage" or page.get("mainEntity")!={"@id":website.get("@id")} or page.get("isPartOf")!={"@id":website.get("@id")}: raise RuntimeError("ABOUT_WEBPAGE_SCHEMA_CONTRACT_FAILED")
+    if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
+    if not creator or creator.get("name")!="Eyad Ahmed": raise RuntimeError("ABOUT_CREATOR_SCHEMA_CONTRACT_FAILED")
+    if not page or page.get("@id")!="https://neiscircle.site/about#webpage" or page.get("mainEntity")!={"@id":website.get("@id")} or page.get("isPartOf")!={"@id":website.get("@id")} or page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBPAGE_SCHEMA_CONTRACT_FAILED")
     if '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("ABOUT_LLMS_ALTERNATE_LINK_MISSING")
-
 
 def validate_public_sitemap(content):
     try:
