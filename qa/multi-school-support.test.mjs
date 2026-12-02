@@ -19,7 +19,7 @@ const wf = read('.github/workflows/neis-multi-school-support.yml');
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.ok(htmlHead.includes('<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'), 'Author metadata must appear in the document head.');
-const jsonLdOpen = '<script type="application/ld+json>';
+const jsonLdOpen = '<script type="application/ld+json">';
 const jsonLdStart = htmlHead.indexOf(jsonLdOpen);
 const jsonLdEnd = htmlHead.indexOf('</script>', jsonLdStart);
 assert.ok(jsonLdStart >= 0 && jsonLdEnd > jsonLdStart, 'A JSON-LD script must exist in the document head.');
