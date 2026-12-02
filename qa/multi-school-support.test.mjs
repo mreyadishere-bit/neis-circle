@@ -110,7 +110,7 @@ assert.match(responsiveCardCss, /flex-direction:column!important;justify-content
 assert.match(responsiveCardCss, /width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important/, 'Student avatars must remain fixed 44px squares.');
 assert.match(responsiveCardCss, /border-radius:50%!important/, 'Student avatars must be circular.');
 assert.match(responsiveCardCss, /height:auto!important;min-height:44px!important/, 'The header must grow naturally to fit all three text lines.');
-assert.match(responsiveCardCss, /person-card-copy\{display:flex!important;flex-direction:column!important;[\s\S]*?gap:2px!important;[\s\S]*?min-width:0!important;[\s\S]*?flex:1 1 0%!important/, 'Name, username and metadata must share one vertical flex text stack.');
+assert.match(responsiveCardCss, /person-card-copy\{\s*display:flex!important;flex-direction:column!important;[\s\S]*?gap:2px!important;[\s\S]*?min-width:0!important;[\s\S]*?flex:1 1 0%!important/, 'Name, username and metadata must share one vertical flex text stack.');
 assert.match(responsiveCardCss, /person-tags-mobile[\s\S]*?position:static!important;inset:auto!important/, 'Mobile/tablet metadata must flow naturally inside the text stack.');
 assert.match(responsiveCardCss, /font-size:14px!important;font-weight:600!important;line-height:1\.375!important/, 'Full names must use 14px semibold text with snug line-height.');
 assert.match(responsiveCardCss, /font-size:12px!important;font-weight:400!important;[\s\S]*?line-height:1\.5!important/, 'Usernames must use 12px text with normal line-height.');
