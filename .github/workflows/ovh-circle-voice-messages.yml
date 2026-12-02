@@ -12,13 +12,9 @@ on:
       - 'scripts/circle-chat-controls-v2.js'
       - 'scripts/circle-chat-voice-record-only-v3.js'
       - 'styles/circle-chat-voice-record-only-v3.css'
-      - 'scripts/neis-chat-dictation-external-20261201-v4.js'
-      - 'scripts/neis-circle-voice-recorder-20261201-v4.js'
-      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
       - 'index.html'
       - 'styles/circle-voice-messages-v1.css'
       - 'supabase/migrations/20261201140000_circle_voice_messages_private_storage.sql'
-      - 'qa/circle-voice-messages.browser.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
