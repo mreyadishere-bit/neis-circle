@@ -24,7 +24,7 @@ const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.y
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
 const aboutAdmin = 'NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.';
 const aboutCreator = 'NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community.';
-const aboutRelationship = 'NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.';
+const aboutRelationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.";
 const aboutCanonical = '<link rel="canonical" href="https://neiscircle.site/about">';
 assert.ok(about.includes(aboutCanonical), 'The static About page must canonicalize to /about.');
 assert.ok(about.includes(aboutAdmin), 'The About page must include the exact administration statement.');
