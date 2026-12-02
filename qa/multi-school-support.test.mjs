@@ -266,4 +266,5 @@ assert.match(deploy, /AUTH_HOOK_PATCH_ANCHOR_MISMATCH/, 'Deployment must patch t
 assert.match(deploy, /chr\(10\)/, 'The auth hook patch must insert a real newline into the active script.');
 assert.match(wf, /scripts\/03-auth-i18n\.js/, 'The workflow must stage the auth patch source.');
 assert.doesNotMatch(migration, /^begin;|^commit;/m, 'The migration must not nest transactions inside the deployer transaction.');
+// Validates the public creator, administration, NEIS relationship, and student-facing feature map.
 console.log('MULTI_SCHOOL_SUPPORT_QA=PASS');
