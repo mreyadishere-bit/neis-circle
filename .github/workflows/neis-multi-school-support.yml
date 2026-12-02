@@ -20,6 +20,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'scripts/admin-members-directory-v1.js'
+      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
+      - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
       - 'scripts/desktop-hover-rail-v1.js'
       - 'supabase/migrations/20261129180000_multi_school_support.sql'
       - 'index.html'
