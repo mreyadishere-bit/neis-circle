@@ -29,7 +29,7 @@ assert.ok(about.includes(aboutAdmin), 'The About page must include the exact adm
 for (const feature of ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English and Arabic"]) assert.ok(about.includes(feature), feature + ' must appear in the public About overview.');
 assert.doesNotMatch(about, /github|database|google sign-in|mobile number registration|phone number verification/i, 'The public About page must not mention excluded technical or registration details.');
 const aboutMetaDescription = (about.match(/<meta name="description" content="([^"]+)">/) || [])[1] || "";
-assert.ok(!administratorNames.some(name => aboutMetaDescription.includes(name)), 'Administrator names must not appear in the About description metadata.');
+assert.ok(!["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"].some(name => aboutMetaDescription.includes(name)), 'Administrator names must not appear in the About description metadata.');
 const aboutJsonStart = about.indexOf(jsonLdOpen);
 const aboutJsonEnd = about.indexOf('</script>', aboutJsonStart);
 const aboutStructuredData = JSON.parse(about.slice(aboutJsonStart + jsonLdOpen.length, aboutJsonEnd).trim());
