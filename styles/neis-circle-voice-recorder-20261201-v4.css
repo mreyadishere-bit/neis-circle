@@ -1075,3 +1075,26 @@ html[dir="rtl"] #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .ne
     font-size:10px!important;
   }
 }
+
+/* Sent-message player spacing: waveform above a separate, fine progress rail. */
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-track{
+  height:50px!important;
+}
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-wave{
+  height:32px!important;
+  margin:0!important;
+  padding:1px 0!important;
+}
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-wave i{
+  max-height:16px!important;
+  transform:translateY(-6px)!important;
+}
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-progress{
+  top:auto!important;
+  bottom:2px!important;
+  height:2px!important;
+}
+#view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-seek{
+  top:17px!important;
+  height:33px!important;
+}
