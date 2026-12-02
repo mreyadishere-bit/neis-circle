@@ -5,7 +5,6 @@ on:
     paths:
       - 'scripts/multi-school-v1.js'
       - 'scripts/admin-members-directory-v1.js'
-      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
       - 'qa/circle-voice-messages.browser.test.mjs'
       - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
       - 'scripts/03-auth-i18n.js'
