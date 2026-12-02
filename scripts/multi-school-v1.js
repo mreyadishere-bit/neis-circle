@@ -351,6 +351,92 @@
         #modalRoot .modal:has(#profileFormPlus) .row{grid-template-columns:minmax(0,1fr);gap:0}
         #modalRoot .modal:has(#profileFormPlus) .modal-actions{position:sticky;bottom:-18px;padding:12px 0 2px;background:var(--card)}
       }
+      /* RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY */
+      @media(max-width:1023px){
+        #view .discover-connections-grid,
+        #view .connections-people-grid{gap:12px!important;align-items:stretch!important}
+        #view .discover-connections-grid>.student-card,
+        #view .connections-people-grid>.student-card{
+          box-sizing:border-box!important;display:grid!important;
+          grid-template-columns:minmax(0,1fr)!important;grid-template-rows:48px 18px 36px!important;
+          align-content:start!important;gap:8px!important;width:100%!important;
+          height:152px!important;min-height:152px!important;padding:16px!important;
+          border:1px solid rgba(0,0,0,.05)!important;border-radius:16px!important;
+          box-shadow:0 4px 16px rgba(0,0,0,.035)!important;overflow:hidden!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head,
+        #view .connections-people-grid>.student-card>.person-card-head{
+          grid-column:1!important;grid-row:1!important;display:grid!important;
+          grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;
+          gap:12px!important;width:100%!important;height:48px!important;min-width:0!important;
+          margin:0!important;padding:0!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head .avatar,
+        #view .connections-people-grid>.student-card>.person-card-head .avatar{
+          display:grid!important;place-items:center!important;box-sizing:border-box!important;
+          width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+          flex:0 0 48px!important;aspect-ratio:1/1!important;align-self:center!important;
+          border-radius:16px!important;overflow:hidden!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head>div,
+        #view .connections-people-grid>.student-card>.person-card-head>div{
+          display:grid!important;grid-template-rows:auto auto!important;align-content:center!important;
+          gap:2px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head h3,
+        #view .connections-people-grid>.student-card>.person-card-head h3{
+          display:block!important;min-width:0!important;max-width:100%!important;margin:0!important;
+          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+          font-size:14px!important;font-weight:750!important;line-height:1.2!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-card-head .person-handle,
+        #view .connections-people-grid>.student-card>.person-card-head .person-handle{
+          display:block!important;min-width:0!important;max-width:100%!important;margin:0!important;
+          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+          color:var(--muted)!important;font-size:11px!important;font-weight:500!important;line-height:1.2!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-tags,
+        #view .connections-people-grid>.student-card>.person-tags{
+          grid-column:1!important;grid-row:2!important;display:flex!important;flex-flow:row nowrap!important;
+          align-items:center!important;gap:0!important;width:100%!important;min-width:0!important;
+          min-height:18px!important;height:18px!important;margin:0!important;padding:0!important;
+          overflow:hidden!important;white-space:nowrap!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-tags>span,
+        #view .connections-people-grid>.student-card>.person-tags>span{
+          display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:50%!important;
+          margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+          background:transparent!important;box-shadow:none!important;color:var(--muted)!important;
+          font-size:11px!important;font-weight:500!important;line-height:18px!important;
+          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-tags>span:not(:first-child)::before,
+        #view .connections-people-grid>.student-card>.person-tags>span:not(:first-child)::before{
+          content:"•";display:inline-block;margin-inline:7px;color:var(--muted);opacity:.75;
+        }
+        #view .discover-connections-grid>.student-card>.person-tags:has(>span:nth-child(3))>span:nth-child(2),
+        #view .connections-people-grid>.student-card>.person-tags:has(>span:nth-child(3))>span:nth-child(2){
+          display:none!important;
+        }
+        #view .discover-connections-grid>.student-card>.person-interests,
+        #view .connections-people-grid>.student-card>.person-interests{display:none!important}
+        #view .discover-connections-grid>.student-card>.profile-actions,
+        #view .connections-people-grid>.student-card>.profile-actions{
+          grid-column:1!important;grid-row:3!important;align-self:stretch!important;
+          display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+          gap:10px!important;width:100%!important;height:36px!important;min-height:36px!important;
+          margin:0!important;padding:0!important;
+        }
+        #view .discover-connections-grid>.student-card>.profile-actions button,
+        #view .connections-people-grid>.student-card>.profile-actions button{
+          display:flex!important;align-items:center!important;justify-content:center!important;
+          box-sizing:border-box!important;width:100%!important;min-width:0!important;
+          height:36px!important;min-height:36px!important;padding:0 10px!important;
+          border-radius:12px!important;font-size:12px!important;font-weight:700!important;
+          line-height:1!important;white-space:nowrap!important;overflow:hidden!important;
+          text-overflow:ellipsis!important;
+        }
+      }
     `;
     document.head.appendChild(style);
   }
