@@ -130,7 +130,7 @@ assert.match(migration, /drop function if exists public\.global_search\(text,int
 assert.match(migration, /language sql stable security invoker set search_path=public/i, 'Search must retain invoker security and RLS.');
 assert.match(migration, /grant execute on function public\.global_search\(text,integer\) to authenticated/i, 'Search must remain authenticated-only.');
 assert.doesNotMatch(migration, /\b(drop table|truncate|delete from public\.profiles)\b/i, 'Migration must not delete or truncate student data.');
-assert.match(academicMigration, /update public\.profiles[\s\S]*set grade='Undergraduate'/i, 'Academic normalization must update only the profile standing field.');
+assert.match(academicMigration, /update public\.profiles[\s\S]*set grade=case[\s\S]*then 'Undergraduate'/i, 'Academic normalization must update only the profile standing field.');
 
 assert.match(about, /from any school or university/i, 'Public introduction must clearly welcome all institutions.');
 assert.match(social, /p\.branch\|\|'NEIS'/, 'The original social module remains unchanged; school identity is added by the extension.');
