@@ -56,6 +56,7 @@ function restoreComposerLayout(form){
 }
 function applyComposerLayout(form,panel,mode){
  if(!form||!panel)return;
+ form.classList.add('neis-circle-voice-composing');
  const recording=mode==='recording';
  const panelWidth=recording?'min(420px, calc(100% - 16px))':'100px';
  let snapshot=composerLayoutSnapshots.get(form);
@@ -110,7 +111,9 @@ function applyComposerLayout(form,panel,mode){
    'min-width':'max-content','max-width':'100%','font-size':'11px','white-space':'nowrap'
   });
   set(live?.querySelector('b'),{
-   'display':'inline','color':'var(--muted, #66736f)','font-size':'10px',
+   'position':'static','display':'inline','width':'auto','height':'auto',
+   'margin':'0','padding':'0','overflow':'visible','clip':'auto',
+   'color':'var(--muted, #66736f)','font-size':'10px',
    'font-weight':'650','white-space':'nowrap'
   });
   set(live?.querySelector('.neis-circle-voice-dot'),{
