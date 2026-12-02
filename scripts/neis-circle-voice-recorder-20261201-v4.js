@@ -220,7 +220,9 @@ function bindForm(form){
  record.addEventListener('click',()=>{
   if(active?.form===form){stopRecording(active);return}
   if(active||preview)return;
-  void startRecording(form,record,panel);
+  // Resolve the current adopted panel at click time; a previous panel may have been replaced during chat rerender.
+  const currentPanel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]')||form.querySelector('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview')||panel;
+  void startRecording(form,record,currentPanel);
  });
  boundForms.add(form);
 }
