@@ -60,8 +60,8 @@ def validate_llms_document(content):
 
 
 def validate_robots_document(content):
-    normalized=content.replace("\\r\\n","\\n").strip()
-    groups=[group for group in normalized.split("\\n\\n") if group.startswith("User-agent:")]
+    normalized=content.replace("\r\n","\n").strip()
+    groups=[group for group in normalized.split("\n\n") if group.startswith("User-agent:")]
     if not groups: raise RuntimeError("ROBOTS_CRAWLER_CONTRACT_FAILED")
     required=["Allow: /","Allow: /llms.txt","Allow: /public/llms.txt","Disallow: /login","Disallow: /signin","Disallow: /auth","Disallow: /api"]
     for group in groups:
