@@ -273,10 +273,10 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'grid');assert.equal(previewVisual.height,'56px');assert.ok(previewVisual.width>=99&&previewVisual.width<=101,'existing preview remains compact at 100px on mobile');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'56px');assert.ok(previewVisual.width>=380&&previewVisual.width<=460,'preview is a centered 380–460px card on desktop');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
- assert.ok(previewDesktopWidth>=99&&previewDesktopWidth<=101,'existing preview remains compact at 100px on desktop');
+ assert.ok(previewDesktopWidth>=380&&previewDesktopWidth<=460,'preview keeps its proper desktop width');
  const previewDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopFormWidth>560,'the preview parent retains the full chat layout width');
   const previewDock=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),cs=getComputedStyle(card);return {centerOffset:Math.abs((r.left+r.right)/2-(f.left+f.right)/2),position:cs.position,left:cs.left,right:cs.right}});
@@ -285,6 +285,21 @@ try {
  await page.setViewportSize({width:390,height:844});
  const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewMobileFormWidth>280&&previewMobileFormWidth<=390,'the preview form stays inside the mobile chat width');
+ const previewMobileWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
+ assert.ok(previewMobileWidth>280&&previewMobileWidth<=390,'preview spans the usable mobile composer width');
+ const previewRow=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{
+  const selectors=['.neis-circle-voice-cancel','.neis-circle-voice-preview-play','.neis-circle-voice-preview-track','.neis-circle-voice-preview-time','.neis-circle-voice-redo','.neis-circle-voice-send'];
+  const items=selectors.map(selector=>{const node=el.querySelector(selector),r=node.getBoundingClientRect(),s=getComputedStyle(node);return {selector,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,flexShrink:s.flexShrink}});
+  const track=el.querySelector('.neis-circle-voice-preview-track'),time=el.querySelector('.neis-circle-voice-preview-time');
+  return {items,flexWrap:getComputedStyle(el).flexWrap,trackMinWidth:getComputedStyle(track).minWidth,timeWhiteSpace:getComputedStyle(time).whiteSpace};
+ });
+ assert.equal(previewRow.flexWrap,'nowrap','preview uses one unwrapped horizontal row');
+ assert.equal(previewRow.trackMinWidth,'0','waveform/progress track can shrink without pushing into controls');
+ assert.equal(previewRow.timeWhiteSpace,'nowrap','duration timer never wraps');
+ assert.ok(previewRow.items.every(item=>item.width>0&&item.flexShrink==='0'),'all preview controls and timer keep their width');
+ assert.ok(previewRow.items.every((item,i)=>i===0||item.left>=previewRow.items[i-1].right-1),'delete, play, waveform, timer, mic and send stay separated without overlap');
+ assert.ok(previewRow.items[2].width>=45,'waveform/progress receives the available middle width');
+ assert.ok(previewRow.items.every(item=>Math.abs((item.top+item.bottom)/2-(previewRow.items[0].top+previewRow.items[0].bottom)/2)<=3),'all preview elements share one aligned row');
  const previewButtonsFit=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const p=el.getBoundingClientRect();return [...el.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1})});
  assert.ok(previewButtonsFit,'preview controls remain visible and contained inside the horizontal bar');
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
