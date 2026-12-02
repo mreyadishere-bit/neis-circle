@@ -265,7 +265,7 @@ jobs:
           if 'window.NEISCircleVoiceMessages' not in js_body:raise RuntimeError('LIVE_JS_CONTENT_MISMATCH')
           if 'message=>!message.deleted_at' not in conversation_data_body:raise RuntimeError('LIVE_CONVERSATION_DELETED_FILTER_MISMATCH')
           if '.neis-circle-voice-player' not in css_body or '.neis-circle-voice-trigger' not in css_body:raise RuntimeError('LIVE_CSS_CONTENT_MISMATCH')
-          required_css=('width:min(420px,calc(100% - 16px))!important;','left:50%!important;','right:auto!important;','position:absolute!important;','grid-template-columns:30px max-content minmax(0,1fr) 34px!important;','transform:translateY(-6px)!important;','bottom:2px!important;','height:2px!important;')
+          required_css=('width:min(420px,calc(100% - 16px))!important;','left:50%!important;','right:auto!important;','position:absolute!important;','grid-template-columns:30px max-content minmax(0,1fr) 34px!important;','grid-template-rows:minmax(0,1fr)!important;','#view #circleChatForm .neis-circle-voice-composer.is-recording{','display:inline!important;','transform:translateY(-6px)!important;','bottom:2px!important;','height:2px!important;')
           if any(rule not in css_body for rule in required_css):raise RuntimeError('LIVE_COMPOSER_LAYOUT_RULES_MISMATCH')
           if 'function applyComposerLayout(form,panel,mode)' not in controls_body or "panel.dataset.composerLayout='v4-inline'" not in controls_body:raise RuntimeError('LIVE_INLINE_COMPOSER_LAYOUT_MISMATCH')
           if 'function mountComposer(){return;}' not in js_body:raise RuntimeError('LIVE_LEGACY_RECORDER_NOT_DISABLED')
