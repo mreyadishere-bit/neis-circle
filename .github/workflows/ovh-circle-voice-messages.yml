@@ -164,8 +164,14 @@ jobs:
           old_css_pattern=r'<link\b[^>]*href="styles/(?:circle-voice-messages-v1|circle-chat-voice-record-only-v3|neis-circle-voice-recorder-20261201-v4)\.css(?:\?[^\"]*)?"[^>]*>'
           old_css_count=len(list(re.finditer(old_css_pattern,html)))
           if old_css_count>1: raise SystemExit('CIRCLE_VOICE_CSS_DUPLICATE')
-          if old_css_count: html=re.sub(old_css_pattern,new_css,html,count=1)
-          else: html=re.sub(css_pattern,lambda m:m.group(0)+'\n  '+new_css,html,count=1)
+          if old_css_count: html=re.sub(old_css_pattern,'',html,count=1)
+          if len(list(re.finditer(css_pattern,html)))!=1: raise SystemExit('DICTATION_CSS_REFERENCE_COUNT_AFTER_MOVE')
+          if '</head>' not in html: raise SystemExit('HTML_HEAD_END_MISSING')
+          # Append Circle voice overrides after every inherited stylesheet.
+          html=html.replace('</head>','  '+new_css+'\n</head>',1)
+          stylesheet_links=re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*>',html,re.I)
+          if not stylesheet_links or 'styles/neis-circle-voice-recorder-20261201-v4.css' not in stylesheet_links[-1]:
+              raise SystemExit('CIRCLE_VOICE_CSS_NOT_LAST_STYLESHEET')
           voice_script_pattern=r'<script\b[^>]*src="scripts/neis-chat-dictation-external-20261201-v4\.js(?:\?[^\"]*)?"[^>]*></script>'
           if len(list(re.finditer(voice_script_pattern,html)))!=1: raise SystemExit('DICTATION_SCRIPT_COUNT')
           new_js=f'<script src="scripts/circle-voice-messages-v1.js?v=circle-voice-{run}" defer></script>'
@@ -224,7 +230,7 @@ jobs:
           active_mount=$("${docker[@]}" inspect "$cid" --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
           test "$active_mount" = "$new"
           python3 - "${{ github.run_id }}" <<'PY'
-          import sys,time,urllib.request,urllib.error
+          import sys,time,urllib.request,urllib.error,re
           run=sys.argv[1]
           root='https://neiscircle.site/'
           js='scripts/circle-voice-messages-v1.js?v=circle-voice-'+run
@@ -248,6 +254,8 @@ jobs:
           html=fetch(root+'?circle-voice-live='+run).decode('utf8','replace')
           if js not in html or conversation_data not in html or dictation not in html or controls not in html or css not in html:raise RuntimeError('LIVE_HTML_MISSING_VOICE_ASSETS')
           if html.rfind(css)<=html.rfind('styles/mobile-v30.css'):raise RuntimeError('LIVE_CIRCLE_CSS_LOAD_ORDER_MISMATCH')
+          stylesheet_links=re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*>',html,re.I)
+          if not stylesheet_links or css not in stylesheet_links[-1]:raise RuntimeError('LIVE_CIRCLE_CSS_NOT_LAST_STYLESHEET')
           if any(path in html for path in ('scripts/chat-voice-v1.js','scripts/chat-voice-non-circle-v2.js','scripts/circle-chat-controls-v2.js','scripts/circle-chat-voice-record-only-v3.js')) or 'scripts/neis-chat-dictation-external-20261201-v4.js' not in html or 'scripts/neis-circle-voice-recorder-20261201-v4.js' not in html: raise SystemExit('LEGACY_CIRCLE_VOICE_SCRIPT_STILL_REFERENCED')
           js_body=fetch(root+js).decode('utf8','replace')
           conversation_data_body=fetch(root+conversation_data).decode('utf8','replace')
