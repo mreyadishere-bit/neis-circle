@@ -50,6 +50,13 @@ jobs:
           print('COMPOSE_CADDY_CONTAINER='+str(cid[:12]))
           print('ACTIVE_RELEASE='+release.name)
           print('ACTIVE_RELEASE_PATH='+str(release))
+          overlay_path=ROOT/'docker-compose.frontend-public.yml'
+          overlay_text=overlay_path.read_text(errors='replace') if overlay_path.is_file() else ''
+          print('ACTIVE_OVERLAY_CONTAINS_RELEASE='+str(str(release) in overlay_text))
+          for line in overlay_text.splitlines():
+              if '/srv/neis-circle' in line: print('ACTIVE_OVERLAY_RULE='+line.strip())
+          recent=sorted(Path('/home/ubuntu/neis-frontend/releases').glob('*'),key=lambda p:p.stat().st_mtime,reverse=True)[:12]
+          print('RECENT_RELEASES='+' || '.join(p.name for p in recent))
           print('ACTIVE_INDEX_SHA256='+hashlib.sha256(html_path.read_bytes()).hexdigest())
 
           tags=list(re.finditer(r"<link\b[^>]*>",html,re.I))
