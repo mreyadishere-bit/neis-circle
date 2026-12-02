@@ -273,7 +273,7 @@ try {
  await page.locator('[data-circle-voice-stop]').click();
  await page.locator('.neis-circle-voice-composer.is-preview').waitFor();
  const previewVisual=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>{const s=getComputedStyle(el),seek=el.querySelector('.neis-circle-voice-seek');return {display:s.display,height:s.height,width:el.getBoundingClientRect().width,background:s.backgroundColor,seekOpacity:getComputedStyle(seek).opacity,seekAppearance:getComputedStyle(seek).appearance}});
- assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'56px');assert.ok(previewVisual.width>=380&&previewVisual.width<=460,'preview is a centered 380–460px card on desktop');assert.notEqual(previewVisual.seekOpacity,'0');
+ assert.equal(previewVisual.display,'flex');assert.equal(previewVisual.height,'56px');assert.ok(previewVisual.width>280&&previewVisual.width<=390,'preview spans the usable mobile width');assert.notEqual(previewVisual.seekOpacity,'0');
  await page.setViewportSize({width:1280,height:900});
  const previewDesktopWidth=await page.locator('.neis-circle-voice-composer.is-preview').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewDesktopWidth>=380&&previewDesktopWidth<=460,'preview keeps its proper desktop width');
@@ -294,7 +294,7 @@ try {
   return {items,flexWrap:getComputedStyle(el).flexWrap,trackMinWidth:parseFloat(getComputedStyle(track).minWidth),timeWhiteSpace:getComputedStyle(time).whiteSpace};
  });
  assert.equal(previewRow.flexWrap,'nowrap','preview uses one unwrapped horizontal row');
- assert.equal(previewRow.trackMinWidth,'0','waveform/progress track can shrink without pushing into controls');
+ assert.equal(previewRow.trackMinWidth,0,'waveform/progress track can shrink without pushing into controls');
  assert.equal(previewRow.timeWhiteSpace,'nowrap','duration timer never wraps');
  assert.ok(previewRow.items.every((item,i)=>item.width>0&&(i===2||item.flexShrink==='0')),'buttons and timer keep their size while the waveform track stays flexible');
  assert.equal(previewRow.items[2].flexShrink,'1','the waveform track remains the only shrinkable middle section');
