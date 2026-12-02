@@ -26,97 +26,110 @@ jobs:
           printf '%s\n' "$OVH_SSH_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$OVH_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-      - name: Read active frontend and public cache headers without changing production
+      - name: Inspect the exact active release and compare public bytes (read-only)
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'python3 -' <<'PY'
-          import json,re,subprocess,urllib.request,urllib.error
-          docker=['sudo','-n','/usr/bin/docker']
-          raw=subprocess.run(docker+['inspect','supabase-caddy'],capture_output=True,text=True,timeout=20,check=True).stdout
-          info=json.loads(raw)[0]
-          compose=['sudo','-n','/usr/bin/docker','compose','-f','docker-compose.yml','-f','docker-compose.security.yml','-f','docker-compose.caddy.yml','-f','docker-compose.frontend-public.yml','-f','docker-compose.auth-public-direct.yml']
-          cid=subprocess.run(compose+['ps','-q','caddy'],cwd='/home/ubuntu/neis-supabase',capture_output=True,text=True,timeout=25,check=True).stdout.strip()
-          print('FIXED_CADDY_CONTAINER='+str(info.get('Id','')[:12]))
-          print('FIXED_CADDY_NAME='+str(info.get('Name','')))
-          print('COMPOSE_CADDY_CONTAINER_ID='+cid[:12])
-          if cid:
-            compose_info=json.loads(subprocess.run(docker+['inspect',cid],capture_output=True,text=True,timeout=20,check=True).stdout)[0]
-            print('COMPOSE_CADDY_NAME='+str(compose_info.get('Name','')))
-            cm=[m['Source'] for m in compose_info.get('Mounts',[]) if m.get('Destination')=='/srv/neis-circle']
-            print('COMPOSE_CADDY_ACTIVE_RELEASE='+(cm[0].split('/')[-1] if len(cm)==1 else 'UNEXPECTED'))
-          mounts=info.get('Mounts',[])
-          roots=[m['Source'] for m in mounts if m.get('Destination')=='/srv/neis-circle' and m.get('Type')=='bind']
-          confs=[m['Source'] for m in mounts if m.get('Destination')=='/etc/caddy' and m.get('Type')=='bind']
-          if len(roots)!=1 or len(confs)!=1:raise SystemExit('READ_ONLY_LAYOUT_CHECK=FAIL')
+          import hashlib,json,re,subprocess,urllib.request,time
           from pathlib import Path
-          root=Path(roots[0]);html=(root/'index.html').read_text(errors='replace')
-          caddy=(Path(confs[0])/'Caddyfile').read_text(errors='replace')
-          print('ACTIVE_RELEASE='+root.name)
-          for rel in ('scripts/05-social.js','scripts/circle-voice-messages-v1.js','scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/chat-voice-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css'):
-            target=root/rel
-            print('ACTIVE_FILE_'+rel.replace('/','_')+'_EXISTS='+str(target.is_file()))
-            print('ACTIVE_FILE_'+rel.replace('/','_')+'_BYTES='+str(target.stat().st_size if target.is_file() else 0))
-          print('INDEX_V4_DICTIONARY='+str('neis-chat-dictation-external-20261201-v4.js' in html))
-          print('INDEX_V4_RECORDER='+str('neis-circle-voice-recorder-20261201-v4.js' in html))
-          print('INDEX_V4_STYLES='+str('neis-circle-voice-recorder-20261201-v4.css' in html))
-          social=root/'scripts/05-social.js'
-          print('ACTIVE_SOCIAL_HAS_VOICE_BRIDGE='+str(social.is_file() and 'window.NEISCircleVoiceChatBridge=' in social.read_text(errors='replace')))
-          player=root/'scripts/circle-voice-messages-v1.js'
-          print('ACTIVE_PLAYER_HAS_EXPORT='+str(player.is_file() and 'window.NEISCircleVoiceMessages=' in player.read_text(errors='replace')))
-          print('INDEX_LEGACY_DICTATION='+str('scripts/chat-voice-v1.js' in html))
-          print('INDEX_LEGACY_RECORDER='+str('scripts/circle-chat-controls-v2.js' in html))
-          print('CADDY_HAS_STATIC_CACHE_REVALIDATION='+str('NEIS_STATIC_CODE_REVALIDATION_V1' in caddy))
-          print('CADDY_HAS_NO_CACHE_HEADER='+str('header @neisCodeAssets Cache-Control "no-cache"' in caddy))
-          rootdir=Path('/home/ubuntu/neis-supabase')
-          overlay=(rootdir/'docker-compose.frontend-public.yml').read_text(errors='replace')
-          for line in overlay.splitlines():
-            if '/srv/neis-circle' in line:print('OVERLAY_FRONTEND_MOUNT='+line.strip())
-          for line in caddy.splitlines():
-            if re.search(r'\broot\b.*\/srv\/neis-circle',line):print('CADDY_ROOT_LINE='+line.strip())
-          expected=Path('/home/ubuntu/neis-frontend/releases/circle-voice-46667667588-1')
-          print('EXPECTED_CIRCLE_RELEASE_EXISTS='+str(expected.is_dir()))
-          for rel in ('index.html','scripts/neis-chat-dictation-external-20261201-v4.js','scripts/neis-circle-voice-recorder-20261201-v4.js','styles/neis-circle-voice-recorder-20261201-v4.css','scripts/circle-voice-messages-v1.js'):
-            f=expected/rel
-            print('EXPECTED_RELEASE_FILE_'+rel.replace('/','_')+'_EXISTS='+str(f.is_file()))
-          releases=sorted(Path('/home/ubuntu/neis-frontend/releases').glob('*'),key=lambda p:p.stat().st_mtime,reverse=True)[:8]
-          print('RECENT_RELEASE_DIRS='+','.join(p.name for p in releases))
-          run='46667667588'
-          urls={
-            'HTML_ROOT':'https://neiscircle.site/',
-            'DICTATION':'https://neiscircle.site/scripts/neis-chat-dictation-external-20261201-v4.js?v=circle-dictation-v4-'+run,
-            'RECORDER':'https://neiscircle.site/scripts/neis-circle-voice-recorder-20261201-v4.js?v=circle-record-only-v4-'+run,
-            'STYLES':'https://neiscircle.site/styles/neis-circle-voice-recorder-20261201-v4.css?v=circle-record-only-v4-'+run
-          }
-          for name,url in urls.items():
-            req=urllib.request.Request(url,headers={'User-Agent':'NEIS-Circle-ReadOnly-Diagnostic/1.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
-            try:
-              with urllib.request.urlopen(req,timeout=25) as response:
-                body=response.read(800000)
-                text=body.decode('utf-8','replace')
-                print('PUBLIC_'+name+'_STATUS='+str(response.status))
-                print('PUBLIC_'+name+'_CONTENT_TYPE='+(response.headers.get('Content-Type') or 'unset'))
-                print('PUBLIC_'+name+'_CACHE='+(response.headers.get('Cache-Control') or 'unset'))
-                print('PUBLIC_'+name+'_CF_CACHE='+(response.headers.get('CF-Cache-Status') or 'unset'))
-                print('PUBLIC_'+name+'_AGE='+(response.headers.get('Age') or 'unset'))
-                print('PUBLIC_'+name+'_ETAG='+(response.headers.get('ETag') or 'unset'))
-                print('PUBLIC_'+name+'_BYTES='+str(len(body)))
-                if name=='HTML_ROOT':
-                  print('PUBLIC_HTML_HAS_V4_RECORDER='+str('neis-circle-voice-recorder-20261201-v4.js' in text))
-                  print('PUBLIC_HTML_HAS_V4_DICTATION='+str('neis-chat-dictation-external-20261201-v4.js' in text))
-                  print('PUBLIC_HTML_HAS_LEGACY_TRANSCRIBE='+str('scripts/chat-voice-v1.js' in text))
-                elif name=='DICTATION':
-                  print('PUBLIC_DICTATION_HAS_ONLY_NON_CIRCLE_TARGETS='+str('const targets=["liveChatInput","magnusInput"]' in text))
-                elif name=='RECORDER':
-                  print('PUBLIC_RECORDER_HAS_V4_MARKER='+str('NEISCircleVoiceRecorderV4' in text))
-                  print('PUBLIC_RECORDER_HAS_SEND_BRIDGE='+str('sendVoiceMessage' in text))
-                elif name=='STYLES':
-                  print('PUBLIC_STYLES_HAS_RECORDER='+str('.neis-circle-voice-trigger' in text))
-                  print('PUBLIC_STYLES_HAS_PLAYER='+str('.neis-circle-voice-player' in text))
-                if 'text/html' in (response.headers.get('Content-Type') or '').lower():
-                  print('PUBLIC_'+name+'_IS_HTML_FALLBACK='+str('Preparing NEIS Circle' in text))
-            except Exception as exc:
-              print('PUBLIC_'+name+'_ERROR='+type(exc).__name__+':'+str(exc)[:160])
+
+          DOCKER=['sudo','-n','/usr/bin/docker']
+          ROOT=Path('/home/ubuntu/neis-supabase')
+          compose=DOCKER+['compose']+[x for name in ('docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml','docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml') for x in ('-f',str(ROOT/name))]
+          info=json.loads(subprocess.run(DOCKER+['inspect','supabase-caddy'],capture_output=True,text=True,timeout=20,check=True).stdout)[0]
+          cid=subprocess.run(compose+['ps','-q','caddy'],cwd=ROOT,capture_output=True,text=True,timeout=20,check=True).stdout.strip()
+          if not cid: raise SystemExit('COMPOSE_CADDY_CONTAINER_MISSING')
+          actual=json.loads(subprocess.run(DOCKER+['inspect',cid],capture_output=True,text=True,timeout=20,check=True).stdout)[0]
+          mounts=[m['Source'] for m in actual.get('Mounts',[]) if m.get('Destination')=='/srv/neis-circle' and m.get('Type')=='bind']
+          if len(mounts)!=1: raise SystemExit('ACTIVE_FRONTEND_MOUNT_UNEXPECTED')
+          release=Path(mounts[0]); html_path=release/'index.html'
+          html=html_path.read_text(errors='replace')
+          print('FIXED_CADDY_CONTAINER='+str(info.get('Id','')[:12]))
+          print('COMPOSE_CADDY_CONTAINER='+str(cid[:12]))
+          print('ACTIVE_RELEASE='+release.name)
+          print('ACTIVE_RELEASE_PATH='+str(release))
+          print('ACTIVE_INDEX_SHA256='+hashlib.sha256(html_path.read_bytes()).hexdigest())
+
+          tags=list(re.finditer(r'<link\\b[^>]*>',html,re.I))
+          styles=[]
+          for m in tags:
+              tag=m.group(0)
+              if re.search(r'rel=["\\']stylesheet["\\']',tag,re.I):
+                  href=re.search(r'href=["\\']([^"\\']+)',tag,re.I)
+                  if href: styles.append(href.group(1))
+          print('ACTIVE_STYLESHEET_COUNT='+str(len(styles)))
+          print('ACTIVE_LAST_8_STYLESHEETS='+' || '.join(styles[-8:]))
+          vcss=[x for x in styles if 'neis-circle-voice-recorder-20261201-v4.css' in x]
+          print('ACTIVE_V4_CSS_REFERENCE_COUNT='+str(len(vcss)))
+          print('ACTIVE_V4_CSS_IS_LAST_STYLESHEET='+str(bool(styles and vcss and styles[-1]==vcss[-1])))
+          scripts=re.findall(r'<script\\b[^>]*src=["\\']([^"\\']+)["\\'][^>]*>',html,re.I)
+          for token in ('circle-voice-messages-v1.js','neis-circle-voice-recorder-20261201-v4.js','neis-chat-dictation-external-20261201-v4.js','circle-chat-controls-v2.js','circle-chat-voice-record-only-v3.js','chat-voice-v1.js'):
+              found=[x for x in scripts if token in x]
+              print('ACTIVE_SCRIPT_'+token.replace('.','_').replace('-','_')+'_COUNT='+str(len(found)))
+              if found: print('ACTIVE_SCRIPT_'+token.replace('.','_').replace('-','_')+'_REF='+found[0])
+
+          css_path=release/'styles/neis-circle-voice-recorder-20261201-v4.css'
+          js_path=release/'scripts/neis-circle-voice-recorder-20261201-v4.js'
+          player_path=release/'scripts/circle-voice-messages-v1.js'
+          for name,path in [('CSS',css_path),('RECORDER_JS',js_path),('PLAYER_JS',player_path)]:
+              print('ACTIVE_'+name+'_EXISTS='+str(path.is_file()))
+              print('ACTIVE_'+name+'_BYTES='+str(path.stat().st_size if path.is_file() else 0))
+              print('ACTIVE_'+name+'_SHA256='+(hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else 'MISSING'))
+
+          css=css_path.read_text(errors='replace') if css_path.is_file() else ''
+          js=js_path.read_text(errors='replace') if js_path.is_file() else ''
+          for marker in (
+              '#view #circleChatForm .neis-circle-voice-composer.is-recording{',
+              '#view #circleChatForm .neis-circle-voice-composer.is-preview{',
+              'width:min(420px,calc(100% - 16px))!important;',
+              'grid-template-rows:minmax(0,1fr)!important;',
+              'display:inline!important;',
+              'Sent-message player spacing: waveform above a separate, fine progress rail.'
+          ):
+              print('ACTIVE_CSS_MARKER_'+str(abs(hash(marker)))+'='+str(marker in css))
+          for marker in ('function applyComposerLayout(form,panel,mode)','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='):
+              print('ACTIVE_JS_MARKER_'+str(abs(hash(marker)))+'='+str(marker in js))
+
+          sw=release/'neis-pwa-sw.js'
+          print('ACTIVE_SW_VERSION='+((re.search(r'const VERSION\\s*=\\s*["\\']([^"\\']+)',sw.read_text(errors='replace')).group(1)) if sw.is_file() and re.search(r'const VERSION\\s*=\\s*["\\']([^"\\']+)',sw.read_text(errors='replace')) else 'MISSING'))
+          confs=[m['Source'] for m in actual.get('Mounts',[]) if m.get('Destination')=='/etc/caddy' and m.get('Type')=='bind']
+          if len(confs)==1:
+              cf=Path(confs[0])/'Caddyfile'
+              ct=cf.read_text(errors='replace') if cf.is_file() else ''
+              for marker in ('NEIS_STATIC_CODE_REVALIDATION_V1','header @neisCodeAssets Cache-Control "no-cache"','no-store'):
+                  print('CADDY_MARKER_'+str(abs(hash(marker)))+'='+str(marker in ct))
+              for line in ct.splitlines():
+                  if re.search(r'header.*Cache-Control|root .*srv/neis-circle',line): print('CADDY_RULE='+line.strip())
+
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'NEIS-Circle-Live-Diagnostic/2.0','Cache-Control':'no-cache','Pragma':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=25) as r: return r.read(900000),r.headers
+          nonce=str(time.time_ns())
+          try:
+              public_html,hh=fetch('https://neiscircle.site/?voice_diag='+nonce)
+              print('PUBLIC_HTML_STATUS=200')
+              print('PUBLIC_HTML_CACHE='+(hh.get('Cache-Control') or 'unset'))
+              print('PUBLIC_HTML_ETAG='+(hh.get('ETag') or 'unset'))
+              print('PUBLIC_HTML_MATCHES_ACTIVE_INDEX='+str(hashlib.sha256(public_html).hexdigest()==hashlib.sha256(html_path.read_bytes()).hexdigest()))
+              public_text=public_html.decode('utf8','replace')
+              print('PUBLIC_HTML_HAS_V4_RECORDER='+str('neis-circle-voice-recorder-20261201-v4.js' in public_text))
+              print('PUBLIC_HTML_HAS_V4_CSS='+str('neis-circle-voice-recorder-20261201-v4.css' in public_text))
+              for name,local,ref in (
+                  ('CSS',css_path,vcss[-1] if vcss else ''),
+                  ('RECORDER_JS',js_path,next((x for x in scripts if 'neis-circle-voice-recorder-20261201-v4.js' in x),'')),
+                  ('PLAYER_JS',player_path,next((x for x in scripts if 'circle-voice-messages-v1.js' in x),''))):
+                  if not ref: print('PUBLIC_'+name+'_REF=MISSING'); continue
+                  url='https://neiscircle.site/'+ref.lstrip('/')
+                  glue='&' if '?' in url else '?'
+                  body,headers=fetch(url+glue+'diag='+nonce)
+                  print('PUBLIC_'+name+'_STATUS=200')
+                  print('PUBLIC_'+name+'_CACHE='+(headers.get('Cache-Control') or 'unset'))
+                  print('PUBLIC_'+name+'_ETAG='+(headers.get('ETag') or 'unset'))
+                  print('PUBLIC_'+name+'_MATCHES_ACTIVE_FILE='+str(body==local.read_bytes()))
+                  print('PUBLIC_'+name+'_SHA256='+hashlib.sha256(body).hexdigest())
+          except Exception as exc:
+              print('PUBLIC_FETCH_ERROR='+type(exc).__name__+':'+str(exc)[:180])
           print('READ_ONLY_LIVE_DIAGNOSTIC=COMPLETE')
           PY
