@@ -15,7 +15,7 @@ const auth = read('scripts/03-auth-i18n.js');
 const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.4-student-cards-mobile-tablet/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.5-mobile-tablet-profile-cards/, 'Multi-school layer must load after the existing app layers.');
 assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
@@ -90,7 +90,7 @@ assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar sta
 assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.4-student-cards-mobile-tablet/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.5-mobile-tablet-profile-cards/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const responsiveCardMarker=multi.indexOf('/* RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY */');
@@ -99,13 +99,24 @@ assert.ok(responsiveCardMarker>=0&&responsiveCardEnd>responsiveCardMarker,'Respo
 const responsiveCardCss=multi.slice(responsiveCardMarker,responsiveCardEnd);
 assert.match(responsiveCardCss, /@media\(max-width:1023px\)/, 'The redesign must apply only below the desktop breakpoint.');
 assert.match(responsiveCardCss, /#view \.discover-connections-grid[\s\S]*#view \.connections-people-grid/, 'The redesign must target Discover and Connections only.');
-assert.match(responsiveCardCss, /grid-template-rows:48px 18px 36px!important/, 'Compact cards must use the intended three-part row layout.');
-assert.match(responsiveCardCss, /height:152px!important;min-height:152px!important/, 'Compact cards must have a uniform height.');
-assert.match(responsiveCardCss, /width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important/, 'Student avatars must remain fixed square.');
+assert.match(responsiveCardCss, /grid-template-columns:minmax\(0,1fr\)!important/, 'Mobile cards must use one column.');
+assert.match(responsiveCardCss, /@media\(min-width:640px\) and \(max-width:1023px\)/, 'Tablet cards must have a dedicated two-column breakpoint.');
+assert.match(responsiveCardCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/, 'Tablet cards must use two columns.');
+assert.match(responsiveCardCss, /gap:12px!important/, 'Mobile cards must have a 12px grid gap.');
+assert.match(responsiveCardCss, /gap:14px!important/, 'Tablet cards must have a 14px grid gap.');
+assert.match(responsiveCardCss, /height:100%!important;min-height:132px!important/, 'Cards must fill their grid row with a consistent minimum height.');
+assert.match(responsiveCardCss, /flex-direction:column!important;justify-content:space-between!important/, 'Cards must use the compact vertical content structure.');
+assert.match(responsiveCardCss, /width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important/, 'Student avatars must remain fixed 44px squares.');
+assert.match(responsiveCardCss, /border-radius:50%!important/, 'Student avatars must be circular.');
+assert.match(responsiveCardCss, /position:absolute!important;inset-block-start:50px!important;inset-inline-start:68px!important/, 'Metadata must sit beside the avatar within the header area.');
 assert.match(responsiveCardCss, /person-interests[\s\S]*display:none!important/, 'Interests and bio must be hidden in compact cards.');
-assert.match(responsiveCardCss, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/, 'Follow and Message actions must share a two-column row.');
-assert.match(responsiveCardCss, /height:36px!important;min-height:36px!important/, 'Action buttons must use the compact 36px height.');
-assert.match(responsiveCardCss, /rgba\(0,0,0,\.05\)/, 'Cards must use a subtle neutral border.');
+assert.match(responsiveCardCss, /button\[data-v6-follow\][\s\S]*height:32px!important/, 'Follow actions must be compact 32px pills.');
+assert.match(responsiveCardCss, /button\[data-message-user\][\s\S]*border-radius:50%!important/, 'Message must be a compact circular secondary action.');
+assert.match(responsiveCardCss, /profile-message-icon[\s\S]*display:inline-flex!important/, 'Message icon must be visible on mobile/tablet.');
+assert.doesNotMatch(responsiveCardCss, /@media\(min-width:1024px\)/, 'Desktop card styles must remain untouched.');
+assert.match(social, /profile-message-icon/, 'Connections cards must include a Message icon.');
+assert.match(multi, /profile-message-icon/, 'Discover cards must include a Message icon.');
+
 const vm = await import('node:vm');
 const helperStart = multi.indexOf('  function normalizeSearch(');
 const helperEnd = multi.indexOf('  const isNeisSchool=', helperStart);
