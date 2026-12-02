@@ -370,8 +370,8 @@
         #view .discover-connections-grid>.student-card>.person-card-head,
         #view .connections-people-grid>.student-card>.person-card-head{
           display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
-          grid-template-rows:44px!important;align-items:center!important;gap:10px!important;
-          width:100%!important;height:44px!important;min-height:44px!important;
+          grid-template-rows:auto!important;align-items:center!important;gap:10px!important;
+          width:100%!important;height:auto!important;min-height:44px!important;
           margin:0!important;padding:0!important
         }
         #view .discover-connections-grid>.student-card>.person-card-head .avatar,
@@ -381,45 +381,52 @@
           flex:0 0 44px!important;aspect-ratio:1/1!important;align-self:center!important;
           justify-self:start!important;border-radius:50%!important;overflow:hidden!important
         }
-        #view .discover-connections-grid>.student-card>.person-card-head>div,
-        #view .connections-people-grid>.student-card>.person-card-head>div{
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy{
           display:flex!important;flex-direction:column!important;justify-content:center!important;
-          gap:2px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important
+          align-items:flex-start!important;gap:2px!important;min-width:0!important;
+          min-height:0!important;width:100%!important;max-width:100%!important;
+          flex:1 1 0%!important;overflow:visible!important
         }
-        #view .discover-connections-grid>.student-card>.person-card-head h3,
-        #view .connections-people-grid>.student-card>.person-card-head h3{
-          display:block!important;min-width:0!important;max-width:100%!important;margin:0!important;
-          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-          font-size:14px!important;font-weight:650!important;line-height:1.2!important
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy h3,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy h3{
+          display:block!important;min-width:0!important;max-width:100%!important;
+          margin:0!important;padding:0!important;overflow:hidden!important;
+          text-overflow:ellipsis!important;white-space:nowrap!important;
+          font-size:14px!important;font-weight:600!important;line-height:1.375!important
         }
-        #view .discover-connections-grid>.student-card>.person-card-head .person-handle,
-        #view .connections-people-grid>.student-card>.person-card-head .person-handle{
-          display:block!important;min-width:0!important;max-width:100%!important;margin:0!important;
-          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-          color:var(--muted)!important;font-size:12px!important;font-weight:400!important;line-height:1.2!important
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy .person-handle,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy .person-handle{
+          display:block!important;min-width:0!important;max-width:100%!important;
+          margin:0!important;padding:0!important;overflow:hidden!important;
+          text-overflow:ellipsis!important;white-space:nowrap!important;
+          color:var(--muted)!important;font-size:12px!important;font-weight:400!important;
+          line-height:1.5!important
         }
-        #view .discover-connections-grid>.student-card>.person-tags,
-        #view .connections-people-grid>.student-card>.person-tags{
-          position:absolute!important;inset-block-start:50px!important;inset-inline-start:68px!important;
-          inset-inline-end:14px!important;display:flex!important;flex-flow:row nowrap!important;
-          align-items:center!important;gap:0!important;min-width:0!important;max-width:none!important;
-          height:14px!important;min-height:14px!important;margin:0!important;padding:0!important;
-          overflow:hidden!important;white-space:nowrap!important
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile{
+          position:static!important;inset:auto!important;display:flex!important;
+          flex-flow:row nowrap!important;align-items:center!important;gap:6px!important;
+          min-width:0!important;min-height:0!important;max-width:100%!important;width:100%!important;
+          height:auto!important;margin:2px 0 0!important;padding:0!important;
+          overflow:hidden!important;white-space:nowrap!important;line-height:1.5!important
         }
-        #view .discover-connections-grid>.student-card>.person-tags>span,
-        #view .connections-people-grid>.student-card>.person-tags>span{
+        #view .discover-connections-grid>.student-card>.person-tags-desktop,
+        #view .connections-people-grid>.student-card>.person-tags-desktop{display:none!important}
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span{
           display:inline-block!important;flex:0 1 auto!important;min-width:0!important;max-width:50%!important;
           margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
           background:transparent!important;box-shadow:none!important;color:var(--muted)!important;
-          font-size:11px!important;font-weight:400!important;line-height:14px!important;
+          font-size:11px!important;font-weight:400!important;line-height:1.5!important;
           overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important
         }
-        #view .discover-connections-grid>.student-card>.person-tags>span:not(:first-child)::before,
-        #view .connections-people-grid>.student-card>.person-tags>span:not(:first-child)::before{
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span:not(:first-child)::before,
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span:not(:first-child)::before{
           content:"•";display:inline-block;margin-inline:6px;color:var(--muted);opacity:.75
         }
-        #view .discover-connections-grid>.student-card>.person-tags>span:nth-child(n+3),
-        #view .connections-people-grid>.student-card>.person-tags>span:nth-child(n+3){display:none!important}
+        #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span:nth-child(n+3),
+        #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy>.person-tags-mobile>span:nth-child(n+3){display:none!important}
         #view .discover-connections-grid>.student-card>.person-interests,
         #view .connections-people-grid>.student-card>.person-interests{display:none!important}
         #view .discover-connections-grid>.student-card>.profile-actions,
@@ -645,7 +652,7 @@
       </section>
       <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
       <p class="discover-result-count">${people.length} ${text(people.length===1?'student':'students','طالب')}</p>
-      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}" aria-label="${text('Message','مراسلة')}" title="${text('Message','مراسلة')}"><span class="profile-message-icon hidden" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="profile-message-label">${text('Message','مراسلة')}</span></button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, university status, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
+      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div class="person-card-copy"><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p><div class="person-tags person-tags-mobile" style="display:none"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div></div></div><div class="person-tags person-tags-desktop"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}" aria-label="${text('Message','مراسلة')}" title="${text('Message','مراسلة')}"><span class="profile-message-icon hidden" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="profile-message-label">${text('Message','مراسلة')}</span></button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, university status, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
   };
   document.addEventListener('change',event=>{
     const id=event.target?.id;
@@ -678,14 +685,16 @@
     }
     document.querySelectorAll('#view article[data-open-profile]').forEach(card=>{
       const p=members.get(String(card.dataset.openProfile));if(!p)return;
-      let tags=card.querySelector('.person-tags');
-      if(!tags){tags=document.createElement('div');tags.className='person-tags';card.querySelector('.identity-line')?.after(tags)}
+      let tags=[...card.querySelectorAll('.person-tags')];
+      if(!tags.length){const fallback=document.createElement('div');fallback.className='person-tags';card.querySelector('.identity-line')?.after(fallback);tags=[fallback]}
       const value=[gradeOf(p)||text('Student','طالب'),schoolOf(p),branchOf(p)].filter(Boolean);
       const signature=value.join('|');
-      if(tags.dataset.multiSchoolValue!==signature){
-        tags.innerHTML=`<span class="post-kind">${esc(value[0])}</span><span class="branch-tag">${esc(value[1])}</span>${value[2]?`<span class="post-kind">${esc(value[2])}</span>`:''}`;
-        tags.dataset.multiSchoolValue=signature;
-      }
+      tags.forEach(meta=>{
+        if(meta.dataset.multiSchoolValue!==signature){
+          meta.innerHTML=`<span class="post-kind">${esc(value[0])}</span><span class="branch-tag">${esc(value[1])}</span>${value[2]?`<span class="post-kind">${esc(value[2])}</span>`:''}`;
+          meta.dataset.multiSchoolValue=signature;
+        }
+      });
     });
     const search=document.querySelector('#view #connectionSearch');
     if(search&&!document.querySelector('#view #connectionSchoolFilter')){

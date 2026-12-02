@@ -107,18 +107,22 @@ jobs:
                       raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
                   time.sleep(5)
 
-          assert "scripts/multi-school-v1.js?v=2.5-mobile-tablet-profile-cards" in html
-          assert "scripts/05-social.js?v=20261202-profile-card-message-icon" in html
-          with urllib.request.urlopen(base + "/scripts/multi-school-v1.js?v=2.5-mobile-tablet-profile-cards", timeout=15) as response:
+          assert "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" in html
+          assert "scripts/05-social.js?v=20261202-profile-card-text-stack" in html
+          with urllib.request.urlopen(base + "/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack", timeout=15) as response:
               multi = response.read().decode("utf8", "replace")
               assert response.status == 200
-          with urllib.request.urlopen(base + "/scripts/05-social.js?v=20261202-profile-card-message-icon", timeout=15) as response:
+          with urllib.request.urlopen(base + "/scripts/05-social.js?v=20261202-profile-card-text-stack", timeout=15) as response:
               social_js = response.read().decode("utf8", "replace")
               assert response.status == 200
           assert "RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY" in multi
           assert "@media(min-width:640px) and (max-width:1023px)" in multi
           assert "width:44px!important" in multi and "height:44px!important" in multi
           assert "profile-message-icon" in multi and "profile-message-icon" in social_js
+          assert "person-card-copy" in multi and "person-card-copy" in social_js
+          assert "person-tags-mobile" in multi and "person-tags-mobile" in social_js
+          assert "position:static!important" in multi
+          assert "line-height:1.5!important" in multi
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           with urllib.request.urlopen(base + "/about.html", timeout=15) as response:
               about = response.read().decode("utf8", "replace")
