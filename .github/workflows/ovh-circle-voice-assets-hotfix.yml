@@ -17,12 +17,29 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Circle voice browser regression tests
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund playwright
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          elif command -v google-chrome-stable >/dev/null 2>&1; then
+            google-chrome-stable --version
+          else
+            npx playwright install chrome
+          fi
+          node qa/circle-voice-messages.browser.test.mjs
       - name: Validate exact voice bundles
         run: |
           set -euo pipefail
           node --check scripts/circle-voice-messages-v1.js
           node --check scripts/neis-chat-dictation-external-20261201-v4.js
           node --check scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq 'min(460px, calc(100% - 16px))' scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq "'flex-wrap':'nowrap'" scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq 'window.NEISCircleVoiceMessages=' scripts/circle-voice-messages-v1.js
           grep -Fq 'const targets=["liveChatInput","magnusInput"]' scripts/neis-chat-dictation-external-20261201-v4.js
           grep -Fq 'NEISCircleVoiceRecorderV4' scripts/neis-circle-voice-recorder-20261201-v4.js
@@ -30,6 +47,8 @@ jobs:
           grep -Fq '.neis-circle-voice-trigger' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq '.neis-circle-voice-player' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'width:min(420px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'width:min(460px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'flex-wrap:nowrap!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'grid-template-rows:minmax(0,1fr)!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'Sent-message player spacing: waveform above a separate, fine progress rail.' styles/neis-circle-voice-recorder-20261201-v4.css
       - name: Configure pinned SSH
@@ -221,13 +240,13 @@ jobs:
               raise SystemExit('ACTIVE_VOICE_SCRIPT_ORDER_INVALID')
           assets=[
             ('CSS','styles/neis-circle-voice-recorder-20261201-v4.css',css_ref,'text/css',
-             ('width:min(420px,calc(100% - 16px))!important;','grid-template-rows:minmax(0,1fr)!important;','display:inline!important;','Sent-message player spacing: waveform above a separate, fine progress rail.')),
+             ('width:min(420px,calc(100% - 16px))!important;','width:min(460px,calc(100% - 16px))!important;','flex-wrap:nowrap!important;','grid-template-rows:minmax(0,1fr)!important;','display:inline!important;','Sent-message player spacing: waveform above a separate, fine progress rail.')),
             ('DICTATION','scripts/neis-chat-dictation-external-20261201-v4.js',dictation_ref,'javascript',
              ('const targets=["liveChatInput","magnusInput"]',)),
             ('PLAYER','scripts/circle-voice-messages-v1.js',player_ref,'javascript',
              ('window.NEISCircleVoiceMessages=',)),
             ('RECORDER','scripts/neis-circle-voice-recorder-20261201-v4.js',recorder_ref,'javascript',
-             ('function applyComposerLayout(form,panel,mode)','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='))
+             ('function applyComposerLayout(form,panel,mode)','min(460px, calc(100% - 16px))','flex-wrap\':\'nowrap','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='))
           ]
           for label,local_path,ref,kind,markers in assets:
               local=(root/local_path).read_bytes()
