@@ -65,7 +65,7 @@ if docker exec -i "$container" psql -X -U supabase_admin -d "$database" -v ON_ER
   docker exec "$container" psql -U postgres -d "$database" -Atqc "SELECT table_schema||'='||count(*) FROM information_schema.tables WHERE table_schema IN ('public','private') AND table_type='BASE TABLE' GROUP BY table_schema ORDER BY table_schema"
 else
   echo "::error::SCHEMA_RESTORE_TEST=FAILED (disposable environment only)"
-  # Do not publish raw SQL or secrets into GitHub Actions logs.
+  # Do not publish raw SQL or secrets into public CI logs.
   # Print only the SQLSTATE and line number, never raw SQL, secrets or database rows.
   python3 - "$log" <<'PY'
 import re, sys
@@ -92,7 +92,7 @@ if match:
 else:
     print("SQLSTATE=UNAVAILABLE (raw error kept private on runner only)")
 PY
-  echo "Original SQL logs not exposed in GitHub Actions."
+  echo "Original SQL logs are not exposed in public build logs."
   exit 1
 fi
 

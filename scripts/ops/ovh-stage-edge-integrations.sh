@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-# Builds a private Docker Compose overlay from an approved GitHub Actions secret bundle.
+# Builds a private Docker Compose overlay from an approved CI secret bundle.
 # No container restart here. Never prints secret material or docker compose config output.
 root=/home/ubuntu/neis-supabase
 bundle=/home/ubuntu/neis-backups/edge-private-integrations-20261010.json

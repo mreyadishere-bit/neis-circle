@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One-time OVH in-place cutover, using a fresh Supabase CLI Cloud snapshot.
-SQL data/schema never reach GitHub logs. Runs during owner-approved maintenance.
+SQL data/schema never reach public build logs. Runs during owner-approved maintenance.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -178,7 +178,7 @@ try:
     print("OVH_LIVE_IMPORT=PASS_ATOMIC_91_TABLES")
     print("OVH_LIVE_AUTH_GOOGLE_USERS=204")
     print("OVH_LIVE_STORAGE_METADATA=104")
-    print("GITHUB_PAGES=MAINTENANCE")
+    print("LEGACY_STATIC_HOST=MAINTENANCE")
 finally:
     restart_failed=False
     if stopped:
