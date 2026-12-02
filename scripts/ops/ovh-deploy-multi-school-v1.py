@@ -55,7 +55,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js"):
+    for name in ("index.html","about.html","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -69,6 +69,11 @@ def main():
     if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth or "school_name:p.school_name||'NEIS'" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
     staged_social=(STAGE/"05-social.js").read_text()
     if "profile-message-icon" not in staged_social or "profile-message-icon" not in js or "person-card-copy" not in staged_social or "person-card-copy" not in js or "person-tags-mobile" not in js: raise RuntimeError("PROFILE_CARD_TEXT_STACK_CONTRACT_FAILED")
+    staged_llms=(STAGE/"public/llms.txt").read_text()
+    expected_admins="Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled."
+    if "NEIS Circle" not in staged_llms or expected_admins not in staged_llms: raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
+    author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
+    if author_meta not in html or 'type="application/ld+json"' not in html or any(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ADMIN_METADATA_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
     raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -138,6 +143,10 @@ def main():
     shutil.copytree(source,tmp)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"about.html",tmp/"about.html")
+    # Retain public/llms.txt and expose the same document directly at /llms.txt.
+    (tmp/"public").mkdir(parents=True,exist_ok=True)
+    shutil.copy2(STAGE/"public/llms.txt",tmp/"public/llms.txt")
+    shutil.copy2(STAGE/"public/llms.txt",tmp/"llms.txt")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
     shutil.copy2(STAGE/"05-social.js",tmp/"scripts/05-social.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
@@ -171,6 +180,8 @@ def main():
         if live_mounts!=[target]: raise RuntimeError("CADDY_MOUNT_VERIFY_FAILED")
         cid=run(COMPOSE+["ps","-q","caddy"])
         live_html=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"])
+        live_llms=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/llms.txt"])
+        live_public_llms=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/public/llms.txt"])
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
         live_social=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/05-social.js"])
         live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
@@ -178,6 +189,9 @@ def main():
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
         live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
+        author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
+        if author_meta not in live_html or 'type="application/ld+json"' not in live_html or any(name not in live_html.split("</head>",1)[0] for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("LIVE_ADMIN_METADATA_VERIFY_FAILED")
+        if "Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled." not in live_llms or live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_VERIFY_FAILED")
         if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in live_html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "from any school or university" not in live_about or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:

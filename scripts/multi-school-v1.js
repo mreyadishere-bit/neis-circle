@@ -369,8 +369,7 @@
         }
         #view .discover-connections-grid>.student-card>.person-card-head,
         #view .connections-people-grid>.student-card>.person-card-head{
-          display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
-          grid-template-rows:auto!important;align-items:center!important;gap:10px!important;
+          display:flex!important;align-items:center!important;gap:12px!important;
           width:100%!important;height:auto!important;min-height:44px!important;
           margin:0!important;padding:0!important
         }
@@ -378,15 +377,15 @@
         #view .connections-people-grid>.student-card>.person-card-head .avatar{
           display:grid!important;place-items:center!important;box-sizing:border-box!important;
           width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
-          flex:0 0 44px!important;aspect-ratio:1/1!important;align-self:center!important;
-          justify-self:start!important;border-radius:50%!important;overflow:hidden!important
+          flex:0 0 44px!important;aspect-ratio:1/1!important;
+          margin:0!important;padding:0!important;border-radius:50%!important;overflow:hidden!important
         }
         #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy,
         #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy{
           display:flex!important;flex-direction:column!important;justify-content:center!important;
           align-items:flex-start!important;gap:2px!important;min-width:0!important;
-          min-height:0!important;width:100%!important;max-width:100%!important;
-          flex:1 1 0%!important;overflow:visible!important
+          min-height:0!important;max-width:100%!important;flex:1 1 0%!important;
+          margin:0!important;padding:0!important;overflow:visible!important
         }
         #view .discover-connections-grid>.student-card>.person-card-head>.person-card-copy h3,
         #view .connections-people-grid>.student-card>.person-card-head>.person-card-copy h3{

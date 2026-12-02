@@ -52,6 +52,19 @@ jobs:
               assert response.status == 200
           assert "profile-message-icon" in social_js and "profile-message-icon" in js
           assert "person-card-copy" in social_js and "person-tags-mobile" in social_js
+          head = html.split("</head>", 1)[0]
+          admin_names = ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
+          assert '<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />' in head
+          assert 'type="application/ld+json"' in head and all(name in head for name in admin_names)
+          with urllib.request.urlopen(base + "/llms.txt", timeout=15) as response:
+              llms_text = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          with urllib.request.urlopen(base + "/public/llms.txt", timeout=15) as response:
+              public_llms_text = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled." in llms_text and llms_text == public_llms_text
+          print("PUBLIC_ADMIN_METADATA=PASS")
+          print("PUBLIC_LLMS_TXT=PASS")
           print("PUBLIC_APP=PASS")
           print("PUBLIC_RESPONSIVE_STUDENT_CARDS=PASS")
           print("DESKTOP_BREAKPOINT=1024PX")

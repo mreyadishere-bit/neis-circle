@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="NEIS Circle is an independent, student-built online community for students to connect, share projects, discuss ideas, and discover opportunities.">
+  <meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />
   <meta property="og:type" content="website">
   <meta property="og:title" content="NEIS Circle | Student Community, Projects & Opportunities">
   <meta property="og:description" content="NEIS Circle is an independent, student-built online community for students to connect, share projects, discuss ideas, and discover opportunities.">
@@ -21,7 +22,42 @@
   <meta name="application-name" content="NEIS Circle">
   <meta property="og:site_name" content="NEIS Circle">
   <meta name="googlebot" content="index,follow,max-image-preview:large">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"NEIS Circle","alternateName":"NEIS Circle Student Community","url":"https://neiscircle.site/","description":"An independent, student-built community for students only. NEIS Circle is not an official school administration website.","inLanguage":["en","ar"]}</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://neiscircle.site/#organization",
+        "name": "NEIS Students Sadat Branch",
+        "member": [
+          {"@type": "Person", "@id": "https://neiscircle.site/#eyad-ahmed", "name": "Eyad Ahmed", "jobTitle": "Administrator"},
+          {"@type": "Person", "@id": "https://neiscircle.site/#abdelrahman-ahmed", "name": "Abdelrahman Ahmed", "jobTitle": "Administrator"},
+          {"@type": "Person", "@id": "https://neiscircle.site/#fatema-rateb", "name": "Fatema Rateb", "jobTitle": "Administrator"},
+          {"@type": "Person", "@id": "https://neiscircle.site/#bassant-asaad", "name": "Bassant Asaad", "jobTitle": "Administrator"},
+          {"@type": "Person", "@id": "https://neiscircle.site/#reham-khaled", "name": "Reham Khaled", "jobTitle": "Administrator"}
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://neiscircle.site/#website",
+        "name": "NEIS Circle",
+        "alternateName": "NEIS Circle Student Community",
+        "url": "https://neiscircle.site/",
+        "description": "An independent, student-built community for students to connect, share projects, discuss ideas, and discover opportunities. NEIS Circle is not an official school administration website.",
+        "inLanguage": ["en", "ar"],
+        "publisher": {"@id": "https://neiscircle.site/#organization"},
+        "maintainer": [
+          {"@id": "https://neiscircle.site/#eyad-ahmed"},
+          {"@id": "https://neiscircle.site/#abdelrahman-ahmed"},
+          {"@id": "https://neiscircle.site/#fatema-rateb"},
+          {"@id": "https://neiscircle.site/#bassant-asaad"},
+          {"@id": "https://neiscircle.site/#reham-khaled"}
+        ]
+      }
+    ]
+  }
+  </script>
   <meta name="theme-color" content="#f3f6f2">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">

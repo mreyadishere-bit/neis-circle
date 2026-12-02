@@ -8,6 +8,7 @@ const migration = read('supabase/migrations/20261129180000_multi_school_support.
 const academicMigration = read('supabase/migrations/20261202130000_university_status_cleanup.sql');
 const about = read('about.html');
 const index = read('index.html');
+const llms = read('public/llms.txt');
 const voiceCss = read('styles/neis-circle-voice-recorder-20261201-v4.css');
 const deploy = read('scripts/ops/ovh-deploy-multi-school-v1.py');
 const social = read('scripts/05-social.js');
@@ -15,8 +16,27 @@ const auth = read('scripts/03-auth-i18n.js');
 const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
-assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
+assert.match(index, /scripts\\/multi-school-v1\\.js\\?v=2\\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
+const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
+assert.ok(htmlHead.includes('<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'), 'Author metadata must appear in the document head.');
+const jsonLdOpen = '<script type="application/ld+json>';
+const jsonLdStart = htmlHead.indexOf(jsonLdOpen);
+const jsonLdEnd = htmlHead.indexOf('</script>', jsonLdStart);
+assert.ok(jsonLdStart >= 0 && jsonLdEnd > jsonLdStart, 'A JSON-LD script must exist in the document head.');
+const structuredData = JSON.parse(htmlHead.slice(jsonLdStart + jsonLdOpen.length, jsonLdEnd).trim());
+assert.equal(structuredData['@context'], 'https://schema.org');
+const organization = structuredData['@graph'].find(item => item['@type'] === 'Organization');
+const website = structuredData['@graph'].find(item => item['@type'] === 'WebSite');
+assert.equal(organization.name, 'NEIS Students Sadat Branch');
+assert.equal(website.name, 'NEIS Circle');
+for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) {
+  assert.ok(organization.member.some(person => person.name === name && person.jobTitle === 'Administrator'), name + ' must be listed as an organization administrator.');
+  assert.ok(website.maintainer.some(person => person['@id'] === 'https://neiscircle.site/#' + name.toLowerCase().replaceAll(' ','-')), name + ' must be listed as a site maintainer.');
+}
+assert.ok(llms.includes('Administrators (NEIS Students Sadat Branch): Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled.'), 'llms.txt must contain the requested administrator statement.');
+assert.ok(deploy.includes('STAGE/"public/llms.txt"') && deploy.includes('tmp/"llms.txt"'), 'The deployer must publish llms.txt to the website root.');
+assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt'), 'The workflow must stage the public llms.txt source.');
+assert.ok(verifier.includes('base + "/llms.txt"') && verifier.includes('PUBLIC_LLMS_TXT=PASS'), 'The post-deploy verifier must test the public llms.txt route.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
@@ -109,6 +129,9 @@ assert.match(responsiveCardCss, /height:100%!important;min-height:132px!importan
 assert.match(responsiveCardCss, /flex-direction:column!important;justify-content:space-between!important/, 'Cards must use the compact vertical content structure.');
 assert.match(responsiveCardCss, /width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important/, 'Student avatars must remain fixed 44px squares.');
 assert.match(responsiveCardCss, /border-radius:50%!important/, 'Student avatars must be circular.');
+assert.ok(responsiveCardCss.includes('display:flex!important;align-items:center!important;gap:12px!important'), 'Discover and Connections header rows must use a vertically centered flex layout.');
+assert.ok(!responsiveCardCss.includes('grid-template-columns:44px minmax(0,1fr)'), 'The header row must no longer use grid alignment.');
+assert.ok(responsiveCardCss.includes('margin:0!important;padding:0!important;overflow:visible!important'), 'The text wrapper must have no extra vertical padding or margins.');
 assert.match(responsiveCardCss, /height:auto!important;min-height:44px!important/, 'The header must grow naturally to fit all three text lines.');
 assert.match(responsiveCardCss, /person-card-copy\{\s*display:flex!important;flex-direction:column!important;[\s\S]*?gap:2px!important;[\s\S]*?min-width:0!important;[\s\S]*?flex:1 1 0%!important/, 'Name, username and metadata must share one vertical flex text stack.');
 assert.match(responsiveCardCss, /person-tags-mobile[\s\S]*?position:static!important;inset:auto!important/, 'Mobile/tablet metadata must flow naturally inside the text stack.');
