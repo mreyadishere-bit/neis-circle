@@ -60,6 +60,10 @@ assert.ok(css.includes('transform:translateY(-6px)!important'),'sent waveform ba
 assert.ok(css.includes('height:50px!important;')&&css.includes('height:32px!important;'),'sent player reserves vertical space between waveform and timeline');
 assert.ok(css.includes('bottom:2px!important;')&&css.includes('height:2px!important;'),'sent player progress rail is separated beneath the waveform');
 assert.ok(css.includes('width:min(420px,calc(100% - 16px))!important;'),'active recording card is capped at 420px and remains responsive');
+assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-recording{'),'active recording has its own dedicated layout rather than inheriting preview sizing');
+assert.ok(css.includes('grid-template-rows:minmax(0,1fr)!important;'),'active recording controls stay on one row');
+assert.ok(css.includes('.neis-circle-voice-live b{')&&css.includes('display:inline!important;'),'the active Recording label remains visible');
+assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{'),'the 100px size is scoped to the stopped preview only');
 assert.ok(css.includes('left:50%!important;')&&css.includes('right:auto!important;'),'active recording card is centered rather than docked to an edge');
 assert.ok(css.includes('grid-template-columns:30px max-content minmax(0,1fr) 34px!important;'),'Circle recorder uses one compact horizontal row');
 assert.ok(css.includes('background:transparent!important;box-shadow:none!important'),'full-width parent form is visually removed while recording');
