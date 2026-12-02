@@ -292,3 +292,4 @@ jobs:
         run: echo CIRCLE_VOICE_PUBLIC_ASSETS=VERIFIED
 # Preview row QA updated for 460px desktop and full-width mobile behavior.
 # Normalize computed-size assertions for browser CSSOM values.
+# Re-run after correcting the preview's mobile-width assertion.
