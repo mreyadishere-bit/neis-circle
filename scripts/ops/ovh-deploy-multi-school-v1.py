@@ -105,16 +105,41 @@ def patch_about_caddy_routes(config):
     site_end=config.find("\n}\n",site_start)
     if site_end<0: raise RuntimeError("ABOUT_CADDY_SITE_BLOCK_UNTERMINATED")
     site=config[site_start:site_end]
-    about_route="  handle /about {\n    rewrite * /about.html\n    file_server\n  }"
-    html_redirect="  handle /about.html {\n    redir /about 301\n  }"
-    slash_redirect="  handle /about/ {\n    redir /about 301\n  }"
-    present=[route in site for route in (about_route,html_redirect,slash_redirect)]
+    routes=[
+        ("about","  handle /about {\n    rewrite * /about.html\n    file_server\n  }"),
+        ("html","  handle /about.html {\n    redir /about 301\n  }"),
+        ("slash","  handle /about/ {\n    redir /about 301\n  }")
+    ]
+    present=[route in site for _,route in routes]
     if all(present): return config
     if any(present): raise RuntimeError("ABOUT_CADDY_ROUTE_PARTIALLY_CONFIGURED")
-    fallback="  handle {\n    try_files {path} /index.html\n    file_server\n  }"
-    if site.count(fallback)!=1: raise RuntimeError("ABOUT_CADDY_FALLBACK_PATTERN_CHANGED")
-    routes="\n".join([about_route,html_redirect,slash_redirect])+"\n"
-    updated_site=site.replace(fallback,routes+fallback,1)
+    lines=site.splitlines(True)
+    fallback_index=None
+    fallback_end=None
+    fallback_indent=None
+    for index in range(len(lines)-1,-1,-1):
+        line=lines[index]
+        if line.strip()!="handle {": continue
+        indent=len(line)-len(line.lstrip())
+        for end in range(index+1,len(lines)):
+            closing=lines[end]
+            if closing.strip()=="}" and len(closing)-len(closing.lstrip())==indent:
+                block="".join(lines[index:end+1])
+                if "try_files " in block and "/index.html" in block and "file_server" in block:
+                    fallback_index=index
+                    fallback_end=end
+                    fallback_indent=indent
+                break
+        if fallback_index is not None: break
+    if fallback_index is None: raise RuntimeError("ABOUT_CADDY_FALLBACK_HANDLER_NOT_FOUND")
+    indent=" "*fallback_indent
+    route_text="".join(
+        indent+block.replace("\n", "\n"+indent) + "\n"
+        for _,block in routes
+    )
+    lines.insert(fallback_index,route_text)
+    updated_site="".join(lines)
+    if updated_site==site: raise RuntimeError("ABOUT_CADDY_ROUTE_PATCH_NOOP")
     return config[:site_start]+updated_site+config[site_end:]
 
 
