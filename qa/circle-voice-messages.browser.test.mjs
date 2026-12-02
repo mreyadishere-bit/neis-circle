@@ -197,7 +197,7 @@ try {
  await page.locator('#circleChatForm [data-circle-voice-record]').click();
  await page.locator('.neis-circle-voice-composer.is-recording').waitFor();
  await page.waitForTimeout(450);
- const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i'));return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName}});
+ const recordingVisual=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const s=getComputedStyle(el),wave=getComputedStyle(el.querySelector('.neis-circle-voice-record-wave i')),label=el.querySelector('.neis-circle-voice-live b'),labelStyle=getComputedStyle(label);return {display:s.display,height:s.height,radius:s.borderRadius,background:s.backgroundColor,waveAnimation:wave.animationName,label:label.textContent.trim(),labelVisible:labelStyle.display!=='none'&&label.getBoundingClientRect().width>0}});
  // Replacing Circle's chat form while recording must move the active panel/session, not cancel it.
  await page.locator('#circleChatForm').evaluate(form=>{
   const replacement=document.createElement('form');
@@ -216,7 +216,7 @@ try {
  assert.doesNotMatch(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').innerText(),/Cancel|Stop/,'the legacy text-button recorder UI must not appear');
  assert.equal(await page.locator('#circleChatForm .neis-circle-voice-composer.is-recording').getAttribute('data-recorder-version'),'v4','the visible active panel must be V4');
 
- assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'56px');assert.equal(recordingVisual.radius,'13px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');
+ assert.equal(recordingVisual.display,'grid');assert.equal(recordingVisual.height,'56px');assert.equal(recordingVisual.radius,'13px');assert.notEqual(recordingVisual.background,'rgba(0, 0, 0, 0)');assert.equal(recordingVisual.waveAnimation,'neis-circle-record-bars');assert.equal(recordingVisual.label,'Recording');assert.equal(recordingVisual.labelVisible,true,'Recording label stays visible beside its timer');
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopWidth>=419&&recordingDesktopWidth<=420,'recording card uses the compact 420px width on desktop');
@@ -236,9 +236,9 @@ try {
  assert.ok(recordingMobileWidth>280&&recordingMobileWidth<=390,'recording card expands to the usable mobile width');
  const recordingMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingMobileFormWidth>280&&recordingMobileFormWidth<=390,'the recording form stays within the mobile chat width');
- const recordingButtonsLayout=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const p=el.getBoundingClientRect();return {panel:{left:p.left,right:p.right,top:p.top,bottom:p.bottom,width:p.width,height:p.height,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth},buttons:[...el.querySelectorAll('button')].map(button=>{const r=button.getBoundingClientRect();return {className:button.className,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}})}});
- const recordingButtonsFit=recordingButtonsLayout.buttons.every(r=>r.width>0&&r.left>=recordingButtonsLayout.panel.left-1&&r.right<=recordingButtonsLayout.panel.right+1&&r.top>=recordingButtonsLayout.panel.top-1&&r.bottom<=recordingButtonsLayout.panel.bottom+1);
- assert.ok(recordingButtonsFit,'recording controls remain visible and contained inside the horizontal bar: '+JSON.stringify(recordingButtonsLayout));
+ const recordingButtonsLayout=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const p=el.getBoundingClientRect(),selectors=['.neis-circle-voice-cancel','.neis-circle-voice-live','.neis-circle-voice-record-wave','.neis-circle-voice-actions','.neis-circle-voice-stop'];return {panel:{left:p.left,right:p.right,top:p.top,bottom:p.bottom,width:p.width,height:p.height,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth},parts:selectors.flatMap(selector=>[...el.querySelectorAll(selector)].map(node=>{const r=node.getBoundingClientRect();return {selector,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}}))}});
+ const recordingButtonsFit=recordingButtonsLayout.parts.every(r=>r.width>0&&r.left>=recordingButtonsLayout.panel.left-1&&r.right<=recordingButtonsLayout.panel.right+1&&r.top>=recordingButtonsLayout.panel.top-1&&r.bottom<=recordingButtonsLayout.panel.bottom+1)&&recordingButtonsLayout.panel.scrollWidth<=recordingButtonsLayout.panel.clientWidth+1;
+ assert.ok(recordingButtonsFit,'recording label, waveform, Cancel, and Stop remain inside the compact horizontal bar: '+JSON.stringify(recordingButtonsLayout));
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  const recordingDarkBg=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.notEqual(recordingDarkBg,recordingVisual.background,'recording panel surface adapts to dark mode');
@@ -369,7 +369,8 @@ try {
  assert.equal(await page.locator('#circleChatForm > .neis-circle-voice-composer[data-circle-voice-panel]:not(.is-recording):not(.is-preview)').count(),0,'the empty V4 placeholder is removed after adopting a visible legacy panel');
  assert.equal(await adopted.locator('[data-circle-voice-cancel] svg').count(),1,'legacy Cancel becomes the discard icon');
  assert.equal(await adopted.locator('[data-circle-voice-stop] svg').count(),1,'legacy Stop becomes the stop icon');
- assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text controls are removed from the visible panel');
+ assert.doesNotMatch(await adopted.innerText(),/Cancel|Stop/,'legacy text buttons are converted to icon controls');
+ assert.match(await adopted.innerText(),/Recording/,'legacy Recording label remains visible');
  const adoptedMetrics=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form),cs=getComputedStyle(card);return {width:r.width,centerOffset:Math.abs((r.left+r.right)/2-(f.left+f.right)/2),isInside:card.parentElement===form,formWidth:f.width,formBorder:fs.borderTopWidth,formBackground:fs.backgroundColor,formShadow:fs.boxShadow,formPosition:fs.position,cardPosition:cs.position,cardLeft:cs.left,cardRight:cs.right}});
  assert.ok(adoptedMetrics.width>=419&&adoptedMetrics.width<=420,'recording card is constrained to 420px');
  console.log('LEGACY_RECORDER_ALIGNMENT_METRICS',JSON.stringify(adoptedMetrics));
