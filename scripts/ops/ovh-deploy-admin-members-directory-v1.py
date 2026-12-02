@@ -20,7 +20,7 @@ JS_OLD="scripts/admin-members-directory-v1.js?v=20261202-v1"
 CSS_REF="styles/admin-members-directory-v1.css?v=20261202-v2"
 JS_REF="scripts/admin-members-directory-v1.js?v=20261202-v2"
 SQL_NAME="admin-members-directory-safe-moderation.sql"
-FOUNDER="25b556a3-ec6f-49e7-ac6c-1b09720e3bfd"
+OWNER="25b556a3-ec6f-49e7-ac6c-1b09720e3bfd"
 phase="preflight"
 
 def call(command,stdin=None,timeout=90,check=True):
@@ -60,7 +60,7 @@ def transaction_body(sql):
 def security_test_sql():
  return f"""begin;
 select set_config('request.jwt.claim.role','authenticated',true);
-select set_config('request.jwt.claim.sub','{FOUNDER}',true);
+select set_config('request.jwt.claim.sub','{OWNER}',true);
 do $admin_directory_security_test$
 declare
   ordinary_admin uuid;
@@ -68,21 +68,21 @@ declare
   result jsonb;
 begin
   if not public.is_admin() then
-    raise exception 'FOUNDER_ADMIN_CONTEXT_FAILED';
+    raise exception 'OWNER_ADMIN_CONTEXT_FAILED';
   end if;
-  if not public.neis_account_is_protected_admin('{FOUNDER}'::uuid,null) then
-    raise exception 'FOUNDER_PROTECTION_MISSING';
+  if not public.neis_account_is_protected_admin('{OWNER}'::uuid,null) then
+    raise exception 'OWNER_PROTECTION_MISSING';
   end if;
 
   begin
-    perform public.main_admin_auth_set_block('{FOUNDER}'::uuid,true,'deployment protection test');
+    perform public.main_admin_auth_set_block('{OWNER}'::uuid,true,'deployment protection test');
     raise exception 'MAIN_RPC_ALLOWED_ADMIN_TARGET';
   exception when insufficient_privilege then
     null;
   end;
 
   begin
-    perform public.admin_set_account_block(null,'{FOUNDER}'::uuid,true,'deployment protection test');
+    perform public.admin_set_account_block(null,'{OWNER}'::uuid,true,'deployment protection test');
     raise exception 'DIRECT_MODERATION_RPC_ALLOWED_ADMIN_TARGET';
   exception when insufficient_privilege then
     null;
@@ -91,7 +91,7 @@ begin
   select p.id into ordinary_admin
   from public.profiles p
   where p.role='admin'
-    and p.id<>'{FOUNDER}'::uuid
+    and p.id<>'{OWNER}'::uuid
     and coalesce(p.account_status,'active')='active'
     and not exists(select 1 from public.neis_super_admins s where s.user_id=p.id)
   order by p.created_at nulls last

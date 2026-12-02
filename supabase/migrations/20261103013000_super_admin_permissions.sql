@@ -1,5 +1,5 @@
 -- Super-admin privileges are separate from the existing profiles.role enum.
--- Only the original founder may promote/revoke. No client can write this table.
+-- Only the designated owner account may promote/revoke. No client can write this table.
 begin;
 create table if not exists public.neis_super_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,

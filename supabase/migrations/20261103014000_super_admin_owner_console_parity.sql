@@ -1,4 +1,4 @@
--- Adapt selected existing founder-only management RPCs to Super Admins.
+-- Adapt selected existing owner-only management RPCs to Super Admins.
 -- Exact source functions copied from migrations, with only authorization guards changed.
 begin;
 -- Delegates owner console function main_admin_server_usage to active Super Admins.

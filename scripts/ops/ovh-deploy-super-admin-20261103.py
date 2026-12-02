@@ -66,9 +66,9 @@ def main():
  select case when public.neis_admin_is_super() then 'FAIL' else 'ANON_DENY_PASS' end;
  select set_config('request.jwt.claim.sub','25b556a3-ec6f-49e7-ac6c-1b09720e3bfd',true);
  select case when public.neis_admin_is_owner() and public.neis_admin_is_super()
-  then 'FOUNDER_PASS' else 'FAIL' end;
+  then 'OWNER_PASS' else 'FAIL' end;
  rollback;""").stdout
- require("ANON_DENY_PASS" in tests and "FOUNDER_PASS" in tests,"AUTH_CHECK_FAILED")
+ require("ANON_DENY_PASS" in tests and "OWNER_PASS" in tests,"AUTH_CHECK_FAILED")
  backup=STAGE/"frontend-public.before-super-admin.yml"
  backup.write_text(original)
  changed=False
@@ -86,7 +86,7 @@ def main():
    run(COMPOSE+["up","-d","--no-deps","caddy"],check=False,timeout=120)
   raise
  print("SUPER_ADMIN_DEPLOY=SUCCESS")
- print("FOUNDER_ACCOUNT_PROTECTED=YES")
+ print("OWNER_ACCOUNT_PROTECTED=YES")
  print("DELETE_RPC_REQUIRES_EXACT_CONFIRMATION=YES")
 
 if __name__=="__main__":
