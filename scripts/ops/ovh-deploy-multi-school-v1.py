@@ -342,7 +342,11 @@ def main():
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
         validate_about_document(live_about)
         validate_public_sitemap(live_sitemap)
-        if any(route not in live_caddy for route in ["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]): raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
+        required_about_routes=["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]
+        if any(route not in live_caddy for route in required_about_routes):
+            route_lines=[line.strip() for line in live_caddy.splitlines() if any(token in line for token in ["about","redir","rewrite","try_files","root * /srv/neis-circle"])]
+            print("LIVE_ABOUT_CADDY_ROUTE_LINES="+repr(route_lines))
+            raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
