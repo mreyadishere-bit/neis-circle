@@ -41,6 +41,7 @@ jobs:
           grep -Fq "session.panel.className='neis-circle-voice-composer hidden'" scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq 'session.blob=null' scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq 'session.objectUrl=null' scripts/neis-circle-voice-recorder-20261201-v4.js
+          grep -Fq 'const currentPanel=form.querySelector' scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq 'function ensurePlaybackEntry(card)' scripts/circle-voice-messages-v1.js
           grep -Fq 'function voiceDuration(card,audio)' scripts/circle-voice-messages-v1.js
           grep -Fq 'entry.pendingSeek=target' scripts/circle-voice-messages-v1.js
@@ -57,6 +58,7 @@ jobs:
           grep -Fq 'width:min(460px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'flex-wrap:nowrap!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'grid-template-rows:minmax(0,1fr)!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'pointer-events:auto!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'Sent-message player spacing: waveform above a separate, fine progress rail.' styles/neis-circle-voice-recorder-20261201-v4.css
       - name: Configure pinned SSH
         env:
@@ -253,7 +255,7 @@ jobs:
             ('PLAYER','scripts/circle-voice-messages-v1.js',player_ref,'javascript',
              ('window.NEISCircleVoiceMessages=','function ensurePlaybackEntry(card)','function voiceDuration(card,audio)','entry.pendingSeek=target','audio.addEventListener(name,sync)')) ,
             ('RECORDER','scripts/neis-circle-voice-recorder-20261201-v4.js',recorder_ref,'javascript',
-             ('function applyComposerLayout(form,panel,mode)','min(460px, calc(100% - 16px))','flex-wrap\':\'nowrap','function resetPreview(session=preview)','session.panel.className=\'neis-circle-voice-composer hidden\'','session.blob=null','session.objectUrl=null','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='))
+             ('function applyComposerLayout(form,panel,mode)','min(460px, calc(100% - 16px))','flex-wrap\':\'nowrap','function resetPreview(session=preview)','session.panel.className=\'neis-circle-voice-composer hidden\'','session.blob=null','session.objectUrl=null','const currentPanel=form.querySelector','function normalizeLegacyPanel(form)','panel.dataset.composerLayout=\'v4-inline\'','window.NEISCircleVoiceRecorderV4='))
           ]
           for label,local_path,ref,kind,markers in assets:
               local=(root/local_path).read_bytes()
