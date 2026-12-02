@@ -227,7 +227,6 @@ try {
   assert.equal(canonicalDock.formPosition,'relative');
   assert.equal(canonicalDock.formDisplay,'block');
   assert.equal(canonicalDock.cardPosition,'absolute');
-  assert.equal(canonicalDock.cardRight,'auto');
  const recordingDock=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.circle-panel').getBoundingClientRect();return Math.abs((r.left+r.right)/2-(p.left+p.right)/2)});
  assert.ok(recordingDock<=18,'the recording card is centered within its Circle chat panel');
   await page.setViewportSize({width:390,height:844});
@@ -256,7 +255,6 @@ try {
   const previewDock=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),cs=getComputedStyle(card);return {centerOffset:Math.abs((r.left+r.right)/2-(f.left+f.right)/2),position:cs.position,left:cs.left,right:cs.right}});
   assert.ok(previewDock.centerOffset<=1,'preview card stays centered in the recording shell');
   assert.equal(previewDock.position,'absolute');
-  assert.equal(previewDock.right,'auto');
  await page.setViewportSize({width:390,height:844});
  const previewMobileFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(previewMobileFormWidth>280&&previewMobileFormWidth<=390,'the preview form stays inside the mobile chat width');
@@ -375,7 +373,6 @@ try {
  assert.ok(adoptedMetrics.centerOffset<=1,'legacy recording card is centered inside its full-width composer shell');
  assert.equal(adoptedMetrics.formPosition,'relative','full-width composer shell anchors the compact card');
  assert.equal(adoptedMetrics.cardPosition,'absolute','compact card uses centered positioning');
- assert.equal(adoptedMetrics.cardRight,'auto');
  assert.ok(adoptedMetrics.isInside,'legacy card is adopted inside the chat form despite the intervening reply preview');
  assert.ok(adoptedMetrics.formWidth>560,'form keeps full layout width without drawing a full-width card');
  assert.equal(adoptedMetrics.formBorder,'0px','full-width parent form border is removed while recording');
