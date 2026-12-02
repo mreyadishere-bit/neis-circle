@@ -24,8 +24,7 @@
   const OTHER_VALUE='__other__';
   const GRADE_YEAR_OPTIONS=[
     ...Array.from({length:3},(_,i)=>'Grade '+(i+10)),
-    ...Array.from({length:8},(_,i)=>'Year '+(i+1)),
-    'Undergraduate','Postgraduate','Graduate'
+    'Undergraduate','Graduate'
   ];
   const uniq=(items,keyFn=value=>String(value))=>{
     const seen=new Set(),out=[];
@@ -72,10 +71,10 @@
   }
   function gradeField(id,value){
     return choiceField({
-      id,label:text('Grade / Year','الصف / السنة الدراسية'),value,
-      options:GRADE_YEAR_OPTIONS,placeholder:text('Choose grade or year','اختر الصف أو السنة'),
+      id,label:text('School Grade / University Status','الصف الدراسي / الحالة الجامعية'),value,
+      options:GRADE_YEAR_OPTIONS,placeholder:text('Choose grade or status','اختر الصف أو الحالة'),
       required:true,allowBlank:true,allowOther:false,
-      help:text('School students: Grade 10–12. University students: choose your year.','لطلاب المدارس: الصف 10–12. ولطلاب الجامعات: اختر السنة الدراسية.')
+      help:text('School students: Grade 10–12. University students: choose Undergraduate or Graduate.','لطلاب المدارس: الصف 10–12. ولطلاب الجامعات: اختر Undergraduate أو Graduate.')
     });
   }
   function branchField(id,value,school=schoolOf(state.profile)){
@@ -532,13 +531,13 @@
     return `${pageTitle(text('Discover students','اكتشف الطلاب'),text('Meet students from NEIS, other schools and universities.','تعرّف على طلاب NEIS والمدارس والجامعات الأخرى.'))}
       <section class="discover-filter-panel multi-school-filters" aria-label="${text('Student filters','فلاتر الطلاب')}">
         <label class="field"><span>${text('School / University','المدرسة / الجامعة')}</span><select id="discoverSchoolFilter">${`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`}${schools.map(s=>option(s,schoolFilter)).join('')}</select></label>
-        <label class="field"><span>${text('Grade / Year','الصف / السنة')}</span><select id="discoverGradeFilter"><option value="all">${text('All grades / years','كل الصفوف والسنوات')}</option>${grades.map(g=>option(g,gradeFilter)).join('')}</select></label>
+        <label class="field"><span>${text('Grade / University Status','الصف / الحالة الجامعية')}</span><select id="discoverGradeFilter"><option value="all">${text('All grades / statuses','كل الصفوف والحالات')}</option>${grades.map(g=>option(g,gradeFilter)).join('')}</select></label>
         <label class="field"><span>${text('Branch / Campus','الفرع / الحرم الجامعي')}</span><select id="discoverBranchFilter"><option value="all">${text('All branches / campuses','كل الفروع والأحرام')}</option>${branches.map(b=>option(b,branchFilter)).join('')}</select></label>
         <button class="secondary discover-filter-reset" data-reset-discover type="button">${text('Reset filters','إعادة الضبط')}</button>
       </section>
       <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
       <p class="discover-result-count">${people.length} ${text(people.length===1?'student':'students','طالب')}</p>
-      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}">${text('Message','مراسلة')}</button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
+      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),color:'#006f5b',avatar_url:p.avatar_url},true)}<div><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">@${esc(p.username||'student')}</p></div></div><div class="person-tags"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}">${text('Message','مراسلة')}</button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, university status, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
   };
   document.addEventListener('change',event=>{
     const id=event.target?.id;
