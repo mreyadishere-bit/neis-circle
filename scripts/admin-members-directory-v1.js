@@ -294,7 +294,7 @@
  }
  function exportRows(){
   const rows=sortedRows();
-  const headings=['Profile ID','Full name','Username','Institution','Branch / campus','Grade / year','Role','Profile status','Account status','Interests','Bio'];
+  const headings=['Profile ID','Full name','Username','Institution','Branch / campus','Grade / university status','Role','Profile status','Account status','Interests','Bio'];
   const lines=[headings,...rows.map(row=>[
    row.id,row.full_name,row.username,schoolOf(row),branchOf(row),gradeOf(row),formatRole(row),
    profileStatus(row),isBlocked(row)?'Blocked':isDeactivated(row)?'Deactivated':'Active',
