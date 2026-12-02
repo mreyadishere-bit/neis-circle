@@ -1031,7 +1031,7 @@ html[dir="rtl"] #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .ne
 
 /* Lift only the sent-message waveform slightly clear of the timeline bar. */
 #view #circleChatFlow .bubble:has(.neis-circle-voice-player) .neis-circle-voice-wave{
-  transform:translateY(-2px)!important;
+  transform:translateY(-6px)!important;
 }
 
 /* WhatsApp-style Circle voice composer: compact horizontal bar, docked right. */
