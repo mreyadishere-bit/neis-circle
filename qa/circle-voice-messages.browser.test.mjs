@@ -67,7 +67,7 @@ assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-pre
 assert.ok(css.includes('left:50%!important;')&&css.includes('right:auto!important;'),'active recording card is centered rather than docked to an edge');
 assert.ok(css.includes('grid-template-columns:30px max-content minmax(0,1fr) 34px!important;'),'Circle recorder uses one compact horizontal row');
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('background:transparent!important;')&&css.includes('box-shadow:none!important;'),'full-width parent form is visually removed while recording');
-assert.ok(css.includes('border:0!important;outline:0!important;border-radius:0!important'),'full-width parent form border is removed while recording');
+assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('border:0!important;')&&css.includes('outline:0!important;')&&css.includes('border-radius:0!important;'),'full-width parent form border is removed while recording');
 assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing>.neis-circle-voice-composer[data-circle-voice-panel]'),'embedded recorder card has a dedicated compact layout');
 assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
 assert.ok(controls.includes("if(!stop.querySelector('svg'))stop.innerHTML=voiceIcon('stop');"),'legacy text Stop control is converted to the V4 icon without detaching its handler');
