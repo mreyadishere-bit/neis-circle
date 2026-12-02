@@ -235,16 +235,34 @@ function updateRecordButton(button,recording){
 }
 function resetPreview(session=preview){
  if(!session)return;
- try{session.audio?.pause()}catch(_){}
- try{if(session.audio)session.audio.src=''}catch(_){}
- if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
+ // Stop and fully detach the preview media before releasing its Blob URL.
+ const audio=session.audio;
+ if(audio){
+  try{audio.pause()}catch(_){}
+  try{audio.removeAttribute?.('src')}catch(_){}
+  try{audio.src=''}catch(_){}
+  try{audio.load?.()}catch(_){}
+ }
+ const objectUrl=session.objectUrl;
+ session.objectUrl=null;
+ if(objectUrl)try{URL.revokeObjectURL(objectUrl)}catch(_){}
  if(session.detachTimeout)clearTimeout(session.detachTimeout);
  session.detachTimeout=null;
+ // Restore the original composer children and return the panel to its neutral placeholder state.
  restoreComposerLayout(session.form);
  session.form?.classList.remove('neis-circle-voice-composing');
- session.panel?.classList.add('hidden');
- if(session.panel)session.panel.innerHTML='';
+ if(session.panel){
+  session.panel.className='neis-circle-voice-composer hidden';
+  session.panel.innerHTML='';
+  delete session.panel.dataset.composerLayout;
+ }
  updateRecordButton(session.button,false);
+ session.audio=null;
+ session.blob=null;
+ session.chunks=[];
+ session.mime=null;
+ session.durationMs=0;
+ session.sending=false;
  if(preview===session)preview=null;
  setBusy(false);
 }
