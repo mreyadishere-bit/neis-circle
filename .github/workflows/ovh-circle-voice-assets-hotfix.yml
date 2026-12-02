@@ -290,3 +290,4 @@ jobs:
           REMOTE
       - name: Confirm hotfix completion
         run: echo CIRCLE_VOICE_PUBLIC_ASSETS=VERIFIED
+# Preview row QA updated for 460px desktop and full-width mobile behavior.
