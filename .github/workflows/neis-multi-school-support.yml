@@ -19,6 +19,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'qa/multi-school-support.test.mjs'
       - 'scripts/admin-members-directory-v1.js'
       - 'styles/neis-circle-voice-recorder-20261201-v4.css'
       - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
@@ -91,7 +92,7 @@ jobs:
           with urllib.request.urlopen(req,timeout=25) as r:
               html=r.read().decode('utf8','replace')
               assert r.status==200
-          assert 'scripts/multi-school-v1.js?v=2.3-university-status' in html
+          assert 'scripts/multi-school-v1.js?v=2.4-student-cards-mobile-tablet' in html
           assert 'translateY(-6px)' in urllib.request.urlopen('https://neiscircle.site/styles/neis-circle-voice-recorder-20261201-v4.css',timeout=25).read().decode('utf8','replace')
           assert 'scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability' in html
           with urllib.request.urlopen('https://neiscircle.site/about.html',timeout=25) as r:
