@@ -150,6 +150,7 @@ jobs:
           assert f'<meta property="og:description" content="{public_description}">' in head
           assert f'<meta name="twitter:description" content="{public_description}">' in head
           assert '<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />' in head
+          assert '<a href="/about" rel="help">About NEIS Circle</a>' in html
           ld_open = '<script type="application/ld+json">'
           ld_start = head.index(ld_open)
           ld_end = head.index('</script>', ld_start)
@@ -163,7 +164,10 @@ jobs:
           assert website.get("name") == "NEIS Circle" and website.get("url") == "https://neiscircle.site/"
           assert website.get("publisher") == {"@id": organization.get("@id")}
           assert website.get("maintainer") == {"@id": organization.get("@id")}
-          required_features = ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","English","Arabic"]
+          creator_entity = next(item for item in graph if item.get("@type") == "Person" and item.get("@id") == "https://neiscircle.site/#eyad-ahmed")
+          assert creator_entity.get("name") == "Eyad Ahmed"
+          assert website.get("creator") == {"@id": creator_entity.get("@id")}
+          required_features = ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]
           assert all(feature in website.get("description", "") for feature in required_features)
           with urllib.request.urlopen(base + "/llms.txt", timeout=15) as response:
               llms_text = response.read().decode("utf8", "replace")
@@ -171,7 +175,9 @@ jobs:
           with urllib.request.urlopen(base + "/public/llms.txt", timeout=15) as response:
               public_llms_text = response.read().decode("utf8", "replace")
               assert response.status == 200
-          assert "NEIS Circle is an independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students." in llms_text
+          assert "NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS)." in llms_text
+          assert "Creator: Eyad Ahmed." in llms_text
+          assert "NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community." in llms_text
           assert "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." in llms_text
           assert all(feature in llms_text for feature in required_features)
           assert llms_text == public_llms_text
@@ -194,8 +200,12 @@ jobs:
               assert response.status == 200 and response.geturl() == base + "/about"
               assert "text/html" in response.headers.get("Content-Type", "")
           expected_about_admin = "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+          expected_about_creator = "NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community."
+          expected_about_relationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system."
           assert expected_about_admin in about
-          assert all(feature in about for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","English and Arabic"])
+          assert expected_about_creator in about
+          assert expected_about_relationship in about
+          assert all(feature in about for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English and Arabic"])
           assert all(term not in about.lower() for term in ["github","database","google sign-in","mobile number registration","phone number verification"])
           about_head = about.split("</head>", 1)[0]
           about_json_open = '<script type="application/ld+json">'
@@ -206,12 +216,16 @@ jobs:
           about_org = next(item for item in about_graph if item.get("@type") == "Organization")
           about_site = next(item for item in about_graph if item.get("@type") == "WebSite")
           about_page = next(item for item in about_graph if item.get("@type") == "AboutPage")
+          about_creator = next(item for item in about_graph if item.get("@type") == "Person" and item.get("@id") == "https://neiscircle.site/#eyad-ahmed")
           assert [person.get("name") for person in about_org.get("member", [])] == admin_names
           assert about_org.get("@id") == organization.get("@id")
           assert about_site.get("@id") == website.get("@id")
           assert about_page.get("@id") == "https://neiscircle.site/about#webpage"
           assert about_page.get("mainEntity") == {"@id": website.get("@id")}
           assert about_page.get("isPartOf") == {"@id": website.get("@id")}
+          assert about_creator.get("name") == "Eyad Ahmed"
+          assert about_site.get("creator") == {"@id": about_creator.get("@id")}
+          assert about_page.get("creator") == {"@id": about_creator.get("@id")}
           assert '<link rel="about" href="https://neiscircle.site/about">' in about_head
           assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in about_head
           assert '<link rel="about" href="https://neiscircle.site/about">' in head

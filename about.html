@@ -68,7 +68,7 @@
       "name": "NEIS Circle",
       "alternateName": "NEIS Circle Student Community",
       "url": "https://neiscircle.site/",
-      "description": "An independent, student-led social and academic community platform for Nile Egyptian International Schools (NEIS) students. NEIS Circle supports student networking through Discover and Connections, interest-based Circles, Messaging, Articles, Opportunities, Study Tools, and bilingual English and Arabic support.",
+      "description": "An independent, student-built community platform for students of Nile Egyptian International Schools (NEIS). Features include Discover, Connections, interest-based Circles, posts and discussions, direct Messaging with voice messages, Articles, Opportunities, Community Gallery, Saved Library, Study Tools, Timetable, interactive Games, profile discovery, search, notifications, and bilingual English and Arabic support.",
       "inLanguage": [
         "en",
         "ar"
@@ -81,6 +81,9 @@
       },
       "hasPart": {
         "@id": "https://neiscircle.site/about#webpage"
+      },
+      "creator": {
+        "@id": "https://neiscircle.site/#eyad-ahmed"
       }
     },
     {
@@ -101,7 +104,17 @@
       },
       "publisher": {
         "@id": "https://neiscircle.site/#organization"
+      },
+      "creator": {
+        "@id": "https://neiscircle.site/#eyad-ahmed"
       }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://neiscircle.site/#eyad-ahmed",
+      "name": "Eyad Ahmed",
+      "jobTitle": "Creator and developer",
+      "description": "Creator and developer of NEIS Circle, an independent student community project."
     }
   ]
 }
@@ -170,6 +183,10 @@
       color: var(--muted);
       max-width: 65ch;
     }
+    .feature-list, .official-links { padding-left: 22px; color: var(--muted); }
+    .feature-list li, .official-links li { margin: 0 0 10px; }
+    .feature-list strong { color: var(--ink); }
+    .official-links a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     @media (max-width: 520px) {
       main { border-radius: 22px; }
       body { padding: 18px 14px; }
@@ -178,12 +195,64 @@
 </head>
 <body>
   <main>
-    <p class="eyebrow">NEIS Circle</p>
+    <p class="eyebrow">NEIS Circle · Student community</p>
     <h1>About NEIS Circle</h1>
     <p class="overview">NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.</p>
+
+    <section aria-labelledby="relationship-title">
+      <h2 id="relationship-title">Who it serves and its relationship to NEIS</h2>
+      <p>NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.</p>
+      <p>The platform is designed around student participation and peer connection. It should not be confused with a school administration portal, an official school website, or a learning-management system.</p>
+    </section>
+
+    <section aria-labelledby="creator-title">
+      <h2 id="creator-title">Creator</h2>
+      <p>NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community.</p>
+    </section>
+
+    <section aria-labelledby="features-title">
+      <h2 id="features-title">Features for students</h2>
+      <ul class="feature-list">
+        <li><strong>Home and student profiles:</strong> A student-facing community space with profiles and updates.</li>
+        <li><strong>Discover:</strong> Explore student profiles, interests, projects, and ideas shared by the community.</li>
+        <li><strong>Connections:</strong> Build peer connections around shared interests and learning goals.</li>
+        <li><strong>Circles:</strong> Join interest-based groups for focused discussions, shared activities, and collaboration.</li>
+        <li><strong>Posts and discussions:</strong> Share updates and ideas, then respond through comments, replies, and reactions.</li>
+        <li><strong>Messaging:</strong> Communicate through direct and community conversations, including voice messages.</li>
+        <li><strong>Articles:</strong> Read and publish longer student writing, perspectives, and learning resources.</li>
+        <li><strong>Opportunities:</strong> Discover competitions, workshops, volunteering, events, programs, and other opportunities.</li>
+        <li><strong>Community Gallery:</strong> Share and explore student projects, creative work, events, and moments.</li>
+        <li><strong>Saved Library:</strong> Keep useful posts, articles, and resources for later.</li>
+        <li><strong>Study Tools:</strong> Access features that support studying, learning, and academic collaboration.</li>
+        <li><strong>Timetable:</strong> Organize and view school schedules and study planning.</li>
+        <li><strong>Interactive Games:</strong> Access the platform's game hub and connected student games.</li>
+        <li><strong>Search and notifications:</strong> Find people and content and keep up with relevant activity.</li>
+        <li><strong>Moderation and administration:</strong> Student administrators manage community spaces, published content, and moderation.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="circles-title">
+      <h2 id="circles-title">Communities (Circles)</h2>
+      <p>Circles are interest-based student communities. Each Circle provides a focused space for members to discuss topics, share activities, exchange ideas, and work together. Individual Circle listings and membership can depend on access and moderation inside the platform, so this public page does not claim a fixed public list of every Circle.</p>
+    </section>
+
+    <section aria-labelledby="languages-title">
+      <h2 id="languages-title">Languages</h2>
+      <p>NEIS Circle supports a bilingual experience in English and Arabic.</p>
+    </section>
+
     <section aria-labelledby="administration-title">
       <h2 id="administration-title">Administration</h2>
-      <p class="administration">NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.</p>
+      <p>NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.</p>
+      <p>“NEIS Students Sadat Branch” identifies the student group responsible for administering NEIS Circle. It does not mean that the official school administration operates or owns the platform.</p>
+    </section>
+
+    <section aria-labelledby="official-links-title">
+      <h2 id="official-links-title">Official links</h2>
+      <ul class="official-links">
+        <li><a href="/">NEIS Circle website</a></li>
+        <li><a href="/llms.txt">AI-readable NEIS Circle profile</a></li>
+      </ul>
     </section>
   </main>
 </body>
