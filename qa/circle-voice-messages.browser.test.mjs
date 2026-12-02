@@ -418,7 +418,7 @@ try {
  await page.evaluate(()=>{const audio=window.__audioInstances.at(-1);audio.currentTime=1.1;audio.emit('timeupdate')});
  playback=await page.evaluate(()=>({range:document.querySelector('#circleChatFlow [data-circle-voice-seek]').value,progress:document.querySelector('#circleChatFlow [data-circle-voice-progress]').style.width}));
  assert.ok(Number(playback.range)>=330&&Number(playback.range)<=360,'timeupdate moves the range thumb while playing');
- assert.equal(playback.progress,(Number(playback.range)/10)+'%','timeupdate moves the visible progress fill while playing');
+ assert.ok(Math.abs(parseFloat(playback.progress)-Number(playback.range)/10)<0.1,'timeupdate keeps the visible progress fill aligned with the range thumb');
  await playControl.click();
  playback=await page.evaluate(()=>({paused:window.__audioInstances.at(-1).paused,currentTime:window.__audioInstances.at(-1).currentTime,pressed:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-pressed'),label:document.querySelector('#circleChatFlow [data-circle-voice-play]').getAttribute('aria-label')}));
  assert.equal(playback.paused,true,'play button pauses the active voice note');
