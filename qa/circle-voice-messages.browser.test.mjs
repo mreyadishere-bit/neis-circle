@@ -224,6 +224,29 @@ try {
  await page.setViewportSize({width:1280,height:900});
  const recordingDesktopWidth=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopWidth>=419&&recordingDesktopWidth<=420,'recording card uses the compact 420px width on desktop');
+ // Prove the stylesheet itself is correct even without the recorder's inline layout styles.
+ const cssOnlyRecording=await page.locator('.neis-circle-voice-composer.is-recording').evaluate(panel=>{
+  const form=panel.closest('#circleChatForm');
+  const nodes=[form,panel,...panel.querySelectorAll('*')];
+  const saved=nodes.map(node=>[node,node.getAttribute('style')]);
+  try{
+   nodes.forEach(node=>node.removeAttribute('style'));
+   const r=panel.getBoundingClientRect(),f=form.getBoundingClientRect();
+   const selectors=['.neis-circle-voice-cancel','.neis-circle-voice-live','.neis-circle-voice-record-wave','.neis-circle-voice-actions'];
+   const parts=selectors.map(selector=>{const node=panel.querySelector(selector),b=node.getBoundingClientRect();return {selector,left:b.left,right:b.right,top:b.top,bottom:b.bottom}});
+   const label=panel.querySelector('.neis-circle-voice-live b'),labelRect=label.getBoundingClientRect();
+   return {width:r.width,height:r.height,centerOffset:Math.abs((r.left+r.right)/2-(f.left+f.right)/2),position:getComputedStyle(panel).position,columns:getComputedStyle(panel).gridTemplateColumns,labelVisible:getComputedStyle(label).display!=='none'&&labelRect.width>0,parts};
+  }finally{
+   for(const [node,style] of saved){if(style===null)node.removeAttribute('style');else node.setAttribute('style',style)}
+  }
+ });
+ assert.ok(cssOnlyRecording.width>=419&&cssOnlyRecording.width<=420,'the CSS-only recording card remains 420px on desktop: '+JSON.stringify(cssOnlyRecording));
+ assert.equal(cssOnlyRecording.height,'56px'.replace('px','')*1,'the CSS-only recording card stays compact');
+ assert.ok(cssOnlyRecording.centerOffset<=1,'the CSS-only recording card is centered');
+ assert.equal(cssOnlyRecording.position,'absolute');
+ assert.ok(cssOnlyRecording.labelVisible,'the CSS-only recording label remains visible');
+ assert.ok(cssOnlyRecording.parts.every(p=>p.right>p.left),'the CSS-only controls remain laid out on one row');
+
  const recordingDesktopFormWidth=await page.locator('#circleChatForm').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(recordingDesktopFormWidth>560,'the parent form retains the full chat layout width without becoming the visible card');
   const canonicalDock=await page.locator('#circleChatForm').evaluate(form=>{const card=form.querySelector(':scope > .neis-circle-voice-composer'),r=card.getBoundingClientRect(),f=form.getBoundingClientRect(),fs=getComputedStyle(form),cs=getComputedStyle(card);return {centerOffset:Math.abs((r.left+r.right)/2-(f.left+f.right)/2),formPosition:fs.position,formDisplay:fs.display,cardPosition:cs.position,cardLeft:cs.left,cardRight:cs.right}});
