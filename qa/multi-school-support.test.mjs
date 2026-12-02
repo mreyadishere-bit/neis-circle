@@ -60,6 +60,9 @@ const website = structuredData['@graph'].find(item => item['@type'] === 'WebSite
 assert.equal(organization.name, 'NEIS Students Sadat Branch');
 assert.equal(website.name, 'NEIS Circle');
 assert.equal(website.url, 'https://neiscircle.site/');
+const homepageCreatorEntity = structuredData['@graph'].find(item => item['@type'] === 'Person' && item['@id'] === 'https://neiscircle.site/#eyad-ahmed');
+assert.equal(homepageCreatorEntity.name, 'Eyad Ahmed');
+assert.deepEqual(website.creator, {'@id': homepageCreatorEntity['@id']});
 assert.deepEqual(website.publisher, {'@id': organization['@id']});
 assert.deepEqual(website.maintainer, {'@id': organization['@id']});
 const administratorNames = ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"];
@@ -91,7 +94,7 @@ assert.ok(llms.includes(aboutAdmin), 'llms.txt must contain requested administra
 for (const feature of ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]) assert.ok(llms.includes(feature), feature + ' must be documented in llms.txt.');
 assert.ok(llms.includes('NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.'), 'llms.txt must repeat the exact About overview.');
 assert.ok(llms.includes('Official About page: https://neiscircle.site/about'), 'llms.txt must link to the canonical About page.');
-assert.doesNotMatch(llms, forbiddenMetadata, 'llms.txt must not include technical, sign-in, verification or single-person credit references.');
+assert.doesNotMatch(llms, forbiddenMetadata, 'llms.txt must not include technical, sign-in or verification details.');
 assert.ok(robots.includes('User-agent: *') && robots.includes('Allow: /') && robots.includes('Allow: /llms.txt') && robots.includes('Allow: /public/llms.txt'), 'robots.txt must allow homepage and LLM summary paths.');
 const robotGroups = robots.split(/\n\n/).filter(group => group.startsWith('User-agent:'));
 assert.ok(robotGroups.length >= 1, 'robots.txt must define crawler groups.');
