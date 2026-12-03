@@ -136,10 +136,23 @@
     const title = String(row && row.title || '').toLowerCase();
     if (/like|reaction|heart/.test(type + ' ' + title)) return 'heart';
     if (/reply|comment/.test(type + ' ' + title)) return 'reply';
-    if (/message/.test(type + ' ' + title)) return 'message-circle';
-    if (/follow|connection/.test(type + ' ' + title)) return 'user-plus';
+    if (/message/.test(type + ' ' + title)) return 'message';
+    if (/follow|connection/.test(type + ' ' + title)) return 'users';
     if (/circle/.test(type + ' ' + title)) return 'users';
     return 'bell';
+  }
+
+  const notificationIcons = Object.freeze({
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
+    reply: '<path d="m9 17-5-5 5-5"/><path d="M4 12h9a7 7 0 0 1 7 7"/>',
+    message: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5a8.5 8.5 0 1 1 17 0Z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>'
+  });
+
+  function notificationIconMarkup(name) {
+    const body = notificationIcons[name] || notificationIcons.bell;
+    return '<svg class="notification-symbol" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   }
 
   function formatNotification(row, lang) {
@@ -181,7 +194,8 @@
       // A message preview is authored by a student and must remain byte-for-byte intact.
       body = messagePreview;
     } else if (articleTitle && actor &&
-               /article[_ -]?like|like[_ -]?article/.test(type)) {
+               (/article[_ -]?like|like[_ -]?article/.test(type) ||
+                /^New like on your article$/i.test(rawTitle))) {
       body = 'أعجب ' + actor + ' بمقالك "' + articleTitle + '"';
     } else if (actor && articleTitle && /article_comment/.test(type)) {
       body = 'علّق ' + actor + ' على مقالك "' + articleTitle + '"';
@@ -199,7 +213,7 @@
       }
     }
 
-    return { title, body, icon };
+    return { title, body, icon, iconMarkup: notificationIconMarkup(icon) };
   }
 
   root.NEISI18N = Object.freeze({
@@ -208,6 +222,7 @@
     formatPostTag,
     formatIdentityMeta,
     usernameMarkup,
-    formatNotification
+    formatNotification,
+    notificationIconMarkup
   });
 })(typeof window !== 'undefined' ? window : globalThis);
