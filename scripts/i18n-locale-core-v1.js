@@ -78,25 +78,25 @@
       else if(likeQuote)output.body='أعجب '+likeQuote[1]+' بمقالك «'+likeQuote[2]+'».';
       return output;
     }
+    if(replyMatch){output.title='رد جديد';output.body='ردّ '+replyMatch[1]+' على رسالتك.';return output;}
     if(type==='reply'||/^New article comment$/i.test(title)||/^New reply on your article$/i.test(title)){
       output.title=/reply/i.test(title)?'رد جديد على مقالك':'تعليق جديد على مقالك';
       if(actor&&article)output.body=actor+(/reply/i.test(title)?' ردّ على مقالك «':' علّق على مقالك «')+article+'».';
       else if(commentQuote)output.body=commentQuote[1]+' علّق على مقالك «'+commentQuote[2]+'».';
       return output;
     }
-    if(replyMatch){output.body='ردّ '+replyMatch[1]+' على رسالتك.';return output}
+    if(/^Open the Circle chat to see the latest messages\.?$/i.test(body)){
+      output.body='افتح محادثة المجتمع لعرض أحدث الرسائل.';
+      return output;
+    }
     if(type==='circle_message'||messageMatch){
       const name=circle||(messageMatch&&messageMatch[1].trim())||'';
       if(name)output.title='رسائل جديدة في '+name;
       if(preview)output.body=preview;
       return output;
     }
-    if(/^Open the Circle chat to see the latest messages\.?$/i.test(body)){
-      output.body='افتح محادثة المجتمع لعرض أحدث الرسائل.';
-      return output;
-    }
     if(type==='message'){
-      if(actor)output.title='رسالة جديدة من '+actor;
+      output.title=actor?'رسالة جديدة من '+actor:'رسالة جديدة';
       if(preview)output.body=preview;
       return output;
     }
