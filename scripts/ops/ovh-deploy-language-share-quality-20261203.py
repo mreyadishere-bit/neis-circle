@@ -190,10 +190,15 @@ def deploy_frontend():
     html=(source/'index.html').read_text()
     script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    preview_meta_present=('property="og:' in html.lower() or 'name="twitter:' in html.lower())
+    image_url='https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
+    preview_meta_present=('property="og:image"' in html and
+                          'name="twitter:image"' in html and
+                          image_url in html and
+                          'property="og:image:width" content="1491"' in html and
+                          'property="og:image:height" content="1055"' in html)
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
-    print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_META_PRESENT='+str(preview_meta_present))
-    require(len(script_matches)==1 and not preview_meta_present,'ACTIVE_FRONTEND_UNEXPECTED')
+    print('ACTIVE_FRONTEND_BOYS_IMAGE_PREVIEW_PRESENT='+str(preview_meta_present))
+    require(len(script_matches)==1 and preview_meta_present,'ACTIVE_FRONTEND_UNEXPECTED')
     js=STAGE/'language-quality-v1.js'
     require(js.is_file(),'FRONTEND_FILES_MISSING')
     require(not FRONT_DEST.exists(),'FRONTEND_RELEASE_COLLISION')
@@ -204,7 +209,10 @@ def deploy_frontend():
     updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
     require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
     (temp/'index.html').write_text(updated)
-    require('ai-contextual-'+RUN in updated and 'property="og:' not in updated.lower() and 'name="twitter:' not in updated.lower(),'FRONTEND_INDEX_NOT_PATCHED')
+    require('ai-contextual-'+RUN in updated and image_url in updated and
+            'property="og:image:width" content="1491"' in updated and
+            'property="og:image:height" content="1055"' in updated,
+            'FRONTEND_INDEX_NOT_PATCHED')
     temp.rename(FRONT_DEST)
     phase='frontend_activate';changed=False
     try:
@@ -214,7 +222,10 @@ def deploy_frontend():
         cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-        require('ai-contextual-'+RUN in active and 'property="og:' not in active.lower() and 'name="twitter:' not in active.lower(),'LIVE_FRONTEND_INDEX_FAILED')
+        require('ai-contextual-'+RUN in active and image_url in active and
+                'property="og:image:width" content="1491"' in active and
+                'property="og:image:height" content="1055"' in active,
+                'LIVE_FRONTEND_INDEX_FAILED')
         require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/scripts/language-quality-v1.js'],timeout=25).split()[0]==digest(js),
                 'LIVE_LANGUAGE_JS_HASH_FAILED')
     except Exception:
@@ -234,7 +245,7 @@ def main():
     print('CONTEXTUAL_AR_EN_TRANSLATION=ENABLED')
     print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
     print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
-    print('SOCIAL_PREVIEW_METADATA=DISABLED')
+    print('SOCIAL_PREVIEW_METADATA=PRESERVED')
     print('DATABASE_SCHEMA=UNCHANGED')
     print('NON_FRONTEND_SERVICES=UNCHANGED')
 
