@@ -115,10 +115,13 @@ def deploy_edge():
         configured_path=ROOT/configured_path
     live_resolved=old.resolve()
     configured_resolved=configured_path.resolve()
+    require(configured_resolved.is_dir() and
+            (configured_resolved/'main'/'index.ts').is_file(),
+            'EDGE_COMPOSE_MOUNT_SOURCE_INVALID')
     print('EDGE_MOUNT_LIVE='+str(old))
     print('EDGE_MOUNT_COMPOSE='+configured_source)
-    print('EDGE_MOUNT_CANONICAL_MATCH='+str(live_resolved==configured_resolved))
-    require(live_resolved==configured_resolved,'EDGE_COMPOSE_MOUNT_MISMATCH')
+    print('EDGE_MOUNT_BASE=LIVE_RUNTIME_SOURCE')
+    print('EDGE_MOUNT_OVERRIDE_WILL_BE_REALIGNED=YES')
     source=STAGE/'index.ts'
     require(source.is_file() and 'Deno.serve' in source.read_text(),'EDGE_SOURCE_NOT_STAGED')
     require(not EDGE_DEST.exists(),'EDGE_RELEASE_COLLISION')
