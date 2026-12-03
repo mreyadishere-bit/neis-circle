@@ -55,6 +55,7 @@ assert.equal(i18n.formatBranch('  EL-SADAT  ', 'ar'), 'السادات',
 assert.equal(i18n.formatPostTag('DISCUSSION', 'ar'), 'نقاش');
 assert.equal(i18n.formatPostTag('question', 'ar'), 'سؤال');
 assert.equal(i18n.formatPostTag('RESOURCE', 'ar'), 'مصدر');
+assert.equal(i18n.formatPostTag('Meeting Planner', 'ar'), 'تخطيط اجتماع');
 assert.equal(i18n.formatPostTag('My custom tag', 'ar'), 'My custom tag');
 assert.equal(i18n.formatPostTag('DISCUSSION', 'en'), 'DISCUSSION');
 
