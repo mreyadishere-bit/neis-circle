@@ -5,12 +5,15 @@ if(window.__NEIS_LANGUAGE_AI_V2)return;window.__NEIS_LANGUAGE_AI_V2=true;
 const ENDPOINT=String(window.NEIS_CONFIG?.supabaseUrl||'https://supabase.neiscircle.site').replace(/\/$/,'')+'/functions/v1/ui-translation';
 const CACHE_KEY='neis-ai-ui-localization-v2',BATCH=35,LIMIT=1800;
 const UI='button,option,label.field,nav,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,[role="button"]';
-const PROTECTED='[data-user-content],.post h3,.post > p,.post-person,.message-text,.chat-message,.bubble,.reader-body,.article-reader-body,.rich-editor,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.thread-list .thread,.chat-head,.person,.member-row,.profile-name,.user-name,.author-copy,.author-link,.article-share-person,.profile-card,.student-card,.connection-card,.neis-connect,.ttai-bubble,.neis-chat-game-card,[contenteditable="true"],textarea,script,style,noscript';
+const PROTECTED='[data-user-content],.account-row > div:first-child,.account-row > div:first-child *,.post h3,.post > p,.post-person,.message-text,.chat-message,.bubble,.reader-body,.article-reader-body,.rich-editor,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.thread-list .thread,.chat-head,.person,.member-row,.profile-name,.user-name,.author-copy,.author-link,.article-share-person,.profile-card,.student-card,.connection-card,.neis-connect,.ttai-bubble,.neis-chat-game-card,[contenteditable="true"],textarea,script,style,noscript';
 const nodes=new WeakMap(),attrs=new WeakMap(),queue=[],queued=new Set(),failed=new Map();
 let cache={};try{cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')}catch(_){}
 let timer=0,busy=false;
 const lang=()=>typeof state!=='undefined'&&state.lang==='ar'?'ar':'en';
-const hasAr=s=>/[\u0600-\u06ff]/.test(String(s||''));
+const needsTranslation=(s,target)=>{
+ const value=String(s||'');
+ return target==='ar'?/[A-Za-z]{2,}/.test(value):/[\u0600-\u06ff]{2,}/.test(value);
+};
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 const key=x=>hash(['2',x.from,x.to,x.context,x.text].join('\u241f'));
 const excluded=el=>!!el?.closest?.(PROTECTED);
@@ -41,18 +44,21 @@ function textNode(n){
  const el=n.parentElement,raw=n.nodeValue||'';
  if(!el||excluded(el)||!boxFor(el)||!raw.trim()||raw.trim().length<2||!/[A-Za-z\u0600-\u06ff]/.test(raw))return;
  let r=nodes.get(n);
- if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,from:hasAr(raw)?'ar':'en',last:raw,to:''};nodes.set(n,r)}
- r.to=lang();if(r.from===r.to){setNode(n,r.source,r);return}
- add({...r,context:context(el,'text')},v=>setNode(n,v,r));
+ if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,last:raw,to:''};nodes.set(n,r)}
+ r.to=lang();
+ // Mixed-script labels are localized as a whole in either direction.
+ if(!needsTranslation(r.source,r.to)){setNode(n,r.source,r);return}
+ add({...r,from:r.to==='ar'?'en':'ar',context:context(el,'text')},v=>setNode(n,v,r));
 }
 function attr(el,name,kind){
  if(!el||excluded(el))return;const raw=el.getAttribute(name);
  if(raw==null||!raw.trim()||raw.length>220||!/[A-Za-z\u0600-\u06ff]/.test(raw))return;
  let map=attrs.get(el);if(!map){map=new Map();attrs.set(el,map)}
  let r=map.get(name);
- if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,from:hasAr(raw)?'ar':'en',last:raw,to:''};map.set(name,r)}
- r.to=lang();if(r.from===r.to){if(raw!==r.source){r.last=r.source;el.setAttribute(name,r.source)}return}
- add({...r,context:context(el,kind)},v=>{if(el.isConnected&&el.getAttribute(name)===r.last){r.last=v;el.setAttribute(name,v)}});
+ if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,last:raw,to:''};map.set(name,r)}
+ r.to=lang();
+ if(!needsTranslation(r.source,r.to)){if(raw!==r.source){r.last=r.source;el.setAttribute(name,r.source)}return}
+ add({...r,from:r.to==='ar'?'en':'ar',context:context(el,kind)},v=>{if(el.isConnected&&el.getAttribute(name)===r.last){r.last=v;el.setAttribute(name,v)}});
 }
 function element(el){
  if(!(el instanceof Element))return;
