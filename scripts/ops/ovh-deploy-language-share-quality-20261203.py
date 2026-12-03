@@ -69,10 +69,30 @@ def verify_edge_config(before,after,old,new):
     left.pop('env_file',None);right.pop('env_file',None)
     require(left==right,'EDGE_SERVICE_CONFIG_CHANGED')
 def read_anon_key():
-    path=ROOT/'.env';require(path.is_file(),'OVH_ENV_MISSING')
-    for line in path.read_text().splitlines():
-        if line.startswith('ANON_KEY='):return line.partition('=')[2].strip().strip('"').strip("'")
-    raise RuntimeError('OVH_ANON_KEY_MISSING')
+    # The anon key is intentionally public and already shipped in the active
+    # frontend bundle. Read it from the live app first; never relax .env perms.
+    live=mounts('supabase-caddy','/srv/neis-circle')
+    if len(live)==1:
+        core=live[0]/'scripts'/'01-core.js'
+        if core.is_file():
+            code=core.read_text()
+            match=re.search(r'supabaseAnonKey\\s*:\\s*["\\']([^"\\']+)["\\']',code)
+            if match and len(match.group(1))>40:
+                return match.group(1)
+    # Backward-compatible private fallback for deployments without the public
+    # frontend key, but do not change file permissions or expose its contents.
+    path=ROOT/'.env'
+    require(path.is_file(),'OVH_ENV_MISSING')
+    try:
+        lines=path.read_text().splitlines()
+    except PermissionError:
+        raise RuntimeError('PUBLIC_ANON_KEY_NOT_FOUND')
+    for line in lines:
+        if line.startswith('ANON_KEY='):
+            key=line.partition('=')[2].strip().strip('"').strip("'")
+            if len(key)>40:return key
+    raise RuntimeError('PUBLIC_ANON_KEY_NOT_FOUND')
+
 def probe_edge(key):
     status=None
     for attempt in range(18):
