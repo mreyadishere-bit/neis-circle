@@ -1,141 +1,220 @@
 #!/usr/bin/env python3
-"""Atomic OVH frontend-only release for reversible AR/EN UI and natural-ratio social image."""
+"""Atomic OVH deploy for AI UI localization plus natural social-image proportions."""
 from pathlib import Path
-import hashlib,json,os,re,shutil,subprocess,sys
+import copy,fcntl,json,os,re,shutil,subprocess,sys,time,urllib.error,urllib.request
 
-ROOT=Path("/home/ubuntu/neis-supabase")
-RUN=re.sub(r"[^0-9A-Za-z_-]","",os.environ.get("GITHUB_RUN_ID","manual"))
-ATTEMPT=re.sub(r"[^0-9A-Za-z_-]","",os.environ.get("GITHUB_RUN_ATTEMPT","1"))
-STAGE=Path("/home/ubuntu/neis-backups")/f"language-share-quality-{RUN}-{ATTEMPT}"
-RELEASES=Path("/home/ubuntu/neis-frontend/releases")
-DEST=RELEASES/f"language-share-quality-{RUN}-{ATTEMPT}"
-OVERLAY=ROOT/"docker-compose.frontend-public.yml"
-DOCKER=["sudo","-n","/usr/bin/docker"]
-COMPOSE=DOCKER+["compose"]+[v for f in (
- "docker-compose.yml","docker-compose.security.yml","docker-compose.caddy.yml",
- "docker-compose.frontend-public.yml","docker-compose.auth-public-direct.yml")
- for v in ("-f",f)]
-IMAGE="assets/share/home-main-natural.webp"
-IMAGE_URL="https://neiscircle.site/assets/share/home-main-natural.webp?v=20261203-natural-ratio"
-JS="scripts/language-quality-v1.js"
-JS_TAG=f'<script src="{JS}?v=20261203-quality-v1" defer></script>'
+ROOT=Path('/home/ubuntu/neis-supabase')
+RUN=re.sub(r'[^0-9A-Za-z_-]','',os.environ.get('GITHUB_RUN_ID','manual'))
+ATTEMPT=re.sub(r'[^0-9A-Za-z_-]','',os.environ.get('GITHUB_RUN_ATTEMPT','1'))
+STAGE=Path('/home/ubuntu/neis-backups')/f'ui-translation-{RUN}-{ATTEMPT}'
+EDGE_DEST=Path('/home/ubuntu/neis-backups')/f'edge-runtime-ui-translation-{RUN}-{ATTEMPT}'/'functions'
+FRONT_DEST=Path('/home/ubuntu/neis-frontend/releases')/f'ui-translation-{RUN}-{ATTEMPT}'
+EDGE_OVERLAY=ROOT/'docker-compose.timetable-ai-cloudflare.yml'
+FRONT_OVERLAY=ROOT/'docker-compose.frontend-public.yml'
+LOCK=Path('/home/ubuntu/neis-backups/locks/frontend-release.lock')
+DOCKER=['sudo','-n','/usr/bin/docker']
+BASE=['docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml',
+      'docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml']
+phase='preflight'
 
-def need(ok,code):
- if not ok:raise RuntimeError(code)
-def call(args,timeout=100):
- p=subprocess.run(args,cwd=ROOT,text=True,capture_output=True,timeout=timeout)
- if p.returncode:raise RuntimeError("COMMAND_FAILED")
- return p.stdout
-def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
-def meta(html,name,value):
- pattern=r'(<meta (?:property|name)="'+re.escape(name)+r'" content=")[^"]*(")'
- out,count=re.subn(pattern,lambda m:m.group(1)+value+m.group(2),html,count=1)
- need(count==1,"ROOT_META_MISSING_"+name)
- return out
-def mounts():
- info=json.loads(call(DOCKER+["inspect","supabase-caddy"],timeout=25))[0]
- return [Path(m["Source"]) for m in info.get("Mounts",[])
-         if m.get("Type")=="bind" and m.get("Destination")=="/srv/neis-circle"]
-def rollback():
- backup=STAGE/"frontend-overlay.before"
- need(backup.is_file() and OVERLAY.is_file(),"ROLLBACK_BACKUP_MISSING")
- original=backup.read_text()
- current=OVERLAY.read_text()
- active=mounts()
- need(len(active)==1 and active[0]==DEST,"ROLLBACK_ACTIVE_RELEASE_MISMATCH")
- OVERLAY.write_text(original)
- call(COMPOSE+["config","--quiet"],timeout=55)
- call(COMPOSE+["up","-d","--no-deps","caddy"],timeout=175)
- print("LANGUAGE_SHARE_ROLLBACK=COMPLETE")
-def deploy():
- global phase
- phase="preflight"
- need(ROOT.is_dir() and OVERLAY.is_file() and RELEASES.is_dir(),"OVH_PATHS_MISSING")
- image=STAGE/"home-main-natural.webp"
- js=STAGE/"language-quality-v1.js"
- need(image.is_file() and js.is_file(),"STAGED_FILES_MISSING")
- need(image.read_bytes()[:4]==b"RIFF" and image.read_bytes()[8:12]==b"WEBP","CORRECTED_IMAGE_INVALID")
- need(js.read_text().count("NEIS_LANGUAGE_QUALITY_V1")==2,"LANGUAGE_SCRIPT_INCOMPLETE")
- call(COMPOSE+["config","--quiet"],timeout=55)
- active=mounts()
- need(len(active)==1,"FRONTEND_MOUNT_UNEXPECTED")
- source=active[0]
- need(source.is_dir() and source.parent==RELEASES,"ACTIVE_FRONTEND_NOT_IMMUTABLE_RELEASE")
- html=(source/"index.html").read_text()
- for marker in ("scripts/03-auth-i18n.js","scripts/05-social.js","scripts/admin-members-directory-v1.js","assets/share/home-main.webp"):
-  need(marker in html,"EXPECTED_APP_ASSET_MISSING")
- need(html.count("scripts/language-quality-v1.js")<=1,"LANGUAGE_SCRIPT_DUPLICATED")
- overlay=OVERLAY.read_text()
- need(overlay.count(str(source))==1,"FRONTEND_OVERLAY_MISMATCH")
- need(not DEST.exists() and not Path(str(DEST)+".building").exists(),"RELEASE_ALREADY_EXISTS")
- caddy_before=call(DOCKER+["exec","supabase-caddy","cat","/etc/caddy/Caddyfile"],timeout=25)
- phase="build_release"
- temp=Path(str(DEST)+".building")
- shutil.copytree(source,temp)
- shutil.copy2(image,temp/IMAGE)
- shutil.copy2(js,temp/JS)
- updated=html
- for key in ("og:image","og:image:secure_url","twitter:image"):
-  updated=meta(updated,key,IMAGE_URL)
- if JS_TAG not in updated:
-  if "scripts/language-quality-v1.js" in updated:
-   pat=r'<script\b[^>]*src="scripts/language-quality-v1\.js[^"]*"[^>]*></script>'
-   updated,count=re.subn(pat,JS_TAG,updated,count=1)
-   need(count==1,"LANGUAGE_SCRIPT_REFERENCE_INVALID")
-  else:
-   updated=updated.replace("</body>",JS_TAG+"\n</body>",1)
- (temp/"index.html").write_text(updated)
- need(JS_TAG in updated and updated.count("scripts/language-quality-v1.js")==1,"LANGUAGE_SCRIPT_NOT_REGISTERED")
- for rel in ("scripts/03-auth-i18n.js","scripts/01-core.js","scripts/05-social.js","styles/app.css","assets/email-logo.png","favicon.ico"):
-  need(digest(source/rel)==digest(temp/rel),"UNRELATED_APP_FILE_CHANGED_"+rel)
- temp.rename(DEST)
- backup=STAGE/"frontend-overlay.before"
- backup.write_text(overlay);backup.chmod(0o600)
- phase="activate"
- changed=False
- try:
-  OVERLAY.write_text(overlay.replace(str(source),str(DEST),1));changed=True
-  call(COMPOSE+["config","--quiet"],timeout=55)
-  call(COMPOSE+["up","-d","--no-deps","caddy"],timeout=175)
-  cid=call(COMPOSE+["ps","-q","caddy"],timeout=25).strip()
-  need(bool(cid),"CADDY_NOT_RUNNING")
-  live=call(DOCKER+["exec",cid,"cat","/srv/neis-circle/index.html"],timeout=25)
-  need(JS_TAG in live and IMAGE_URL in live,"LIVE_INDEX_VERIFICATION_FAILED")
-  need(call(DOCKER+["exec",cid,"sha256sum","/srv/neis-circle/"+IMAGE],timeout=25).split()[0]==digest(image),"LIVE_IMAGE_HASH_MISMATCH")
-  need(call(DOCKER+["exec",cid,"sha256sum","/srv/neis-circle/"+JS],timeout=25).split()[0]==digest(js),"LIVE_LANGUAGE_HASH_MISMATCH")
-  caddy_after=call(DOCKER+["exec",cid,"cat","/etc/caddy/Caddyfile"],timeout=25)
-  need(caddy_before==caddy_after,"CADDY_ROUTING_CHANGED")
-  need(mounts()==[DEST],"ACTIVE_RELEASE_NOT_SWITCHED")
- except Exception:
-  if changed:
-   OVERLAY.write_text(overlay)
-   try:call(COMPOSE+["up","-d","--no-deps","caddy"],timeout=175)
-   except Exception:print("LANGUAGE_SHARE_ROLLBACK=UNVERIFIED")
-   else:print("LANGUAGE_SHARE_ROLLBACK=COMPLETE")
-  raise
- print("LANGUAGE_QUALITY_DEPLOY=SUCCESS")
- print("AR_EN_SWITCH=REVERSIBLE_UI_TRANSLATION")
- print("USER_GENERATED_CONTENT=PROTECTED")
- print("USER_TEXT_DIRECTION=AUTO")
- print("ROOT_SOCIAL_IMAGE=NATURAL_RATIO_NO_CROP")
- print("APP_AUTH_DATABASE_AND_CADDY_CONFIG=UNCHANGED")
-phase="preflight"
-if __name__=="__main__":
- try:
-  if sys.argv[1:]==["--rollback"]:rollback()
-  else:deploy()
- except Exception as error:
-  allowed={"OVH_PATHS_MISSING","STAGED_FILES_MISSING","CORRECTED_IMAGE_INVALID","LANGUAGE_SCRIPT_INCOMPLETE",
-   "FRONTEND_MOUNT_UNEXPECTED","ACTIVE_FRONTEND_NOT_IMMUTABLE_RELEASE","EXPECTED_APP_ASSET_MISSING",
-   "LANGUAGE_SCRIPT_DUPLICATED","FRONTEND_OVERLAY_MISMATCH","RELEASE_ALREADY_EXISTS","ROOT_META_MISSING_og:image",
-   "ROOT_META_MISSING_og:image:secure_url","ROOT_META_MISSING_twitter:image","LANGUAGE_SCRIPT_REFERENCE_INVALID",
-   "LANGUAGE_SCRIPT_NOT_REGISTERED","UNRELATED_APP_FILE_CHANGED_scripts/03-auth-i18n.js",
-   "UNRELATED_APP_FILE_CHANGED_scripts/01-core.js","UNRELATED_APP_FILE_CHANGED_scripts/05-social.js",
-   "UNRELATED_APP_FILE_CHANGED_styles/app.css","UNRELATED_APP_FILE_CHANGED_assets/email-logo.png",
-   "UNRELATED_APP_FILE_CHANGED_favicon.ico","LIVE_INDEX_VERIFICATION_FAILED","LIVE_IMAGE_HASH_MISMATCH",
-   "LIVE_LANGUAGE_HASH_MISMATCH","CADDY_ROUTING_CHANGED","ACTIVE_RELEASE_NOT_SWITCHED",
-   "ROLLBACK_BACKUP_MISSING","ROLLBACK_ACTIVE_RELEASE_MISMATCH","CADDY_NOT_RUNNING",
-   "COMMAND_FAILED"}
-  reason=str(error) if str(error) in allowed else "UNEXPECTED"
-  print("LANGUAGE_QUALITY_DEPLOY=FAILED_"+phase.upper()+"_"+reason,file=sys.stderr)
-  raise SystemExit(1)
+def require(ok,code):
+    if not ok:raise RuntimeError(code)
+def run(args,timeout=100,check=True):
+    result=subprocess.run(args,cwd=ROOT,text=True,capture_output=True,timeout=timeout)
+    if check and result.returncode:raise RuntimeError('COMMAND_FAILED')
+    return result.stdout
+def compose_args(edge=True):
+    files=list(BASE)
+    if edge:
+        for name in ('docker-compose.edge-integrations.yml','docker-compose.timetable-ai.yml',
+                     'docker-compose.timetable-ai-gemini.yml'):
+            if (ROOT/name).is_file():files.append(name)
+        if EDGE_OVERLAY.is_file():files.append(EDGE_OVERLAY.name)
+    return DOCKER+['compose']+[v for f in files for v in ('-f',f)]
+def mounts(container,destination):
+    data=json.loads(run(DOCKER+['inspect',container],timeout=25))[0]
+    return [Path(m['Source']) for m in data.get('Mounts',[])
+            if m.get('Type')=='bind' and m.get('Destination')==destination]
+def config():
+    return json.loads(run(compose_args()+['config','--format','json'],timeout=60))
+def edge_mount(c):
+    found=[v for v in c['services']['functions'].get('volumes',[])
+           if v.get('target')=='/home/deno/functions']
+    require(len(found)==1,'EDGE_FUNCTIONS_MOUNT_AMBIGUOUS')
+    return found[0]
+def verify_edge_config(before,after,old,new):
+    a=copy.deepcopy(before['services']);b=copy.deepcopy(after['services'])
+    require(a.keys()==b.keys(),'DOCKER_SERVICE_SET_CHANGED')
+    for key in a:
+        if key!='functions':require(a[key]==b[key],'UNRELATED_SERVICE_CHANGED')
+    left=a['functions'];right=b['functions']
+    require((left.pop('environment',{}) or {})==(right.pop('environment',{}) or {}),'EDGE_ENV_CHANGED')
+    lv=left.pop('volumes',[]) or [];rv=right.pop('volumes',[]) or []
+    require(len(lv)==len(rv),'EDGE_VOLUME_COUNT_CHANGED')
+    switched=False
+    for x,y in zip(lv,rv):
+        if x.get('target')=='/home/deno/functions':
+            require(x.get('source')==str(old) and y.get('source')==str(new) and
+                    x.get('target')==y.get('target') and x.get('read_only') is True and
+                    {k:v for k,v in x.items() if k!='source'}=={k:v for k,v in y.items() if k!='source'},
+                    'EDGE_FUNCTIONS_MOUNT_CHANGED')
+            switched=True
+        else:require(x==y,'UNRELATED_EDGE_VOLUME_CHANGED')
+    require(switched,'EDGE_FUNCTIONS_MOUNT_MISSING')
+    left.pop('env_file',None);right.pop('env_file',None)
+    require(left==right,'EDGE_SERVICE_CONFIG_CHANGED')
+def read_anon_key():
+    path=ROOT/'.env';require(path.is_file(),'OVH_ENV_MISSING')
+    for line in path.read_text().splitlines():
+        if line.startswith('ANON_KEY='):return line.partition('=')[2].strip().strip('"').strip("'")
+    raise RuntimeError('OVH_ANON_KEY_MISSING')
+def probe_edge(key):
+    status=None
+    for attempt in range(18):
+        request=urllib.request.Request(
+            'https://supabase.neiscircle.site/functions/v1/ui-translation',
+            data=b'{"target":"ar","items":[]}',
+            headers={'Content-Type':'application/json','apikey':key},method='POST')
+        try:
+            with urllib.request.urlopen(request,timeout=12) as response:status=response.status
+        except urllib.error.HTTPError as error:status=error.code
+        except (urllib.error.URLError,TimeoutError):status=503
+        if status==401:
+            print('UI_TRANSLATION_EDGE_AUTH=PASS')
+            return
+        if status not in (502,503,504):break
+        time.sleep(3)
+    raise RuntimeError('EDGE_AUTH_PROBE_FAILED')
+def digest(path):
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def deploy_edge():
+    global phase
+    phase='edge_preflight'
+    before=config()
+    env=before['services']['functions'].get('environment',{}) or {}
+    require(bool(env.get('CLOUDFLARE_API_TOKEN')) and bool(env.get('CLOUDFLARE_ACCOUNT_ID')),
+            'CLOUDFLARE_ENV_NOT_ACTIVE')
+    require(EDGE_OVERLAY.is_file() and (EDGE_OVERLAY.stat().st_mode&0o777)==0o600,
+            'CLOUDFLARE_OVERLAY_NOT_PRIVATE')
+    live=mounts('supabase-edge-functions','/home/deno/functions')
+    require(len(live)==1 and live[0].is_dir(),'EDGE_LIVE_MOUNT_INVALID')
+    old=live[0]
+    require((old/'main'/'index.ts').is_file(),'EDGE_MAIN_MISSING')
+    require(edge_mount(before).get('source')==str(old),'EDGE_COMPOSE_MOUNT_MISMATCH')
+    source=STAGE/'index.ts'
+    require(source.is_file() and 'Deno.serve' in source.read_text(),'EDGE_SOURCE_NOT_STAGED')
+    require(not EDGE_DEST.exists(),'EDGE_RELEASE_COLLISION')
+    overlay_before=EDGE_OVERLAY.read_bytes()
+    text=overlay_before.decode('utf-8')
+    require(text.count(str(old))==1,'EDGE_OVERLAY_SOURCE_NOT_UNIQUE')
+    backup=STAGE/'edge-overlay.before'
+    backup.write_bytes(overlay_before);backup.chmod(0o600)
+    phase='edge_build'
+    EDGE_DEST.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copytree(old,EDGE_DEST)
+    (EDGE_DEST/'ui-translation').mkdir(parents=True,exist_ok=True)
+    shutil.copy2(source,EDGE_DEST/'ui-translation'/'index.ts')
+    updated=text.replace(str(old),str(EDGE_DEST),1)
+    temp=Path(str(EDGE_OVERLAY)+'.tmp-'+RUN+'-'+ATTEMPT)
+    fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,'w',encoding='utf-8') as stream:stream.write(updated)
+    os.replace(temp,EDGE_OVERLAY)
+    try:
+        verify_edge_config(before,config(),old,EDGE_DEST)
+        run(compose_args()+['config','--quiet'],timeout=55)
+        phase='edge_activate'
+        run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=150)
+        probe_edge(read_anon_key())
+    except Exception:
+        EDGE_OVERLAY.write_bytes(overlay_before)
+        run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=120,check=False)
+        print('UI_TRANSLATION_EDGE=ROLLED_BACK')
+        raise
+
+def deploy_frontend():
+    global phase
+    phase='frontend_preflight'
+    live=mounts('supabase-caddy','/srv/neis-circle')
+    require(len(live)==1,'FRONTEND_LIVE_MOUNT_INVALID')
+    source=live[0]
+    require(source.is_dir() and source.parent==Path('/home/ubuntu/neis-frontend/releases'),
+            'FRONTEND_NOT_IMMUTABLE_RELEASE')
+    require(FRONT_OVERLAY.is_file(),'FRONTEND_OVERLAY_MISSING')
+    overlay=FRONT_OVERLAY.read_text()
+    require(overlay.count(str(source))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
+    html=(source/'index.html').read_text()
+    old_tag='scripts/language-quality-v1.js?v=20261203-quality-v1'
+    require(html.count(old_tag)==1 and 'assets/share/home-main.webp' in html,'ACTIVE_FRONTEND_UNEXPECTED')
+    js=STAGE/'language-quality-v1.js';image=STAGE/'home-main-natural.webp'
+    require(js.is_file() and image.is_file(),'FRONTEND_FILES_MISSING')
+    require(image.read_bytes()[:4]==b'RIFF' and image.read_bytes()[8:12]==b'WEBP','NATURAL_SOCIAL_IMAGE_INVALID')
+    require(not FRONT_DEST.exists(),'FRONTEND_RELEASE_COLLISION')
+    phase='frontend_build'
+    temp=Path(str(FRONT_DEST)+'.building')
+    shutil.copytree(source,temp)
+    shutil.copy2(js,temp/'scripts/language-quality-v1.js')
+    shutil.copy2(image,temp/'assets/share/home-main-natural.webp')
+    updated=html.replace(old_tag,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,1)
+    image_url='https://neiscircle.site/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
+    for name in ('og:image','og:image:secure_url','twitter:image'):
+        pattern=r'(<meta\s+(?:property|name)="'+re.escape(name)+r'"\s+content=")[^"]*(")'
+        updated,count=re.subn(pattern,lambda m:m.group(1)+image_url+m.group(2),updated,count=1)
+        require(count==1,'SOCIAL_META_MISSING_'+name)
+    (temp/'index.html').write_text(updated)
+    require('ai-contextual-'+RUN in updated and image_url in updated,'FRONTEND_INDEX_NOT_PATCHED')
+    temp.rename(FRONT_DEST)
+    phase='frontend_activate';changed=False
+    try:
+        FRONT_OVERLAY.write_text(overlay.replace(str(source),str(FRONT_DEST),1));changed=True
+        run(compose_args(edge=False)+['config','--quiet'],timeout=55)
+        run(compose_args(edge=False)+['up','-d','--no-deps','caddy'],timeout=150)
+        cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
+        require(bool(cid),'CADDY_NOT_RUNNING')
+        active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
+        require('ai-contextual-'+RUN in active and image_url in active,'LIVE_FRONTEND_INDEX_FAILED')
+        require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/scripts/language-quality-v1.js'],timeout=25).split()[0]==digest(js),
+                'LIVE_LANGUAGE_JS_HASH_FAILED')
+        require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/assets/share/home-main-natural.webp'],timeout=25).split()[0]==digest(image),
+                'LIVE_SOCIAL_IMAGE_HASH_FAILED')
+    except Exception:
+        if changed:
+            FRONT_OVERLAY.write_text(overlay)
+            run(compose_args(edge=False)+['up','-d','--no-deps','caddy'],timeout=120,check=False)
+            print('UI_TRANSLATION_FRONTEND=ROLLED_BACK')
+        raise
+
+def main():
+    LOCK.parent.mkdir(parents=True,exist_ok=True)
+    with LOCK.open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        deploy_edge()
+        deploy_frontend()
+    print('AI_UI_LOCALIZATION=DEPLOYED')
+    print('CONTEXTUAL_AR_EN_TRANSLATION=ENABLED')
+    print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
+    print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
+    print('SOCIAL_IMAGE=1200x630_NATURAL_RATIO')
+    print('DATABASE_SCHEMA=UNCHANGED')
+    print('NON_FRONTEND_SERVICES=UNCHANGED')
+
+if __name__=='__main__':
+    try:main()
+    except Exception as error:
+        safe={'OVH_ENV_MISSING','OVH_ANON_KEY_MISSING','CLOUDFLARE_ENV_NOT_ACTIVE',
+         'CLOUDFLARE_OVERLAY_NOT_PRIVATE','EDGE_LIVE_MOUNT_INVALID','EDGE_MAIN_MISSING',
+         'EDGE_COMPOSE_MOUNT_MISMATCH','EDGE_SOURCE_NOT_STAGED','EDGE_RELEASE_COLLISION',
+         'EDGE_OVERLAY_SOURCE_NOT_UNIQUE','EDGE_FUNCTIONS_MOUNT_AMBIGUOUS','DOCKER_SERVICE_SET_CHANGED',
+         'UNRELATED_SERVICE_CHANGED','EDGE_ENV_CHANGED','EDGE_VOLUME_COUNT_CHANGED',
+         'EDGE_FUNCTIONS_MOUNT_CHANGED','UNRELATED_EDGE_VOLUME_CHANGED','EDGE_FUNCTIONS_MOUNT_MISSING',
+         'EDGE_SERVICE_CONFIG_CHANGED','EDGE_AUTH_PROBE_FAILED','FRONTEND_LIVE_MOUNT_INVALID',
+         'FRONTEND_NOT_IMMUTABLE_RELEASE','FRONTEND_OVERLAY_MISSING','FRONTEND_OVERLAY_BIND_MISMATCH',
+         'ACTIVE_FRONTEND_UNEXPECTED','FRONTEND_FILES_MISSING','NATURAL_SOCIAL_IMAGE_INVALID',
+         'FRONTEND_RELEASE_COLLISION','SOCIAL_META_MISSING_og:image','SOCIAL_META_MISSING_og:image:secure_url',
+         'SOCIAL_META_MISSING_twitter:image','FRONTEND_INDEX_NOT_PATCHED','CADDY_NOT_RUNNING',
+         'LIVE_FRONTEND_INDEX_FAILED','LIVE_LANGUAGE_JS_HASH_FAILED','LIVE_SOCIAL_IMAGE_HASH_FAILED',
+         'COMMAND_FAILED'}
+        print('UI_TRANSLATION_DEPLOY=FAILED_'+phase.upper()+'_'+
+              (str(error) if str(error) in safe else 'UNEXPECTED'),file=sys.stderr)
+        raise SystemExit(1)
