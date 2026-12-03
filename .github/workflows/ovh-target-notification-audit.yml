@@ -1,0 +1,47 @@
+name: OVH Target Notification Delivery Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ops/ovh-target-notification-audit.py'
+      - '.github/workflows/ovh-target-notification-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ovh-target-notification-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage read-only audit
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage=/home/ubuntu/neis-backups/target-notification-audit
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-target-notification-audit.py "$target:$stage/audit.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "chmod 700 '$stage/audit.py'"
+      - name: Read target notification state
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "TARGET_EMAIL='jb5368248@gmail.com' python3 /home/ubuntu/neis-backups/target-notification-audit/audit.py"
