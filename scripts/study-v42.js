@@ -176,7 +176,7 @@
         <span class="avatar">${esc(initials(author.full_name||'Student'))}</span>
         <div class="study-author-copy">
           <b>${esc(author.full_name||tr('NEIS Student','طالب NEIS'))}</b>
-          <small>@${esc(author.username||'student')} · ${esc(languageLabel(resource.language))}</small>
+          <small>${window.NEISI18N?.usernameMarkup(author.username||'student')||('<bdi dir="ltr">@'+esc(author.username||'student')+'</bdi>')} · ${esc(languageLabel(resource.language))}</small>
         </div>
       </div>
 
