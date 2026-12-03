@@ -212,7 +212,7 @@
         ${commentAvatar(profile)}
         <div class="article-comment-identity">
           <b>${esc(profile.full_name||tr('NEIS Student','طالب NEIS'))}</b>
-          <small>${profile.username?`@${esc(profile.username)} · `:''}${commentTime(item.created_at)}${item.updated_at&&new Date(item.updated_at)-new Date(item.created_at)>1000?` · ${tr('edited','معدّل')}`:''}</small>
+          <small>${profile.username?(window.NEISI18N?.usernameMarkup(profile.username)+' · '):''}${commentTime(item.created_at)}${item.updated_at&&new Date(item.updated_at)-new Date(item.created_at)>1000?` · ${tr('edited','معدّل')}`:''}</small>
         </div>
       </div>
       <p class="article-comment-body" dir="auto">${esc(item.body)}</p>
@@ -420,7 +420,7 @@
   }
   function articleSharePersonRow(person,selected){
     const name=person.full_name||tr('NEIS Student','طالب NEIS'),initials=String(name).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-    return `<button type="button" class="article-share-person ${selected?'selected':''}" data-article-share-person="${esc(String(person.id))}" aria-pressed="${selected?'true':'false'}"><span class="article-share-avatar">${esc(initials||'NC')}</span><span><b>${esc(name)}</b><small>@${esc(person.username||'student')}${person.branch?' · '+esc(person.branch):''}</small></span><i>${selected?'✓':''}</i></button>`;
+    return `<button type="button" class="article-share-person ${selected?'selected':''}" data-article-share-person="${esc(String(person.id))}" aria-pressed="${selected?'true':'false'}"><span class="article-share-avatar">${esc(initials||'NC')}</span><span><b>${esc(name)}</b><small>${window.NEISI18N?.usernameMarkup(person.username||'student')||('<bdi dir="ltr">@'+esc(person.username||'student')+'</bdi>')}${person.branch?' · '+esc(window.NEISI18N?.formatBranch(person.branch,state.lang)??person.branch):''}</small></span><i>${selected?'✓':''}</i></button>`;
   }
   function openArticleConnectionShare(article,title){
     document.querySelector('#articleConnectionShareOverlay')?.remove();
