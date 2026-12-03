@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ovh-restore-home-boys-original-ratio-20261203.yml'
       - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
       - 'assets/share-link/home-boys-original.jpg'
+      - 'index.html'
   workflow_dispatch:
 permissions:
   contents: read
@@ -67,7 +68,7 @@ jobs:
           import io, time, urllib.request
           from PIL import Image
           root='https://neiscircle.site'
-          image_url=root+'/assets/share-link/home-boys-original.jpg?v=20261119-authentic-proportions'
+          image_url=root+'/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
           def get(path):
               request=urllib.request.Request(
                   root+path,
@@ -88,7 +89,7 @@ jobs:
                   assert '<meta property="og:image:width" content="1491">' in html
                   assert '<meta property="og:image:height" content="1055">' in html
                   assert '<title>' in html and 'name="description"' in html
-                  image_status,image_mime,image_data=get('/assets/share-link/home-boys-original.jpg?v=20261119-authentic-proportions')
+                  image_status,image_mime,image_data=get('/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055')
                   assert image_status==200 and image_mime.startswith('image/jpeg'), image_mime
                   with Image.open(io.BytesIO(image_data)) as image:
                       assert image.format=='JPEG' and image.size==(1491,1055), image.size
