@@ -695,40 +695,16 @@
         }
       });
     });
-    const search=document.querySelector('#view #connectionSearch');
-    if(search&&!document.querySelector('#view #connectionSchoolFilter')){
-      const searchLabel=search.closest('label');
-      const label=document.createElement('label');label.className='field multi-school-connection-filter';
-      const caption=document.createElement('span');caption.textContent=text('School / University','المدرسة / الجامعة');
-      const select=document.createElement('select');select.id='connectionSchoolFilter';
-      select.innerHTML=`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
-      select.value=state.connectionsSchoolFilter||'all';
-      select.addEventListener('change',()=>{state.connectionsSchoolFilter=select.value;applyConnectionSchoolFilter()});
-      const toolbar=document.createElement('div');toolbar.className='connections-toolbar';
-      if(searchLabel?.parentNode){searchLabel.parentNode.insertBefore(toolbar,searchLabel);toolbar.append(searchLabel,label)}
-      else label.classList.add('connections-toolbar-orphan');
-    }
     const tabs=document.querySelector('#view .connections-tabs');
     const grid=tabs?.nextElementSibling;
     if(grid?.classList.contains('grid-3'))grid.classList.add('people-grid','connections-people-grid');
-    applyConnectionSchoolFilter();
   }
-  function applyConnectionSchoolFilter(){
-    const filter=state.connectionsSchoolFilter||'all';
-    const members=new Map((state.members||[]).map(p=>[String(p.id),p]));
-    document.querySelectorAll('#view #connectionSchoolFilter').forEach(select=>{if(select.value!==filter)select.value=filter});
-    document.querySelectorAll('#view #connectionSearch').forEach(()=>{
-      document.querySelectorAll('#view article[data-open-profile]').forEach(card=>{
-        const p=members.get(String(card.dataset.openProfile));
-        card.hidden=!!(filter!=='all'&&p&&schoolKey(schoolOf(p))!==schoolKey(filter));
-      });
-    });
-  }
+
   const viewRoot=document.getElementById('view');
   if(viewRoot&&'MutationObserver' in window){
     // Ignore unrelated feed, chat, and media mutations. Re-decorate only
     // when profile cards, profile headers, or the Connections controls change.
-    const institutionSelector='.profile-hero, article[data-open-profile], #connectionSearch, .connections-tabs';
+    const institutionSelector='.profile-hero, article[data-open-profile], .connections-tabs';
     const containsInstitutionUi=node=>{
       if(!node||node.nodeType!==1)return false;
       return node.matches(institutionSelector)||!!node.querySelector?.(institutionSelector);
@@ -749,6 +725,5 @@
     institutionObserver.observe(viewRoot,{childList:true,subtree:true});
   }
   document.addEventListener('click',event=>{if(event.target?.closest?.('[data-open-profile]'))setTimeout(decorateInstitutionUi,0)});
-  document.addEventListener('input',event=>{if(event.target?.id==='connectionSearch')setTimeout(decorateInstitutionUi,0)});
   window.NEIS_MULTI_SCHOOL={schoolOf,authorMeta,refresh:()=>loadLiveData()};
 })();
