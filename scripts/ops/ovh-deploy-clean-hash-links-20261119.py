@@ -28,8 +28,7 @@ SLUGS = (
 BRIDGE = '<script src="scripts/hash-route-open-v1.js?v=20261119-clean-links" defer></script>'
 OLD_CADDY = 'try_files {path} /index.html'
 MARKER = '# NEIS CLEAN HASH PREVIEWS (15 static social metadata endpoints)'
-MAIN_IMAGE_URL = 'https://neiscircle.site/assets/share/home-main.webp?v=20261130-main-students'
-CIRCLES_IMAGE_URL = 'https://neiscircle.site/assets/share-link/circles.webp?v=20261130-approved-art'
+SOCIAL_META_RE = re.compile(r'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>\s*', re.I)
 
 def replace_meta(html, key, value):
     pattern = r'(<meta (?:property|name)="' + re.escape(key) + r'" content=")[^"]*(")'
@@ -38,6 +37,11 @@ def replace_meta(html, key, value):
     return updated
 
 def build_caddy(config):
+    # Be safe to run again after the first clean-route deployment.
+    if MARKER in config:
+        require(all(("rewrite /"+slug+" /"+slug+".html") in config for slug in SLUGS),
+                'CADDY_CLEAN_ROUTE_RULES_INCOMPLETE')
+        return config
     # Exact rewrites run before try_files according to Caddy directive order.
     pos=config.index(OLD_CADDY)
     start=config.rfind('\n',0,pos)+1
@@ -70,11 +74,11 @@ def main():
         photo=STAGE/'assets'/(slug+'.webp')
         require(meta.is_file() and photo.is_file(),'SHARE_FILE_MISSING_'+slug)
         data=meta.read_text()
-        if slug == 'circles':
-            require(CIRCLES_IMAGE_URL in data, 'CIRCLES_GIRLS_IMAGE_NOT_CONFIGURED')
+        require(not SOCIAL_META_RE.search(data), 'SOCIAL_PREVIEW_METADATA_PRESENT_'+slug)
         require(
-            'property="og:title"' in data
-            and 'property="og:image"' in data
+            '<title>' in data
+            and 'name="description"' in data
+            and 'rel="canonical"' in data
             and 'window.location.replace(' in data
             and 'https://neiscircle.site/'+slug+'"' in data
             and '#/'+slug in data,
@@ -101,20 +105,23 @@ def main():
     old_config=config_path.read_text()
     require(source.is_dir() and source.parent==RELEASES
             and old_overlay.count(str(source))==1,'LIVE_FRONTEND_UNEXPECTED')
-    require(old_config.count(OLD_CADDY)==1
-            and MARKER not in old_config,'CADDY_FALLBACK_CHANGED')
+    if MARKER in old_config:
+        require(all(("rewrite /"+slug+" /"+slug+".html") in old_config for slug in SLUGS),
+                'CADDY_CLEAN_ROUTE_RULES_INCOMPLETE')
+    else:
+        require(old_config.count(OLD_CADDY)==1,'CADDY_FALLBACK_CHANGED')
     existing_index=(source/'index.html').read_text()
-    require(BRIDGE not in existing_index and
-            'section-share-router-v1.js?v=20261119-sharing' not in existing_index,
-            'UNEXPECTED_PREVIOUS_SHARE_ROUTER')
-    require(MAIN_IMAGE_URL in existing_index and
-            MAIN_IMAGE_URL in replace_meta(existing_index, 'og:image', MAIN_IMAGE_URL),
-            'ROOT_MAIN_STUDENT_IMAGE_NOT_CONFIGURED')
+    require(not SOCIAL_META_RE.search(existing_index),'ROOT_SOCIAL_PREVIEW_METADATA_PRESENT')
+    require('<title>' in existing_index and 'name="description"' in existing_index
+            and 'rel="canonical"' in existing_index,'ROOT_SEARCH_METADATA_MISSING')
+    require(existing_index.count(BRIDGE)<=1,'DUPLICATE_HASH_ROUTE_BRIDGE')
     for required in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
                      'original-tab-20261119','assets/share/home-main.webp'):
         require(required in existing_index,'LIVE_APP_FEATURE_MISSING_'+required)
     for slug in SLUGS:
-        require(not (source/(slug+'.html')).exists(),'EXISTING_PAGE_COLLISION_'+slug)
+        existing_page=source/(slug+'.html')
+        require(not existing_page.exists() or existing_page.is_file(),
+                'EXISTING_SHARE_ROUTE_NOT_FILE_'+slug)
     count=sum(p.is_file() for p in source.rglob('*'))
     require(count>100,'CURRENT_RELEASE_INCOMPLETE')
     dest=RELEASES/('clean-hash-links-'+revision)
@@ -128,18 +135,25 @@ def main():
         shutil.copy2(STAGE/'assets'/(slug+'.webp'),folder/(slug+'.webp'))
     shutil.copy2(bridge,temp/'scripts/hash-route-open-v1.js')
     require(existing_index.count('</body>')==1,'HTML_BODY_NOT_FOUND')
-    modified=existing_index
-    for key in ('og:image','og:image:secure_url','twitter:image'):
-        modified=replace_meta(modified,key,MAIN_IMAGE_URL)
-    modified=replace_meta(modified,'og:image:alt','NEIS Circle student community – three students learning together')
-    modified=modified.replace('</body>','  '+BRIDGE+'\n</body>',1)
+    modified=SOCIAL_META_RE.sub('',existing_index)
+    if BRIDGE not in modified:
+        modified=modified.replace('</body>','  '+BRIDGE+'\n</body>',1)
     (temp/'index.html').write_text(modified)
+    # Clean every static route, public landing page and document in this
+    # release, not only the root or the 15 known extensionless routes.
+    for html_path in temp.rglob('*.html'):
+        original=html_path.read_text(encoding='utf-8')
+        cleaned=SOCIAL_META_RE.sub('',original)
+        if cleaned!=original:
+            html_path.write_text(cleaned,encoding='utf-8')
+        require(not SOCIAL_META_RE.search(html_path.read_text(encoding='utf-8')),
+                'SOCIAL_PREVIEW_METADATA_REMAINS_'+str(html_path.relative_to(temp)))
     for src in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
                 'scripts/pwa-install-v117.js','styles/ui-v14.css',
                 'assets/email-logo.png','assets/share/home-main.webp','favicon.ico'):
         require(sha(temp/src)==sha(source/src),'UNRELATED_ASSET_CHANGED_'+src)
-    require(sum(p.is_file() for p in temp.rglob('*'))==count+len(SLUGS)*2+1,
-            'FRONTEND_FILE_COUNT_CHANGED')
+    require(sum(p.is_file() for p in temp.rglob('*'))>=count,
+            'FRONTEND_FILE_COUNT_SHRANK')
     temp.rename(dest)
     old_release_path=STAGE/('previous-release-'+revision+'.txt')
     old_config_path=STAGE/('previous-caddy-'+revision+'.txt')
@@ -155,11 +169,13 @@ def main():
         cid=run(COMPOSE+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         html=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=30)
-        require(BRIDGE in html and MAIN_IMAGE_URL in html and
-                'assets/share/home-main.webp' in html,
-                'LIVE_APP_CHANGED_OR_MISSING_BRIDGE_OR_MAIN_IMAGE')
-        circles_page=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/circles.html'],timeout=25)
-        require(CIRCLES_IMAGE_URL in circles_page,'LIVE_CIRCLES_GIRLS_IMAGE_INVALID')
+        require(BRIDGE in html and 'scripts/03-auth-i18n.js' in html
+                and not SOCIAL_META_RE.search(html),
+                'LIVE_APP_OR_SOCIAL_METADATA_INVALID')
+        for slug in SLUGS:
+            page=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/'+slug+'.html'],timeout=25)
+            require(not SOCIAL_META_RE.search(page) and 'window.location.replace(' in page,
+                    'LIVE_ROUTE_SOCIAL_METADATA_OR_REDIRECT_INVALID_'+slug)
         for slug in SLUGS:
             live_hash=run(DOCKER+['exec',cid,'sha256sum',
                               '/srv/neis-circle/assets/share-link/'+slug+'.webp'],
@@ -168,8 +184,9 @@ def main():
                     'LIVE_IMAGE_HASH_WRONG_'+slug)
         # Exact section matchers serve metadata; every other path keeps the SPA.
         updated=build_caddy(old_config)
-        config_path.write_text(updated)
-        changed_caddy=True
+        if updated!=old_config:
+            config_path.write_text(updated)
+            changed_caddy=True
         container_conf=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=20)
         require(container_conf==updated,'CONTAINER_CADDY_MOUNT_NOT_UPDATED')
         print('HOST_CONFIG_HAS_FEED_RULE='+str('rewrite /feed /feed.html' in updated))
@@ -189,15 +206,16 @@ def main():
                    '--resolve','neiscircle.site:443:127.0.0.1',
                    'https://neiscircle.site/feed'],timeout=18)
         print('LIVE_CADDY_PROBE_HEADER='+str('x-neis-share-probe: active' in probe.lower()))
-        print('LIVE_CADDY_PROBE_OG_HOME='+str('content="https://neiscircle.site/"' in probe))
-        # Verify the direct OVH origin before exposing the new release publicly.
-        for slug in ('feed','articles','study','messages','games'):
+        print('LIVE_CADDY_PROBE_SOCIAL_METADATA='+str(bool(SOCIAL_META_RE.search(probe))))
+        # Verify every extensionless route serves the original app handoff,
+        # without publishing crawler-facing Open Graph or Twitter cards.
+        for slug in SLUGS:
             page=run(['curl','-ksSL','--connect-timeout','8','--max-time','12',
                       '--resolve','neiscircle.site:443:127.0.0.1',
                       'https://neiscircle.site/'+slug],timeout=17)
-            require('<meta property="og:url" content="https://neiscircle.site/'+slug+'">' in page
-                    and 'window.location.replace(' in page,
-                    'OVH_ORIGIN_CLEAN_SHARE_FAILED_'+slug)
+            require(not SOCIAL_META_RE.search(page) and '<title>' in page
+                    and 'name="description"' in page and 'window.location.replace(' in page,
+                    'OVH_ORIGIN_CLEAN_ROUTE_FAILED_'+slug)
         print('OVH_ORIGIN_CLEAN_SHARE_CHECK=PASS')
     except Exception:
         if changed_caddy:
@@ -214,11 +232,9 @@ def main():
     print('CLEAN_SECTION_LINKS=DEPLOYED_INTERNAL_CHECK_PASS')
     print('ORIGINAL_HASH_APP_NAVIGATION=RETAINED')
     print('NO_VISIBLE_ADDITIONAL_PAGES=YES')
-    print('ROOT_MAIN_IMAGE=THREE_STUDENTS_VERIFIED')
-    print('CIRCLES_IMAGE=TWO_GIRLS_VERIFIED')
+    print('ALL_HTML_SOCIAL_PREVIEW_METADATA=REMOVED')
     print('ORIGINAL_APP_HOME_ARTWORK=UNCHANGED')
-    print('ORIGINAL_IMAGE_ASPECT_RATIOS=RESTORED_FOR_OG')
-    print('PUBLIC_SOCIAL_SHARE_LINKS='+str(len(SLUGS)))
+    print('PUBLIC_CLEAN_SECTION_ROUTES='+str(len(SLUGS)))
     print('STUDENT_DATA_AND_AUTH=UNCHANGED')
 if __name__=='__main__':
     try:main()
