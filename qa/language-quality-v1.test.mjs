@@ -34,7 +34,7 @@ try{
   assert.equal(await page.locator('select option').first().innerText(),'مفتوح — اختيار','same word localized in select-option context');
   assert.equal(await page.locator('.post h3').innerText(),'My student title');
   assert.equal(await page.locator('.post > p').innerText(),'This is a student-written post.');
-  assert.equal(await page.locator('.message-text').innerText(),'Student message remains untouched');
+  assert.equal(await page.locator('.message-text').innerText(),'Student message remains untouched.');
   assert.ok(sent.length>0,'Arabic switch calls AI endpoint');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('student-written')&&!i.text.includes('student title'))),'user-generated text never reaches AI');
   await page.evaluate(()=>{state.lang='en';applyPrefs();render()});
