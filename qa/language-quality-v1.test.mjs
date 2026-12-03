@@ -37,7 +37,6 @@ try{
   // Arabic→English and English→Arabic items at the same time.
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
   await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
-  await page.waitForFunction(()=>sentCount()>=2,{timeout:5000}).catch(()=>{});
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'جامعة المنصورة الأهلية','institution option receives contextual Arabic');
   assert.equal(await page.locator('#obSchool').inputValue(),'Mansoura National University','stored school value stays canonical English');
