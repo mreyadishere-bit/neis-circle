@@ -102,13 +102,24 @@ def deploy_edge():
     require(len(live)==1 and live[0].is_dir(),'EDGE_LIVE_MOUNT_INVALID')
     old=live[0]
     require((old/'main'/'index.ts').is_file(),'EDGE_MAIN_MISSING')
-    require(edge_mount(before).get('source')==str(old),'EDGE_COMPOSE_MOUNT_MISMATCH')
+    active_mount=edge_mount(before)
+    configured_source=str(active_mount.get('source') or '')
+    require(bool(configured_source),'EDGE_COMPOSE_MOUNT_SOURCE_MISSING')
+    configured_path=Path(configured_source)
+    if not configured_path.is_absolute():
+        configured_path=ROOT/configured_path
+    live_resolved=old.resolve()
+    configured_resolved=configured_path.resolve()
+    print('EDGE_MOUNT_LIVE='+str(old))
+    print('EDGE_MOUNT_COMPOSE='+configured_source)
+    print('EDGE_MOUNT_CANONICAL_MATCH='+str(live_resolved==configured_resolved))
+    require(live_resolved==configured_resolved,'EDGE_COMPOSE_MOUNT_MISMATCH')
     source=STAGE/'index.ts'
     require(source.is_file() and 'Deno.serve' in source.read_text(),'EDGE_SOURCE_NOT_STAGED')
     require(not EDGE_DEST.exists(),'EDGE_RELEASE_COLLISION')
     overlay_before=EDGE_OVERLAY.read_bytes()
     text=overlay_before.decode('utf-8')
-    require(text.count(str(old))==1,'EDGE_OVERLAY_SOURCE_NOT_UNIQUE')
+    require(text.count(configured_source)==1,'EDGE_OVERLAY_SOURCE_NOT_UNIQUE')
     backup=STAGE/'edge-overlay.before'
     backup.write_bytes(overlay_before);backup.chmod(0o600)
     phase='edge_build'
@@ -116,13 +127,13 @@ def deploy_edge():
     shutil.copytree(old,EDGE_DEST)
     (EDGE_DEST/'ui-translation').mkdir(parents=True,exist_ok=True)
     shutil.copy2(source,EDGE_DEST/'ui-translation'/'index.ts')
-    updated=text.replace(str(old),str(EDGE_DEST),1)
+    updated=text.replace(configured_source,str(EDGE_DEST),1)
     temp=Path(str(EDGE_OVERLAY)+'.tmp-'+RUN+'-'+ATTEMPT)
     fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,'w',encoding='utf-8') as stream:stream.write(updated)
     os.replace(temp,EDGE_OVERLAY)
     try:
-        verify_edge_config(before,config(),old,EDGE_DEST)
+        verify_edge_config(before,config(),configured_path,EDGE_DEST)
         run(compose_args()+['config','--quiet'],timeout=55)
         phase='edge_activate'
         run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=150)
