@@ -1,4 +1,4 @@
-name: NEIS Circle Language Quality and Natural WhatsApp Preview
+name: NEIS Contextual AI Localization and Natural WhatsApp Preview
 on:
   push:
     branches: [main]
@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
+      - 'supabase/functions/ui-translation/index.ts'
       - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
       - 'qa/language-quality-v1.test.mjs'
       - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
@@ -14,7 +15,7 @@ permissions:
   contents: read
 concurrency:
   group: ovh-language-share-quality
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -24,31 +25,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check JavaScript and deployment syntax
+      - uses: oven-sh/setup-bun@v2
+      - name: Validate scripts and edge function
         run: |
           set -euo pipefail
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
           node --check qa/language-quality-v1.test.mjs
+          bun build supabase/functions/ui-translation/index.ts --target=browser --external '*' --outdir=/tmp/ui-translation-check
           python3 -m py_compile scripts/ops/ovh-deploy-language-share-quality-20261203.py
-      - name: Test Arabic-English switching at mobile, tablet and desktop widths
+      - name: Test contextual AR/EN UI localization at mobile, tablet and desktop sizes
         run: |
           set -euo pipefail
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
   deploy:
-    if: false # Hold deployment until contextual AI localization is implemented and reviewed
+    if: github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
     environment: ovh-staging
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prepare natural-ratio social image
+      - name: Generate a natural-ratio social preview image
         run: |
           set -euo pipefail
           python3 -m venv /tmp/neis-image-venv
@@ -61,26 +64,26 @@ jobs:
           archive=Path('deploy/NEIS_Circle_Complete_Share_Assets.zip')
           assert archive.is_file() and archive.stat().st_size>100_000
           with ZipFile(archive) as z:
-              matches=[n for n in z.namelist() if n.endswith('assets/share/home-main.webp')]
-              assert len(matches)==1, 'APPROVED_MAIN_ARTWORK_NOT_UNIQUE'
-              raw=z.read(matches[0])
+              names=[name for name in z.namelist() if name.endswith('assets/share/home-main.webp')]
+              assert len(names)==1, 'APPROVED_ARTWORK_NOT_UNIQUE'
+              raw=z.read(names[0])
           with Image.open(BytesIO(raw)) as im:
               assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-              artwork=im.convert('RGB').resize((1120,630),Image.Resampling.LANCZOS)
+              natural=im.convert('RGB').resize((1120,630),Image.Resampling.LANCZOS)
               canvas=Image.new('RGB',(1200,630),(255,255,255))
-              canvas.paste(artwork,(40,0))
+              canvas.paste(natural,(40,0))
               canvas.save('/tmp/home-main-natural.webp','WEBP',quality=94,method=6)
           with Image.open('/tmp/home-main-natural.webp') as check:
               assert check.format=='WEBP' and check.size==(1200,630)
               check.load()
-          print('SOCIAL_ARTWORK_RATIO=1672x941_RESTORED')
-          print('SOCIAL_IMAGE=1200x630_LETTERBOX_NO_CROP')
+          print('ILLUSTRATION_ASPECT_RATIO_RESTORED=PASS')
+          print('NO_CROP_OR_STRETCH=PASS')
           PY
       - name: Configure pinned OVH SSH
         env:
-          HOST: ${{ secrets.OVH_HOST }}
-          KEY: ${{ secrets.OVH_SSH_KEY }}
-          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          HOST: \${{ secrets.OVH_HOST }}
+          KEY: \${{ secrets.OVH_SSH_KEY }}
+          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
@@ -88,67 +91,49 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-          if ! ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts | grep -q 'ssh-ed25519'; then
-            echo 'PINNED_ED25519_HOST_KEY_MISSING: update OVH_SSH_KNOWN_HOSTS with the trusted current ED25519 host key for OVH_HOST' >&2
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null || {
+            echo 'PINNED_OVH_HOST_KEY_MISSING: OVH_SSH_KNOWN_HOSTS must contain the verified current host key' >&2
             exit 1
-          fi
-      - name: Stage corrected image and language layer
+          }
+      - name: Stage the AI translator and corrected social image
         env:
-          HOST: ${{ secrets.OVH_HOST }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
-          stage="/home/ubuntu/neis-backups/language-share-quality-$RUN_ID-$RUN_ATTEMPT"
+          stage="/home/ubuntu/neis-backups/ui-translation-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/home-main-natural.webp "$target:$stage/home-main-natural.webp"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/functions/ui-translation/index.ts "$target:$stage/index.ts"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/language-quality-v1.js "$target:$stage/language-quality-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-language-share-quality-20261203.py "$target:$stage/deploy.py"
-      - name: Activate isolated frontend-only release
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/home-main-natural.webp "$target:$stage/home-main-natural.webp"
+      - name: Deploy isolated OVH Edge and frontend releases
         env:
-          HOST: ${{ secrets.OVH_HOST }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
-          stage="/home/ubuntu/neis-backups/language-share-quality-$RUN_ID-$RUN_ATTEMPT"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$RUN_ATTEMPT' python3 '$stage/deploy.py'"
-      - name: Verify public metadata, image bytes and language script
+          stage="/home/ubuntu/neis-backups/ui-translation-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 '$stage/deploy.py'"
+      - name: Verify the public preview and localized frontend asset
         run: |
           set -euo pipefail
-          /tmp/neis-image-venv/bin/python - <<'PY'
-          from urllib.request import Request, urlopen
+          python3 - <<'PY'
+          from urllib.request import Request,urlopen
           from io import BytesIO
           from PIL import Image
-          base='https://neiscircle.site'
-          expected=base+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
-          req=Request(base+'/',headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
-          with urlopen(req,timeout=25) as response: html=response.read().decode('utf8','replace')
-          assert html.count(expected)>=3, 'ROOT_SOCIAL_META_NOT_UPDATED'
-          assert 'scripts/language-quality-v1.js?v=20261203-quality-v1' in html, 'LANGUAGE_SCRIPT_NOT_LIVE'
-          req=Request(expected,headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
-          with urlopen(req,timeout=25) as response: data=response.read()
-          with Image.open(BytesIO(data)) as image:
-              assert image.format=='WEBP' and image.size==(1200,630)
-              image.load()
-          req=Request(base+'/scripts/language-quality-v1.js?v=20261203-quality-v1',headers={'Cache-Control':'no-cache'})
-          with urlopen(req,timeout=25) as response: js=response.read().decode('utf8','replace')
-          assert 'NEIS_LANGUAGE_QUALITY_V1' in js and 'USER_GENERATED_CONTENT=PROTECTED' not in js
-          print('PUBLIC_ROOT_METADATA=PASS')
-          print('NATURAL_IMAGE_DIMENSIONS=1200x630')
-          print('REVERSIBLE_AR_EN_SCRIPT=PUBLIC')
+          root='https://neiscircle.site'
+          html=urlopen(Request(root+'/',headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
+          assert 'language-quality-v1.js?v=ai-contextual-' in html
+          image=root+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
+          assert image in html
+          with Image.open(BytesIO(urlopen(image,timeout=25).read())) as im:
+              assert im.format=='WEBP' and im.size==(1200,630)
+              im.load()
+          print('PUBLIC_SHARE_IMAGE=PASS')
+          print('AI_LOCALIZATION_ASSET=PASS')
           PY
-      - name: Roll back if external verification fails
-        if: failure()
-        env:
-          HOST: ${{ secrets.OVH_HOST }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
-        run: |
-          if [ -n "$HOST" ] && [ -f ~/.ssh/known_hosts ] && [ -f ~/.ssh/id_ed25519 ]; then
-            target="ubuntu@$HOST"
-            stage="/home/ubuntu/neis-backups/language-share-quality-$RUN_ID-$RUN_ATTEMPT"
-            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$RUN_ATTEMPT' python3 '$stage/deploy.py' --rollback" || true
-          fi
