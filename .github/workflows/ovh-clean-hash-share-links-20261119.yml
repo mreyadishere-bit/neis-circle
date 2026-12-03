@@ -1,4 +1,4 @@
-name: Disable Social Preview Metadata and Keep Clean Section URLs 20261203
+name: Restore Original Social Preview Cards and Clean Hash Navigation 20261203
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
-      - name: Generate clean route handoffs without social preview metadata
+      - name: Generate original-aspect-ratio OG images and instant app redirects
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/ops/build-clean-hash-previews-20261119.py scripts/ops/ovh-deploy-clean-hash-links-20261119.py scripts/ops/ovh-rollback-clean-hash-links-20261119.py
@@ -40,19 +40,19 @@ jobs:
           for slug,info in mapping.items():
               page=(root/'html'/(slug+'.html')).read_text()
               assert 'window.location.replace(' in page and '#/'+slug in page
-              assert not re.search(r'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',page,re.I)
-              assert '<title>' in page and 'name="description"' in page
-              assert info['url'] in page and 'rel="canonical"' in page
+              assert 'og:image:width' in page and 'og:image:height' in page
+              assert info['og_image'] in page and info['url'] in page
               with Image.open(root/'assets/share-link'/(slug+'.webp')) as im:
                   assert im.size==(1200,630) and im.format=='WEBP'
               assert info['corrected_artwork_width']<=1200
           assert 'hash-route-open-v1.js' in Path('index.html').read_text()
           root_index=Path('index.html').read_text()
           assert 'original-tab-20261119' in root_index
-          assert not re.search(r'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',root_index,re.I)
+          assert 'https://neiscircle.site/assets/share/home-main.webp?v=20261130-main-students' in root_index
+          assert mapping['circles']['og_image']=='https://neiscircle.site/assets/share-link/circles.webp?v=20261130-approved-art'
           circles_page=(root/'html'/'circles.html').read_text()
-          assert not re.search(r'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',circles_page,re.I)
-          print('CLEAN_ROUTE_HANDOFFS_AND_DISABLED_SOCIAL_METADATA=PASS')
+          assert 'assets/share-link/circles.webp?v=20261130-approved-art' in circles_page
+          print('CLEAN_SHARE_ASPECT_RATIO_AND_METADATA_CHECK=PASS')
           PY
       - name: Set up existing private OVH SSH credentials
         env:
@@ -66,7 +66,7 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-      - name: Stage 15 clean route documents, retained artwork assets and hash router
+      - name: Stage only 15 social preview pages, corrected images and tiny hash router
         env:
           HOST: ${{ secrets.OVH_HOST }}
         run: |
@@ -76,7 +76,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/neis-share-build/html/*.html "ubuntu@$HOST:$dest/html/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/neis-share-build/assets/share-link/*.webp "ubuntu@$HOST:$dest/assets/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/hash-route-open-v1.js "ubuntu@$HOST:$dest/hash-route-open-v1.js"
-      - name: Deploy immutable sanitized frontend release and preserve existing Caddy routing
+      - name: Deploy immutable preview-enabled release and preserve existing Caddy routing
         env:
           HOST: ${{ secrets.OVH_HOST }}
           GITHUB_SHA: ${{ github.sha }}
@@ -101,7 +101,7 @@ jobs:
                     'TITLE',titles[:1],'SOCIAL_META_COUNT',len(social),
                     'BYTES',len(body))
           PY
-      - name: Externally verify 15 clean routes without OG or Twitter preview cards
+      - name: Externally verify 15 clean URLs, 15 OG previews and original app
         run: |
           python3 - <<'PY'
           import urllib.request,time,re
@@ -118,30 +118,33 @@ jobs:
                   for slug in slugs:
                       status,url,mime,bytes_=fetch('/'+slug)
                       html=bytes_.decode('utf8','replace')
-                      social=re.findall(r'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',html,re.I)
                       print('LIVE_SHARE_DEBUG',slug,'HTTP',status,'MIME',mime,
                             'TITLE',re.findall(r'<title>([^<]*)',html)[:1],
-                            'SOCIAL_META_COUNT',len(social),
+                            'OG_URL',re.findall(r'<meta property="og:url" content="([^"]*)"',html)[:1],
+                            'OG_IMAGE',re.findall(r'<meta property="og:image" content="([^"]*)"',html)[:1],
                             'REDIRECT', ('window.location.replace' in html))
                       assert status==200 and mime.startswith('text/html'),(slug,mime)
-                      assert not social,slug
-                      assert '<title>' in html and 'name="description"' in html,slug
-                      assert f'<link rel="canonical" href="{base}/{slug}">' in html,slug
+                      assert f'<meta property="og:url" content="{base}/{slug}">' in html,slug
+                      assert f'<meta property="og:image" content="{base}/assets/share-link/{slug}.webp?v=20261130-approved-art">' in html,slug
+                      assert '<meta name="twitter:card" content="summary_large_image">' in html,slug
                       assert "window.location.replace('/'+window.location.search+'#/"+slug+"')" in html,slug
                       assert 'An independent community for students' not in html,slug
+                      si,_,mi,image=fetch('/assets/share-link/'+slug+'.webp')
+                      assert si==200 and image[:4]==b'RIFF' and image[8:12]==b'WEBP',slug
                   sh,_,_,home=fetch('/')
                   assert sh==200 and b'scripts/hash-route-open-v1.js?v=20261119-clean-links' in home
-                  assert not re.search(rb'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',home,re.I)
+                  assert b'https://neiscircle.site/assets/share/home-main.webp?v=20261130-main-students' in home
                   circles_status,_,circles_mime,circles_html=fetch('/circles')
                   assert circles_status==200 and circles_mime.startswith('text/html')
-                  assert not re.search(rb'<meta\s+(?:property|name)="(?:og:|twitter:)[^"]*"[^>]*>',circles_html,re.I)
+                  assert b'https://neiscircle.site/assets/share-link/circles.webp?v=20261130-approved-art' in circles_html
+                  circles_img_status,_,_,circles_img=fetch('/assets/share-link/circles.webp')
+                  assert circles_img_status==200 and circles_img[:4]==b'RIFF' and circles_img[8:12]==b'WEBP'
                   assert b'scripts/user-activity-v1.js' in home and b'scripts/03-auth-i18n.js' in home
                   st,_,mt,old_app=fetch('/#/articles',user_agent='Mozilla/5.0')
                   assert st==200 and b'scripts/03-auth-i18n.js' in old_app
                   with urllib.request.urlopen('https://supabase.neiscircle.site/auth/v1/settings',timeout=16) as r:assert r.status==200
-                  print('NEIS_CLEAN_HASH_ROUTES_NO_SOCIAL_PREVIEWS=PASS')
-                  print('PUBLIC_CLEAN_SECTION_ROUTES='+str(len(slugs)))
-                  print('SOCIAL_PREVIEW_METADATA=DISABLED')
+                  print('NEIS_CLEAN_OG_HASH_ROUTES_EXTERNAL=PASS')
+                  print('PUBLIC_SOCIAL_PREVIEWS='+str(len(slugs)))
                   print('ORIGINAL_MAIN_AND_APP_STILL_LIVE=YES')
                   break
               except Exception as error:
