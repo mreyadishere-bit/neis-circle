@@ -1,7 +1,7 @@
 # Post-Auth-SMTP-fix verification run: read only, no outbound mail.
 #!/usr/bin/env python3
 """Read-only NEIS Circle email diagnostics. Never sends an email or prints secrets/recipients."""
-import json, re, socket, ssl, smtplib, subprocess, sys, urllib.request, urllib.error
+import json, re, socket, ssl, smtplib, subprocess, sys, urllib.request, urllib.error, urllib.parse
 from collections import Counter
 from pathlib import Path
 
@@ -66,6 +66,17 @@ def api_get(key,path):
     except urllib.error.HTTPError as e:return e.code,{}
     except Exception:return 0,{}
 
+def public_dns(name, record_type):
+    url="https://dns.google/resolve?name="+urllib.parse.quote(name,safe="._-")+" &type="+urllib.parse.quote(record_type)
+    url=url.replace(" ","")
+    try:
+        req=urllib.request.Request(url,headers={"accept":"application/dns-json","user-agent":"NEIS-Email-ReadOnly-Audit/1.0"})
+        with urllib.request.urlopen(req,timeout=12) as response:
+            data=json.loads(response.read(200000))
+        return int(data.get("Status",0)),[str(x.get("data","")).strip('"') for x in data.get("Answer",[]) if x.get("data")]
+    except Exception:
+        return -1,[]
+
 def main():
     supplied=json.load(sys.stdin)
     smtp_user=str(supplied.get("smtp_login") or "")
@@ -106,6 +117,30 @@ def main():
             with urllib.request.urlopen(req,timeout=12) as response:print(label+"_HTTP="+str(response.status))
         except urllib.error.HTTPError as e:print(label+"_HTTP="+str(e.code))
         except Exception as e:print(label+"_HTTP=UNREACHABLE_"+type(e).__name__.upper())
+
+    print("PUBLIC_DNS_CHECK=READ_ONLY")
+    for host,kind,label in (
+        ("neiscircle.site","NS","NAMESERVERS"),
+        ("neiscircle.site","TXT","ROOT_TXT"),
+        ("_dmarc.neiscircle.site","TXT","DMARC_TXT"),
+        ("brevo1._domainkey.neiscircle.site","CNAME","DKIM1_CNAME"),
+        ("brevo2._domainkey.neiscircle.site","CNAME","DKIM2_CNAME"),
+    ):
+        status,records=public_dns(host,kind)
+        if label=="NAMESERVERS":
+            safe=[re.sub(r"[^A-Za-z0-9.-]","",x)[:120] for x in records]
+            print("PUBLIC_DNS_"+label+"="+(",".join(safe) if safe else ("NO_ANSWER" if status==0 else "UNAVAILABLE")))
+        elif label=="ROOT_TXT":
+            has_code=any("brevo-code:cb197bc0ef5e26045a757c4cba4d1236" in x for x in records)
+            has_spf=any(x.lower().startswith("v=spf1") for x in records)
+            print("PUBLIC_DNS_ROOT_BREVO_CODE="+str(has_code).upper()+" SPF_PRESENT="+str(has_spf).upper())
+        elif label=="DMARC_TXT":
+            has_dmarc=any(x.lower().startswith("v=dmarc1") and "rua=" in x.lower() for x in records)
+            print("PUBLIC_DNS_DMARC_PRESENT_WITH_RUA="+str(has_dmarc).upper())
+        else:
+            expected=("b1.neiscircle-site.dkim.brevo.com" if label=="DKIM1_CNAME" else "b2.neiscircle-site.dkim.brevo.com")
+            found=any(x.rstrip(".").lower()==expected for x in records)
+            print("PUBLIC_DNS_"+label+"_MATCH="+str(found).upper())
 
     query="""select
       count(*) filter(where event_key like 'manual-content:%' and status='sent'),
@@ -228,6 +263,10 @@ def main():
             subject=re.sub(r"[^A-Za-z0-9 .,:_/@+\-]"," ",str(item.get("subject","")))[:120].strip()
             reason=re.sub(r"[^A-Za-z0-9 .,:_/@+\-]"," ",str(item.get("reason","")))[:100].strip()
             print("BREVO_ARTICLE_EVENT="+event+"|"+date+"|"+subject+"|"+reason)
+        grouped=Counter((str(x.get("subject","")).strip(),str(x.get("event","unknown")).lower()) for x in article_events)
+        for (subject,event),count in sorted(grouped.items()):
+            safe_subject=re.sub(r"[^A-Za-z0-9 .,:_/@+\-]"," ",subject)[:120].strip()
+            print("BREVO_ARTICLE_EVENT_COUNT="+event+"|"+str(count)+"|"+safe_subject)
     print("EMAIL_AUDIT_COMPLETE=YES")
 
 if __name__=="__main__":
