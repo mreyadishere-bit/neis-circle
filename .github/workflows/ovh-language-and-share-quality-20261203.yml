@@ -8,6 +8,8 @@ on:
       - 'supabase/functions/ui-translation/index.ts'
       - 'qa/language-quality-v1.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
+      - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
+      - 'package.json'
       - 'scripts/05-social.js'
       - 'scripts/multi-school-v1.js'
       - 'scripts/i18n-formatters-v1.js'
