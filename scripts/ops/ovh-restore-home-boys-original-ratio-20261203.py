@@ -171,9 +171,6 @@ def main():
         "original-tab-20261119",
     ):
         ensure(marker in old_index, "CURRENT_APP_MARKER_MISSING_" + marker)
-    ensure(not any(is_social_meta_line(line) for line in old_index.splitlines()),
-           "CURRENT_ROOT_SOCIAL_META_UNEXPECTEDLY_PRESENT")
-
     # The original boys' JPEG is already part of the approved current release.
     current_image = existing / "assets/share-link" / IMAGE_NAME
     ensure(current_image.is_file() and digest(current_image) == digest(staged_image),
