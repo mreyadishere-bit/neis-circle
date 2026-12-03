@@ -1,0 +1,63 @@
+name: OVH Auth Studio Block State Fix
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/main-admin-auth-studio-v5.js'
+      - 'scripts/ops/ovh-deploy-auth-studio-block-state-fix.py'
+      - 'qa/auth-studio-block-state.test.mjs'
+      - 'index.html'
+      - '.github/workflows/ovh-auth-studio-block-state-fix.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ovh-auth-studio-block-state-fix
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static regression and syntax checks
+        run: |
+          set -euo pipefail
+          node --check scripts/main-admin-auth-studio-v5.js
+          node qa/auth-studio-block-state.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-auth-studio-block-state-fix.py
+  deploy:
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage frontend-only release files
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage=/home/ubuntu/neis-backups/auth-studio-block-state-fix
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/main-admin-auth-studio-v5.js "$target:$stage/main-admin-auth-studio-v5.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-auth-studio-block-state-fix.py "$target:$stage/deploy.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "chmod 600 '$stage/main-admin-auth-studio-v5.js' && chmod 700 '$stage/deploy.py'"
+      - name: Deploy verified frontend release
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 /home/ubuntu/neis-backups/auth-studio-block-state-fix/deploy.py"
