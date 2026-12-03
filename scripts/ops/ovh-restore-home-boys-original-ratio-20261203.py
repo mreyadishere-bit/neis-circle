@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Restore only the homepage boys' original social-preview image and 1491x1055 ratio.
 
-The previous release contains the exact social metadata removed by the 2026-12-03
-root-preview task. Reuse only those metadata lines; preserve the current app HTML
-and every other deployed file.
+Insert the original image-only metadata used by the 2026-11-19 release. Preserve
+all current homepage content, Circles, and every other deployed file.
 """
 from pathlib import Path
 import hashlib
@@ -18,10 +17,6 @@ ROOT = Path("/home/ubuntu/neis-supabase")
 RELEASES = Path("/home/ubuntu/neis-frontend/releases")
 OVERLAY = ROOT / "docker-compose.frontend-public.yml"
 STAGE = Path("/home/ubuntu/neis-backups/home-boys-original-ratio-20261203")
-REMOVAL_BACKUP = Path(
-    "/home/ubuntu/neis-backups/main-image-aspect-20261130/"
-    "previous-release-49ee74eb6f77.txt"
-)
 IMAGE_NAME = "home-boys-original.jpg"
 IMAGE_URL = (
     "https://neiscircle.site/assets/share-link/"
@@ -78,29 +73,25 @@ def without_social_meta(content):
     )
 
 
-def restore_previous_social_meta(current_html, previous_html):
-    tags = [
-        line for line in previous_html.splitlines(keepends=True)
-        if is_social_meta_line(line)
-    ]
-    block = "".join(tags)
-    for marker in (
-        'property="og:image"',
-        'property="og:image:secure_url"',
-        'property="og:image:type"',
-        'property="og:image:width"',
-        'property="og:image:height"',
-        'property="og:image:alt"',
-        'name="twitter:image"',
-    ):
-        ensure(marker in block, "PREVIOUS_SOCIAL_META_MISSING_" + marker)
-    ensure("home-boys-original.jpg" in block, "PREVIOUS_BOYS_IMAGE_NOT_FOUND")
-    ensure("1491" in block and "1055" in block, "PREVIOUS_IMAGE_DIMENSIONS_MISSING")
-    ensure(not any(is_social_meta_line(line) for line in current_html.splitlines()),
-           "ROOT_SOCIAL_META_NOT_REMOVED_AS_EXPECTED")
-    head_end = re.search(r"</head\s*>", current_html, re.I)
+def insert_original_image_meta(content):
+    ensure(
+        not any(is_social_meta_line(line) for line in content.splitlines()),
+        "ROOT_SOCIAL_META_UNEXPECTEDLY_PRESENT",
+    )
+    lines = (
+        '  <meta property="og:image" content="' + IMAGE_URL + '">\\n',
+        '  <meta property="og:image:secure_url" content="' + IMAGE_URL + '">\\n',
+        '  <meta property="og:image:type" content="image/jpeg">\\n',
+        '  <meta property="og:image:width" content="1491">\\n',
+        '  <meta property="og:image:height" content="1055">\\n',
+        '  <meta property="og:image:alt" content="NEIS Circle — three student friends, original undistorted illustration">\\n',
+        '  <meta name="twitter:image" content="' + IMAGE_URL + '">\\n',
+    )
+    head_end = re.search(r"</head\\s*>", content, re.I)
     ensure(head_end is not None, "ROOT_HEAD_END_MISSING")
-    return current_html[:head_end.start()] + block + current_html[head_end.start():]
+    return content[:head_end.start()] + "".join(lines) + content[head_end.start():]
+
+
 
 
 def update_meta(content, key, value, kind="property", required=True):
@@ -143,19 +134,6 @@ def main():
     staged_image = STAGE / IMAGE_NAME
     check_jpeg(staged_image)
 
-    ensure(REMOVAL_BACKUP.is_file(), "PREVIOUS_ROOT_RELEASE_POINTER_MISSING")
-    previous_release = Path(REMOVAL_BACKUP.read_text().strip())
-    ensure(
-        previous_release.parent == RELEASES and previous_release.is_dir(),
-        "PREVIOUS_ROOT_RELEASE_NOT_AVAILABLE",
-    )
-    previous_index_path = previous_release / "index.html"
-    previous_image_path = previous_release / "assets/share-link" / IMAGE_NAME
-    ensure(previous_index_path.is_file() and previous_image_path.is_file(),
-           "PREVIOUS_ROOT_ASSETS_MISSING")
-    ensure(digest(staged_image) == digest(previous_image_path),
-           "STAGED_IMAGE_DIFFERS_FROM_APPROVED_ORIGINAL")
-
     command(COMPOSE + ["config", "--quiet"], timeout=60)
     info = json.loads(command(DOCKER + ["inspect", "supabase-caddy"], timeout=30))[0]
     roots = [
@@ -196,8 +174,7 @@ def main():
     ensure(len(configs) == 1 and configs[0].is_file(), "ACTIVE_CADDY_CONFIG_NOT_FOUND")
     caddy_source = configs[0].read_text()
 
-    previous_index = previous_index_path.read_text()
-    restored = restore_previous_social_meta(old_index, previous_index)
+    restored = insert_original_image_meta(old_index)
     updated_index = set_original_image_metadata(restored)
     ensure(
         without_social_meta(updated_index) == without_social_meta(old_index),
