@@ -48,7 +48,7 @@ jobs:
                   req=urllib.request.Request(root,headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
                   with urllib.request.urlopen(req,timeout=25) as response:
                       html=response.read().decode('utf-8','replace')
-                  assert not re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
+                  assert 'property="og:' not in html.lower() and 'name="twitter:' not in html.lower(), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
                   assert '<title>' in html and 'name="description"' in html, 'BROWSER_OR_SEARCH_METADATA_MISSING'
                   print('ROOT_SOCIAL_PREVIEW_METADATA=DISABLED')
                   print('BROWSER_TITLE_AND_SEARCH_DESCRIPTION=PRESERVED')

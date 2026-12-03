@@ -100,7 +100,7 @@ jobs:
           assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
           js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
           assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-          assert not re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
+          assert 'property="og:' not in html.lower() and 'name="twitter:' not in html.lower(), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
           print('AI_LOCALIZATION_ASSET=PASS')
           print('SOCIAL_PREVIEW_METADATA=DISABLED')
           PY

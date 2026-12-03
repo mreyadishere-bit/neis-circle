@@ -190,7 +190,7 @@ def deploy_frontend():
     html=(source/'index.html').read_text()
     script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    preview_meta_present=bool(re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I))
+    preview_meta_present=('property="og:' in html.lower() or 'name="twitter:' in html.lower())
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
     print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_META_PRESENT='+str(preview_meta_present))
     require(len(script_matches)==1 and not preview_meta_present,'ACTIVE_FRONTEND_UNEXPECTED')
@@ -204,7 +204,7 @@ def deploy_frontend():
     updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
     require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
     (temp/'index.html').write_text(updated)
-    require('ai-contextual-'+RUN in updated and not re.search(r'<meta\s+(?:property="og:|name="twitter:)',updated,re.I),'FRONTEND_INDEX_NOT_PATCHED')
+    require('ai-contextual-'+RUN in updated and 'property="og:' not in updated.lower() and 'name="twitter:' not in updated.lower(),'FRONTEND_INDEX_NOT_PATCHED')
     temp.rename(FRONT_DEST)
     phase='frontend_activate';changed=False
     try:
@@ -214,7 +214,7 @@ def deploy_frontend():
         cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-        require('ai-contextual-'+RUN in active and not re.search(r'<meta\s+(?:property="og:|name="twitter:)',active,re.I),'LIVE_FRONTEND_INDEX_FAILED')
+        require('ai-contextual-'+RUN in active and 'property="og:' not in active.lower() and 'name="twitter:' not in active.lower(),'LIVE_FRONTEND_INDEX_FAILED')
         require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/scripts/language-quality-v1.js'],timeout=25).split()[0]==digest(js),
                 'LIVE_LANGUAGE_JS_HASH_FAILED')
     except Exception:

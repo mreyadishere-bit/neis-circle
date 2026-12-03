@@ -35,11 +35,11 @@ def main():
  old_overlay=OVERLAY.read_text()
  need(old_overlay.count(str(source))==1,'FRONTEND_OVERLAY_REFERENCE_UNEXPECTED')
  index=(source/'index.html').read_text()
- index=re.sub(r'^\s*<meta\s+(?:property="og:|name="twitter:")[^>]*>\s*\n?','',index,flags=re.I|re.M)
- need(not re.search(r'<meta\\s+(?:property="og:|name="twitter:)',index,re.I),'ROOT_SOCIAL_PREVIEW_META_STILL_PRESENT')
+ index='\n'.join(line for line in index.splitlines() if 'property="og:' not in line.lower() and 'name="twitter:' not in line.lower())+'\n'
+ need('property="og:' not in index.lower() and 'name="twitter:' not in index.lower(),'ROOT_SOCIAL_PREVIEW_META_STILL_PRESENT')
  for required in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js','original-tab-20261119'):
   need(required in index,'APP_MARKER_MISSING_'+required)
- need(not re.search(r'<meta\s+(?:property="og:|name="twitter:)',index,re.I),'ROOT_SOCIAL_PREVIEW_META_STILL_PRESENT')
+ 
  dest=RELEASES/('main-image-natural-'+rev)
  temp=Path(str(dest)+'.building')
  need(not dest.exists() and not temp.exists(),'RELEASE_ALREADY_EXISTS')
@@ -60,7 +60,7 @@ def main():
   cid=run(COMPOSE+['ps','-q','caddy'],timeout=25).strip()
   need(bool(cid),'CADDY_NOT_RUNNING')
   live=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-  need(not re.search(r'<meta\s+(?:property="og:|name="twitter:)',live,re.I),'LIVE_SOCIAL_PREVIEW_META_PRESENT')
+  need('property="og:' not in live.lower() and 'name="twitter:' not in live.lower(),'LIVE_SOCIAL_PREVIEW_META_PRESENT')
  except Exception:
   if changed:
    OVERLAY.write_text(old_overlay)
