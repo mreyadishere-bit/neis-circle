@@ -55,7 +55,6 @@ def build_image(source, target, width, height):
 
 def build_html(slug, title, description, target):
     share_url = SITE + "/" + slug
-    image_url = SITE + "/assets/share-link/" + slug + ".webp?v=20261130-approved-art"
     page_title = title + " | NEIS Circle"
     html = f"""<!doctype html>
 <html lang="en">
@@ -65,21 +64,6 @@ def build_html(slug, title, description, target):
 <title>{escape(page_title)}</title>
 <meta name="description" content="{escape(description,quote=True)}">
 <meta name="robots" content="noindex,follow">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="NEIS Circle">
-<meta property="og:url" content="{share_url}">
-<meta property="og:title" content="{escape(page_title,quote=True)}">
-<meta property="og:description" content="{escape(description,quote=True)}">
-<meta property="og:image" content="{image_url}">
-<meta property="og:image:secure_url" content="{image_url}">
-<meta property="og:image:type" content="image/webp">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{escape('NEIS Circle '+title,quote=True)}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{escape(page_title,quote=True)}">
-<meta name="twitter:description" content="{escape(description,quote=True)}">
-<meta name="twitter:image" content="{image_url}">
 <link rel="canonical" href="{share_url}">
 <script>
 /* Open the ORIGINAL NEIS Circle route immediately; no separate UI is rendered. */
@@ -109,12 +93,13 @@ def main():
         build_html(slug,title,description,out/"html"/(slug+".html"))
         summary[slug]={"url":SITE+"/"+slug,
                        "app_url":SITE+"/#/"+slug,
-                       "og_image":SITE+"/assets/share-link/"+slug+".webp?v=20261130-approved-art",
+                       "image_asset_path":"/assets/share-link/"+slug+".webp",
                        "original_dimensions":[w,h],
                        "corrected_artwork_width":corrected}
     (out/"mapping.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     assert len(list((out/"html").glob("*.html")))==15
-    print("CLEAN_HASH_SHARE_METADATA=15_PAGES")
+    print("CLEAN_HASH_ROUTE_HANDOFFS=15_PAGES")
+    print("SOCIAL_PREVIEW_METADATA=DISABLED")
     print("ORIGINAL_ARTWORK_ASPECT_RATIOS=RESTORED_WITHOUT_CROPPING")
     print("MAIN_APP_AND_HOME_ARTWORK=NOT_MODIFIED")
 
