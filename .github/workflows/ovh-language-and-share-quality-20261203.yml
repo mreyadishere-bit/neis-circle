@@ -81,9 +81,9 @@ jobs:
           PY
       - name: Configure pinned OVH SSH
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          KEY: \${{ secrets.OVH_SSH_KEY }}
-          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
@@ -97,9 +97,9 @@ jobs:
           }
       - name: Stage the AI translator and corrected social image
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
@@ -111,9 +111,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/home-main-natural.webp "$target:$stage/home-main-natural.webp"
       - name: Deploy isolated OVH Edge and frontend releases
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
