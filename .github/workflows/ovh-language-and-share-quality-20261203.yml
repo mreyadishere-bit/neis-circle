@@ -124,21 +124,34 @@ jobs:
           set -euo pipefail
           /tmp/neis-image-venv/bin/python - <<'PY'
           from urllib.request import Request,urlopen
+          from urllib.error import URLError,HTTPError
           from io import BytesIO
           from PIL import Image
-          import re
+          import re,time
           root='https://neiscircle.site'
           headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
-          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
-          js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
-          assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
-          js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
-          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-          image=root+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
-          assert image in html, 'NATURAL_IMAGE_NOT_IN_METADATA'
-          with Image.open(BytesIO(urlopen(Request(image,headers=headers),timeout=25).read())) as im:
-              assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-              im.load()
-          print('PUBLIC_SHARE_IMAGE=PASS')
-          print('AI_LOCALIZATION_ASSET=PASS')
+          last_error=None
+          for attempt in range(12):
+              try:
+                  html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
+                  js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
+                  assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
+                  js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
+                  assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
+                  image=root+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
+                  assert image in html, 'NATURAL_IMAGE_NOT_IN_METADATA'
+                  with Image.open(BytesIO(urlopen(Request(image,headers=headers),timeout=25).read())) as im:
+                      assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
+                      im.load()
+                  print('PUBLIC_SHARE_IMAGE=PASS')
+                  print('AI_LOCALIZATION_ASSET=PASS')
+                  break
+              except (URLError,HTTPError,TimeoutError) as error:
+                  last_error=type(error).__name__
+                  if attempt==11:
+                      raise
+                  print('PUBLIC_VERIFY_RETRY='+str(attempt+1)+'_ERROR_'+last_error)
+                  time.sleep(5)
+          else:
+              raise RuntimeError('PUBLIC_VERIFICATION_EXHAUSTED_'+str(last_error))
           PY
