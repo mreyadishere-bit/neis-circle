@@ -120,7 +120,7 @@ rollback;
 """
     print("OVH_SELF_HOSTED_ACCOUNT_AUDIT=READ_ONLY")
     for line in run_sql(sql):
-        if line.startswith(("TARGET_COUNT|","ACCOUNT|","BLOCK_RECORD|","MODERATION|","DEACTIVATE_RPC|","REACTIVATE_RPC|")):
+        if line.startswith(("TARGET_COUNT|","ACCOUNT|","BLOCK_RECORD|","MODERATION|","DEACTIVATE_RPC|","REACTIVATE_RPC|","LIVE_DEACTIVATE_RPC_DEF|","LIVE_REACTIVATE_RPC_DEF")):
             print(line)
     print("OVH_SELF_HOSTED_ACCOUNT_AUDIT=COMPLETE")
 
