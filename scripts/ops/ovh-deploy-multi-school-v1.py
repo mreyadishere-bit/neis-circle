@@ -234,7 +234,7 @@ def main():
     validate_public_metadata(html)
     android_manifest=json.loads((STAGE/"mobile/android/latest.json").read_text())
     if not isinstance(android_manifest.get("tag_name"),str) or not isinstance(android_manifest.get("assets"),list): raise RuntimeError("ANDROID_UPDATE_MANIFEST_CONTRACT_FAILED")
-    author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
+    author_meta='<meta name="author" content="NEIS Circle Student Team" />'
     if author_meta not in html or 'type="application/ld+json"' not in html or any(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ADMIN_METADATA_CONTRACT_FAILED")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
