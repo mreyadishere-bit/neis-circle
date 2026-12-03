@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'scripts/02-content-admin.js'
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
       - 'supabase/functions/ui-translation/index.ts'
@@ -40,6 +41,7 @@ jobs:
       - name: Validate scripts and edge function
         run: |
           set -euo pipefail
+          node --check scripts/02-content-admin.js
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
           node --check scripts/i18n-formatters-v1.js
