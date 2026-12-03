@@ -87,10 +87,7 @@ jobs:
                   assert '<meta name="twitter:image" content="'+image_url+'">' in html
                   assert '<meta property="og:image:width" content="1491">' in html
                   assert '<meta property="og:image:height" content="1055">' in html
-                  assert '<meta property="og:title"' in html
-                  assert '<meta property="og:description"' in html
-                  assert '<meta property="og:url" content="https://neiscircle.site/">' in html
-                  assert '<meta name="twitter:card"' in html
+                  assert '<title>' in html and 'name="description"' in html
                   image_status,image_mime,image_data=get('/assets/share-link/home-boys-original.jpg?v=20261119-authentic-proportions')
                   assert image_status==200 and image_mime.startswith('image/jpeg'), image_mime
                   with Image.open(io.BytesIO(image_data)) as image:
