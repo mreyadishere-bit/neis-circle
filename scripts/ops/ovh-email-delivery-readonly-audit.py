@@ -127,6 +127,31 @@ def main():
         else:print("OUTBOX_AUDIT=UNPARSEABLE")
     else:print("OUTBOX_AUDIT=FAILED")
 
+    recent_broadcasts="""select
+      b.content_type||'|'||b.content_id||'|'||
+      to_char(b.sent_at,'YYYY-MM-DD HH24:MI:SS')||'|'||
+      b.recipient_count::text||'|'||
+      replace(replace(coalesce(max(o.subject),''),'|','/'),E'\n',' ')||'|'||
+      count(o.id)::text||'|'||
+      count(o.id) filter(where o.status='sent')::text||'|'||
+      count(o.id) filter(where o.status='pending')::text||'|'||
+      count(o.id) filter(where o.status='failed')::text||'|'||
+      count(o.id) filter(where o.status='sending')::text
+      from public.admin_content_email_broadcasts b
+      left join public.email_notification_outbox o
+        on o.event_key like 'manual-content:'||b.batch_id::text||':%'
+      where b.sent_at>=now()-interval '30 days'
+      group by b.content_type,b.content_id,b.sent_at,b.recipient_count,b.batch_id
+      order by b.sent_at desc limit 20;"""
+    rc,broadcast_raw,_=run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres","-Atq"],stdin=recent_broadcasts,timeout=35)
+    if rc==0:
+        for line in broadcast_raw.splitlines()[:20]:
+            fields=line.split("|")
+            if len(fields)==10:
+                labels=("TYPE","CONTENT_ID","AT_UTC","RECORDED_RECIPIENTS","SUBJECT","QUEUED","PROVIDER_ACCEPTED","PENDING","FAILED","SENDING")
+                print("RECENT_BROADCAST="+"|".join(fields))
+    else:print("RECENT_BROADCAST_AUDIT=FAILED")
+
     guard="select count(*) from pg_trigger where tgrelid='public.email_notification_outbox'::regclass and tgname='reject_automatic_notification_email_insert' and tgenabled<>'D';"
     rc,trigger,_=run(COMPOSE+["exec","-T","db","psql","-X","-U","postgres","-d","postgres","-Atq"],stdin=guard,timeout=25)
     print("AUTOMATIC_EMAIL_GUARD="+(trigger.strip() if rc==0 else "UNKNOWN"))
@@ -195,6 +220,14 @@ def main():
             if counts.get(event):print("BREVO_EVENT_"+event.upper()+"="+str(counts[event]))
         dates=[x.get("date","") for x in events if x.get("date")]
         print("BREVO_EVENTS_LATEST="+(max(dates) if dates else "none"))
+        article_events=[x for x in events if str(x.get("subject","")).strip().lower().startswith("article:")]
+        print("BREVO_ARTICLE_EVENTS_30D="+str(len(article_events)))
+        for item in article_events[:40]:
+            event=re.sub(r"[^A-Za-z0-9_]+","_",str(item.get("event","unknown")).lower())[:40]
+            date=re.sub(r"[^A-Za-z0-9T:+.\-]","",str(item.get("date","")))[:40]
+            subject=re.sub(r"[^A-Za-z0-9 .,:_/@+\-]"," ",str(item.get("subject","")))[:120].strip()
+            reason=re.sub(r"[^A-Za-z0-9 .,:_/@+\-]"," ",str(item.get("reason","")))[:100].strip()
+            print("BREVO_ARTICLE_EVENT="+event+"|"+date+"|"+subject+"|"+reason)
     print("EMAIL_AUDIT_COMPLETE=YES")
 
 if __name__=="__main__":
