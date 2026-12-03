@@ -108,6 +108,14 @@ select 'REACTIVATE_RPC|'||
     then 'MISSING'
     else 'PRESENT'
   end;
+
+select 'LIVE_DEACTIVATE_RPC_DEF|'||
+  replace(pg_get_functiondef('public.deactivate_my_account()'::regprocedure),E'\\n',' ')
+where to_regprocedure('public.deactivate_my_account()') is not null;
+
+select 'LIVE_REACTIVATE_RPC_DEF|'||
+  replace(pg_get_functiondef('public.reactivate_my_account()'::regprocedure),E'\\n',' ')
+where to_regprocedure('public.reactivate_my_account()') is not null;
 rollback;
 """
     print("OVH_SELF_HOSTED_ACCOUNT_AUDIT=READ_ONLY")
