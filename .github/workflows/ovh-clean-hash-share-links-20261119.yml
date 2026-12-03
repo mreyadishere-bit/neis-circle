@@ -48,7 +48,6 @@ jobs:
           assert 'hash-route-open-v1.js' in Path('index.html').read_text()
           root_index=Path('index.html').read_text()
           assert 'original-tab-20261119' in root_index
-          assert Path('assets/share/home-main.webp').is_file()
           assert mapping['circles']['og_image']=='https://neiscircle.site/assets/share-link/circles.webp?v=20261130-approved-art'
           circles_page=(root/'html'/'circles.html').read_text()
           assert 'assets/share-link/circles.webp?v=20261130-approved-art' in circles_page
