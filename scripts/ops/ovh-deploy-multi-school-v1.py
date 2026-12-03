@@ -29,7 +29,7 @@ def sql(statement):
 def validate_public_metadata(document):
     head=document.split("</head>",1)[0]
     description="NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
-    author_meta='<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'
+    author_meta='<meta name="author" content="NEIS Circle Student Team" />'
     tags=['<meta name="description" content="'+description+'">','<meta property="og:description" content="'+description+'">','<meta name="twitter:description" content="'+description+'">',author_meta]
     if any(tag not in head for tag in tags): raise RuntimeError("PUBLIC_SEO_META_CONTRACT_FAILED")
     marker='<script type="application/ld+json">'
@@ -38,13 +38,13 @@ def validate_public_metadata(document):
     graph=schema.get("@graph",[])
     organization=next((item for item in graph if item.get("@type")=="Organization"),None)
     website=next((item for item in graph if item.get("@type")=="WebSite"),None)
-    creator=next((item for item in graph if item.get("@type")=="Person" and item.get("@id")=="https://neiscircle.site/#eyad-ahmed"),None)
+    creator=next((item for item in graph if item.get("@type")=="Organization" and item.get("@id")=="https://neiscircle.site/#student-team"),None)
     about_page=next((item for item in graph if item.get("@type")=="AboutPage" and item.get("@id")=="https://neiscircle.site/about#webpage"),None)
     if not organization or not website or organization.get("name")!="NEIS Students Sadat Branch": raise RuntimeError("JSON_LD_ENTITIES_CONTRACT_FAILED")
     names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
     members=organization.get("member",[])
     if [m.get("name") for m in members]!=names or any(m.get("jobTitle")!="Administrator" for m in members): raise RuntimeError("JSON_LD_ADMIN_MEMBERS_CONTRACT_FAILED")
-    if not creator or creator.get("name")!="Eyad Ahmed" or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_CREATOR_CONTRACT_FAILED")
+    if not creator or creator.get("name")!="NEIS Circle Student Team" or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_CREATOR_TEAM_CONTRACT_FAILED")
     if not website or website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
     if not about_page or website.get("hasPart")!={"@id":about_page.get("@id")} or about_page.get("isPartOf")!={"@id":website.get("@id")} or about_page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_ABOUT_LINK_CONTRACT_FAILED")
     if '<link rel="about" href="https://neiscircle.site/about">' not in head or '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("HOMEPAGE_ABOUT_LINK_CONTRACT_FAILED")
@@ -59,8 +59,8 @@ def validate_public_metadata(document):
 def validate_llms_document(content):
     required=[
       "NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).",
-      "Creator: Eyad Ahmed.",
-      "NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community.",
+      "Creator: NEIS Circle Student Team.",
+      "NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.",
       "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS).",
       "Official About page: https://neiscircle.site/about",
       "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
@@ -87,7 +87,7 @@ def validate_about_document(content):
     canonical='<link rel="canonical" href="https://neiscircle.site/about">'
     description="NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic."
     administration="NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
-    creator_line="NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community."
+    creator_line="NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project."
     relationship_line="NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system."
     head=content.split("</head>",1)[0]
     body=content[content.find("<body>")+6:content.find("</body>")] if "<body>" in content and "</body>" in content else ""
@@ -107,10 +107,10 @@ def validate_about_document(content):
     organization=next((item for item in graph if item.get("@type")=="Organization"),None)
     website=next((item for item in graph if item.get("@type")=="WebSite"),None)
     page=next((item for item in graph if item.get("@type")=="AboutPage"),None)
-    creator=next((item for item in graph if item.get("@type")=="Person" and item.get("@id")=="https://neiscircle.site/#eyad-ahmed"),None)
+    creator=next((item for item in graph if item.get("@type")=="Organization" and item.get("@id")=="https://neiscircle.site/#student-team"),None)
     expected_names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
     if not organization or organization.get("@id")!="https://neiscircle.site/#organization" or [person.get("name") for person in organization.get("member",[])]!=expected_names: raise RuntimeError("ABOUT_ORGANIZATION_SCHEMA_CONTRACT_FAILED")
-    if not creator or creator.get("name")!="Eyad Ahmed": raise RuntimeError("ABOUT_CREATOR_SCHEMA_CONTRACT_FAILED")
+    if not creator or creator.get("name")!="NEIS Circle Student Team": raise RuntimeError("ABOUT_CREATOR_TEAM_SCHEMA_CONTRACT_FAILED")
     if not website or website.get("@id")!="https://neiscircle.site/#website" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBSITE_SCHEMA_CONTRACT_FAILED")
     if not page or page.get("@id")!="https://neiscircle.site/about#webpage" or page.get("mainEntity")!={"@id":website.get("@id")} or page.get("isPartOf")!={"@id":website.get("@id")} or page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("ABOUT_WEBPAGE_SCHEMA_CONTRACT_FAILED")
     if '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("ABOUT_LLMS_ALTERNATE_LINK_MISSING")

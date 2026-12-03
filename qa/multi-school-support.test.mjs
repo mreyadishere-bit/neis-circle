@@ -23,7 +23,7 @@ const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.y
 
 assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
 const aboutAdmin = 'NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.';
-const aboutCreator = 'NEIS Circle was created and developed by Eyad Ahmed as an independent student project for the NEIS community.';
+const aboutCreator = 'NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.';
 const aboutRelationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.";
 const aboutCanonical = '<link rel="canonical" href="https://neiscircle.site/about">';
 assert.ok(about.includes(aboutCanonical), 'The static About page must canonicalize to /about.');
@@ -44,7 +44,7 @@ assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.inc
 assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document'), 'The deployer must validate the About page and sitemap before and after activation.');
 assert.ok(wf.includes('base + "/about"') && wf.includes('base + "/sitemap.xml"'), 'The deployment live verifier must check /about and sitemap.xml over HTTP.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
-assert.ok(htmlHead.includes('<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />'), 'Author metadata must appear in the document head.');
+assert.ok(htmlHead.includes('<meta name="author" content="NEIS Circle Student Team" />'), 'Author metadata must appear in the document head.');
 const jsonLdOpen = '<script type="application/ld+json">';
 const jsonLdStart = htmlHead.indexOf(jsonLdOpen);
 const jsonLdEnd = htmlHead.indexOf('</script>', jsonLdStart);
@@ -60,8 +60,8 @@ const website = structuredData['@graph'].find(item => item['@type'] === 'WebSite
 assert.equal(organization.name, 'NEIS Students Sadat Branch');
 assert.equal(website.name, 'NEIS Circle');
 assert.equal(website.url, 'https://neiscircle.site/');
-const homepageCreatorEntity = structuredData['@graph'].find(item => item['@type'] === 'Person' && item['@id'] === 'https://neiscircle.site/#eyad-ahmed');
-assert.equal(homepageCreatorEntity.name, 'Eyad Ahmed');
+const homepageCreatorEntity = structuredData['@graph'].find(item => item['@type'] === 'Organization' && item['@id'] === 'https://neiscircle.site/#student-team');
+assert.equal(homepageCreatorEntity.name, 'NEIS Circle Student Team');
 assert.deepEqual(website.creator, {'@id': homepageCreatorEntity['@id']});
 assert.deepEqual(website.publisher, {'@id': organization['@id']});
 assert.deepEqual(website.maintainer, {'@id': organization['@id']});
@@ -72,13 +72,13 @@ const aboutStructuredData = JSON.parse(about.slice(aboutJsonStart + jsonLdOpen.l
 const aboutOrganization = aboutStructuredData['@graph'].find(item => item['@type'] === 'Organization');
 const aboutWebsite = aboutStructuredData['@graph'].find(item => item['@type'] === 'WebSite');
 const aboutWebPage = aboutStructuredData['@graph'].find(item => item['@type'] === 'AboutPage');
-const aboutCreatorEntity = aboutStructuredData['@graph'].find(item => item['@type'] === 'Person' && item['@id'] === 'https://neiscircle.site/#eyad-ahmed');
+const aboutCreatorEntity = aboutStructuredData['@graph'].find(item => item['@type'] === 'Organization' && item['@id'] === 'https://neiscircle.site/#student-team');
 assert.deepEqual(aboutOrganization.member.map(person => person.name), administratorNames);
 assert.equal(aboutOrganization['@id'], organization['@id']);
 assert.equal(aboutWebsite['@id'], website['@id']);
 assert.equal(aboutWebPage['@id'], 'https://neiscircle.site/about#webpage');
 assert.deepEqual(aboutWebPage.mainEntity, {'@id': website['@id']});
-assert.equal(aboutCreatorEntity.name, 'Eyad Ahmed');
+assert.equal(aboutCreatorEntity.name, 'NEIS Circle Student Team');
 assert.deepEqual(aboutWebsite.creator, {'@id': aboutCreatorEntity['@id']});
 assert.deepEqual(aboutWebPage.creator, {'@id': aboutCreatorEntity['@id']});
 assert.deepEqual(organization.member.map(person => person.name), administratorNames);
@@ -87,7 +87,7 @@ for (const feature of ["Discover","Connections","Circles","Messaging","Articles"
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
 assert.doesNotMatch(publicDescription, forbiddenMetadata, 'Public snippet must not contain technical or excluded wording.');
 assert.ok(llms.includes('NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).'), 'llms.txt must describe the student-led platform.');
-assert.ok(llms.includes('Creator: Eyad Ahmed.'), 'llms.txt must explicitly identify the creator.');
+assert.ok(llms.includes('Creator: NEIS Circle Student Team.'), 'llms.txt must identify the collective student team as creator.');
 assert.ok(llms.includes(aboutCreator), 'llms.txt must include the creator statement.');
 assert.ok(llms.includes(aboutRelationship), 'llms.txt must explain the platform’s independent relationship to NEIS.');
 assert.ok(llms.includes(aboutAdmin), 'llms.txt must contain requested administrator statement.');
@@ -266,5 +266,5 @@ assert.match(deploy, /AUTH_HOOK_PATCH_ANCHOR_MISMATCH/, 'Deployment must patch t
 assert.match(deploy, /chr\(10\)/, 'The auth hook patch must insert a real newline into the active script.');
 assert.match(wf, /scripts\/03-auth-i18n\.js/, 'The workflow must stage the auth patch source.');
 assert.doesNotMatch(migration, /^begin;|^commit;/m, 'The migration must not nest transactions inside the deployer transaction.');
-// Validates the public creator, administration, NEIS relationship, and student-facing feature map.
+// Validates collective student-team attribution, administration, NEIS relationship, and student-facing feature map.
 console.log('MULTI_SCHOOL_SUPPORT_QA=PASS');
