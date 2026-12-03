@@ -122,17 +122,22 @@ jobs:
       - name: Verify the public preview and localized frontend asset
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          /tmp/neis-image-venv/bin/python - <<'PY'
           from urllib.request import Request,urlopen
           from io import BytesIO
           from PIL import Image
+          import re
           root='https://neiscircle.site'
-          html=urlopen(Request(root+'/',headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
-          assert 'language-quality-v1.js?v=ai-contextual-' in html
+          headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
+          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
+          js_match=re.search(r'(scripts/language-quality-v1\\.js\\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
+          assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
+          js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
+          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
           image=root+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
-          assert image in html
-          with Image.open(BytesIO(urlopen(image,timeout=25).read())) as im:
-              assert im.format=='WEBP' and im.size==(1200,630)
+          assert image in html, 'NATURAL_IMAGE_NOT_IN_METADATA'
+          with Image.open(BytesIO(urlopen(Request(image,headers=headers),timeout=25).read())) as im:
+              assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
               im.load()
           print('PUBLIC_SHARE_IMAGE=PASS')
           print('AI_LOCALIZATION_ASSET=PASS')
