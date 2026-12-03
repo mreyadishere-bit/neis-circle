@@ -190,32 +190,21 @@ def deploy_frontend():
     html=(source/'index.html').read_text()
     script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    share_image_present=any(marker in html for marker in (
-        'assets/share/home-main.webp',
-        'assets/share/home-main-natural.webp',
-        'home-main-natural.webp?v=20261203-natural-ratio'
-    ))
+    preview_meta_present=bool(re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I))
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
-    print('ACTIVE_FRONTEND_SHARE_IMAGE_PRESENT='+str(share_image_present))
-    require(len(script_matches)==1 and share_image_present,'ACTIVE_FRONTEND_UNEXPECTED')
-    js=STAGE/'language-quality-v1.js';image=STAGE/'home-main-natural.webp'
-    require(js.is_file() and image.is_file(),'FRONTEND_FILES_MISSING')
-    require(image.read_bytes()[:4]==b'RIFF' and image.read_bytes()[8:12]==b'WEBP','NATURAL_SOCIAL_IMAGE_INVALID')
+    print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_META_PRESENT='+str(preview_meta_present))
+    require(len(script_matches)==1 and not preview_meta_present,'ACTIVE_FRONTEND_UNEXPECTED')
+    js=STAGE/'language-quality-v1.js'
+    require(js.is_file(),'FRONTEND_FILES_MISSING')
     require(not FRONT_DEST.exists(),'FRONTEND_RELEASE_COLLISION')
     phase='frontend_build'
     temp=Path(str(FRONT_DEST)+'.building')
     shutil.copytree(source,temp)
     shutil.copy2(js,temp/'scripts/language-quality-v1.js')
-    shutil.copy2(image,temp/'assets/share/home-main-natural.webp')
     updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
     require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
-    image_url='https://neiscircle.site/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
-    for name in ('og:image','og:image:secure_url','twitter:image'):
-        pattern=r'(<meta\s+(?:property|name)="'+re.escape(name)+r'"\s+content=")[^"]*(")'
-        updated,count=re.subn(pattern,lambda m:m.group(1)+image_url+m.group(2),updated,count=1)
-        require(count==1,'SOCIAL_META_MISSING_'+name)
     (temp/'index.html').write_text(updated)
-    require('ai-contextual-'+RUN in updated and image_url in updated,'FRONTEND_INDEX_NOT_PATCHED')
+    require('ai-contextual-'+RUN in updated and not re.search(r'<meta\s+(?:property="og:|name="twitter:)',updated,re.I),'FRONTEND_INDEX_NOT_PATCHED')
     temp.rename(FRONT_DEST)
     phase='frontend_activate';changed=False
     try:
@@ -225,11 +214,9 @@ def deploy_frontend():
         cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-        require('ai-contextual-'+RUN in active and image_url in active,'LIVE_FRONTEND_INDEX_FAILED')
+        require('ai-contextual-'+RUN in active and not re.search(r'<meta\s+(?:property="og:|name="twitter:)',active,re.I),'LIVE_FRONTEND_INDEX_FAILED')
         require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/scripts/language-quality-v1.js'],timeout=25).split()[0]==digest(js),
                 'LIVE_LANGUAGE_JS_HASH_FAILED')
-        require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/assets/share/home-main-natural.webp'],timeout=25).split()[0]==digest(image),
-                'LIVE_SOCIAL_IMAGE_HASH_FAILED')
     except Exception:
         if changed:
             FRONT_OVERLAY.write_text(overlay)
@@ -247,7 +234,7 @@ def main():
     print('CONTEXTUAL_AR_EN_TRANSLATION=ENABLED')
     print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
     print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
-    print('SOCIAL_IMAGE=1200x630_NATURAL_RATIO')
+    print('SOCIAL_PREVIEW_METADATA=DISABLED')
     print('DATABASE_SCHEMA=UNCHANGED')
     print('NON_FRONTEND_SERVICES=UNCHANGED')
 
@@ -262,10 +249,9 @@ if __name__=='__main__':
          'EDGE_FUNCTIONS_MOUNT_CHANGED','UNRELATED_EDGE_VOLUME_CHANGED','EDGE_FUNCTIONS_MOUNT_MISSING',
          'EDGE_SERVICE_CONFIG_CHANGED','EDGE_AUTH_PROBE_FAILED','FRONTEND_LIVE_MOUNT_INVALID',
          'FRONTEND_NOT_IMMUTABLE_RELEASE','FRONTEND_OVERLAY_MISSING','FRONTEND_OVERLAY_BIND_MISMATCH',
-         'ACTIVE_FRONTEND_UNEXPECTED','FRONTEND_FILES_MISSING','NATURAL_SOCIAL_IMAGE_INVALID',
-         'FRONTEND_RELEASE_COLLISION','SOCIAL_META_MISSING_og:image','SOCIAL_META_MISSING_og:image:secure_url',
-         'SOCIAL_META_MISSING_twitter:image','FRONTEND_INDEX_NOT_PATCHED','CADDY_NOT_RUNNING',
-         'LIVE_FRONTEND_INDEX_FAILED','LIVE_LANGUAGE_JS_HASH_FAILED','LIVE_SOCIAL_IMAGE_HASH_FAILED',
+         'ACTIVE_FRONTEND_UNEXPECTED','FRONTEND_FILES_MISSING',
+         'FRONTEND_RELEASE_COLLISION','FRONTEND_INDEX_NOT_PATCHED','CADDY_NOT_RUNNING',
+         'LIVE_FRONTEND_INDEX_FAILED','LIVE_LANGUAGE_JS_HASH_FAILED',
          'COMMAND_FAILED'}
         reason=str(error) if str(error) in safe else 'UNEXPECTED_'+type(error).__name__
         print('UI_TRANSLATION_DEPLOY=FAILED_'+phase.upper()+'_'+reason,file=sys.stderr)

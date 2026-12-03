@@ -1,4 +1,4 @@
-name: OVH Fix Root Social Image Aspect Ratio 20261130
+name: Disable Root Social Link Preview Metadata 20261203
 on:
   push:
     branches: [main]
@@ -18,33 +18,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Restore the artwork's natural proportions without cropping
-        run: |
-          set -euo pipefail
-          test -s deploy/NEIS_Circle_Complete_Share_Assets.zip
-          mkdir -p /tmp/neis-main-source /tmp/neis-main-output
-          unzip -q deploy/NEIS_Circle_Complete_Share_Assets.zip -d /tmp/neis-main-source
-          python3 -m venv /tmp/neis-main-venv
-          /tmp/neis-main-venv/bin/pip install --quiet pillow
-          /tmp/neis-main-venv/bin/python - <<'PY'
-          from pathlib import Path
-          from PIL import Image
-          source=Path('/tmp/neis-main-source/assets/share/home-main.webp')
-          target=Path('/tmp/neis-main-output/home-main-natural.webp')
-          with Image.open(source) as im:
-              assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-              # Original illustration ratio: 1672x941. Fit to 1120x630,
-              # centered on a 1200x630 canvas. No crop or non-proportional scaling.
-              artwork=im.convert('RGB').resize((1120,630),Image.Resampling.LANCZOS)
-              canvas=Image.new('RGB',(1200,630),(255,255,255))
-              canvas.paste(artwork,(40,0))
-              canvas.save(target,'WEBP',quality=94,method=6)
-          with Image.open(target) as check:
-              assert check.format=='WEBP' and check.size==(1200,630)
-          print('ROOT_ARTWORK_RATIO=1672:941_RESTORED')
-          print('SOCIAL_CANVAS=1200x630_WITH_40PX_SIDE_LETTERBOX')
-          print('NO_CROP_OR_STRETCH=PASS')
-          PY
       - name: Configure existing OVH SSH credentials
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -57,14 +30,6 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-      - name: Stage the one corrected public image
-        env:
-          HOST: ${{ secrets.OVH_HOST }}
-        run: |
-          set -euo pipefail
-          dest=/home/ubuntu/neis-backups/main-image-aspect-20261130
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "install -d -m 700 $dest"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/neis-main-output/home-main-natural.webp "ubuntu@$HOST:$dest/"
       - name: Deploy immutable frontend image-only release
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -72,37 +37,29 @@ jobs:
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_SHA='$GITHUB_SHA' python3 -" < scripts/ops/ovh-deploy-main-image-aspect-20261130.py
-      - name: Verify live homepage metadata and image bytes
+      - name: Verify preview metadata is absent for link scrapers
         run: |
-          /tmp/neis-main-venv/bin/python - <<'PY'
-          import urllib.request, time
-          from urllib.error import URLError, HTTPError
-          from PIL import Image
-          from io import BytesIO
-          root='https://neiscircle.site'
-          url=root+'/assets/share/home-main-natural.webp?v=20261130-natural-ratio'
-          last_error=None
+          python3 - <<'PY'
+          import urllib.request, re, time
+          root='https://neiscircle.site/'
+          last=None
           for attempt in range(12):
               try:
-                  req=urllib.request.Request(root+'/',headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
-                  with urllib.request.urlopen(req,timeout=20) as response:
-                      html=response.read().decode('utf8','replace')
-                  assert url in html, 'ROOT_OG_IMAGE_URL_NOT_UPDATED'
-                  req=urllib.request.Request(url,headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
-                  with urllib.request.urlopen(req,timeout=20) as response:
-                      data=response.read()
-                  with Image.open(BytesIO(data)) as im:
-                      assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-                      im.load()
-                  print('ROOT_SOCIAL_IMAGE_EXTERNAL=PASS')
-                  print('IMAGE_RATIO_RESTORED_WITHOUT_CROP=PASS')
+                  req=urllib.request.Request(root,headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=25) as response:
+                      html=response.read().decode('utf-8','replace')
+                  assert not re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
+                  assert '<title>' in html and 'name="description"' in html, 'BROWSER_OR_SEARCH_METADATA_MISSING'
+                  print('ROOT_SOCIAL_PREVIEW_METADATA=DISABLED')
+                  print('BROWSER_TITLE_AND_SEARCH_DESCRIPTION=PRESERVED')
                   break
-              except (URLError, HTTPError, TimeoutError) as exc:
-                  last_error=exc
+              except Exception as error:
+                  last=type(error).__name__
                   if attempt==11: raise
+                  print('ROOT_PREVIEW_VERIFY_RETRY='+str(attempt+1)+'_'+last)
                   time.sleep(5)
           else:
-              raise RuntimeError('LIVE_IMAGE_NOT_REACHABLE: '+str(last_error))
+              raise RuntimeError('ROOT_PREVIEW_VERIFY_FAILED_'+str(last))
           PY
       - name: Roll back frontend mount if external verification fails
         if: failure()

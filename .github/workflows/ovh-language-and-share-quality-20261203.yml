@@ -1,15 +1,12 @@
-name: NEIS Contextual AI Localization and Natural WhatsApp Preview
+name: NEIS Contextual AI Localization
 on:
   push:
     branches: [main]
     paths:
-      - 'index.html'
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
       - 'supabase/functions/ui-translation/index.ts'
-      - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
       - 'qa/language-quality-v1.test.mjs'
-      - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,34 +48,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate a natural-ratio social preview image
-        run: |
-          set -euo pipefail
-          python3 -m venv /tmp/neis-image-venv
-          /tmp/neis-image-venv/bin/pip install --quiet pillow
-          /tmp/neis-image-venv/bin/python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          from io import BytesIO
-          from PIL import Image
-          archive=Path('deploy/NEIS_Circle_Complete_Share_Assets.zip')
-          assert archive.is_file() and archive.stat().st_size>100_000
-          with ZipFile(archive) as z:
-              names=[name for name in z.namelist() if name.endswith('assets/share/home-main.webp')]
-              assert len(names)==1, 'APPROVED_ARTWORK_NOT_UNIQUE'
-              raw=z.read(names[0])
-          with Image.open(BytesIO(raw)) as im:
-              assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-              natural=im.convert('RGB').resize((1120,630),Image.Resampling.LANCZOS)
-              canvas=Image.new('RGB',(1200,630),(255,255,255))
-              canvas.paste(natural,(40,0))
-              canvas.save('/tmp/home-main-natural.webp','WEBP',quality=94,method=6)
-          with Image.open('/tmp/home-main-natural.webp') as check:
-              assert check.format=='WEBP' and check.size==(1200,630)
-              check.load()
-          print('ILLUSTRATION_ASPECT_RATIO_RESTORED=PASS')
-          print('NO_CROP_OR_STRETCH=PASS')
-          PY
       - name: Configure pinned OVH SSH
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -108,7 +77,6 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/functions/ui-translation/index.ts "$target:$stage/index.ts"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/language-quality-v1.js "$target:$stage/language-quality-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-language-share-quality-20261203.py "$target:$stage/deploy.py"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes /tmp/home-main-natural.webp "$target:$stage/home-main-natural.webp"
       - name: Deploy isolated OVH Edge and frontend releases
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -119,39 +87,20 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/ui-translation-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 '$stage/deploy.py'"
-      - name: Verify the public preview and localized frontend asset
+      - name: Verify localization asset and disabled social preview metadata
         run: |
           set -euo pipefail
-          /tmp/neis-image-venv/bin/python - <<'PY'
+          python3 - <<'PY'
           from urllib.request import Request,urlopen
-          from urllib.error import URLError,HTTPError
-          from io import BytesIO
-          from PIL import Image
-          import re,time
+          import re
           root='https://neiscircle.site'
           headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
-          last_error=None
-          for attempt in range(12):
-              try:
-                  html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
-                  js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
-                  assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
-                  js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
-                  assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-                  image=root+'/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
-                  assert image in html, 'NATURAL_IMAGE_NOT_IN_METADATA'
-                  with Image.open(BytesIO(urlopen(Request(image,headers=headers),timeout=25).read())) as im:
-                      assert im.format=='WEBP' and im.size==(1200,630), (im.format,im.size)
-                      im.load()
-                  print('PUBLIC_SHARE_IMAGE=PASS')
-                  print('AI_LOCALIZATION_ASSET=PASS')
-                  break
-              except (URLError,HTTPError,TimeoutError) as error:
-                  last_error=type(error).__name__
-                  if attempt==11:
-                      raise
-                  print('PUBLIC_VERIFY_RETRY='+str(attempt+1)+'_ERROR_'+last_error)
-                  time.sleep(5)
-          else:
-              raise RuntimeError('PUBLIC_VERIFICATION_EXHAUSTED_'+str(last_error))
+          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
+          js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
+          assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
+          js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
+          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
+          assert not re.search(r'<meta\s+(?:property="og:|name="twitter:)',html,re.I), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
+          print('AI_LOCALIZATION_ASSET=PASS')
+          print('SOCIAL_PREVIEW_METADATA=DISABLED')
           PY
