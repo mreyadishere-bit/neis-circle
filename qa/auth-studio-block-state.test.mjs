@@ -11,7 +11,7 @@ assert.match(studio,/if\(accountState==='blocked'\)return \['Blocked','bad'\]/);
 assert.match(studio,/if\(accountState==='deactivated'\)return \['Deactivated','warn'\]/);
 assert.match(studio,/blocked\?'Unblock':'Block'/);
 assert.match(studio,/Unavailable · deactivated separately/);
-assert.match(studio,/data\.stBlock=blocked\?'false':'true'/);
+assert.match(studio,/dataset\.stBlock=blocked\?'false':'true'/);
 assert.match(studio,/main_admin_auth_set_block/);
 assert.match(html,/main-admin-auth-studio-v5\.js\?v=20261203-block-state-fix/);
 console.log('AUTH_STUDIO_BLOCKED_VS_DEACTIVATED=PASS');
