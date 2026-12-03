@@ -79,15 +79,15 @@ def insert_original_image_meta(content):
         "ROOT_SOCIAL_META_UNEXPECTEDLY_PRESENT",
     )
     lines = (
-        '  <meta property="og:image" content="' + IMAGE_URL + '">\\n',
-        '  <meta property="og:image:secure_url" content="' + IMAGE_URL + '">\\n',
-        '  <meta property="og:image:type" content="image/jpeg">\\n',
-        '  <meta property="og:image:width" content="1491">\\n',
-        '  <meta property="og:image:height" content="1055">\\n',
-        '  <meta property="og:image:alt" content="NEIS Circle — three student friends, original undistorted illustration">\\n',
-        '  <meta name="twitter:image" content="' + IMAGE_URL + '">\\n',
+        '  <meta property="og:image" content="' + IMAGE_URL + '">\n',
+        '  <meta property="og:image:secure_url" content="' + IMAGE_URL + '">\n',
+        '  <meta property="og:image:type" content="image/jpeg">\n',
+        '  <meta property="og:image:width" content="1491">\n',
+        '  <meta property="og:image:height" content="1055">\n',
+        '  <meta property="og:image:alt" content="NEIS Circle — three student friends, original undistorted illustration">\n',
+        '  <meta name="twitter:image" content="' + IMAGE_URL + '">\n',
     )
-    head_end = re.search(r"</head\\s*>", content, re.I)
+    head_end = re.search(r"</head\s*>", content, re.I)
     ensure(head_end is not None, "ROOT_HEAD_END_MISSING")
     return content[:head_end.start()] + "".join(lines) + content[head_end.start():]
 
