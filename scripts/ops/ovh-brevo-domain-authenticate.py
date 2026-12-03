@@ -68,7 +68,7 @@ def main():
     records = current.get("dns_records") or current.get("dnsRecords") or {}
     normalized = {str(name).lower().replace("_", ""): value
                   for name, value in records.items() if isinstance(value, dict)}
-    required = ("brevo_code", "dkim1record", "dkim2record", "dmarcrecord")
+    required = ("brevocode", "dkim1record", "dkim2record", "dmarcrecord")
     missing = [name for name in required
                if not bool((normalized.get(name) or {}).get("status"))]
     print("BREVO_REQUIRED_DNS_RECORDS_PUBLISHED=" +
