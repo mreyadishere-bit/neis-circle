@@ -216,7 +216,7 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=20261203-no-connections-search-v2" not in html or "scripts/05-social.js?v=20261203-no-connections-search-v2" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     staged_about=(STAGE/"about.html").read_text()
     validate_about_document(staged_about)
     staged_sitemap=(STAGE/"sitemap.xml").read_text()

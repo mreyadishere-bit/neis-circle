@@ -255,7 +255,7 @@
         border-radius:14px;font-size:12px
       }
       #view .connections-toolbar{
-        display:grid;grid-template-columns:minmax(280px,420px) minmax(240px,340px);
+        display:grid;grid-template-columns:minmax(220px,340px);max-width:360px;
         gap:12px;align-items:end;width:100%;max-width:820px;margin:14px 0 8px
       }
       #view .connections-toolbar>.field{
@@ -695,16 +695,36 @@
         }
       });
     });
+    const toolbar=document.querySelector('#view #connectionsToolbar');
+    if(toolbar&&!toolbar.querySelector('#connectionSchoolFilter')){
+      const label=document.createElement('label');label.className='field multi-school-connection-filter';
+      const caption=document.createElement('span');caption.textContent=text('School / University','المدرسة / الجامعة');
+      const select=document.createElement('select');select.id='connectionSchoolFilter';
+      select.innerHTML='<option value="all">'+text('All schools','كل المدارس والجامعات')+'</option>'+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join('');
+      select.value=state.connectionsSchoolFilter||'all';
+      select.addEventListener('change',()=>{state.connectionsSchoolFilter=select.value;applyConnectionSchoolFilter()});
+      label.append(caption,select);toolbar.append(label);
+    }
+    applyConnectionSchoolFilter();
     const tabs=document.querySelector('#view .connections-tabs');
     const grid=tabs?.nextElementSibling;
     if(grid?.classList.contains('grid-3'))grid.classList.add('people-grid','connections-people-grid');
   }
 
+  function applyConnectionSchoolFilter(){
+    const filter=state.connectionsSchoolFilter||'all';
+    const members=new Map((state.members||[]).map(p=>[String(p.id),p]));
+    document.querySelectorAll('#view #connectionSchoolFilter').forEach(select=>{if(select.value!==filter)select.value=filter});
+    document.querySelectorAll('#view article[data-open-profile]').forEach(card=>{
+      const p=members.get(String(card.dataset.openProfile));
+      card.hidden=!!(filter!=='all'&&p&&schoolKey(schoolOf(p))!==schoolKey(filter));
+    });
+  }
   const viewRoot=document.getElementById('view');
   if(viewRoot&&'MutationObserver' in window){
     // Ignore unrelated feed, chat, and media mutations. Re-decorate only
     // when profile cards, profile headers, or the Connections controls change.
-    const institutionSelector='.profile-hero, article[data-open-profile], .connections-tabs';
+    const institutionSelector='.profile-hero, article[data-open-profile], #connectionsToolbar, #connectionSchoolFilter, .connections-tabs';
     const containsInstitutionUi=node=>{
       if(!node||node.nodeType!==1)return false;
       return node.matches(institutionSelector)||!!node.querySelector?.(institutionSelector);
