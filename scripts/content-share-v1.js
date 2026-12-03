@@ -31,7 +31,7 @@
   function personRow(person,selected){
     const name=person.full_name||text('NEIS Student','طالب NEIS');
     const initials=String(name).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-    return '<button type="button" class="article-share-person '+(selected?'selected':'')+'" data-content-share-person="'+esc(String(person.id))+'" aria-pressed="'+(selected?'true':'false')+'"><span class="article-share-avatar">'+esc(initials||'NC')+'</span><span><b>'+esc(name)+'</b><small>@'+esc(person.username||'student')+(person.branch?' · '+esc(person.branch):'')+'</small></span><i>'+(selected?'✓':'')+'</i></button>';
+    return '<button type="button" class="article-share-person '+(selected?'selected':'')+'" data-content-share-person="'+esc(String(person.id))+'" aria-pressed="'+(selected?'true':'false')+'"><span class="article-share-avatar">'+esc(initials||'NC')+'</span><span><b>'+esc(name)+'</b><small>'+(window.NEISI18N?.usernameMarkup(person.username||'student')||('<bdi dir="ltr">@'+esc(person.username||'student')+'</bdi>'))+(person.branch?' · '+esc(window.NEISI18N?.formatBranch(person.branch,state.lang)??person.branch):'')+'</small></span><i>'+(selected?'✓':'')+'</i></button>';
   }
 
   function circleRow(circle,selected){
