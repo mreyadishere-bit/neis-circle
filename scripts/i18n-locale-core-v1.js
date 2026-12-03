@@ -109,9 +109,10 @@
   root.NEISLocale=Object.freeze({formatGrade,formatBranch,formatPostTag,usernameMarkup,formatNotification,escapeHtml});
   function isolateUsernames(rootNode){
     if(!rootNode||typeof document==='undefined')return;
-    const walker=document.createTreeWalker(rootNode,NodeFilter.SHOW_TEXT);
+    const walker=rootNode.nodeType===Node.TEXT_NODE?null:document.createTreeWalker(rootNode,NodeFilter.SHOW_TEXT);
     const nodes=[];let node;
-    while((node=walker.nextNode())){
+    if(rootNode.nodeType===Node.TEXT_NODE)nodes.push(rootNode);
+    while(walker&&(node=walker.nextNode())){
       const parent=node.parentElement;
       if(!parent||parent.closest('.neis-username,input,textarea,[contenteditable="true"],script,style,noscript,code,pre,a'))continue;
       if(!/(^|[^\w.%+-])@[A-Za-z0-9_][A-Za-z0-9_.-]{0,29}/.test(node.nodeValue||''))continue;
@@ -140,8 +141,8 @@
     decorate(document.body);
     const observer=new MutationObserver(records=>{
       for(const record of records){
-        if(record.type==='characterData')decorate(record.target);
-        else record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)decorate(node)});
+        if(record.type==='characterData')decorate(record.target.parentElement||document.body);
+        else record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)decorate(node.nodeType===Node.TEXT_NODE?(node.parentElement||document.body):node)});
       }
     });
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
