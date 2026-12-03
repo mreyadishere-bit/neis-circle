@@ -10,13 +10,13 @@ try{
    const translations=body.items.map(i=>({id:i.id,text:i.text==='Open'&&i.context.includes('select option')?'مفتوح — اختيار':i.text==='Open'?'فتح':'واجهة عربية: '+i.text}));
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({translations})});
   });
-  await page.setContent(\`<!doctype html><html lang="en" dir="ltr"><body><main id="view">
+  await page.setContent('<!doctype html><html lang="en" dir="ltr"><body><main id="view">
    <div class="page-title"><h1>Settings</h1><p>Appearance and language</p></div>
    <div class="tabs"><button>Open</button><button>Save</button></div>
    <label class="field">Theme<select><option>Open</option><option>Light</option><option>Dark</option></select></label>
    <input id="globalSearch" placeholder="Search people, posts, circles…">
    <section class="post"><h3>My student title</h3><p>This is a student-written post.</p><div class="post-actions"><button>Share</button></div></section>
-   <div class="message-text">Student message remains untouched.</div></main></body></html>\`);
+   <div class="message-text">Student message remains untouched.</div></main></body></html>');;
   await page.evaluate(()=>{
    window.NEIS_CONFIG={supabaseUrl:'https://supabase.neiscircle.site',supabaseAnonKey:'public-test'};
    window.state={lang:'en',view:'settings'};
