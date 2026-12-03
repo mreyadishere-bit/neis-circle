@@ -199,6 +199,8 @@
       body = 'أعجب ' + actor + ' بمقالك "' + articleTitle + '"';
     } else if (actor && articleTitle && /article_comment/.test(type)) {
       body = 'علّق ' + actor + ' على مقالك "' + articleTitle + '"';
+    } else if (actor && /reply|message_reply/.test(type)) {
+      body = 'ردّ ' + actor + ' على رسالتك';
     } else {
       const liked = /^(.+?)\s+liked\s+["“](.+?)["”]\.?$/i.exec(rawBody);
       const replied = /^(.+?)\s+replied to your message\.?$/i.exec(rawBody);
