@@ -11,13 +11,13 @@ const normalizeArticleSearch=value=>String(value||'').toLocaleLowerCase(state.la
 const formatDate=d=>new Intl.DateTimeFormat(state.lang==="ar"?"ar-EG":"en-GB",{day:"numeric",month:"short",year:"numeric"}).format(new Date(d||Date.now()));
 function safeRich(html){const t=document.createElement("template");t.innerHTML=String(html||"");const allowed=new Set(["P","BR","STRONG","B","EM","I","U","S","H2","H3","H4","UL","OL","LI","BLOCKQUOTE","A","DIV","SPAN"]);[...t.content.querySelectorAll("*")].forEach(el=>{if(!allowed.has(el.tagName)){el.replaceWith(...el.childNodes);return}[...el.attributes].forEach(a=>{if(a.name==="href"&&el.tagName==="A"){if(!/^https?:\/\//i.test(a.value))el.removeAttribute(a.name)}else if(a.name==="dir"&&(a.value==="rtl"||a.value==="ltr")){}else if(a.name==="style"&&/^(text-align:\s*(left|right|center);?)$/i.test(a.value)){}else el.removeAttribute(a.name)})});return t.innerHTML}
 function authorName(a){return a?.full_name||a?.name||"NEIS Student"}
-function authorMeta(a){return [a?.grade,a?.branch].filter(Boolean).join(" · ")||"NEIS Circle"}
+function authorMeta(a){return [window.NEISLocale?.formatGrade(a?.grade,state.lang)||a?.grade,window.NEISLocale?.formatBranch(a?.branch,state.lang)||a?.branch].filter(Boolean).join(" · ")||"NEIS Circle"}
 function isMine(item){return !!authUser&&item.author_id===authUser.id}
 function mediaCardPlaceholder(title){return `linear-gradient(145deg,#006f5b,#7056d8)`}
 
 postCard=function(p){const liked=state.liked.includes(p.id),saved=state.saved.includes(p.id);return `<article class="post" data-post="${p.id}">
-  <div class="post-top">${avatar(p)}<div class="post-person"><b>${esc(p.user)}</b><small>${esc(p.meta)} · ${esc(p.time)}</small></div><span class="post-kind">${esc(p.kind)}</span></div>
-  <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>${p.image_url?`<img class="upload-preview" style="margin-top:15px" src="${esc(p.image_url)}" alt="${esc(p.title)}">`:""}<div class="tag-row">${(p.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div>
+  <div class="post-top">${avatar(p)}<div class="post-person"><b>${esc(p.user)}</b><small>${esc(p.meta)} · ${esc(p.time)}</small></div><span class="post-kind">${esc(window.NEISLocale?.formatPostTag(p.kind,state.lang)||p.kind)}</span></div>
+  <h3 dir="auto">${esc(p.title)}</h3><p dir="auto">${esc(p.body)}</p>${p.image_url?`<img class="upload-preview" style="margin-top:15px" src="${esc(p.image_url)}" alt="${esc(p.title)}">`:""}<div class="tag-row">${(p.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div>
   <div class="post-actions"><button class="action ${liked?"active":""}" data-action="like" data-id="${p.id}">${icon("heart")}<span>Helpful</span><b>${p.likes+(liked?1:0)}</b></button><button class="action" data-action="comments" data-id="${p.id}">${icon("chat")}<span>Replies</span><b>${p.comments}</b></button><button class="action save ${saved?"active":""}" data-action="save" data-id="${p.id}">${icon("save")}<span>${saved?"Saved":"Save"}</span></button><button class="action" data-action="share" data-id="${p.id}">${icon("share")}<span>Share</span></button></div>
 </article>`};
 
