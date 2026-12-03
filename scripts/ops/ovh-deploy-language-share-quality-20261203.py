@@ -26,8 +26,7 @@ def run(args,timeout=100,check=True):
 def compose_args(edge=True):
     files=list(BASE)
     if edge:
-        for name in ('docker-compose.edge-integrations.yml','docker-compose.timetable-ai.yml',
-                     'docker-compose.timetable-ai-gemini.yml'):
+        for name in ('docker-compose.timetable-ai.yml','docker-compose.timetable-ai-gemini.yml'):
             if (ROOT/name).is_file():files.append(name)
         if EDGE_OVERLAY.is_file():files.append(EDGE_OVERLAY.name)
     return DOCKER+['compose']+[v for f in files for v in ('-f',f)]
