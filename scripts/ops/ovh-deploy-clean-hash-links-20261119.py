@@ -116,8 +116,12 @@ def main():
             and 'rel="canonical"' in existing_index,'ROOT_SEARCH_METADATA_MISSING')
     require(existing_index.count(BRIDGE)<=1,'DUPLICATE_HASH_ROUTE_BRIDGE')
     for required in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
-                     'original-tab-20261119','assets/share/home-main.webp'):
+                     'original-tab-20261119'):
         require(required in existing_index,'LIVE_APP_FEATURE_MISSING_'+required)
+    # The home illustration remains in the frontend release, but is no longer
+    # referenced from HTML metadata after social preview removal.
+    require((source/'assets/share/home-main.webp').is_file(),
+            'LIVE_HOME_ARTWORK_FILE_MISSING')
     for slug in SLUGS:
         existing_page=source/(slug+'.html')
         require(not existing_page.exists() or existing_page.is_file(),
