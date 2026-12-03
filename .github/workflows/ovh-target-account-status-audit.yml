@@ -1,10 +1,6 @@
 name: OVH Self-Hosted Target Account Audit
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/ops/ovh-target-account-status-audit.py'
-      - '.github/workflows/ovh-target-account-status-audit.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
