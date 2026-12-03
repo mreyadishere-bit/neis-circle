@@ -14,7 +14,7 @@ permissions:
   contents: read
 concurrency:
   group: ovh-language-share-quality
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -38,7 +38,7 @@ jobs:
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: false # Hold deployment until contextual AI localization is implemented and reviewed
     needs: validate
     runs-on: ubuntu-24.04
     environment: ovh-staging
