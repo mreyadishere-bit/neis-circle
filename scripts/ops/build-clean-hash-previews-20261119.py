@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Build OG previews for CLEAN URLs that instantly open original /#/ routes.
+"""Build clean section handoffs that open the original /#/ app routes.
 
-These are metadata-only documents, never a new app/page design. A normal
-browser runs the immediate JS location.replace; social preview crawlers that
-do not run JS read distinct OpenGraph images and text.
+These are metadata-light documents, never a new app/page design. A normal
+browser executes an immediate location.replace into the original application.
+Crawler-facing Open Graph and Twitter preview cards are intentionally omitted.
 
-Existing approved images were incorrectly resized to 1200x630. Reverse their
-aspect distortion, then letterbox (no crop) on the required 1200x630 social
-canvas. This script never alters the original artwork or the existing app.
+Approved artwork is retained at natural proportions as an unreferenced asset;
+this script never changes the original artwork or the existing app.
 """
 from pathlib import Path
 from PIL import Image
