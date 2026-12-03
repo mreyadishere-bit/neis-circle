@@ -54,7 +54,12 @@ def verify_edge_config(before,after,old,new):
     switched=False
     for x,y in zip(lv,rv):
         if x.get('target')=='/home/deno/functions':
-            require(x.get('source')==str(old) and y.get('source')==str(new) and
+            old_source=Path(str(x.get('source') or ''))
+            new_source=Path(str(y.get('source') or ''))
+            if not old_source.is_absolute():old_source=ROOT/old_source
+            if not new_source.is_absolute():new_source=ROOT/new_source
+            require(old_source.resolve()==Path(old).resolve() and
+                    new_source.resolve()==Path(new).resolve() and
                     x.get('target')==y.get('target') and x.get('read_only') is True and
                     {k:v for k,v in x.items() if k!='source'}=={k:v for k,v in y.items() if k!='source'},
                     'EDGE_FUNCTIONS_MOUNT_CHANGED')
