@@ -76,7 +76,7 @@ def read_anon_key():
         core=live[0]/'scripts'/'01-core.js'
         if core.is_file():
             code=core.read_text()
-            match=re.search(r'supabaseAnonKey\\s*:\\s*["\\']([^"\\']+)["\\']',code)
+            match=re.search(r'supabaseAnonKey\s*:\s*"([^"]+)"',code)
             if match and len(match.group(1))>40:
                 return match.group(1)
     # Backward-compatible private fallback for deployments without the public
