@@ -216,7 +216,7 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=20261203-no-connections-search-v2" not in html or "scripts/05-social.js?v=20261203-no-connections-search-v2" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     staged_about=(STAGE/"about.html").read_text()
     validate_about_document(staged_about)
     staged_sitemap=(STAGE/"sitemap.xml").read_text()
@@ -392,7 +392,7 @@ def main():
         validate_robots_document(live_robots)
         live_manifest=json.loads(live_android_manifest)
         if not isinstance(live_manifest.get("tag_name"),str) or not isinstance(live_manifest.get("assets"),list): raise RuntimeError("LIVE_ANDROID_MANIFEST_VERIFY_FAILED")
-        if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in live_html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=20261203-no-connections-search-v2" not in live_html or "scripts/05-social.js?v=20261203-no-connections-search-v2" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)

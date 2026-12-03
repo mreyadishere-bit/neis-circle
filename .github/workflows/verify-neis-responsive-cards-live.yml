@@ -33,7 +33,7 @@ jobs:
                       raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
                   time.sleep(5)
 
-          asset = base + "/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack"
+          asset = base + "/scripts/multi-school-v1.js?v=20261203-no-connections-search-v2"
           with urllib.request.urlopen(asset, timeout=15) as response:
               js = response.read().decode("utf8", "replace")
               assert response.status == 200
@@ -46,7 +46,7 @@ jobs:
           assert "width:44px!important" in js and "height:44px!important" in js
           assert "person-card-copy" in js and "person-tags-mobile" in js
           assert "position:static!important" in js and "line-height:1.5!important" in js
-          social_url = base + "/scripts/05-social.js?v=20261202-profile-card-text-stack"
+          social_url = base + "/scripts/05-social.js?v=20261203-no-connections-search-v2"
           with urllib.request.urlopen(social_url, timeout=15) as response:
               social_js = response.read().decode("utf8", "replace")
               assert response.status == 200
