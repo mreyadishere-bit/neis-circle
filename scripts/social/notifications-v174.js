@@ -159,9 +159,11 @@
       if(!('Notification' in window)||Notification.permission!=='granted')return;
       const registration=await navigator.serviceWorker?.ready;
       if(!registration?.showNotification)return;
-      const title=row?.title||'NEIS Circle';
-      await registration.showNotification(title,{
-        body:row?.body||'You have a new notification.',
+      const formatted=window.NEISI18N?.formatNotification(row,state.lang)||{
+        title:row?.title||'NEIS Circle',body:row?.body||'You have a new notification.'
+      };
+      await registration.showNotification(formatted.title,{
+        body:formatted.body,
         icon:'/assets/email-logo.png',
         badge:'/assets/notification-badge.png?v=2',
         data:{route:row?.route||''},
@@ -299,6 +301,7 @@
         type:row.type||'',
         title:row.title||'NEIS Circle',
         body:row.body||'',
+        metadata:row.metadata&&typeof row.metadata==='object'?row.metadata:undefined,
         route:row.route||'',
         created_at:row.created_at||new Date().toISOString(),
         read_at:null
