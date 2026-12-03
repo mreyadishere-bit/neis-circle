@@ -3737,7 +3737,7 @@ function openCirclePost(){
 
 function suggestedPersonItem(p){
   const meta=[`@${p.username||'student'}`,p.grade,p.branch].map(value=>String(value||'').trim()).filter(Boolean).join(' · ');
-  return `<div class="suggested-person"><button class="suggested-person-profile" data-open-profile="${p.id}">${profileAvatar(p)}<span class="suggested-person-copy"><b>${esc(p.full_name||'Student')}</b>${meta?`<small>${esc(meta)}</small>`:''}</span></button><button class="suggested-person-follow" data-v6-follow="${p.id}" aria-label="${t('Follow','متابعة')} ${esc(p.full_name||'Student')}">+</button></div>`;
+  return `<div class="suggested-person"><button class="suggested-person-profile" data-open-profile="${p.id}">${profileAvatar(p)}<span class="suggested-person-copy"><b>${esc(p.full_name||'Student')}</b>${meta?`<small>${meta}</small>`:''}</span></button><button class="suggested-person-follow" data-v6-follow="${p.id}" aria-label="${t('Follow','متابعة')} ${esc(p.full_name||'Student')}">+</button></div>`;
 }
 function circleMemberSideItem(member){
   const p=member?.profile||profileData(member?.user_id),id=member?.user_id||p?.id;
@@ -3790,7 +3790,7 @@ home=function(){
       const menu=(own||mainAdmin)
         ?`<button class="post-owner-menu" data-edit-post="${id}" aria-label="${t('Edit post','تعديل المنشور')}">•••</button>${canDelete?`<button class="danger" data-delete-post="${id}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`:''}`
         :(canDelete?`<button class="danger" data-delete-post="${id}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`:'');
-      return `<article class="post" id="post-${id}" data-post="${id}"><div class="post-top"><div class="post-person"><b>${name}</b><small>${esc(post?.meta||'NEIS Circle')}</small></div><div class="post-meta-actions"><span class="post-kind">${esc(post?.kind||'Post')}</span><div class="post-menu">${menu}</div></div></div><h3>${title}</h3><p dir="auto">${body}</p></article>`;
+      return `<article class="post" id="post-${id}" data-post="${id}"><div class="post-top"><div class="post-person"><b>${name}</b><small>${esc(post?.meta||'NEIS Circle')}</small></div><div class="post-meta-actions"><span class="post-kind">${esc(window.NEISI18N?.formatPostTag(post?.kind||'Post',state.lang)??post?.kind??'Post')}</span><div class="post-menu">${menu}</div></div></div><h3>${title}</h3><p dir="auto">${body}</p></article>`;
     }
   };
   const renderArticleSafe=article=>{
