@@ -52,13 +52,20 @@
     if(found)return {selected:found,other:''};
     return allowOther?{selected:OTHER_VALUE,other:value||''}:{selected:'',other:''};
   }
-  function choiceOptionsHtml(options,selected,placeholder,allowBlank,allowOther=true){
-    return `${allowBlank?`<option value="" ${selected===''?'selected':''}>${esc(placeholder)}</option>`:''}${options.map(option=>`<option value="${esc(option)}" ${selected===option?'selected':''}>${esc(option)}</option>`).join('')}${allowOther?`<option value="${OTHER_VALUE}" ${selected===OTHER_VALUE?'selected':''}>${text('Other — enter manually','أخرى — اكتبها يدويًا')}</option>`:''}`;
+  function choiceOptionsHtml(options,selected,placeholder,allowBlank,allowOther=true,fieldId=''){
+    const display=value=>fieldId.toLowerCase().includes('grade')
+      ?(window.NEISI18N?.formatGrade(value,state.lang)??value)
+      :fieldId.toLowerCase().includes('branch')
+        ?(window.NEISI18N?.formatBranch(value,state.lang)??value):value;
+    const blank=allowBlank?'<option value="" '+(selected===''?'selected':'')+'>'+esc(placeholder)+'</option>':'';
+    const rows=options.map(option=>'<option value="'+esc(option)+'" '+(selected===option?'selected':'')+'>'+esc(display(option))+'</option>').join('');
+    const other=allowOther?'<option value="'+OTHER_VALUE+'" '+(selected===OTHER_VALUE?'selected':'')+'>'+text('Other — enter manually','أخرى — اكتبها يدويًا')+'</option>':'';
+    return blank+rows+other;
   }
   function choiceField({id,label,value,options,placeholder,otherPlaceholder,required=false,allowBlank=false,allowOther=true,help='' }){
     const stateChoice=choiceState(clean(value),options,allowBlank,allowOther);
     const otherField=allowOther?`<span class="multi-school-other-wrap" id="${id}OtherWrap" style="display:${stateChoice.selected===OTHER_VALUE?'block':'none'}"><input class="multi-school-other-input" id="${id}Other" type="text" value="${esc(stateChoice.other)}" maxlength="${id.toLowerCase().includes('school')?120:100}" placeholder="${otherPlaceholder}" aria-label="${otherPlaceholder}" ${required&&stateChoice.selected===OTHER_VALUE?'required':''}></span>`:'';
-    return `<label class="field multi-school-choice-field"><span>${label}</span><select class="multi-school-choice" id="${id}" data-multi-school-choice="${id}" ${required?'required':''} aria-label="${label}">${choiceOptionsHtml(options,stateChoice.selected,placeholder,allowBlank,allowOther)}</select>${otherField}${help?`<small class="multi-school-field-help">${help}</small>`:''}</label>`;
+    return `<label class="field multi-school-choice-field"><span>${label}</span><select class="multi-school-choice" id="${id}" data-multi-school-choice="${id}" ${required?'required':''} aria-label="${label}">${choiceOptionsHtml(options,stateChoice.selected,placeholder,allowBlank,allowOther,id)}</select>${otherField}${help?`<small class="multi-school-field-help">${help}</small>`:''}</label>`;
   }
   function schoolField(id,value,required=true){
     return choiceField({
@@ -102,7 +109,7 @@
     const select=document.getElementById(prefix+'Branch');if(!select)return;
     const previous=readChoice(prefix+'Branch'),school=readChoice(prefix+'School')||DEFAULT_SCHOOL;
     const options=branchValues(school),choice=choiceState(previous,options,true);
-    select.innerHTML=choiceOptionsHtml(options,choice.selected,text('No branch / campus','بدون فرع / حرم جامعي'),true);
+    select.innerHTML=choiceOptionsHtml(options,choice.selected,text('No branch / campus','بدون فرع / حرم جامعي'),true,true,prefix+'Branch');
     const other=document.getElementById(prefix+'BranchOther');
     if(other)other.value=choice.other;
     syncOtherVisibility(prefix+'Branch');
@@ -646,7 +653,7 @@
       <section class="discover-filter-panel multi-school-filters" aria-label="${text('Student filters','فلاتر الطلاب')}">
         <label class="field"><span>${text('School / University','المدرسة / الجامعة')}</span><select id="discoverSchoolFilter">${`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`}${schools.map(s=>option(s,schoolFilter)).join('')}</select></label>
         <label class="field"><span>${text('Grade / University Status','الصف / الحالة الجامعية')}</span><select id="discoverGradeFilter"><option value="all">${text('All grades / statuses','كل الصفوف والحالات')}</option>${grades.map(g=>option(g,gradeFilter)).join('')}</select></label>
-        <label class="field"><span>${text('Branch / Campus','الفرع / الحرم الجامعي')}</span><select id="discoverBranchFilter"><option value="all">${text('All branches / campuses','كل الفروع والأحرام')}</option>${branches.map(b=>option(b,branchFilter)).join('')}</select></label>
+        <label class="field"><span>${text('Branch / Campus','الفرع / الحرم الجامعي')}</span><select id="discoverBranchFilter"><option value="all">${text('All branches / campuses','كل الفروع والمقرات')}</option>${branches.map(b=>option(b,branchFilter)).join('')}</select></label>
         <button class="secondary discover-filter-reset" data-reset-discover type="button">${text('Reset filters','إعادة الضبط')}</button>
       </section>
       <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
