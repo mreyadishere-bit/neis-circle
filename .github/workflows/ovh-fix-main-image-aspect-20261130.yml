@@ -1,4 +1,5 @@
 name: Disable Root Social Link Preview Metadata 20261203
+# Deploy after the crawler-facing Open Graph and Twitter tags are removed.
 on:
   push:
     branches: [main]
