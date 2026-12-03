@@ -74,22 +74,39 @@ def without_social_meta(content):
 
 
 def insert_original_image_meta(content):
-    ensure(
-        not any(is_social_meta_line(line) for line in content.splitlines()),
-        "ROOT_SOCIAL_META_UNEXPECTEDLY_PRESENT",
+    # Update existing tags in place; only add image-specific tags that are absent.
+    # Preserve title, description, canonical URL, and all other existing metadata.
+    rows = (
+        ('property', 'og:image', IMAGE_URL),
+        ('property', 'og:image:secure_url', IMAGE_URL),
+        ('property', 'og:image:type', 'image/jpeg'),
+        ('property', 'og:image:width', '1491'),
+        ('property', 'og:image:height', '1055'),
+        ('property', 'og:image:alt', 'NEIS Circle — three student friends, original undistorted illustration'),
+        ('name', 'twitter:image', IMAGE_URL),
     )
-    lines = (
-        '  <meta property="og:image" content="' + IMAGE_URL + '">\n',
-        '  <meta property="og:image:secure_url" content="' + IMAGE_URL + '">\n',
-        '  <meta property="og:image:type" content="image/jpeg">\n',
-        '  <meta property="og:image:width" content="1491">\n',
-        '  <meta property="og:image:height" content="1055">\n',
-        '  <meta property="og:image:alt" content="NEIS Circle — three student friends, original undistorted illustration">\n',
-        '  <meta name="twitter:image" content="' + IMAGE_URL + '">\n',
-    )
-    head_end = re.search(r"</head\s*>", content, re.I)
-    ensure(head_end is not None, "ROOT_HEAD_END_MISSING")
-    return content[:head_end.start()] + "".join(lines) + content[head_end.start():]
+    result = content
+    missing = []
+    for kind, key, value in rows:
+        pattern = re.compile(
+            r'<meta\\s+' + kind + r'="' + re.escape(key) + r'"\\s+content="[^"]*"[^>]*>',
+            re.I,
+        )
+        matches = list(pattern.finditer(result))
+        if matches:
+            # Retain one canonical tag and discard only duplicate copies of this exact key.
+            first = matches[0]
+            replacement = '<meta ' + kind + '="' + key + '" content="' + value + '">'
+            result = result[:first.start()] + replacement + result[first.end():]
+            for duplicate in reversed(matches[1:]):
+                result = result[:duplicate.start()] + result[duplicate.end():]
+        else:
+            missing.append('  <meta ' + kind + '="' + key + '" content="' + value + '">\\n')
+    if missing:
+        head_end = re.search(r"</head\\s*>", result, re.I)
+        ensure(head_end is not None, "ROOT_HEAD_END_MISSING")
+        result = result[:head_end.start()] + "".join(missing) + result[head_end.start():]
+    return result
 
 
 
