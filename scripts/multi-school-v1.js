@@ -693,7 +693,7 @@
       const p=members.get(String(card.dataset.openProfile));if(!p)return;
       let tags=[...card.querySelectorAll('.person-tags')];
       if(!tags.length){const fallback=document.createElement('div');fallback.className='person-tags';card.querySelector('.identity-line')?.after(fallback);tags=[fallback]}
-      const value=[window.NEISI18N?.formatGrade(gradeOf(p)||text('Student','طالب'),state.lang)??gradeOf(p)||text('Student','طالب'),schoolOf(p),window.NEISI18N?.formatBranch(branchOf(p),state.lang)??branchOf(p)].filter(Boolean);
+      const value=[window.NEISI18N?.formatGrade(gradeOf(p)||text('Student','طالب'),state.lang)??(gradeOf(p)||text('Student','طالب')),schoolOf(p),window.NEISI18N?.formatBranch(branchOf(p),state.lang)??branchOf(p)].filter(Boolean);
       const signature=value.join('|');
       tags.forEach(meta=>{
         if(meta.dataset.multiSchoolValue!==signature){
