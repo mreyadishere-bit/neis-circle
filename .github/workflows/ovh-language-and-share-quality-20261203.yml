@@ -130,7 +130,7 @@ jobs:
           root='https://neiscircle.site'
           headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
           html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
-          js_match=re.search(r'(scripts/language-quality-v1\.js\\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
+          js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
           assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
           js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
           assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
