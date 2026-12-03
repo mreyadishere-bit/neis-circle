@@ -7,6 +7,18 @@ on:
       - 'scripts/language-quality-v1.js'
       - 'supabase/functions/ui-translation/index.ts'
       - 'qa/language-quality-v1.test.mjs'
+      - 'qa/i18n-formatters.test.mjs'
+      - 'scripts/05-social.js'
+      - 'scripts/multi-school-v1.js'
+      - 'scripts/i18n-formatters-v1.js'
+      - 'scripts/social/notifications-v174.js'
+      - 'scripts/articles-v27.js'
+      - 'scripts/study-v42.js'
+      - 'scripts/home-polls-v170.js'
+      - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
+      - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
+      - 'styles/app.css'
+      - 'index.html'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +40,16 @@ jobs:
           set -euo pipefail
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
+          node --check scripts/i18n-formatters-v1.js
+          node --check scripts/05-social.js
+          node --check scripts/multi-school-v1.js
+          node --check scripts/social/notifications-v174.js
+          node --check scripts/articles-v27.js
+          node --check scripts/study-v42.js
+          node --check scripts/home-polls-v170.js
           node --check qa/language-quality-v1.test.mjs
+          node --check qa/i18n-formatters.test.mjs
+          node qa/i18n-formatters.test.mjs
           bun build supabase/functions/ui-translation/index.ts --target=browser --external '*' --outdir=/tmp/ui-translation-check
           python3 -m py_compile scripts/ops/ovh-deploy-language-share-quality-20261203.py
       - name: Test contextual AR/EN UI localization at mobile, tablet and desktop sizes
@@ -100,7 +121,16 @@ jobs:
           assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
           js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
           assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-          assert 'property="og:' not in html.lower() and 'name="twitter:' not in html.lower(), 'SOCIAL_PREVIEW_META_STILL_PRESENT'
+          image='https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
+          assert '<meta property="og:image" content="'+image+'">' in html, 'BOYS_OG_IMAGE_MISSING'
+          assert '<meta name="twitter:image" content="'+image+'">' in html, 'BOYS_TWITTER_IMAGE_MISSING'
+          assert '<meta property="og:image:width" content="1491">' in html, 'BOYS_OG_WIDTH_MISSING'
+          assert '<meta property="og:image:height" content="1055">' in html, 'BOYS_OG_HEIGHT_MISSING'
+          request=urllib.request.Request(root+'/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
+          with urlopen(request,timeout=25) as response:
+              image_bytes=response.read()
+              assert response.status==200 and response.headers.get('Content-Type','').startswith('image/jpeg')
+              assert image_bytes[:3]==b'\\xff\\xd8\\xff', 'BOYS_JPEG_INVALID'
           print('AI_LOCALIZATION_ASSET=PASS')
-          print('SOCIAL_PREVIEW_METADATA=DISABLED')
+          print('HOMEPAGE_BOYS_SOCIAL_PREVIEW=PRESERVED_1491x1055')
           PY
