@@ -53,7 +53,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('nav button:nth-child(2)')?.textContent==='English UI: العلاقات');
   assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','Arabic→English restores the source school label');
-  assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'كلية Monufia Faculty of Electronic Engineering','original mixed source is restored exactly when returning to English UI');
+  assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'Faculty of Electronic Engineering, University of Monufia','mixed source is fully localized into English when returning to English UI');
   assert.equal(await page.locator('.account-row b').innerText(),'Eyad Ahmed','profile names stay untouched');
   assert.equal(await page.locator('.post h3').innerText(),'My student title','student title stays unchanged when English returns');
   assert.equal(errors.length,0,'browser errors: '+errors.join('; '));
