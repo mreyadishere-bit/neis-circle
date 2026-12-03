@@ -117,7 +117,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from urllib.request import Request,urlopen
-          import re
+          import re, time, urllib.error
           root='https://neiscircle.site'
           headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
           html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
@@ -131,10 +131,22 @@ jobs:
           assert '<meta property="og:image:width" content="1491">' in html, 'BOYS_OG_WIDTH_MISSING'
           assert '<meta property="og:image:height" content="1055">' in html, 'BOYS_OG_HEIGHT_MISSING'
           request=urllib.request.Request(root+'/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
-          with urlopen(request,timeout=25) as response:
-              image_bytes=response.read()
-              assert response.status==200 and response.headers.get('Content-Type','').startswith('image/jpeg')
-              assert image_bytes[:3]==b'\\xff\\xd8\\xff', 'BOYS_JPEG_INVALID'
+          image_bytes=None
+          last_error=None
+          for attempt in range(8):
+              try:
+                  with urlopen(request,timeout=25) as response:
+                      image_bytes=response.read()
+                      assert response.status==200 and response.headers.get('Content-Type','').startswith('image/jpeg')
+                      assert image_bytes[:3]==bytes([255,216,255]), 'BOYS_JPEG_INVALID'
+                  break
+              except (urllib.error.URLError,TimeoutError,ConnectionError,OSError) as error:
+                  last_error=error
+                  if attempt==7:
+                      raise
+                  print('BOYS_IMAGE_FETCH_RETRY='+str(attempt+1)+'_'+type(error).__name__)
+                  time.sleep(2)
+          assert image_bytes is not None, 'BOYS_IMAGE_FETCH_FAILED_'+str(last_error)
           print('AI_LOCALIZATION_ASSET=PASS')
           print('HOMEPAGE_BOYS_SOCIAL_PREVIEW=PRESERVED_1491x1055')
           PY
