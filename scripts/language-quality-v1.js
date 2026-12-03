@@ -20,7 +20,13 @@ function context(el,kind){
  const role=kind==='placeholder'?'input placeholder':kind==='attribute'?'accessible label':t==='option'?'select option':t==='label'?'form field label':t==='button'?'button':t==='th'?'table heading':t==='nav'?'navigation label':b.classList?.contains('page-title')?'page title':b.classList?.contains('modal-head')?'dialog title':b.classList?.contains('tabs')?'tab or filter':'interface text';
  const action=b.getAttribute?.('data-action')||b.getAttribute?.('data-nav')||'';
  const classes=String(b.className||'').split(/\s+/).filter(x=>/^[a-z0-9_-]{1,36}$/i.test(x)).slice(0,3).join(' ');
- return ('NEIS Circle student community app; screen '+(typeof state!=='undefined'?state.view:'app')+'; '+role+(action?'; action '+action:'')+(classes?'; component '+classes:'')).slice(0,180)
+ const option=el.closest?.('option')||(b.matches?.('option')?b:null),select=option?.closest('select');
+ const selectorId=String(select?.dataset?.multiSchoolChoice||select?.id||'');
+ let entityContext='';
+ if(/school/i.test(selectorId))entityContext='; school or university selector option; use the recognized Arabic institution name when unambiguous, otherwise render the proper name clearly in Arabic and translate the education descriptor; preserve acronym';
+ else if(/branch/i.test(selectorId))entityContext='; school branch or university campus option; use its established Arabic place name when known, otherwise render the place name naturally in Arabic';
+ else if(/grade/i.test(selectorId))entityContext='; academic grade or university status option; use standard Arabic education terminology';
+ return ('NEIS Circle student community app; screen '+(typeof state!=='undefined'?state.view:'app')+'; '+role+(action?'; action '+action:'')+(classes?'; component '+classes:'')+entityContext).slice(0,220)
 }
 function saveCache(){const rows=Object.entries(cache);if(rows.length>LIMIT)cache=Object.fromEntries(rows.slice(-LIMIT));try{localStorage.setItem(CACHE_KEY,JSON.stringify(cache))}catch(_){}}
 function add(r,apply){
@@ -68,7 +74,14 @@ function scan(root=document.body){
 async function accessToken(){if(typeof sb==='undefined'||!sb?.auth?.getSession)return '';const r=await sb.auth.getSession();return r?.data?.session?.access_token||''}
 async function flush(){
  clearTimeout(timer);timer=0;if(busy||!queue.length)return;busy=true;
- const batch=queue.splice(0,BATCH),target=batch[0].item.to,token=await accessToken().catch(()=> '');
+ // A single API request has one target language. Rapid AR/EN switches can
+ // otherwise leave both directions in the queue and poison the wrong cache.
+ const target=queue[0].item.to,batch=[];
+ for(let i=0;i<queue.length&&batch.length<BATCH;){
+  if(queue[i].item.to===target)batch.push(queue.splice(i,1)[0]);
+  else i++;
+ }
+ const token=await accessToken().catch(()=> '');
  if(!token){for(const x of batch){queued.delete(x.unique);failed.set(x.id,Date.now()+30000)}busy=false;if(queue.length)timer=setTimeout(flush,150);return}
  try{
   const response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':String(window.NEIS_CONFIG?.supabaseAnonKey||'')},
