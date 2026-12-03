@@ -2707,7 +2707,20 @@ function highlight(value){const q=state.query.replace(/[.*+?^${}()|[\]\\]/g,'\\$
 function searchRow(x){return `<button class="result-row" data-search-open="${x.type}" data-search-id="${esc(x.id)}">${window.NEISSearchAvatarUi?.markup(x)||'<span class="entity-icon">ST</span>'}<div><h3>${highlight(x.title||'')}</h3><p>${esc(x.subtitle||'')} · ${highlight(x.preview||'')}</p></div>${x.created_at?`<time>${relative(x.created_at)}</time>`:'<span>→</span>'}</button>`}
 function renderSuggestions(){const box=$('#searchSuggestions');if(!box)return;const q=$('#globalSearch')?.value.trim()||'';if(q.length<2||state.view==='search'){box.classList.add('hidden');if(typeof syncSearchChrome==='function')syncSearchChrome();return}const items=state.searchResults.slice(0,7);box.innerHTML=state.searchLoading?'<div class="search-suggest-loading"><i></i><span>'+t('Searching…','جارٍ البحث…')+'</span></div>':items.length?items.map((x,i)=>`<button class="suggest-item ${i===searchIndex?'active':''}" role="option" data-search-open="${x.type}" data-search-id="${esc(x.id)}">${window.NEISSearchAvatarUi?.markup(x)||'<span class="entity-icon">ST</span>'}<span><b>${highlight(x.title||'')}</b><small>${esc(x.preview||x.subtitle||'')}</small></span></button>`).join(''):`<div class="empty search-suggest-empty"><span>${t('No suggestions','لا توجد اقتراحات')}</span></div>`;box.classList.remove('hidden');if(typeof syncSearchChrome==='function')syncSearchChrome();bindV6(box)}
 
-function notificationsView(){const unread=state.notifications.filter(n=>!n.read_at).length;return `${pageTitle(t('Notifications','الإشعارات'),t('Replies, messages, follows and Circle activity.','الردود والرسائل والمتابعات ونشاط المجتمعات.'),unread?`<button class="secondary" data-mark-all-read>${t('Mark all read','تحديد الكل كمقروء')}</button>`:'')}<div class="result-list">${state.notifications.length?state.notifications.map(n=>`<button class="notification-row ${n.read_at?'':'unread'}" data-open-notification="${n.id}" data-route="${esc(n.route||'notifications')}"><span class="entity-icon">${n.type==='message'?'M':n.type==='reply'?'R':'N'}</span><div><b>${esc(n.title)}</b><p>${esc(n.body)}</p></div><time>${relative(n.created_at)}</time></button>`).join(''):emptyState(t('No notifications','لا توجد إشعارات'),t('Your notifications will appear here.','ستظهر إشعاراتك هنا.'))}</div>`}
+function notificationIcon(n){
+  const type=String(n?.type||n?.entity_type||'').toLowerCase();
+  const path=type.includes('reaction')||type==='article_like'?'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z':type==='reply'||type==='comment_reply'?'M21 11.5a8.5 8.5 0 0 1-9 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.5 8.5 0 1 1 21 11.5Z':type==='message'||type==='circle_message'?'M21 11.5a8.5 8.5 0 0 1-9 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.5 8.5 0 1 1 21 11.5Z':'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4';
+  return '<span class="entity-icon notification-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></span>';
+}
+function notificationsView(){
+  const unread=state.notifications.filter(n=>!n.read_at).length;
+  const action=unread?`<button class="secondary" data-mark-all-read>${t('Mark all read','تحديد الكل كمقروء')}</button>`:'';
+  const rows=state.notifications.map(n=>{
+    const localized=window.NEISLocale?.formatNotification(n,state.lang)||{title:n.title,body:n.body};
+    return `<button class="notification-row ${n.read_at?'':'unread'}" data-open-notification="${n.id}" data-route="${esc(n.route||'notifications')}">${notificationIcon(n)}<div><b dir="auto">${esc(localized.title)}</b><p class="notification-snippet" dir="auto">${esc(localized.body)}</p></div><time>${relative(n.created_at)}</time></button>`;
+  }).join('');
+  return `${pageTitle(t('Notifications','الإشعارات'),t('Replies, messages, follows and Circle activity.','الردود والرسائل والمتابعات ونشاط المجتمعات.'),action)}<div class="result-list">${rows||emptyState(t('No notifications','لا توجد إشعارات'),t('Your notifications will appear here.','ستظهر إشعاراتك هنا.'))}</div>`;
+}
 
 function notificationTargetRoute(item){
   if(!item)return 'notifications';
