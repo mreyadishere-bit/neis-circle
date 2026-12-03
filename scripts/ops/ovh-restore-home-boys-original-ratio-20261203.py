@@ -20,7 +20,7 @@ STAGE = Path("/home/ubuntu/neis-backups/home-boys-original-ratio-20261203")
 IMAGE_NAME = "home-boys-original.jpg"
 IMAGE_URL = (
     "https://neiscircle.site/assets/share-link/"
-    "home-boys-original.jpg?v=20261119-authentic-proportions"
+    "home-boys-original.jpg?v=20261204-boys-original-1491x1055"
 )
 DOCKER = ["sudo", "-n", "/usr/bin/docker"]
 COMPOSE = DOCKER + ["compose"] + [
