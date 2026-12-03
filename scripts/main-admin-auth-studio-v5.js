@@ -172,8 +172,19 @@
     return page+shell;
   };
   function message(msg){const node=$('Toast');if(node)node.textContent=msg;}
+  function accountStateOf(u){
+    const status=String(u.account_status||'active').trim().toLowerCase();
+    // A user-initiated deactivation is not an administrator block and must
+    // not be relabelled as Blocked or offered the Unblock action.
+    if(status==='deactivated')return 'deactivated';
+    if(status==='blocked'||u.banned===true)return 'blocked';
+    return status==='active'?'active':'inactive';
+  }
   function statusOf(u){
-    if(u.banned||u.account_status&&u.account_status!=='active')return ['Blocked','bad'];
+    const accountState=accountStateOf(u);
+    if(accountState==='blocked')return ['Blocked','bad'];
+    if(accountState==='deactivated')return ['Deactivated','warn'];
+    if(accountState==='inactive')return ['Inactive','warn'];
     if(!u.confirmed)return ['Unconfirmed','warn'];
     if(!u.has_profile)return ['No profile','warn'];
     return ['Confirmed',''];
@@ -213,13 +224,20 @@
       const wrap=el('span','st-moderation');
       if(u.user_id===MAIN_ADMIN)wrap.textContent='Protected owner';
       else{
-        const blocked=!!u.banned||u.account_status==='blocked';
-        const button=el('button',blocked?'st-unblock':'st-block',blocked?'Unblock':'Block');
-        button.type='button';button.dataset.stModerate=u.user_id;
-        button.dataset.stBlock=blocked?'false':'true';
-        button.disabled=moderationPending.has(u.user_id);
-        button.setAttribute('aria-label',(blocked?'Unblock ':'Block ')+(u.display_name||u.email||'account'));
-        wrap.appendChild(button);
+        const accountState=accountStateOf(u);
+        if(accountState==='deactivated'){
+          wrap.appendChild(el('span','st-soft','Unavailable · deactivated separately'));
+        }else if(accountState==='inactive'){
+          wrap.appendChild(el('span','st-soft','Review account status'));
+        }else{
+          const blocked=accountState==='blocked';
+          const button=el('button',blocked?'st-unblock':'st-block',blocked?'Unblock':'Block');
+          button.type='button';button.dataset.stModerate=u.user_id;
+          button.dataset.stBlock=blocked?'false':'true';
+          button.disabled=moderationPending.has(u.user_id);
+          button.setAttribute('aria-label',(blocked?'Unblock ':'Block ')+(u.display_name||u.email||'account'));
+          wrap.appendChild(button);
+        }
         if(u.user_id!==authUser?.id){
           const remove=el('button','st-permanent-delete','Delete permanently');
           remove.type='button';remove.dataset.stDelete=u.user_id;
