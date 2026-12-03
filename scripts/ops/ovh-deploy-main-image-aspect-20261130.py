@@ -35,6 +35,8 @@ def main():
  old_overlay=OVERLAY.read_text()
  need(old_overlay.count(str(source))==1,'FRONTEND_OVERLAY_REFERENCE_UNEXPECTED')
  index=(source/'index.html').read_text()
+ index=re.sub(r'^\\s*<meta\\s+(?:property="og:|name="twitter:)[^>]*>\\s*\\n?','',index,flags=re.I|re.M)
+ need(not re.search(r'<meta\\s+(?:property="og:|name="twitter:)',index,re.I),'ROOT_SOCIAL_PREVIEW_META_STILL_PRESENT')
  for required in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js','original-tab-20261119'):
   need(required in index,'APP_MARKER_MISSING_'+required)
  need(not re.search(r'<meta\s+(?:property="og:|name="twitter:)',index,re.I),'ROOT_SOCIAL_PREVIEW_META_STILL_PRESENT')
@@ -47,6 +49,7 @@ def main():
               'styles/ui-v14.css','assets/email-logo.png','favicon.ico'):
   need(digest(temp/path)==digest(source/path),'UNRELATED_APP_FILE_CHANGED_'+path)
  temp.rename(dest)
+ STAGE.mkdir(parents=True,exist_ok=True)
  backup=STAGE/('previous-release-'+rev+'.txt')
  backup.write_text(str(source));backup.chmod(0o600)
  changed=False
