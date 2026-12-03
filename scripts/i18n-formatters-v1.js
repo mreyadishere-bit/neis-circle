@@ -47,7 +47,7 @@
     'new assiut': 'أسيوط الجديدة',
     'new aswan': 'أسوان الجديدة',
     'new damietta': 'دمياط الجديدة',
-    'new tiba - luxor': 'طيبة الجديدة - الأقصر',
+    'new tiba-luxor': 'طيبة الجديدة - الأقصر',
     'port said': 'بورسعيد',
     'qena': 'قنا',
     'sheikh zayed': 'الشيخ زايد',
@@ -80,7 +80,7 @@
     .trim()
     .toLocaleLowerCase('en')
     .replace(/[–—−]/g, '-')
-    .replace(/\s*-\s*/g, ' - ')
+    .replace(/\s*-\s*/g, '-')
     .replace(/\s+/g, ' ');
 
   function formatGrade(grade, lang) {
