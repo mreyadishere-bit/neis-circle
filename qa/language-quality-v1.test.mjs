@@ -46,6 +46,9 @@ try{
   assert.equal(await page.locator('.post h3').innerText(),'My student title');
   assert.equal(await page.locator('.post > p').innerText(),'This is a student-written post.');
   assert.equal(await page.locator('.message-text').innerText(),'Student message remains untouched.');
+  assert.equal(await page.locator('.reply-body').innerText(),'Student reply remains unchanged.');
+  assert.equal(await page.locator('.article-comment-body').innerText(),'Article comment remains unchanged.');
+  assert.equal(await page.locator('.article-comment-identity b').innerText(),'Student Full Name');
   assert.ok(sent.length>=2,'rapid bidirectional switch sends independent target batches');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('Mansoura National University')&&!i.text.includes('Monufia Faculty of Electronic Engineering'))),'custom institution names never reach the AI translator');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('student-written')&&!i.text.includes('student title')&&!i.text.includes('Eyad Ahmed')&&!i.text.includes('Grade 11'))),'posts and profile identity never reach AI');
