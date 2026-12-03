@@ -26,7 +26,7 @@ function context(el,kind){
  const option=el.closest?.('option')||(b.matches?.('option')?b:null),select=option?.closest('select');
  const selectorId=String(select?.dataset?.multiSchoolChoice||select?.id||'');
  let entityContext='';
- if(/school/i.test(selectorId))entityContext='; school or university selector option; use the recognized Arabic institution name when unambiguous, otherwise render the proper name clearly in Arabic and translate the education descriptor; preserve acronym';
+ if(/school/i.test(selectorId))entityContext='; user-entered school or university proper name; preserve the exact original text; do not translate or transliterate institution names';
  else if(/branch/i.test(selectorId))entityContext='; school branch or university campus option; use its established Arabic place name when known, otherwise render the place name naturally in Arabic';
  else if(/grade/i.test(selectorId))entityContext='; academic grade or university status option; use standard Arabic education terminology';
  return ('NEIS Circle student community app; screen '+(typeof state!=='undefined'?state.view:'app')+'; '+role+(action?'; action '+action:'')+(classes?'; component '+classes:'')+entityContext).slice(0,220)
