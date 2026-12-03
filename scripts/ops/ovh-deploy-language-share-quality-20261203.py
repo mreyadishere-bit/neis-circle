@@ -83,7 +83,7 @@ def probe_edge(key):
         try:
             with urllib.request.urlopen(request,timeout=12) as response:status=response.status
         except urllib.error.HTTPError as error:status=error.code
-        except (urllib.error.URLError,TimeoutError):status=503
+        except (urllib.error.URLError,TimeoutError,OSError,ConnectionError):status=503
         if status==401:
             print('UI_TRANSLATION_EDGE_AUTH=PASS')
             return
@@ -146,11 +146,15 @@ def deploy_edge():
         phase='edge_activate'
         run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=150)
         probe_edge(read_anon_key())
-    except Exception:
+    except Exception as original:
+        print('UI_TRANSLATION_EDGE_ACTIVATION_ERROR_TYPE='+type(original).__name__)
         EDGE_OVERLAY.write_bytes(overlay_before)
-        run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=120,check=False)
-        print('UI_TRANSLATION_EDGE=ROLLED_BACK')
-        raise
+        try:
+            run(compose_args()+['up','-d','--no-deps','--force-recreate','functions'],timeout=120,check=False)
+            print('UI_TRANSLATION_EDGE=ROLLED_BACK')
+        except Exception as rollback_error:
+            print('UI_TRANSLATION_EDGE_ROLLBACK_ERROR_TYPE='+type(rollback_error).__name__)
+        raise original
 
 def deploy_frontend():
     global phase
@@ -234,6 +238,6 @@ if __name__=='__main__':
          'SOCIAL_META_MISSING_twitter:image','FRONTEND_INDEX_NOT_PATCHED','CADDY_NOT_RUNNING',
          'LIVE_FRONTEND_INDEX_FAILED','LIVE_LANGUAGE_JS_HASH_FAILED','LIVE_SOCIAL_IMAGE_HASH_FAILED',
          'COMMAND_FAILED'}
-        print('UI_TRANSLATION_DEPLOY=FAILED_'+phase.upper()+'_'+
-              (str(error) if str(error) in safe else 'UNEXPECTED'),file=sys.stderr)
+        reason=str(error) if str(error) in safe else 'UNEXPECTED_'+type(error).__name__
+        print('UI_TRANSLATION_DEPLOY=FAILED_'+phase.upper()+'_'+reason,file=sys.stderr)
         raise SystemExit(1)
