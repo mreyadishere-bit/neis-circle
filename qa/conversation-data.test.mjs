@@ -27,6 +27,7 @@ function query(table){
   const chain={
     select(){return chain},
     eq(){return chain},
+    is(){return chain},
     order(){return chain},
     limit(){calls+=1;return Promise.resolve(rows[table])},
     maybeSingle(){calls+=1;return Promise.resolve(rows[table])},
