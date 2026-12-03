@@ -74,7 +74,9 @@ def main():
         photo=STAGE/'assets'/(slug+'.webp')
         require(meta.is_file() and photo.is_file(),'SHARE_FILE_MISSING_'+slug)
         data=meta.read_text()
-        require(not SOCIAL_META_RE.search(data), 'SOCIAL_PREVIEW_METADATA_PRESENT_'+slug)
+        require('property="og:title"' in data and 'property="og:image"' in data
+                and 'name="twitter:card"' in data,
+                'SOCIAL_PREVIEW_METADATA_MISSING_'+slug)
         require(
             '<title>' in data
             and 'name="description"' in data
@@ -132,6 +134,18 @@ def main():
     temp=Path(str(dest)+'.building')
     require(not dest.exists() and not temp.exists(),'RELEASE_ALREADY_EXISTS')
     shutil.copytree(source,temp)
+    # Restore the HTML documents from the exact pre-removal release snapshot
+    # before layering the original preview-enabled clean-route pages back on.
+    restore_marker=STAGE/'previous-release-1ab18f76ad6b.txt'
+    if source.name=='clean-hash-links-1ab18f76ad6b' and restore_marker.is_file():
+        restore_source=Path(restore_marker.read_text().strip())
+        require(restore_source.is_dir() and restore_source.parent==RELEASES,
+                'PRE_REMOVAL_RELEASE_BACKUP_INVALID')
+        for old_html in restore_source.rglob('*.html'):
+            relative=old_html.relative_to(restore_source)
+            target=temp/relative
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(old_html,target)
     folder=temp/'assets/share-link'
     folder.mkdir(parents=True,exist_ok=True)
     for slug in SLUGS:
@@ -139,19 +153,15 @@ def main():
         shutil.copy2(STAGE/'assets'/(slug+'.webp'),folder/(slug+'.webp'))
     shutil.copy2(bridge,temp/'scripts/hash-route-open-v1.js')
     require(existing_index.count('</body>')==1,'HTML_BODY_NOT_FOUND')
-    modified=SOCIAL_META_RE.sub('',existing_index)
+    modified=existing_index
     if BRIDGE not in modified:
         modified=modified.replace('</body>','  '+BRIDGE+'\n</body>',1)
     (temp/'index.html').write_text(modified)
-    # Clean every static route, public landing page and document in this
-    # release, not only the root or the 15 known extensionless routes.
-    for html_path in temp.rglob('*.html'):
-        original=html_path.read_text(encoding='utf-8')
-        cleaned=SOCIAL_META_RE.sub('',original)
-        if cleaned!=original:
-            html_path.write_text(cleaned,encoding='utf-8')
-        require(not SOCIAL_META_RE.search(html_path.read_text(encoding='utf-8')),
-                'SOCIAL_PREVIEW_METADATA_REMAINS_'+str(html_path.relative_to(temp)))
+    for slug in SLUGS:
+        page=(temp/(slug+'.html')).read_text(encoding='utf-8')
+        require('property="og:title"' in page and 'property="og:image"' in page
+                and 'name="twitter:card"' in page,
+                'RESTORED_SOCIAL_PREVIEW_MISSING_'+slug)
     for src in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js',
                 'scripts/pwa-install-v117.js','styles/ui-v14.css',
                 'assets/email-logo.png','assets/share/home-main.webp','favicon.ico'):
@@ -178,8 +188,9 @@ def main():
                 'LIVE_APP_OR_SOCIAL_METADATA_INVALID')
         for slug in SLUGS:
             page=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/'+slug+'.html'],timeout=25)
-            require(not SOCIAL_META_RE.search(page) and 'window.location.replace(' in page,
-                    'LIVE_ROUTE_SOCIAL_METADATA_OR_REDIRECT_INVALID_'+slug)
+            require('property="og:title"' in page and 'property="og:image"' in page
+                    and 'name="twitter:card"' in page and 'window.location.replace(' in page,
+                    'LIVE_ROUTE_SOCIAL_PREVIEW_OR_REDIRECT_MISSING_'+slug)
         for slug in SLUGS:
             live_hash=run(DOCKER+['exec',cid,'sha256sum',
                               '/srv/neis-circle/assets/share-link/'+slug+'.webp'],
@@ -217,9 +228,11 @@ def main():
             page=run(['curl','-ksSL','--connect-timeout','8','--max-time','12',
                       '--resolve','neiscircle.site:443:127.0.0.1',
                       'https://neiscircle.site/'+slug],timeout=17)
-            require(not SOCIAL_META_RE.search(page) and '<title>' in page
-                    and 'name="description"' in page and 'window.location.replace(' in page,
-                    'OVH_ORIGIN_CLEAN_ROUTE_FAILED_'+slug)
+            require('<meta property="og:url" content="https://neiscircle.site/'+slug+'">' in page
+                    and '<meta property="og:image"' in page
+                    and '<meta name="twitter:card" content="summary_large_image">' in page
+                    and 'window.location.replace(' in page,
+                    'OVH_ORIGIN_SOCIAL_PREVIEW_FAILED_'+slug)
         print('OVH_ORIGIN_CLEAN_SHARE_CHECK=PASS')
     except Exception:
         if changed_caddy:
@@ -236,7 +249,7 @@ def main():
     print('CLEAN_SECTION_LINKS=DEPLOYED_INTERNAL_CHECK_PASS')
     print('ORIGINAL_HASH_APP_NAVIGATION=RETAINED')
     print('NO_VISIBLE_ADDITIONAL_PAGES=YES')
-    print('ALL_HTML_SOCIAL_PREVIEW_METADATA=REMOVED')
+    print('ORIGINAL_SOCIAL_PREVIEW_METADATA=RESTORED_FOR_15_ROUTES')
     print('ORIGINAL_APP_HOME_ARTWORK=UNCHANGED')
     print('PUBLIC_CLEAN_SECTION_ROUTES='+str(len(SLUGS)))
     print('STUDENT_DATA_AND_AUTH=UNCHANGED')
