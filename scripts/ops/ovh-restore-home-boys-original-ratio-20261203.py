@@ -89,27 +89,23 @@ def insert_original_image_meta(content):
     missing = []
     for kind, key, value in rows:
         pattern = re.compile(
-            r'<meta\s+' + kind + r'="' + re.escape(key) + r'"\\s+content="[^"]*"[^>]*>',
+            r'<meta\s+' + kind + r'="' + re.escape(key) + r'"\s+content="[^"]*"[^>]*>',
             re.I,
         )
         matches = list(pattern.finditer(result))
         if matches:
-            # Retain one canonical tag and discard only duplicate copies of this exact key.
             first = matches[0]
             replacement = '<meta ' + kind + '="' + key + '" content="' + value + '">'
             result = result[:first.start()] + replacement + result[first.end():]
             for duplicate in reversed(matches[1:]):
                 result = result[:duplicate.start()] + result[duplicate.end():]
         else:
-            missing.append('  <meta ' + kind + '="' + key + '" content="' + value + '">\\n')
+            missing.append('  <meta ' + kind + '="' + key + '" content="' + value + '">\n')
     if missing:
-        head_end = re.search(r"</head\\s*>", result, re.I)
+        head_end = re.search(r"</head\s*>", result, re.I)
         ensure(head_end is not None, "ROOT_HEAD_END_MISSING")
         result = result[:head_end.start()] + "".join(missing) + result[head_end.start():]
     return result
-
-
-
 
 def update_meta(content, key, value, kind="property", required=True):
     pattern = re.compile(
