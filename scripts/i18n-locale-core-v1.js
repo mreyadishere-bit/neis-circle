@@ -73,7 +73,8 @@
     const commentQuote=capture(body,/^(.+?)\s+commented on\s+[“"'](.+?)[”"']\.?$/i);
     const replyPostQuote=capture(body,/^(.+?)\s+replied to\s+[“"'](.+?)[”"']\.?$/i);
     const replyCommentQuote=capture(body,/^(.+?)\s+replied to your comment on\s+[“"'](.+?)[”"']\.?$/i);
-    const replyMessage=capture(title,/^(.+?)\s+replied to your message\.?$/i)||capture(body,/^(.+?)\s+replied to your message\.?$/i);
+    const replyMessageTitle=capture(title,/^(.+?)\s+replied to your message\.?$/i);
+    const replyMessageBody=capture(body,/^(.+?)\s+replied to your message\.?$/i);
     const circleMessages=capture(title,/^New messages? in\s+(.+)$/i);
     const circlePost=capture(title,/^New post in\s+(.+)$/i);
     const circleMeeting=capture(title,/^New meeting in\s+(.+)$/i);
@@ -104,9 +105,14 @@
       output.title=type.startsWith('article_')?'إعجاب جديد على تعليقك في المقال':'إعجاب جديد على تعليقك';
       return output; // Keep comment and message previews verbatim.
     }
-    if(replyMessage){
+    if(replyMessageTitle){
+      output.title='ردّ '+replyMessageTitle[1]+' على رسالتك';
+      if(preview)output.body=preview;
+      return output;
+    }
+    if(replyMessageBody){
       output.title='رد جديد على رسالتك';
-      if(body===replyMessage[0])output.body='ردّ '+replyMessage[1]+' على رسالتك.';
+      output.body='ردّ '+replyMessageBody[1]+' على رسالتك.';
       return output;
     }
     if(type==='circle_message'||circleMessages){
@@ -260,7 +266,7 @@
   }
   function setMixedDirection(rootNode){
     if(!rootNode||typeof document==='undefined')return;
-    const selector='.notification-snippet,.notification-row p,.post h3,.post > p,.post-person small,.profile-bio,.user-bio,.person-interests,.article-copy h3,.article-copy > p,.reader-body,.message-text,.chat-message .bubble,.comment-body,.comment-text,.article-comment-body';
+    const selector='.notification-snippet,.notification-row p,.thread-list .thread small,.post h3,.post > p,.post-person small,.profile-bio,.user-bio,.person-interests,.article-copy h3,.article-copy > p,.reader-body,.message-text,.chat-message .bubble,.comment-body,.comment-text,.article-comment-body';
     if(rootNode.nodeType===Node.ELEMENT_NODE&&rootNode.matches?.(selector))rootNode.setAttribute('dir','auto');
     rootNode.querySelectorAll?.(selector).forEach(el=>el.setAttribute('dir','auto'));
   }

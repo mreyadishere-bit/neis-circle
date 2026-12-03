@@ -33,7 +33,7 @@ jobs:
                       raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
                   time.sleep(5)
 
-          asset = base + "/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack"
+          asset = base + "/scripts/multi-school-v1.js?v=i18n-ar-v1"
           with urllib.request.urlopen(asset, timeout=15) as response:
               js = response.read().decode("utf8", "replace")
               assert response.status == 200
@@ -46,7 +46,12 @@ jobs:
           assert "width:44px!important" in js and "height:44px!important" in js
           assert "person-card-copy" in js and "person-tags-mobile" in js
           assert "position:static!important" in js and "line-height:1.5!important" in js
-          social_url = base + "/scripts/05-social.js?v=20261202-profile-card-text-stack"
+          locale_url = base + "/scripts/i18n-locale-core-v1.js?v=20261203-i18n-ar-v1"
+          with urllib.request.urlopen(locale_url, timeout=15) as response:
+              locale_js = response.read().decode("utf8", "replace")
+              assert response.status == 200
+          assert "formatGrade" in locale_js and "formatBranch" in locale_js and "formatNotification" in locale_js
+          social_url = base + "/scripts/05-social.js?v=i18n-ar-v1"
           with urllib.request.urlopen(social_url, timeout=15) as response:
               social_js = response.read().decode("utf8", "replace")
               assert response.status == 200
@@ -56,7 +61,8 @@ jobs:
           admin_names = ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
           public_description = "NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
           assert f'<meta name="description" content="{public_description}">' in head
-          assert 'property="og:' not in head.lower() and 'name="twitter:' not in head.lower()
+          assert f'<meta property="og:description" content="{public_description}">' in head
+          assert f'<meta name="twitter:description" content="{public_description}">' in head
           assert '<meta name="author" content="NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, Reham Khaled" />' in head
           ld_open = '<script type="application/ld+json">'
           ld_start = head.index(ld_open)

@@ -4,7 +4,14 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'scripts/i18n-locale-core-v1.js'
+      - 'scripts/02-content-admin.js'
+      - 'scripts/articles-v27.js'
+      - 'scripts/social/notifications-v174.js'
+      - 'scripts/language-quality-v1.js'
+      - 'qa/i18n-arabic-localization.test.mjs'
       - 'scripts/05-social.js'
+      - 'scripts/03-auth-i18n.js'
       - 'scripts/admin-members-directory-v1.js'
       - 'qa/circle-voice-messages.browser.test.mjs'
       - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
@@ -28,7 +35,14 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
+      - 'scripts/i18n-locale-core-v1.js'
+      - 'scripts/02-content-admin.js'
+      - 'scripts/articles-v27.js'
+      - 'scripts/social/notifications-v174.js'
+      - 'scripts/language-quality-v1.js'
+      - 'qa/i18n-arabic-localization.test.mjs'
       - 'scripts/05-social.js'
+      - 'scripts/03-auth-i18n.js'
       - 'qa/multi-school-support.test.mjs'
       - 'scripts/admin-members-directory-v1.js'
       - 'styles/neis-circle-voice-recorder-20261201-v4.css'
@@ -60,7 +74,15 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          node --check scripts/i18n-locale-core-v1.js
+          node --check scripts/02-content-admin.js
+          node --check scripts/03-auth-i18n.js
+          node --check scripts/05-social.js
           node --check scripts/multi-school-v1.js
+          node --check scripts/articles-v27.js
+          node --check scripts/social/notifications-v174.js
+          node --check scripts/language-quality-v1.js
+          node qa/i18n-arabic-localization.test.mjs
           node qa/multi-school-support.test.mjs
           node --check scripts/admin-members-directory-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
@@ -93,9 +115,10 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/02-content-admin.js scripts/i18n-locale-core-v1.js scripts/multi-school-v1.js scripts/05-social.js scripts/articles-v27.js scripts/desktop-hover-rail-v1.js scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js scripts/language-quality-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261129180000_multi_school_support.sql supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/notifications-v174.js "$target:$stage/notifications-v174.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/indexnow-key.txt "$target:$stage/public/indexnow-key.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes mobile/android/latest.json "$target:$stage/mobile/android/latest.json"

@@ -188,7 +188,7 @@ def deploy_frontend():
     overlay=FRONT_OVERLAY.read_text()
     require(overlay.count(str(source))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
     html=(source/'index.html').read_text()
-    script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
+    script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|i18n-ar-v1|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
     preview_meta_present=('property="og:' in html.lower() or 'name="twitter:' in html.lower())
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))

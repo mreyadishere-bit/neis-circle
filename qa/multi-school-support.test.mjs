@@ -21,7 +21,9 @@ const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=2\.6-mobile-tablet-profile-text-stack/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=i18n-ar-v1/, 'Multi-school layer must use the localized cache version.');
+assert.ok(index.indexOf('scripts/i18n-locale-core-v1.js?v=20261203-i18n-ar-v1') < index.indexOf('scripts/05-social.js'), 'Locale helpers must load before social UI.');
+assert.ok(index.indexOf('scripts/i18n-locale-core-v1.js?v=20261203-i18n-ar-v1') < index.indexOf('scripts/multi-school-v1.js'), 'Locale helpers must load before filters.');
 const aboutAdmin = 'NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.';
 const aboutCreator = 'NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.';
 const aboutRelationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.";

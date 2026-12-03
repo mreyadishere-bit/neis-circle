@@ -1,10 +1,5 @@
 name: OVH SEO Foundations 20261119
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/ovh-seo-foundation-20261119.yml'
-      - 'scripts/ops/ovh-deploy-seo-foundation-20261119.py'
   workflow_dispatch:
 permissions:
   contents: read
