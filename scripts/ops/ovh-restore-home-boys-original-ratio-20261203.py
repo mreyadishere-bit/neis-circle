@@ -85,13 +85,12 @@ def restore_previous_social_meta(current_html, previous_html):
     ]
     block = "".join(tags)
     for marker in (
-        'property="og:title"',
-        'property="og:description"',
-        'property="og:url"',
         'property="og:image"',
+        'property="og:image:secure_url"',
+        'property="og:image:type"',
         'property="og:image:width"',
         'property="og:image:height"',
-        'name="twitter:card"',
+        'property="og:image:alt"',
         'name="twitter:image"',
     ):
         ensure(marker in block, "PREVIOUS_SOCIAL_META_MISSING_" + marker)
