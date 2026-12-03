@@ -89,7 +89,7 @@ def insert_original_image_meta(content):
     missing = []
     for kind, key, value in rows:
         pattern = re.compile(
-            r'<meta\\s+' + kind + r'="' + re.escape(key) + r'"\\s+content="[^"]*"[^>]*>',
+            r'<meta\s+' + kind + r'="' + re.escape(key) + r'"\\s+content="[^"]*"[^>]*>',
             re.I,
         )
         matches = list(pattern.finditer(result))
