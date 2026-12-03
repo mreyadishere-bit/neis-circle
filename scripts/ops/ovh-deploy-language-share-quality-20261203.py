@@ -190,7 +190,14 @@ def deploy_frontend():
     html=(source/'index.html').read_text()
     script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    require(len(script_matches)==1 and 'assets/share/home-main.webp' in html,'ACTIVE_FRONTEND_UNEXPECTED')
+    share_image_present=any(marker in html for marker in (
+        'assets/share/home-main.webp',
+        'assets/share/home-main-natural.webp',
+        'home-main-natural.webp?v=20261203-natural-ratio'
+    ))
+    print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
+    print('ACTIVE_FRONTEND_SHARE_IMAGE_PRESENT='+str(share_image_present))
+    require(len(script_matches)==1 and share_image_present,'ACTIVE_FRONTEND_UNEXPECTED')
     js=STAGE/'language-quality-v1.js';image=STAGE/'home-main-natural.webp'
     require(js.is_file() and image.is_file(),'FRONTEND_FILES_MISSING')
     require(image.read_bytes()[:4]==b'RIFF' and image.read_bytes()[8:12]==b'WEBP','NATURAL_SOCIAL_IMAGE_INVALID')
