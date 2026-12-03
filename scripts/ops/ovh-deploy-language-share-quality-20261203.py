@@ -188,8 +188,9 @@ def deploy_frontend():
     overlay=FRONT_OVERLAY.read_text()
     require(overlay.count(str(source))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
     html=(source/'index.html').read_text()
-    old_tag='scripts/language-quality-v1.js?v=20261203-quality-v1'
-    require(html.count(old_tag)==1 and 'assets/share/home-main.webp' in html,'ACTIVE_FRONTEND_UNEXPECTED')
+    script_pattern=r'scripts/language-quality-v1\\.js\\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
+    script_matches=re.findall(script_pattern,html)
+    require(len(script_matches)==1 and 'assets/share/home-main.webp' in html,'ACTIVE_FRONTEND_UNEXPECTED')
     js=STAGE/'language-quality-v1.js';image=STAGE/'home-main-natural.webp'
     require(js.is_file() and image.is_file(),'FRONTEND_FILES_MISSING')
     require(image.read_bytes()[:4]==b'RIFF' and image.read_bytes()[8:12]==b'WEBP','NATURAL_SOCIAL_IMAGE_INVALID')
@@ -199,7 +200,8 @@ def deploy_frontend():
     shutil.copytree(source,temp)
     shutil.copy2(js,temp/'scripts/language-quality-v1.js')
     shutil.copy2(image,temp/'assets/share/home-main-natural.webp')
-    updated=html.replace(old_tag,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,1)
+    updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
+    require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
     image_url='https://neiscircle.site/assets/share/home-main-natural.webp?v=20261203-natural-ratio'
     for name in ('og:image','og:image:secure_url','twitter:image'):
         pattern=r'(<meta\s+(?:property|name)="'+re.escape(name)+r'"\s+content=")[^"]*(")'
