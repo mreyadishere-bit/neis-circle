@@ -95,6 +95,15 @@
       output.body='افتح محادثة المجتمع لعرض أحدث الرسائل.';
       return output;
     }
+    if(type==='message'){
+      if(actor)output.title='رسالة جديدة من '+actor;
+      if(preview)output.body=preview;
+      return output;
+    }
+    const genericTitles={follow:'متابع جديد',new_article:'مقال جديد',new_opportunity:'فرصة جديدة',new_gallery:'إضافة جديدة للمعرض',new_study_resource:'مصدر تعليمي جديد',circle_post:'منشور جديد في المجتمع',circle_meeting:'اجتماع جديد في المجتمع',membership_request:'طلب انضمام جديد',membership_accepted:'تم قبول طلب الانضمام',membership_rejected:'تم رفض طلب الانضمام'};
+    if(genericTitles[type])output.title=genericTitles[type];
+    const followMatch=body.match(/^(.+?) started following you\.?$/i);
+    if(type==='follow'&&followMatch)output.body='بدأ '+followMatch[1]+' بمتابعتك.';
     const exact={
       'New article comment':'تعليق جديد على مقالك',
       'New like on your article':'إعجاب جديد على مقالك',
@@ -114,7 +123,7 @@
     if(rootNode.nodeType===Node.TEXT_NODE)nodes.push(rootNode);
     while(walker&&(node=walker.nextNode())){
       const parent=node.parentElement;
-      if(!parent||parent.closest('.neis-username,input,textarea,[contenteditable="true"],script,style,noscript,code,pre,a'))continue;
+      if(!parent||parent.closest('.neis-username,input,textarea,[contenteditable="true"],script,style,noscript,code,pre'))continue;
       if(!/(^|[^\w.%+-])@[A-Za-z0-9_][A-Za-z0-9_.-]{0,29}/.test(node.nodeValue||''))continue;
       nodes.push(node);
     }
