@@ -30,8 +30,9 @@ def validate_public_metadata(document):
     head=document.split("</head>",1)[0]
     description="NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
     author_meta='<meta name="author" content="NEIS Circle Student Team" />'
-    tags=['<meta name="description" content="'+description+'">','<meta property="og:description" content="'+description+'">','<meta name="twitter:description" content="'+description+'">',author_meta]
+    tags=['<meta name="description" content="'+description+'">',author_meta]
     if any(tag not in head for tag in tags): raise RuntimeError("PUBLIC_SEO_META_CONTRACT_FAILED")
+    if 'property="og:' in head.lower() or 'name="twitter:' in head.lower(): raise RuntimeError("SOCIAL_PREVIEW_META_MUST_BE_ABSENT")
     marker='<script type="application/ld+json">'
     if head.count(marker)!=1: raise RuntimeError("JSON_LD_SCRIPT_CONTRACT_FAILED")
     schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
@@ -208,7 +209,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","02-content-admin.js","i18n-locale-core-v1.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","articles-v27.js","notifications-v174.js","language-quality-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -216,7 +217,7 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" not in html or "scripts/05-social.js?v=20261202-profile-card-text-stack" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/i18n-locale-core-v1.js?v=20261203-i18n-ar-v1" not in html or "scripts/multi-school-v1.js?v=i18n-ar-v1" not in html or "scripts/05-social.js?v=i18n-ar-v1" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     staged_about=(STAGE/"about.html").read_text()
     validate_about_document(staged_about)
     staged_sitemap=(STAGE/"sitemap.xml").read_text()
@@ -224,6 +225,8 @@ def main():
     if "school_name" not in js or "All schools" not in js or "School / University" not in js: raise RuntimeError("SCRIPT_CONTRACT_FAILED")
     if "window.NEISAuthHooks" not in js or "window.NEISAuthHooks={" not in staged_auth or "school_name:p.school_name||'NEIS'" not in staged_auth: raise RuntimeError("AUTH_HOOK_SOURCE_CONTRACT_FAILED")
     staged_social=(STAGE/"05-social.js").read_text()
+    staged_locale=(STAGE/"i18n-locale-core-v1.js").read_text()
+    if "formatGrade" not in staged_locale or "formatBranch" not in staged_locale or "formatNotification" not in staged_locale: raise RuntimeError("ARABIC_LOCALE_HELPERS_INVALID")
     if "profile-message-icon" not in staged_social or "profile-message-icon" not in js or "person-card-copy" not in staged_social or "person-card-copy" not in js or "person-tags-mobile" not in js: raise RuntimeError("PROFILE_CARD_TEXT_STACK_CONTRACT_FAILED")
     staged_llms=(STAGE/"public/llms.txt").read_text()
     validate_llms_document(staged_llms)
@@ -320,12 +323,18 @@ def main():
     shutil.copy2(STAGE/"public/llms.txt",tmp/"llms.txt")
     shutil.copy2(STAGE/"public/indexnow-key.txt",tmp/"public/indexnow-key.txt")
     shutil.copy2(STAGE/"public/indexnow-key.txt",tmp/"indexnow-key.txt")
+    shutil.copy2(STAGE/"i18n-locale-core-v1.js",tmp/"scripts/i18n-locale-core-v1.js")
+    shutil.copy2(STAGE/"02-content-admin.js",tmp/"scripts/02-content-admin.js")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
     shutil.copy2(STAGE/"05-social.js",tmp/"scripts/05-social.js")
+    shutil.copy2(STAGE/"articles-v27.js",tmp/"scripts/articles-v27.js")
+    shutil.copy2(STAGE/"notifications-v174.js",tmp/"scripts/social/notifications-v174.js")
+    shutil.copy2(STAGE/"language-quality-v1.js",tmp/"scripts/language-quality-v1.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
     shutil.copy2(STAGE/"neis-circle-voice-recorder-20261201-v4.css",tmp/"styles/neis-circle-voice-recorder-20261201-v4.css")
     shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
     auth_path=tmp/"scripts/03-auth-i18n.js"
+    shutil.copy2(STAGE/"03-auth-i18n.js",auth_path)
     auth_source=auth_path.read_text()
     if "window.NEISAuthHooks" not in auth_source:
         anchor="const v3Load=loadLiveData;"

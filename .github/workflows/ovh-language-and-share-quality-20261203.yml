@@ -3,10 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/03-auth-i18n.js'
-      - 'scripts/language-quality-v1.js'
       - 'supabase/functions/ui-translation/index.ts'
-      - 'qa/language-quality-v1.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read

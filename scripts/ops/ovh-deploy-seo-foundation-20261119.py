@@ -74,15 +74,14 @@ def main():
  html=change_meta(html,r'<title>[^<]*</title>','<title>'+TITLE+'</title>')
  html=change_meta(html,r'<meta\s+name="description"\s+content="[^"]*"\s*/?>',
                   '<meta name="description" content="'+DESC+'">')
- for prop in ('og:title','twitter:title'):
-  html=change_meta(html,r'<meta\s+(?:property|name)="'+prop+r'"\s+content="[^"]*"\s*/?>',
-                   '<meta '+('property' if prop.startswith('og:') else 'name')+'="'+prop+'" content="'+TITLE+'">')
- for prop in ('og:description','twitter:description'):
-  html=change_meta(html,r'<meta\s+(?:property|name)="'+prop+r'"\s+content="[^"]*"\s*/?>',
-                   '<meta '+('property' if prop.startswith('og:') else 'name')+'="'+prop+'" content="'+DESC+'">')
  schema='<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"NEIS Circle","alternateName":"NEIS Circle Student Community","url":"https://neiscircle.site/","description":"A bilingual student community for sharing ideas, learning projects and opportunities.","inLanguage":["en","ar"]}</script>'
  require(schema in (STAGE/'index.html').read_text(),'STAGED_SCHEMA_INVALID')
- html=html.replace('</head>','  <meta property="og:site_name" content="NEIS Circle">\n  '+schema+'\n</head>',1)
+ require('property="og:' not in html.lower() and 'name="twitter:' not in html.lower(),'SOCIAL_PREVIEW_META_MUST_REMAIN_DISABLED')
+ html=html.replace('</head>','  '+schema+'\n</head>',1)
+ about_path=tmp/'about.html'
+ about_html=about_path.read_text()
+ about_html='\n'.join(line for line in about_html.splitlines() if 'property="og:' not in line.lower() and 'name="twitter:' not in line.lower())+'\n'
+ about_path.write_text(about_html)
  html,n=re.subn(r'(scripts/03-auth-i18n\.js)(?:\?[^"\s]*)?',lambda m:m.group(1)+'?v='+MARKER,html,count=1)
  require(n==1,'AUTH_CACHE_BUST_FAILED')
  (tmp/'index.html').write_text(html)
