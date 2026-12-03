@@ -709,7 +709,7 @@
       const label=document.createElement('label');label.className='field multi-school-connection-filter';
       const caption=document.createElement('span');caption.textContent=text('School / University','المدرسة / الجامعة');
       const select=document.createElement('select');select.id='connectionSchoolFilter';
-      select.innerHTML=`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+      select.innerHTML=`<option value="all">${text('All schools','كل المدارس والجامعات')}</option>`+[...new Set((state.members||[]).map(schoolOf))].sort((a,b)=>a.localeCompare(b)).map(name=>`<option data-user-content="true" value="${esc(name)}">${esc(name)}</option>`).join('');
       select.value=state.connectionsSchoolFilter||'all';
       select.addEventListener('change',()=>{state.connectionsSchoolFilter=select.value;applyConnectionSchoolFilter()});
       const toolbar=document.createElement('div');toolbar.className='connections-toolbar';
