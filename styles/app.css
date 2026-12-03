@@ -4521,3 +4521,23 @@ html[data-theme="dark"] .side-card .account-menu > .account-row[data-nav="articl
 @media(max-width:760px){
   #view .discover-connections-grid>.student-card>.person-tags>.branch-tag{display:none!important}
 }
+
+
+/* Arabic RTL identity isolation and readable notification glyphs. */
+.username-isolate,
+bdi.username-isolate {
+  direction:ltr!important;
+  unicode-bidi:isolate!important;
+  display:inline-block;
+  text-align:left;
+}
+.notification-type-icon {
+  display:inline-grid;
+  place-items:center;
+}
+.notification-type-icon .notification-symbol {
+  display:block;
+  width:19px;
+  height:19px;
+  flex:0 0 19px;
+}
