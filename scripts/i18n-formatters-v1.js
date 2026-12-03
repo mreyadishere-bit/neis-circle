@@ -73,7 +73,9 @@
     OPPORTUNITY: 'فرصة',
     COMPETITION: 'مسابقة',
     WORKSHOP: 'ورشة عمل',
-    VOLUNTEERING: 'تطوع'
+    VOLUNTEERING: 'تطوع',
+    'MEETING PLANNER': 'تخطيط اجتماع',
+    MEETING_PLANNER: 'تخطيط اجتماع'
   });
 
   const normalizeBranchKey = value => String(value == null ? '' : value)
