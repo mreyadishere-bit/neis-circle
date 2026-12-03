@@ -147,8 +147,7 @@ jobs:
           admin_names = ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
           public_description = "NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
           assert f'<meta name="description" content="{public_description}">' in head
-          assert f'<meta property="og:description" content="{public_description}">' in head
-          assert f'<meta name="twitter:description" content="{public_description}">' in head
+          assert 'property="og:' not in head.lower() and 'name="twitter:' not in head.lower()
           assert '<meta name="author" content="NEIS Circle Student Team" />' in head
           assert '<a href="/about" rel="help">About NEIS Circle</a>' in html
           ld_open = '<script type="application/ld+json">'

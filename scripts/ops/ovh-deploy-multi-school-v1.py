@@ -30,8 +30,9 @@ def validate_public_metadata(document):
     head=document.split("</head>",1)[0]
     description="NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
     author_meta='<meta name="author" content="NEIS Circle Student Team" />'
-    tags=['<meta name="description" content="'+description+'">','<meta property="og:description" content="'+description+'">','<meta name="twitter:description" content="'+description+'">',author_meta]
+    tags=['<meta name="description" content="'+description+'">',author_meta]
     if any(tag not in head for tag in tags): raise RuntimeError("PUBLIC_SEO_META_CONTRACT_FAILED")
+    if 'property="og:' in head.lower() or 'name="twitter:' in head.lower(): raise RuntimeError("SOCIAL_PREVIEW_META_MUST_BE_ABSENT")
     marker='<script type="application/ld+json">'
     if head.count(marker)!=1: raise RuntimeError("JSON_LD_SCRIPT_CONTRACT_FAILED")
     schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
