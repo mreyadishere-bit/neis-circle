@@ -53,7 +53,7 @@ jobs:
           for route in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
               assert status(route)==404,("route must return 404",route,status(route))
 
-          asset=base+"/scripts/multi-school-v1.js?v=20261204-ar-rtl-v3"
+          asset=base+"/scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4"
           with urllib.request.urlopen(asset,timeout=15) as response:
               js=response.read().decode("utf8","replace")
               assert response.status==200
@@ -65,7 +65,7 @@ jobs:
           assert "width:44px!important" in js and "height:44px!important" in js
           assert "person-card-copy" in js and "person-tags-mobile" in js
           assert "position:static!important" in js and "line-height:1.5!important" in js
-          social_url=base+"/scripts/05-social.js?v=20261204-ar-rtl-v5"
+          social_url=base+"/scripts/05-social.js?v=20261204-theme-primary-avatars-v7"
           with urllib.request.urlopen(social_url,timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
