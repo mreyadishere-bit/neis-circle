@@ -7,6 +7,10 @@ on:
       - 'index.html'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
+      - 'scripts/multi-school-v1.js'
+      - 'scripts/search-result-avatars-v1.js'
+      - 'scripts/runtime-core-v166.js'
+      - 'scripts/main-admin-auth-studio-v5.js'
       - 'scripts/05-social.js'
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
@@ -28,6 +32,10 @@ on:
       - 'index.html'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
+      - 'scripts/multi-school-v1.js'
+      - 'scripts/search-result-avatars-v1.js'
+      - 'scripts/runtime-core-v166.js'
+      - 'scripts/main-admin-auth-studio-v5.js'
       - 'ai.html'
       - 'about.html'
       - 'team.html'
@@ -80,6 +88,10 @@ jobs:
           set -euo pipefail
           node --check scripts/01-core.js
           node --check scripts/02-content-admin.js
+          node --check scripts/multi-school-v1.js
+          node --check scripts/search-result-avatars-v1.js
+          node --check scripts/runtime-core-v166.js
+          node --check scripts/main-admin-auth-studio-v5.js
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
           node --check scripts/03-auth-i18n.js
@@ -142,7 +154,7 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in 01-core.js 02-content-admin.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
+          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
@@ -217,7 +229,7 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261204-route-render-recovery-v6')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261204-theme-primary-avatars-v7')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
                   cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
@@ -242,8 +254,18 @@ jobs:
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
-                  admin_js=get('/scripts/02-content-admin.js?v=20261204-ar-rtl-v3')[2].decode('utf-8','replace')
+                  admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
+                  article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
+                  multi_school_js=get('/scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
+                  search_avatar_js=get('/scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
+                  runtime_core_js=get('/scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
+                  auth_studio_js=get('/scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2')[2].decode('utf-8','replace')
+                  for source in (social,admin_js,article_js,multi_school_js,search_avatar_js,runtime_core_js):
+                      assert "color:'#7056d8'" not in source and 'color:"#7056d8"' not in source
+                      assert "color:'#006f5b'" not in source and 'color:"#006f5b"' not in source
+                  assert 'background:var(--primary,var(--accent))' in auth_studio_js
+                  print('NO_PER_PERSON_AVATAR_PALETTE=PASS')
                   assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
                   assert 'grid-template-columns: minmax(270px, 320px) minmax(0, 1fr)' in professional_css
                   assert 'border-radius: 50% !important' in professional_css
