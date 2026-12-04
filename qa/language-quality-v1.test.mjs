@@ -24,7 +24,11 @@ try{
    '<div class="account-row"><div><b>Eyad Ahmed</b><small>Grade 11 · El-Sadat</small></div><button>Settings</button></div>',
    '<input id="globalSearch" placeholder="Search people, posts, circles…">',
    '<section class="post"><h3>My student title</h3><p>This is a student-written post.</p><div class="post-actions"><button>Share</button></div></section>',
-   '<div class="message-text">Student message remains untouched.</div></main></body></html>'
+   '<div class="message-text">Student message remains untouched.</div>',
+    '<div class="reply-body">Student reply remains unchanged.</div>',
+    '<div class="article-comment-body">Article comment remains unchanged.</div>',
+    '<div class="article-comment-identity"><b>Student Full Name</b></div>',
+    '<section class="profile-hero"><h1>Student Full Name</h1><p class="profile-bio">هذه نبذة طالب باللغة العربية مع English text.</p><div class="tag-row" data-user-content="true">Robotics · AI · Physics</div><bdi class="username-isolate" dir="ltr">@eyad_student</bdi></section></main></body></html>'
   ].join('\n'));
   await page.evaluate(()=>{
    window.NEIS_CONFIG={supabaseUrl:'https://supabase.neiscircle.site',supabaseAnonKey:'public-test'};
