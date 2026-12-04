@@ -27,7 +27,7 @@ COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js',
- 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/mobile-v30.css',
+ 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
@@ -164,8 +164,10 @@ def _deploy():
       'HOMEPAGE_AI_PROFILE_LINK_MISSING')
  need('<link rel="alternate" type="text/html" href="https://neiscircle.site/ai.html"' in home,
       'HOMEPAGE_AI_HTML_PROFILE_LINK_MISSING')
- need('scripts/01-core.js?v=159.19-avatar-profile-photos-v1' in home,
+ need('scripts/01-core.js?v=159.20-theme-primary-avatars-v1' in home,
       'CORE_ASSET_REFERENCE_MISSING')
+ need('styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' in home,
+      'NAVBAR_AVATAR_THEME_REFERENCE_MISSING')
  need('scripts/02-content-admin.js?v=20261204-ar-rtl-v3' in home,
       'ADMIN_CONTENT_ASSET_REFERENCE_MISSING')
  need('firstHomePaint' in staged['scripts/02-content-admin.js'].read_text() and
@@ -174,7 +176,8 @@ def _deploy():
  need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
- need('styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1' in home and
+ need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
+      'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
@@ -269,12 +272,13 @@ def _deploy():
                 'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6',
-                'styles/app.css?v=20261204-circle-header-owner-v2',
+                'styles/app.css?v=20261204-theme-primary-avatars-v1',
+                 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
-                 'scripts/01-core.js?v=159.19-avatar-profile-photos-v1',
+                 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-ar-rtl-v3',
-                'styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1',
+                'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v1',
                 'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
