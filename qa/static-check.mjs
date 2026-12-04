@@ -1497,7 +1497,8 @@ if (fs.existsSync(socialHydrationPath)) {
 }
 
 const meetingPlannerHomeComposerSource = fs.readFileSync(path.join(root, 'scripts', '02-content-admin.js'), 'utf8');
-if (!meetingPlannerHomeComposerSource.includes('<option>Meeting Planner</option>')) failures.push('Home composer must expose Meeting Planner as a fixed post type.');
+const homeMeetingPlannerOption = meetingPlannerHomeComposerSource.match(/<option\b(?=[^>]*\bvalue=["']Meeting Planner["'])[^>]*>[\s\S]*?<\/option>/);
+if (!homeMeetingPlannerOption || !homeMeetingPlannerOption[0].includes("formatPostTag('Meeting Planner'") || !homeMeetingPlannerOption[0].includes("'Meeting Planner'")) failures.push('Home composer must expose Meeting Planner as a fixed post type.');
 const meetingPlannerCircleComposerSource = fs.readFileSync(path.join(root, 'scripts', '05-social.js'), 'utf8');
 if (!meetingPlannerCircleComposerSource.includes('<option>Meeting Planner</option>')) failures.push('Circle composer must expose Meeting Planner as a fixed post type.');
 
