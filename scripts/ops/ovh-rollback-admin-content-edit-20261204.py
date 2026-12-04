@@ -141,8 +141,25 @@ drop function if exists public.admin_moderate_content_edit(text,text,jsonb,text)
 drop function if exists public.prevent_admin_content_edit_audit_mutation();
 drop table if exists public.admin_content_edit_audit;
 
--- Restore the exact function and trigger definitions captured before installation.
+-- Restore the saved timestamp functions and article comment timestamp trigger.
 {definitions}
+
+-- Recreate the two notification triggers using their pre-moderation conditions.
+-- The migration added the app.neis_admin_content_moderation_edit predicate;
+-- it must not survive the rollback, even if an earlier backup captured it.
+drop trigger if exists comments_notify_edit on public.comments;
+create trigger comments_notify_edit
+after update of body on public.comments
+for each row
+when (old.body is distinct from new.body)
+execute function public.notify_post_comment_edit();
+
+drop trigger if exists article_comments_notify_edit on public.article_comments;
+create trigger article_comments_notify_edit
+after update of body on public.article_comments
+for each row
+when (old.body is distinct from new.body)
+execute function public.notify_article_comment_edit();
 
 {verify_sql()}
 
