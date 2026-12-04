@@ -1,5 +1,11 @@
 name: NEIS Comments, Gallery Batches and Circle Banner Schema
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
+      - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
     branches: [main]
     paths:
