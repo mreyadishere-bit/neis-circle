@@ -40,9 +40,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned OVH SSH
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          KEY: \${{ secrets.OVH_SSH_KEY }}
-          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
@@ -53,9 +53,9 @@ jobs:
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
       - name: Stage additive schema migration
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
@@ -66,9 +66,9 @@ jobs:
             "$target:$stage/migration.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
@@ -77,7 +77,7 @@ jobs:
             "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock bash -se" <<REMOTE
           set -euo pipefail
           sudo -n /usr/bin/docker exec -i supabase-db psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres -q < '$stage/migration.sql'
-          verified=\$(sudo -n /usr/bin/docker exec supabase-db psql -X -U postgres -d postgres -Atqc "
+          verified=$(sudo -n /usr/bin/docker exec supabase-db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
               and exists(select 1 from pg_policies where schemaname='public' and tablename='article_comments' and policyname='article_comments_update_owner_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -92,7 +92,7 @@ jobs:
               and position('gallery_batch' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
             )::text
           ")
-          test "\$verified" = "true"
+          test "$verified" = "true"
           echo COMMENTS_ADMIN_EDIT_POLICY=VERIFIED
           echo CIRCLE_BANNER_RPC_AND_PERMISSION=VERIFIED
           echo GALLERY_BATCH_APPROVAL_NOTIFICATION=VERIFIED
