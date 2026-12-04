@@ -127,9 +127,9 @@ jobs:
                       raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
                   time.sleep(5)
 
-          assert "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" in html
+          assert "scripts/multi-school-v1.js?v=20261204-ar-rtl-v3" in html
           assert "scripts/05-social.js?v=20261202-profile-card-text-stack" in html
-          with urllib.request.urlopen(base + "/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack", timeout=15) as response:
+          with urllib.request.urlopen(base + "/scripts/multi-school-v1.js?v=20261204-ar-rtl-v3", timeout=15) as response:
               multi = response.read().decode("utf8", "replace")
               assert response.status == 200
           with urllib.request.urlopen(base + "/scripts/05-social.js?v=20261202-profile-card-text-stack", timeout=15) as response:
