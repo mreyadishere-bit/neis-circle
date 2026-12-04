@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 const read=path=>fs.readFileSync(path,'utf8');
 const social=read('scripts/05-social.js');
+const pro=read('scripts/professional-circle-ux-v1.js');
 const articles=read('scripts/articles-v27.js');
 const cropper=read('scripts/06-image-editor.js');
 const gallery=read('scripts/gallery-pinterest-v1.js');
