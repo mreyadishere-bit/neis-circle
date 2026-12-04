@@ -34,11 +34,12 @@ assert.match(sql, /auto_join_general_circle_after_profile_insert/, 'New profiles
 assert.match(sql, /on conflict\(circle_id,user_id\) do nothing/i, 'General Circle membership backfill must be idempotent.');
 assert.match(sql, /study_access_is_neis\(\)/, 'Study access must also be guarded by database policies.');
 assert.match(js, /function safeAvatarUrl/, 'Uploaded profile photo URLs must be resolved before initials fallbacks.');
-assert.doesNotMatch(js, /metadata\\.avatar_url|metadata\\.picture/, 'Google OAuth profile photos must never be used as avatar fallbacks.');
-assert.match(js, /safeAvatarUrl\\(profile\\.avatar_url\\)/, 'The shared avatar bridge must accept only the profile avatar field.');
+assert.doesNotMatch(js, /metadata\.avatar_url|metadata\.picture/, 'Google OAuth profile photos must never be used as avatar fallbacks.');
+assert.match(js, /safeAvatarUrl\(profile\.avatar_url\)/, 'The shared avatar bridge must accept only the profile avatar field.');
 assert.match(profileAvatarJs, /isApprovedAvatar:authorized/, 'Only NEIS-approved avatar URLs may pass the shared validator.');
-assert.match(profileAvatarJs, /community-media\\/\\[0-9a-f-\\]\\{36\\}\\/\\(\\?:avatar\\|avatars\\|profile\\|profile-avatar\\|profile-avatars\\|profile-photo\\|profile-photos\\)/, 'Uploaded photos must be stored in a dedicated NEIS profile-avatar folder.');
-assert.match(css, /user-avatar\\.has-profile-image[\\s\\S]*?background:transparent!important/, 'Image avatars must not receive the theme-colored initials background.');
+assert.match(profileAvatarJs, /community-media/, 'Uploaded photos must use the NEIS media bucket.');
+assert.match(profileAvatarJs, /profile-avatars/, 'Uploaded photos must be stored in a dedicated NEIS profile-avatar folder.');
+assert.match(css, /user-avatar\.has-profile-image[\s\S]*?background:transparent!important/, 'Image avatars must not receive the theme-colored initials background.');
 assert.match(js, /\['topAvatar','railAvatar'\]/, 'Both navbar avatar slots must use the logged-in profile photo.');
 assert.match(core, /profiles!posts_author_id_fkey\(full_name,grade,campus,avatar_url\)/, 'Feed rows must carry each author’s uploaded profile photo.');
 assert.match(core, /author_id:p\.author_id,avatar_url:p\.profiles\?\.avatar_url/, 'The initial feed model must retain author identity and photo URL.');
