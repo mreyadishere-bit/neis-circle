@@ -31,7 +31,7 @@ assert.match(sql, /study_access_is_neis\(\)/, 'Study access must also be guarded
 assert.match(js, /function safeAvatarUrl/, 'Uploaded profile photo URLs must be resolved before initials fallbacks.');
 assert.match(js, /\['topAvatar','railAvatar'\]/, 'Both navbar avatar slots must use the logged-in profile photo.');
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
-assert.match(js, /window\.circleCreatorAvatar = creatorAvatar/, 'Circle creator cards must reuse the canonical profile initials/photo renderer.');
+assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatars must be rendered from the social module.');
 assert.match(social, /async function ensureGeneralCircleMembershipOnLoad\(\)/, 'Loading an authenticated session must run the General Circle safeguard.');
 assert.match(social, /await ensureGeneralCircleMembershipOnLoad\(\)/, 'The General Circle safeguard must run before the membership list is loaded.');
 assert.match(social, /ensure_general_circle_membership/, 'The session safeguard must call the database membership RPC.');
