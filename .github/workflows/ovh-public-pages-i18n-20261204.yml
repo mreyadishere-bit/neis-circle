@@ -214,13 +214,13 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261204-route-render-recovery-v4')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261204-route-render-recovery-v5')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
                   cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
-                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v5')[2].decode('utf-8','replace')
+                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
                   app_css=get('/styles/app.css?v=20261204-circle-header-owner-v2')[2].decode('utf-8','replace')
                   assert 'circle-card-owner-avatar' in app_css and 'mobile-keyboard-open' in app_css
