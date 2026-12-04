@@ -17,7 +17,7 @@ assert.doesNotMatch(home, /publicSeoFallback|public-seo-|Independent student com
 assert.doesNotMatch(home, /href="\/(?:about|team|privacy)(?:["/])/);
 for (const name of names) assert.ok(!home.includes(name), name + ' must stay out of homepage HTML.');
 const head = home.split('</head>', 1)[0];
-assert.ok(head.includes('<meta name="description" content="NEIS Circle is an independent, student-led online community platform'), 'Homepage metadata must identify NEIS Circle as a student community.');
+assert.ok(head.includes('<meta name="description" content="NEIS Circle Egypt is an independent, student-led online community platform'), 'Homepage metadata must identify NEIS Circle Egypt as a student community.');
 assert.ok(head.includes('og:description'), 'Homepage Open Graph description must identify the platform.');
 assert.doesNotMatch(head, /name="author"|og:image|twitter:image|rel="about"/i);
 const schemaMatch = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
