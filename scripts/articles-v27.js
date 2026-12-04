@@ -215,7 +215,7 @@
           <small>${profile.username?(window.NEISI18N?.usernameMarkup(profile.username)+' · '):''}${commentTime(item.created_at)}${item.updated_at&&new Date(item.updated_at)-new Date(item.created_at)>1000?` · ${tr('edited','معدّل')}`:''}</small>
         </div>
       </div>
-      <p class="article-comment-body" dir="auto">${esc(item.body)}</p>
+      <p class="article-comment-body" dir="auto">${window.NEISI18N?.isolateMentions(item.body)??esc(item.body)}</p>
       <div class="article-comment-actions">
         <button class="${like.mine?'active':''}" data-article-comment-like="${esc(item.id)}" aria-pressed="${like.mine?'true':'false'}"><span class="like-heart">♡</span><span>${tr('Like','إعجاب')}</span><b>${like.count}</b></button>
         ${creatorCanHeart?`<button class="creator-heart-toggle ${hearted?'active':''}" data-article-creator-heart="${esc(item.id)}" aria-label="${tr('Creator heart','قلب الناشر')}">♥</button>`:hearted?`<span class="creator-heart" title="${tr('Hearted by creator','أعجب به الناشر')}">♥</span>`:''}
