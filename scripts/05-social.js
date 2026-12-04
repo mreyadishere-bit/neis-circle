@@ -191,7 +191,7 @@ async function refreshMessageReactionsV1(){
   syncMessageReactionUi();
 }
 
-function profileData(id){return state.members.find(x=>same(x.id,id))||{id,full_name:t('NEIS Student','طالب NEIS'),username:'student',grade:'',branch:'',bio:'',interests:[]}}
+function profileData(id){return (Array.isArray(state.members)?state.members:[]).find(x=>same(x?.id,id))||{id,full_name:t('NEIS Student','طالب NEIS'),username:'student',grade:'',branch:'',bio:'',interests:[]}}
 function profileAvatar(p,large=false){return avatar({name:p.full_name||p.name,initials:initials(p.full_name||p.name),color:'#006f5b',avatar_url:p.avatar_url},large)}
 function circleChatAvatar(p){
   const me=profileData(authUser?.id),senderBranch=normalize(p?.branch||''),myBranch=normalize(me?.branch||state.profile?.branch||'');
@@ -230,7 +230,7 @@ async function markVisibleLocationNotificationsRead(){
 function hasCommunityBuilder(id){return state.profileBadges.some(b=>same(b.user_id,id)&&b.badge_key==='community_builder')}
 function isFollowing(id){return state.follows.some(f=>same(f.follower_id,authUser?.id)&&same(f.following_id,id)&&f.status==='accepted')}
 function followsMe(id){return state.follows.some(f=>same(f.follower_id,id)&&same(f.following_id,authUser?.id)&&f.status==='accepted')}
-function membership(circleId,userId=authUser?.id){return state.circleMembers.find(m=>same(m.circle_id,circleId)&&same(m.user_id,userId))}
+function membership(circleId,userId=authUser?.id){return (Array.isArray(state.circleMembers)?state.circleMembers:[]).find(m=>same(m?.circle_id,circleId)&&same(m?.user_id,userId))}
 function canManageCircle(circleId){const m=membership(circleId);return !!(state.isAdmin||(m&&m.status==='active'&&['owner','admin'].includes(m.role)))}
 function canModerateCircle(circleId){const m=membership(circleId);return !!(state.isAdmin||(m&&m.status==='active'&&['owner','admin','moderator'].includes(m.role)))}
 function canPinCircleMessage(circleId){const m=membership(circleId);return !!(isMainAdminUser()||(m&&m.status==='active'&&['owner','admin'].includes(m.role))||same(byId(state.circleRows,circleId)?.owner_id,authUser?.id))}
@@ -373,7 +373,10 @@ function applyRoute(){
     }
   }
   else if(head==='admin'&&!state.isAdmin){history.replaceState(null,'','#/home');state.view='home';toast(t('The admin workspace is private.','مساحة الإدارة خاصة.'))}
-  else{state.view=['home','discover','circles','messages','library','opportunities','gallery','articles','study','timetable','admin','notifications'].includes(head)?head:'home'}
+  else{
+    state.view=['home','discover','circles','messages','library','opportunities','gallery','articles','study','timetable','admin','notifications'].includes(head)?head:'home';
+    if(head==='gallery'&&parts[1])state.galleryCategory=parts[1]==='art'?'art':'photograph';
+  }
   render();
   Promise.resolve(window.NEISSecondaryData?.ensureForView?.(state.view)).catch(error=>console.warn('[NEIS secondary route]',error));
   if(head==='post'&&parts[1]&&!new URLSearchParams(queryPart).get('comment')){
@@ -2325,7 +2328,7 @@ async function startConversation(userId){const existing=state.conversations.find
 async function markConversationRead(id){await sb.from('conversation_members').update({last_read_at:new Date().toISOString()}).match({conversation_id:id,user_id:authUser.id});const mine=state.conversationMembers.find(m=>same(m.conversation_id,id)&&same(m.user_id,authUser.id));if(mine)mine.last_read_at=new Date().toISOString();updateBadges()}
 
 circles=function(){
-  let items=[...state.circleRows],q=normalize(state.query);if(q)items=items.filter(c=>match(q,c.name,c.description,c.category));
+  let items=Array.isArray(state.circleRows)?[...state.circleRows].filter(Boolean):[],q=normalize(state.query);if(q)items=items.filter(c=>match(q,c.name,c.description,c.category));
   if(state.circleFilter==='joined')items=items.filter(c=>membership(c.id)?.status==='active');
   if(state.circleFilter==='created')items=items.filter(c=>same(c.owner_id,authUser.id));
   return `${pageTitle(t('Circles','المجتمعات'),t('Real student communities with posts, chat, meetings and shared purpose.','مجتمعات طلابية حقيقية بها منشورات ودردشة واجتماعات وهدف مشترك.'),`<button class="primary circle-create-button" data-new-circle aria-label="${t('New circle','مجتمع جديد')}">${t('+ New circle','+ مجتمع جديد')}</button>`)}<div class="tabs"><button class="${state.circleFilter==='all'?'active':''}" data-circle-filter="all">${t('Explore','استكشف')}</button><button class="${state.circleFilter==='joined'?'active':''}" data-circle-filter="joined">${t('Joined','منضم إليها')}</button><button class="${state.circleFilter==='created'?'active':''}" data-circle-filter="created">${t('Created','أنشأتها')}</button></div><div class="grid-3 circle-discovery-grid" style="margin-top:18px">${items.length?items.map(circleCard).join(''):state.circlesLoading?emptyState(t('Loading Circles…','جارٍ تحميل المجتمعات…'),t('Fetching current communities.','جارٍ تحميل المجتمعات الحالية.')):state.dataErrors?.circles?`<div class="empty neis-circles-retry"><b>${t('Could not load Circles','تعذّر تحميل المجتمعات')}</b><span>${t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.')}</span><button type="button" class="primary" data-circle-retry>${t('Retry','إعادة المحاولة')}</button></div>`:emptyState(state.circleFilter==='all'?t('No Circles available to your account','لا توجد مجتمعات متاحة لحسابك'):t('No Circles match this filter','لا توجد مجتمعات تطابق الفلتر'),state.circleFilter==='all'?t('Only communities visible to your account appear here. You can join private Circles using an invitation.','تظهر هنا فقط المجتمعات المتاحة لحسابك، ويمكنك الانضمام إلى المجتمعات الخاصة باستخدام دعوة.'):t('Change the filter or create a Circle.','غيّر الفلتر أو أنشئ مجتمعًا.'))}</div>`
@@ -2338,12 +2341,13 @@ function circleCreatorAvatar(p){
   return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(creatorInitials)}</span>`}</span>`;
 }
 function circleCard(c){
-  const members=state.circleMembers.filter(m=>same(m.circle_id,c.id)&&m.status==='active').length,mine=membership(c.id);
+  c=c||{};
+  const members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active').length,mine=membership(c.id);
   const route='#/circles/'+encodeURIComponent(c.id)+'/home',owner=profileData(c.owner_id);
   const initials=(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
   const banner=c.banner_url
     ?`<img class="circle-card-banner-image" src="${esc(c.banner_url)}" alt="" loading="lazy" decoding="async">`
-    :`<div class="circle-card-banner-placeholder"><span>${esc(creatorInitials)}</span></div>`;
+    :`<div class="circle-card-banner-placeholder"><span>${esc(initials||'NC')}</span></div>`;
   return `<a class="module-card profile-card circle-discovery-card" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content"><h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${mine?.status==='active'?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>`;
 }
 let circleBannerUploadBusy=false;
@@ -4028,6 +4032,9 @@ render=function(){
   lastMediaRenderRoute=currentRoute;
   if(!authUser||state.onboardingComplete!==true){baseRender();return}
   const custom={connections:connectionsView,search:searchView,notifications:notificationsView,'profile-detail':profileView,'circle-detail':circleView};
+  if(typeof gallery==='function')custom.gallery=gallery;
+  if(typeof articles==='function')custom.articles=articles;
+  if(typeof admin==='function')custom.admin=admin;
   if(custom[state.view]){document.body.classList.add('app-ready');$('#view').innerHTML=custom[state.view]();$$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));bindV6()}
   else{baseRender();bindV6()}
   updateBadges();requestAnimationFrame(()=>{fitMobileConversationList();const chat=$('#chatFlow')||$('#circleChatFlow');if(chat)chat.scrollTop=chat.scrollHeight});
