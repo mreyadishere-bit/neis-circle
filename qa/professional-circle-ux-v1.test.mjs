@@ -12,6 +12,8 @@ const core = read('scripts/01-core.js');
 const admin = read('scripts/02-content-admin.js');
 const publicDeploy = read('scripts/ops/ovh-deploy-public-pages-i18n-20261204.py');
 const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.yml');
+const circleWorkflow = read('.github/workflows/ovh-professional-circle-ux.yml');
+const circleDeploy = read('scripts/ops/ovh-deploy-professional-circle-ux.py');
 const css = read('styles/professional-circle-ux-v1.css');
 const appCss = read('styles/app.css');
 const uiCss = read('styles/ui-v14.css');
@@ -89,5 +91,15 @@ assert.match(enrollmentSql, /on conflict\(circle_id,user_id\) do nothing/i, 'The
 assert.match(enrollmentSql, /after insert on public\.profiles/, 'New profile creation must auto-enroll new users.');
 assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill must preserve account eligibility restrictions.');
 
+
+
+assert.match(circleWorkflow, /scripts\\/01-core\\.js/, 'The secondary UX release must stage the shared renderer.');
+assert.match(circleWorkflow, /styles\\/app\\.css/, 'The secondary UX release must stage base avatar CSS.');
+assert.match(circleWorkflow, /styles\\/ui-v14\\.css/, 'The secondary UX release must stage navbar avatar CSS.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\\.css\\?v=20261204-theme-primary-avatars-v2/, 'The secondary workflow must use the current avatar stylesheet version.');
+assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\\/01-core\\.js\\?v=159\\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
+assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\\/app\\.css\\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
+assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\\/ui-v14\\.css\\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
+assert.match(circleDeploy, /LIVE_ASSET_HASH_MISMATCH_/, 'The secondary release must verify each added asset hash.');
 
 console.log('Professional Circle UX contract passed.');
