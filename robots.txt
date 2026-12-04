@@ -28,6 +28,7 @@ Disallow: /api
 User-agent: Google-Extended
 Allow: /
 Allow: /llms.txt
+Allow: /public/llms.txt
 Disallow: /login
 Disallow: /signin
 Disallow: /auth
