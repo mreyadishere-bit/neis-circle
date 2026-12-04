@@ -22,18 +22,7 @@
  };
  // Retain provider style and a deterministic seed in the persistent avatar URL.
  const url=(style,seed)=>style==='hobby'?'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/'+seed+'.svg':'https://api.dicebear.com/'+(style==='cats'?'11.x':'10.x')+'/'+style+'/svg?seed='+encodeURIComponent(seed);
- const authorized=u=>{
-   const value=String(u||'');
-   if(/^https:\/\/api\.dicebear\.com\/(?:10\.x\/(?:line-face|lorelei|notionists-neutral|patchwork|sprouts|adventurer-neutral|open-peeps|notionists|critters|adventurer|big-ears|blobs|marbles|moods)|11\.x\/cats)\/svg\?seed=neis-[a-z0-9-]{3,40}$/.test(value))return true;
-   if(/^https:\/\/cdn\.jsdelivr\.net\/gh\/twitter\/twemoji@14\.0\.2\/assets\/svg\/[a-f0-9-]+\.svg$/.test(value))return true;
-   // Photos uploaded through NEIS Circle must live in the uploader's own
-   // profile-avatar directory inside the app's private media namespace.
-   try{
-     const parsed=new URL(value);
-     if(parsed.protocol!=='https:'||parsed.hostname!=='supabase.neiscircle.site')return false;
-     return /^\/storage\/v1\/object\/public\/community-media\/[0-9a-f-]{36}\/(?:avatar|avatars|profile|profile-avatar|profile-avatars|profile-photo|profile-photos)\/.+$/i.test(parsed.pathname);
-   }catch(_){return false}
- };
+ const authorized=u=>/^https:\/\/api\.dicebear\.com\/(?:10\.x\/(?:line-face|lorelei|notionists-neutral|patchwork|sprouts|adventurer-neutral|open-peeps|notionists|critters|adventurer|big-ears|blobs|marbles|moods)|11\.x\/cats)\/svg\?seed=neis-[a-z0-9-]{3,40}$/.test(String(u||''))||/^https:\/\/cdn\.jsdelivr\.net\/gh\/twitter\/twemoji@14\.0\.2\/assets\/svg\/[a-f0-9-]+\.svg$/.test(String(u||''));
  const escHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  // Show approved illustrations in every preexisting avatar location, without modifying identity records.
  const previousAvatar=avatar;
@@ -93,7 +82,7 @@
    renderPicker();
    modal.querySelector('[data-avatar-search]').focus();
  }
- window.NEISIllustrations={openPicker,isApprovedAvatar:authorized};
+ window.NEISIllustrations={openPicker};
  document.addEventListener('click',async e=>{
    if(e.target.closest('[data-edit-illustration]')){openPicker();return}
    const root=e.target.closest('#neisIllustrationPicker');if(!root)return;
