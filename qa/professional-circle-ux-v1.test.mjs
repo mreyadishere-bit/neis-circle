@@ -96,6 +96,8 @@ assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/,
 assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards must retain the uploaded avatar URL.');
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
+assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261204-theme-primary-avatars-v3/, 'The production deploy helper must validate the current transparent-avatar stylesheet version.');
 
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
 assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatars must be rendered from the social module.');
