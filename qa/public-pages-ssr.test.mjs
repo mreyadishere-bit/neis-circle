@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = async path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [home, about, team, privacy, robots, sitemap, llms] = await Promise.all([
+const [home, about, team, privacy, robots, sitemap, llms, auth, rtl] = await Promise.all([
   read('index.html'), read('about.html'), read('team.html'), read('privacy.html'),
-  read('robots.txt'), read('sitemap.xml'), read('llms.txt')
+  read('robots.txt'), read('sitemap.xml'), read('llms.txt'), read('scripts/03-auth-i18n.js'), read('scripts/language-quality-v1.js')
 ]);
 const aliases = ['NEISCircle', 'NEIS Circle Egypt', 'Nile Egyptian International Schools Circle'];
 const parseSchema = html => {
@@ -17,6 +17,8 @@ for (const tag of ['<h1>', '<p', '<nav', '<footer']) assert.ok(home.includes(tag
 assert.ok(home.includes('id="publicSeoFallback"'), 'homepage public content is present without JavaScript');
 assert.ok(home.includes('home-boys-original.jpg'), 'original boys image is rendered in the no-script landing page');
 assert.ok(home.includes('width="1491" height="1055"'), 'boys image keeps its original intrinsic dimensions');
+assert.match(auth, /if\(!authUser\)\{if\(seo\)seo\.hidden=false;authScreen\(\);return\}/, 'signed-out visitors keep the public landing visible');
+assert.ok(rtl.includes('.reply-body,.article-comment-body'), 'mixed-script replies and comments receive direction isolation');
 const homeGraph = parseSchema(home)['@graph'];
 assert.ok(homeGraph.some(x => x['@type'] === 'WebSite'));
 assert.ok(homeGraph.some(x => x['@type'] === 'WebApplication'));
