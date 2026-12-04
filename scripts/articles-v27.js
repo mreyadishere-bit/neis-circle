@@ -205,7 +205,7 @@
   function commentAvatar(profile){return avatar({name:profile?.full_name||tr('Student','طالب'),initials:(profile?.full_name||'ST').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase(),color:'#7056d8'})}
   function commentTime(value){return new Intl.DateTimeFormat(state.lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value))}
   function renderArticleComment(item,isReply,likesByComment=new Map(),heartsByComment=new Map(),articleAuthorId=''){
-    const own=same(item.author_id,uid()),canDelete=own||state.isAdmin,profile=item.profile||{},like=likesByComment.get(String(item.id))||{count:0,mine:false};
+    const own=same(item.author_id,uid()),canEdit=own||state.isAdmin,canDelete=own||state.isAdmin,profile=item.profile||{},like=likesByComment.get(String(item.id))||{count:0,mine:false};
     const creatorCanHeart=same(articleAuthorId,uid())&&!same(item.author_id,uid()),hearted=heartsByComment.has(String(item.id));
     return `<article class="article-comment ${isReply?'is-reply':''}" data-article-comment="${esc(item.id)}">
       <div class="article-comment-head">
@@ -221,7 +221,7 @@
         ${creatorCanHeart?`<button class="creator-heart-toggle ${hearted?'active':''}" data-article-creator-heart="${esc(item.id)}" aria-label="${tr('Creator heart','قلب الناشر')}">♥</button>`:hearted?`<span class="creator-heart" title="${tr('Hearted by creator','أعجب به الناشر')}">♥</span>`:''}
         <button data-article-reply="${esc(item.id)}">${tr('Reply','رد')}</button>
         ${profile.username?`<button class="article-mention-action native-mention-action" data-native-mention data-article-mention="${esc(item.id)}">@ ${tr('Mention','منشن')}</button>`:''}
-        ${own?`<button data-article-edit="${esc(item.id)}">${tr('Edit','تعديل')}</button>`:''}
+        ${canEdit?`<button data-article-edit="${esc(item.id)}">${tr('Edit','تعديل')}</button>`:''}
         ${canDelete?`<button class="danger" data-article-delete="${esc(item.id)}">${tr('Delete','حذف')}</button>`:''}
       </div>
     </article>`;
@@ -350,7 +350,9 @@
           submitEvent.preventDefault();const body=textarea.value.trim();
           if(!body){toast(tr('Comment cannot be empty.','لا يمكن أن يكون التعليق فارغًا.'));return}
           saveButton.disabled=true;
-          const {data:updated,error}=await sb.from('article_comments').update({body}).eq('id',item.id).eq('author_id',uid()).select('id');
+          let updateQuery=sb.from('article_comments').update({body}).eq('id',item.id);
+          if(!state.isAdmin)updateQuery=updateQuery.eq('author_id',uid());
+          const {data:updated,error}=await updateQuery.select('id');
           if(error||!updated?.length){toast(error?(window.neisFriendlyError?.(error,'edit this comment')||error.message):tr('This comment could not be updated.','تعذر تعديل التعليق.'));saveButton.disabled=false;return}
           await loadArticleComments(articleId);toast(tr('Comment updated.','تم تعديل التعليق.'));
         };
