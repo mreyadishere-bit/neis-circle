@@ -234,7 +234,9 @@
   }
 
   function protectStudyRoute() {
-    if (!authUser || mayUseStudy() || (!routeIsStudy() && state.view !== 'study')) return false;
+    // Guard only the destination route. Leaving Study must never be blocked
+    // merely because the previous view was Study.
+    if (!authUser || mayUseStudy() || !routeIsStudy()) return false;
     exitFullscreen();
     if (routeIsStudy()) history.replaceState(null, '', '#/home');
     state.view = 'home';
