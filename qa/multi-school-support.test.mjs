@@ -38,13 +38,13 @@ assert.doesNotMatch(index, /href="\/(?:about|team|privacy)(?:["/])/,'The homepag
 assert.ok(index.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The homepage must advertise its AI-readable profile.');
 assert.ok(about.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The About page must advertise its AI-readable profile.');
 assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/'], 'The sitemap must list only the homepage.');
-assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for slug in ("about","team","privacy")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for About, Team and Privacy.');
+assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for hidden public pages and the old homepage illustration.');
 assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document') && deploy.includes('HIDDEN_PUBLIC_FILE_PRESENT'), 'The deployer must validate the private source copy and keep the public page files removed.');
 assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.includes('get("/sitemap.xml")'), 'The live verifier must check hidden routes and the reduced sitemap.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
 assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'));
-assert.doesNotMatch(htmlHead, /name="author"|name="description"|og:description|rel="about"|application\/ld\+json/);
+assert.doesNotMatch(htmlHead, /name="author"|name="description"|og:description|og:image|twitter:image|rel="about"|application\/ld\+json/);
 for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) assert.ok(!index.includes(name), name + ' must stay out of homepage HTML.');
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
 assert.doesNotMatch(htmlHead, forbiddenMetadata, 'Homepage metadata must not contain technical or excluded wording.');
