@@ -75,6 +75,9 @@ begin
     raise exception 'account_not_allowed';
   end if;
 
+  -- Serialize first-time creation so two simultaneous logins cannot create duplicates.
+  perform pg_advisory_xact_lock(hashtext('neis.general-circle.ensure'));
+
   select c.id,c.owner_id
   into target_circle,target_owner
   from public.circles c
