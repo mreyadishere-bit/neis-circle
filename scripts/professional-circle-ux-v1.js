@@ -20,7 +20,11 @@
   function safeAvatarUrl(value) {
     try {
       const parsed = new URL(String(value || ''), location.href);
-      return parsed.protocol === 'https:' ? parsed.href : '';
+      if (parsed.protocol !== 'https:') return '';
+      // Only accept artwork generated/selected through NEIS Circle or an
+      // image stored in the account's own profile-avatar folder.
+      if (window.NEISIllustrations?.isApprovedAvatar?.(parsed.href)) return parsed.href;
+      return '';
     } catch (_) {
       return '';
     }
@@ -57,8 +61,7 @@
     const profile = Object.assign({}, own || {}, state.profile || {});
     const metadata = authUser && authUser.user_metadata || {};
     const name = profile.full_name || profile.name || profile.username || metadata.full_name || metadata.name || 'Student';
-    const photo = authUser ? safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url) ||
-      (own && own.avatar_url) || metadata.avatar_url || metadata.picture) : '';
+    const photo = authUser ? safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url)) : '';
     ['topAvatar','railAvatar'].forEach(function (id) {
       const button = document.getElementById(id);
       if (!button) return;
@@ -67,8 +70,10 @@
       button.setAttribute('aria-label', name);
       button.setAttribute('title', name);
       if (photo) {
+        button.classList.add('has-profile-image');
         button.innerHTML = '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" decoding="async">';
       } else {
+        button.classList.remove('has-profile-image');
         button.textContent = initialsForName(name);
       }
     });
@@ -79,7 +84,7 @@
       const previousAvatar = window.avatar;
       const photoAvatar = function (person, large) {
         const profile = avatarProfileFor(person);
-        const photo = safeAvatarUrl(profile.avatar_url || profile.photo_url || profile.picture);
+        const photo = safeAvatarUrl(profile.avatar_url);
         if (photo) {
           return '<span class="avatar neis-uploaded-avatar ' + (large ? 'large' : '') + '" aria-hidden="true">' +
             '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" loading="lazy" decoding="async"></span>';
