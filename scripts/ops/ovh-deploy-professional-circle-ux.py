@@ -75,9 +75,9 @@ def frontend_mount():
 
 def replace_or_insert(html, asset_path, new_tag, anchor_pattern, error_code):
     tag_pattern = re.compile(
-        r"<(?:link|script)\\b(?=[^>]*(?:href|src)=['\"]"
+        r"<(?:link|script)\b(?=[^>]*(?:href|src)=['\"]"
         + re.escape(asset_path)
-        + r"(?:\\?[^'\"]*)?['\"])[^>]*>(?:\\s*</script>)?",
+        + r"(?:\?[^'\"]*)?['\"])[^>]*>(?:\s*</script>)?",
         re.I,
     )
     found = list(tag_pattern.finditer(html))
@@ -90,7 +90,7 @@ def replace_or_insert(html, asset_path, new_tag, anchor_pattern, error_code):
         matches = list(anchor.finditer(html))
         need(len(matches) == 1, error_code + "_ANCHOR_MISSING_OR_AMBIGUOUS")
         match = matches[0]
-        html = html[:match.end()] + "\\n  " + new_tag + html[match.end():]
+        html = html[:match.end()] + "\n  " + new_tag + html[match.end():]
     need(html.count(new_tag) == 1, error_code + "_REFERENCE_INVALID")
     return html
 
@@ -113,12 +113,12 @@ def deploy():
 
     original_index = (old / "index.html").read_text()
     css_anchor = (
-        r"<link\\b(?=[^>]*href=['\"]styles/neis-circle-voice-recorder-20261201-v4"
-        r"\\.css(?:\\?[^'\"]*)?['\"])[^>]*>"
+        r"<link\b(?=[^>]*href=['\"]styles/neis-circle-voice-recorder-20261201-v4"
+        r"\.css(?:\?[^'\"]*)?['\"])[^>]*>"
     )
     js_anchor = (
-        r"<script\\b(?=[^>]*src=['\"]scripts/language-quality-v1\\.js"
-        r"(?:\\?[^'\"]*)?['\"])[^>]*>\\s*</script>"
+        r"<script\b(?=[^>]*src=['\"]scripts/language-quality-v1\.js"
+        r"(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>"
     )
     updated_index = replace_or_insert(
         original_index, CSS_PATH, CSS_TAG, css_anchor, "PROFESSIONAL_CSS"
