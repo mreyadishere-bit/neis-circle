@@ -88,7 +88,7 @@
     '#neisAuthStudio .st-moderation .st-unblock{color:var(--accent)}',
     '#neisAuthStudio .st-moderation .st-block{color:var(--coral)}',
     '#neisAuthStudio .st-moderation button:disabled{cursor:not-allowed;opacity:.45}',
-    '#neisAuthStudio .st-avatar{width:25px;height:25px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:var(--violet);color:var(--ink)}',
+    '#neisAuthStudio .st-avatar{width:25px;height:25px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;background:var(--primary,var(--accent));color:var(--accent-contrast,var(--on-accent,#fff))}',
     '#neisAuthStudio .st-provider-label{display:inline-flex;align-items:center;gap:7px}',
     '#neisAuthStudio .st-google{display:inline-grid;place-items:center;width:24px;height:24px;background:var(--soft);border-radius:50%;border:1px solid var(--line);font-size:15px;font-weight:850;color:#4285f4}',
     '#neisAuthStudio .st-soft{color:var(--st-secondary)}',
