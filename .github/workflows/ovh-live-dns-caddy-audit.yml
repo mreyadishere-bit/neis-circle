@@ -88,3 +88,84 @@ jobs:
         env:
           OVH_HOST: ${{ secrets.OVH_HOST }}
         run: ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'python3 -' < scripts/ops/ovh-live-dns-caddy-audit.py
+
+      - name: Test OpenAI SearchBot access and notify IndexNow
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,re,urllib.request,urllib.error
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          ROOT='https://neiscircle.site'
+          OAI_UA='Mozilla/5.0 (compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot)'
+          GENERIC_UA='Mozilla/5.0 (compatible; NEISCirclePublicAudit/1.0)'
+          def get(path,ua=GENERIC_UA):
+              req=urllib.request.Request(ROOT+path,headers={'User-Agent':ua,'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  return response.status,response.headers.get('Content-Type',''),response.headers,response.read(300000)
+          def status(path):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(ROOT+path,headers={'User-Agent':OAI_UA}),timeout=12) as response:
+                      return response.status
+              except urllib.error.HTTPError as error:
+                  return error.code
+          # Refresh the authoritative OpenAI crawler IP list rather than hard-coding it.
+          with urllib.request.urlopen('https://openai.com/searchbot.json',timeout=20) as response:
+              crawler=json.loads(response.read(300000).decode('utf8','replace'))
+          prefixes=crawler.get('prefixes',[])
+          assert prefixes, 'OpenAI SearchBot IP list is empty'
+          print('OPENAI_SEARCHBOT_OFFICIAL_IP_PREFIXES='+str(len(prefixes)))
+          # Test the exact robots group used for ChatGPT Search.
+          _,robots_type,_,robots_raw=get('/robots.txt',OAI_UA+'; robots.txt')
+          robots=robots_raw.decode('utf8','replace')
+          groups=re.split(r'\n\s*\n',robots)
+          group=next((g for g in groups if re.search(r'(?im)^User-agent:\s*OAI-SearchBot\s*$',g)), '')
+          assert group, 'OAI-SearchBot robots group missing'
+          assert re.search(r'(?im)^Allow:\s*/\s*$',group), 'OAI-SearchBot is not explicitly allowed'
+          assert not re.search(r'(?im)^Disallow:\s*/\s*$',group), 'OAI-SearchBot is globally disallowed'
+          print('OAI_SEARCHBOT_ROBOTS=PASS')
+          # Test public fetch with OpenAI's documented user-agent, not just a browser.
+          code,mime,headers,raw=get('/ai.html',OAI_UA)
+          html=raw.decode('utf8','replace')
+          assert code==200 and 'text/html' in mime.lower(), 'OAI SearchBot could not fetch ai.html'
+          assert 'Who created NEIS Circle?' in html and 'NEIS Circle Student Team' in html
+          print('OAI_SEARCHBOT_EXTERNAL_FETCH=PASS')
+          server=headers.get('Server','').lower()
+          edge='CLOUDFLARE' if 'cloudflare' in server else 'CADDY' if 'caddy' in server else 'OTHER_OR_HIDDEN'
+          print('PUBLIC_EDGE_SERVER_CLASS='+edge)
+          # Verify the public IndexNow key and submit the changed canonical URLs.
+          key_local=Path('public/indexnow-key.txt').read_text().strip()
+          assert re.fullmatch(r'[a-f0-9]{32}',key_local), 'Local IndexNow key format invalid'
+          key_code,_,_,key_raw=get('/indexnow-key.txt')
+          assert key_code==200 and key_raw.decode('utf8','replace').strip()==key_local
+          print('INDEXNOW_PUBLIC_KEY=PASS')
+          sitemap_code,_,_,sitemap_raw=get('/sitemap.xml')
+          assert sitemap_code==200
+          locations=[x.text for x in ET.fromstring(sitemap_raw).iter() if x.tag.endswith('}loc')]
+          assert 'https://neiscircle.site/ai.html' in locations
+          print('AI_PROFILE_SITEMAP=PASS')
+          changed=[
+              ROOT+'/',ROOT+'/ai.html',ROOT+'/llms.txt',ROOT+'/sitemap.xml',
+              ROOT+'/about',ROOT+'/about/',ROOT+'/about.html',
+              ROOT+'/team',ROOT+'/team/',ROOT+'/team.html',
+              ROOT+'/privacy',ROOT+'/privacy/',ROOT+'/privacy.html'
+          ]
+          for url in changed[4:]:
+              path=url.removeprefix(ROOT)
+              assert status(path)==404, 'Refusing to submit a route that is not confirmed removed: '+path
+          payload={'host':'neiscircle.site','key':key_local,
+                   'keyLocation':ROOT+'/indexnow-key.txt','urlList':changed}
+          request=urllib.request.Request('https://api.indexnow.org/indexnow',
+              data=json.dumps(payload).encode('utf8'),
+              headers={'Content-Type':'application/json; charset=utf-8'},
+              method='POST')
+          try:
+              with urllib.request.urlopen(request,timeout=25) as response:
+                  print('INDEXNOW_SUBMISSION_HTTP='+str(response.status))
+                  assert response.status in (200,202), 'IndexNow submission was not accepted'
+          except urllib.error.HTTPError as error:
+              print('INDEXNOW_SUBMISSION_HTTP='+str(error.code))
+              raise
+          print('INDEXNOW_SUBMISSION=ACCEPTED')
+          PY

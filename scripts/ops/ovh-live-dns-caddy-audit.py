@@ -1,8 +1,114 @@
 #!/usr/bin/env python3
 """Read-only IP/DNS and live Caddy/Envoy policy audit. No auth secrets printed."""
-import json,re,socket,hashlib,subprocess
+import json,re,socket,hashlib,subprocess,ipaddress,shlex
 from pathlib import Path
 host='supabase.neiscircle.site'
+def safe_command(argv,timeout=12):
+ try:
+  return subprocess.run(argv,capture_output=True,text=True,timeout=timeout)
+ except Exception:
+  return None
+
+def load_searchbot_networks():
+ try:
+  import urllib.request
+  req=urllib.request.Request('https://openai.com/searchbot.json',
+      headers={'User-Agent':'NEIS-OAI-SearchBot-Firewall-Audit/1.0'})
+  with urllib.request.urlopen(req,timeout=10) as response:
+   data=json.loads(response.read(300000).decode('utf8','replace'))
+  nets=[]
+  for item in data.get('prefixes',[]):
+   value=item.get('ipv4Prefix') or item.get('ipv6Prefix')
+   if value:
+    try:nets.append(ipaddress.ip_network(value,strict=False))
+    except ValueError:pass
+  return nets
+ except Exception:
+  return []
+
+def audit_host_firewall():
+ print('=== READ ONLY HOST FIREWALL AUDIT ===')
+ ufw=safe_command(['sudo','-n','ufw','status','verbose'])
+ if ufw and ufw.returncode==0:
+  body=ufw.stdout.lower()
+  state='ACTIVE' if 'status: active' in body else 'INACTIVE' if 'status: inactive' in body else 'UNKNOWN'
+  print('HOST_UFW_STATUS='+state)
+  incoming='UNKNOWN'
+  match=re.search(r'default:\s*([^,\n]+)\s*\(incoming\)',body)
+  if match:incoming=match.group(1).strip().upper().replace(' ','_')
+  print('HOST_UFW_DEFAULT_INCOMING='+incoming)
+  rules=[line.strip() for line in ufw.stdout.splitlines()
+         if re.search(r'\b(?:80|443)(?:\s|/|,|$)',line) and
+         re.search(r'\b(?:ALLOW|DENY|REJECT|LIMIT)\b',line,re.I)]
+  print('HOST_UFW_WEB_RULE_COUNT='+str(len(rules)))
+  print('HOST_UFW_WEB_RULE_ACTIONS='+(','.join(sorted(set(
+      (re.search(r'\b(ALLOW|DENY|REJECT|LIMIT)\b',line,re.I).group(1).upper())
+      for line in rules if re.search(r'\b(ALLOW|DENY|REJECT|LIMIT)\b',line,re.I)))) or 'NONE'))
+ else:
+  print('HOST_UFW_STATUS=UNAVAILABLE')
+
+ ranges=load_searchbot_networks()
+ print('OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT='+str(len(ranges)) if ranges else
+       'OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT=UNAVAILABLE')
+
+ ipt=safe_command(['sudo','-n','iptables-save'])
+ if not ipt or ipt.returncode!=0:
+  print('HOST_IPTABLES_SAVE=UNAVAILABLE')
+  print('HOST_IPTABLES_WEB_FILTERS=UNVERIFIED')
+  return
+
+ policies={}
+ web_rules=[]
+ for line in ipt.stdout.splitlines():
+  if line.startswith(':'):
+   parts=line[1:].split()
+   if len(parts)>=2:policies[parts[0]]=parts[1]
+   continue
+  if not line.startswith('-A '):continue
+  try:tokens=shlex.split(line)
+  except Exception:continue
+  chain=tokens[1] if len(tokens)>1 else 'UNKNOWN'
+  proto=''
+  ports=set()
+  sources=[]
+  target=''
+  invert_source=False
+  for i,token in enumerate(tokens):
+   if token in ('-p','--protocol') and i+1<len(tokens):proto=tokens[i+1].lower()
+   if token in ('--dport','--destination-port') and i+1<len(tokens):
+    ports.update(p.strip() for p in re.split(r'[:,]',tokens[i+1]) if p.strip())
+   if token in ('--dports','--destination-ports') and i+1<len(tokens):
+    ports.update(p.strip() for p in re.split(r'[:,]',tokens[i+1]) if p.strip())
+   if token in ('-s','--source') and i+1<len(tokens):
+    value=tokens[i+1]
+    if value.startswith('!'):invert_source=True;value=value[1:]
+    try:sources.append(ipaddress.ip_network(value,strict=False))
+    except ValueError:pass
+   if token in ('-j','--jump') and i+1<len(tokens):target=tokens[i+1].upper()
+  if proto in ('tcp','tcp6') and (ports & {'80','443'}):
+   web_rules.append((chain,target,sources,invert_source))
+ defaults={name:policies.get(name,'ABSENT') for name in
+           ('INPUT','FORWARD','DOCKER-USER','DOCKER','ufw-user-input','ufw-user-forward')}
+ for name,value in defaults.items():print('IPTABLES_'+name.replace('-','_')+'_POLICY='+value)
+ print('IPTABLES_WEB_PORT_RULE_COUNT='+str(len(web_rules)))
+ print('IPTABLES_WEB_ACCEPT_RULE_COUNT='+str(sum(1 for _,target,_,_ in web_rules if target=='ACCEPT')))
+ print('IPTABLES_WEB_DROP_REJECT_RULE_COUNT='+str(sum(1 for _,target,_,_ in web_rules if target in ('DROP','REJECT'))))
+ print('IPTABLES_WEB_SOURCE_FILTER_RULE_COUNT='+str(sum(1 for _,_,src,_ in web_rules if src)))
+ explicit_deny=[]
+ for chain,target,sources,invert in web_rules:
+  if target not in ('DROP','REJECT') or invert:continue
+  if not sources:
+   explicit_deny.append((chain,target,None))
+  else:
+   for source in sources:
+    if any(source.version==network.version and source.overlaps(network) for network in ranges):
+     explicit_deny.append((chain,target,source))
+ print('OAI_SEARCHBOT_MATCHING_SOURCE_DENY_RULE_COUNT='+str(len(explicit_deny)) if ranges else
+       'OAI_SEARCHBOT_MATCHING_SOURCE_DENY_RULE_COUNT=UNVERIFIED')
+ print('IPTABLES_WEB_GLOBAL_DENY_RULE_COUNT='+str(sum(1 for _,target,src,_ in web_rules
+       if target in ('DROP','REJECT') and not src)))
+ print('HOST_FIREWALL_AUDIT=READ_ONLY_COMPLETE')
+
 def digest_addresses():
  try:
   values=sorted(set((item[0],item[4][0]) for item in socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)))
@@ -12,6 +118,7 @@ def digest_addresses():
   print('DNS_AAAA_RECORD_COUNT='+str(sum(fam==socket.AF_INET6 for fam,_ in values)))
  except Exception:print('DNS_RESOLUTION=FAILED')
 digest_addresses()
+audit_host_firewall()
 def inspect(name):
  try:
   p=subprocess.run(['sudo','-n','/usr/bin/docker','inspect',name],capture_output=True,text=True,timeout=12)
