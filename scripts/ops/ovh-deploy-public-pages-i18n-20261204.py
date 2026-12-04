@@ -180,6 +180,19 @@ def _deploy():
       'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v2' in home and
       'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
+ app_css=staged['styles/app.css'].read_text()
+ ui_css=staged['styles/ui-v14.css'].read_text()
+ professional_css=staged['styles/professional-circle-ux-v1.css'].read_text()
+ need('background:var(--primary,var(--accent))' in app_css,
+      'BASE_AVATAR_PRIMARY_COLOR_MISSING')
+ need('top-actions #topAvatar' in ui_css and
+      'var(--primary,var(--accent))' in ui_css and 'avatar-purple' not in ui_css,
+      'NAVBAR_AVATAR_PRIMARY_COLOR_MISSING')
+ need('--primary: var(--accent)' in professional_css and
+      'background: transparent !important' in professional_css,
+      'IMAGE_AVATAR_TRANSPARENCY_MISSING')
+ need('style="--avatar:' not in staged['scripts/01-core.js'].read_text(),
+      'PER_PERSON_AVATAR_COLOR_REMAINS')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
       'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
       'PROFESSIONAL_CIRCLE_UX_SCRIPT_CONTRACT_MISSING')
