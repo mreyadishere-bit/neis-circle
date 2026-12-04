@@ -64,8 +64,6 @@
     root.innerHTML=results();
     bindStudy();
   }
-  window.NEISStudyRefresh=loadResources;
-
   async function loadResources({silent=false}={}){
     const request=++study.request;
     if(!shouldLoadResources()){
@@ -394,14 +392,7 @@
       if(button.matches('[data-study-helpful]')){event.preventDefault();toggleAction(button.dataset.studyHelpful,'helpful',button);return}
       if(button.matches('[data-study-save]')){event.preventDefault();toggleAction(button.dataset.studySave,'saved',button);return}
       if(button.matches('[data-study-share]')){event.preventDefault();shareResource(button.dataset.studyShare);return}
-      if(button.matches('[data-study-edit]')){
-        event.preventDefault();
-        const resource=study.resources.find(item=>same(item.id,button.dataset.studyEdit));
-        if(state.isAdmin&&resource&&!same(resource.author_id,authUser?.id)){
-          window.NEISAdminContentEditor?.open('study resource',resource.id);return;
-        }
-        editor(resource);return;
-      }
+      if(button.matches('[data-study-edit]')){event.preventDefault();editor(study.resources.find(item=>same(item.id,button.dataset.studyEdit)));return}
       if(button.matches('[data-study-delete]')){event.preventDefault();removeResource(button.dataset.studyDelete);return}
       if(button.matches('[data-study-report]')){event.preventDefault();reportResource(button.dataset.studyReport);return}
       if(button.matches('[data-study-retry]')){event.preventDefault();loadResources();return}
