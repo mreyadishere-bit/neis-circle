@@ -70,7 +70,6 @@
           id:row.id,author_id:row.author_id,circle_id:row.circle_id,pinned:!!row.pinned,
           post_type:row.post_type||'post',is_live:true,created_at:row.created_at,
           user:name,initials:typeof initials==='function'?initials(name):String(name).slice(0,2).toUpperCase(),
-          color:previous.color||'#006f5b',
           meta:[...new Set([author.grade,author.branch,author.campus].filter(Boolean).map(v=>String(v).trim()))].join(' · ')||previous.meta||'NEIS Circle',
           time:typeof formatDate==='function'?formatDate(row.created_at):(previous.time||''),
           kind:row.kind||'Discussion',title:row.title||'',body:row.body||'',tags:safeArray(row.tags),
