@@ -1,0 +1,127 @@
+name: NEIS Professional Circle UX — OVH Frontend Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/professional-circle-ux-v1.js'
+      - 'styles/professional-circle-ux-v1.css'
+      - 'scripts/ops/ovh-deploy-professional-circle-ux.py'
+      - 'qa/professional-circle-ux-v1.test.mjs'
+      - '.github/workflows/ovh-professional-circle-ux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ovh-frontend-caddy-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate frontend assets and deployment helper
+        run: |
+          set -euo pipefail
+          node --check scripts/professional-circle-ux-v1.js
+          node qa/professional-circle-ux-v1.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
+          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261204-1' index.html
+          grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261204-2' index.html
+          echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+
+      - name: Stage only the two frontend assets and deploy helper
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/professional-circle-ux-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-professional-circle-ux.py "$target:$stage/deploy.py"
+
+      - name: Build immutable release, switch Caddy, and verify hashes
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/professional-circle-ux-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '$stage/deploy.py'"
+
+      - name: Verify the public homepage and both versioned assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from urllib.request import Request, urlopen
+          import time
+
+          root = "https://neiscircle.site"
+          css = "styles/professional-circle-ux-v1.css?v=20261204-1"
+          js = "scripts/professional-circle-ux-v1.js?v=20261204-2"
+
+          def get(path):
+              req = Request(root + path, headers={
+                  "User-Agent": "NEISCircle-Frontend-ReleaseCheck/1.0",
+                  "Cache-Control": "no-cache",
+              })
+              with urlopen(req, timeout=25) as response:
+                  return response.status, response.read()
+
+          for attempt in range(8):
+              try:
+                  status, page = get("/")
+                  html = page.decode("utf-8", "replace")
+                  assert status == 200 and "<title>NEIS Circle</title>" in html
+                  assert css in html and js in html, "Versioned asset references not live"
+                  css_status, css_body = get("/" + css)
+                  js_status, js_body = get("/" + js)
+                  assert css_status == 200 and len(css_body) > 1000
+                  assert js_status == 200 and len(js_body) > 1000
+                  assert b"general-circle-card" in css_body
+                  assert b"protectStudyRoute" in js_body
+                  print("PROFESSIONAL_CIRCLE_UX_PUBLIC_ASSETS=PASS")
+                  break
+              except Exception as error:
+                  print("PUBLIC_VERIFY_RETRY", attempt + 1, type(error).__name__, str(error)[:160])
+                  if attempt == 7:
+                      raise
+                  time.sleep(3)
+          PY
