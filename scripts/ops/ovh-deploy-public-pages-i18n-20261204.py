@@ -23,7 +23,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','about.html','team.html','privacy.html','robots.txt','sitemap.xml','llms.txt',
- 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
+ 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/language-quality-v1.js',
  'assets/share-link/home-boys-original.jpg'
 )
 IMAGE='assets/share-link/home-boys-original.jpg'
