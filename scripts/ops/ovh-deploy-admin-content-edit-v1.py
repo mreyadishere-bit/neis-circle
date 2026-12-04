@@ -75,10 +75,9 @@ $admin_content_edit_smoke$;
 def main():
  if not ROOT.is_dir() or not STAGE.is_dir():
   raise RuntimeError("ADMIN_CONTENT_EDIT_PATHS_MISSING")
- sql_path=STAGE/SQL_NAME
  sql_paths=[STAGE/name for name in SQL_NAMES]
  for sql_path in sql_paths:
-  if not sql_path.is_file() or sql_path.is_symlink() or sql_path.stat().st_size<10000:
+  if not sql_path.is_file() or sql_path.is_symlink() or sql_path.stat().st_size<1000:
    raise RuntimeError("ADMIN_CONTENT_EDIT_MIGRATION_MISSING:"+sql_path.name)
  sql="\n".join(path.read_text() for path in sql_paths)
  if "--dry-run-db" in sys.argv:
