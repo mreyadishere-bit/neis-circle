@@ -50,7 +50,7 @@
       const name=fallbackName(item,profile);
       const person={...(profile||{}),id:id||undefined,full_name:name};
       if(type==='profile'&&!person.avatar_url&&item.avatar_url)person.avatar_url=item.avatar_url;
-      return '<span class="search-result-avatar" aria-hidden="true">'+avatar({...person,name:person.full_name,initials:initials(person.full_name||'Student'),color:'#006f5b'})+'</span>';
+      return '<span class="search-result-avatar" aria-hidden="true">'+avatar({...person,name:person.full_name,initials:initials(person.full_name||'Student')})+'</span>';
     }
     const symbol=type==='circle'?'i-circles':type==='opportunity'?'i-graduation':'i-book';
     return '<span class="search-result-avatar search-result-avatar--symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+symbol+'"></use></svg></span>';
