@@ -117,53 +117,57 @@
   function decorateCircleUi() {
     syncStudyNavigation();
     protectStudyRoute();
-    updateAvatarContrast();
 
-    const cards = Array.from(document.querySelectorAll('#view .circle-discovery-card'));
-    let generalCard = null;
-    cards.forEach(function (card) {
-      const heading = card.querySelector('.circle-card-content h3, h3');
-      if (!heading || !isGeneralCircle(heading.textContent)) return;
-      generalCard = card;
-      card.classList.add('general-circle-card');
-      const content = card.querySelector('.circle-card-content');
-      if (content && !content.querySelector('.circle-official-badge')) {
-        const badge = document.createElement('span');
-        badge.className = 'circle-official-badge';
-        badge.textContent = text('Official', 'رسمي');
-        content.insertBefore(badge, content.firstChild);
+    if (state.view === 'circles') {
+      const cards = Array.from(document.querySelectorAll('#view .circle-discovery-card'));
+      let generalCard = null;
+      cards.forEach(function (card) {
+        const heading = card.querySelector('.circle-card-content h3, h3');
+        if (!heading || !isGeneralCircle(heading.textContent)) return;
+        generalCard = card;
+        card.classList.add('general-circle-card');
+        const content = card.querySelector('.circle-card-content');
+        if (content && !content.querySelector('.circle-official-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'circle-official-badge';
+          badge.textContent = text('Official', 'رسمي');
+          content.insertBefore(badge, content.firstChild);
+        }
+      });
+      const grid = document.querySelector('#view .circle-discovery-grid');
+      if (grid && generalCard && grid.firstElementChild !== generalCard) grid.prepend(generalCard);
+    }
+
+    if (state.view === 'circle-detail' && state.circleTab === 'members') {
+      document.querySelectorAll('#view select[data-member-role]').forEach(function (select) {
+        const controls = select.parentElement;
+        if (!controls) return;
+        controls.classList.add('circle-member-controls');
+        const redundantRole = controls.querySelector('.role-pill');
+        if (redundantRole) redundantRole.remove();
+      });
+    }
+
+    if (state.view === 'circle-detail' && state.circleTab === 'chat') {
+      const chat = document.querySelector('#view .dm-like-circle-chat');
+      const header = chat && chat.querySelector('.circle-chat-head');
+      if (header && !header.querySelector('[data-circle-chat-fullscreen]')) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'round-btn circle-chat-fullscreen-toggle';
+        button.setAttribute('data-circle-chat-fullscreen', '');
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', text('Toggle fullscreen', 'تبديل ملء الشاشة'));
+        button.title = text('Toggle fullscreen', 'تبديل ملء الشاشة');
+        button.innerHTML = fullscreenIcon(false);
+        header.appendChild(button);
       }
-    });
-    const grid = document.querySelector('#view .circle-discovery-grid');
-    if (grid && generalCard && grid.firstElementChild !== generalCard) grid.prepend(generalCard);
-
-    document.querySelectorAll('#view select[data-member-role]').forEach(function (select) {
-      const controls = select.parentElement;
-      if (!controls) return;
-      controls.classList.add('circle-member-controls');
-      const redundantRole = controls.querySelector('.role-pill');
-      if (redundantRole) redundantRole.remove();
-    });
-
-    const chat = document.querySelector('#view .dm-like-circle-chat');
-    const header = chat && chat.querySelector('.circle-chat-head');
-    if (header && !header.querySelector('[data-circle-chat-fullscreen]')) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'round-btn circle-chat-fullscreen-toggle';
-      button.setAttribute('data-circle-chat-fullscreen', '');
-      button.setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-label', text('Toggle fullscreen', 'تبديل ملء الشاشة'));
-      button.title = text('Toggle fullscreen', 'تبديل ملء الشاشة');
-      button.innerHTML = fullscreenIcon(false);
-      header.appendChild(button);
     }
 
     if (root.classList.contains('circle-chat-fullscreen-active') && !document.querySelector('#view .dm-like-circle-chat')) {
       exitFullscreen();
     }
   }
-
   function fullscreenIcon(expanded) {
     return expanded
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M3 16h5v5M21 16h-5v5"/></svg>'
