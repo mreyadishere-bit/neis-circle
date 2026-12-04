@@ -25,7 +25,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
- 'scripts/01-core.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
+ 'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js',
  'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
@@ -166,6 +166,11 @@ def _deploy():
       'HOMEPAGE_AI_HTML_PROFILE_LINK_MISSING')
  need('scripts/01-core.js?v=159.19-avatar-profile-photos-v1' in home,
       'CORE_ASSET_REFERENCE_MISSING')
+ need('scripts/02-content-admin.js?v=20261204-ar-rtl-v3' in home,
+      'ADMIN_CONTENT_ASSET_REFERENCE_MISSING')
+ need('firstHomePaint' in staged['scripts/02-content-admin.js'].read_text() and
+      'avatar_url:m.avatar_url||""' in staged['scripts/02-content-admin.js'].read_text(),
+      'DISCOVER_AVATAR_SOURCE_MISSING')
  need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
@@ -268,6 +273,7 @@ def _deploy():
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.19-avatar-profile-photos-v1',
+                 'scripts/02-content-admin.js?v=20261204-ar-rtl-v3',
                 'styles/professional-circle-ux-v1.css?v=20261204-2',
                 'scripts/professional-circle-ux-v1.js?v=20261204-3'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
