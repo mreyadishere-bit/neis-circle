@@ -139,7 +139,8 @@ def main():
   new_file=temp/rel
   need(new_file.is_file() and digest(old_file)==digest(new_file),'UNRELATED_FILE_CHANGED_'+rel)
  new_count=sum(p.is_file() for p in temp.rglob('*'))
- need(new_count==count+3,'RELEASE_FILE_COUNT_MISMATCH')
+ expected_new=sum(1 for name in COPY_FILES if not (old/name).is_file())
+ need(new_count==count+expected_new,'RELEASE_FILE_COUNT_MISMATCH')
  need(jpeg_dimensions(temp/IMAGE)==(1491,1055),'LIVE_RELEASE_BOYS_IMAGE_INVALID')
  target_index=(temp/'index.html').read_text()
  need('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v3' in target_index and
