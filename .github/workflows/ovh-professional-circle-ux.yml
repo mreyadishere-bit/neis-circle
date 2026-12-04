@@ -58,6 +58,35 @@ jobs:
           printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+          host_key_algorithms="$(python3 - <<'PY'
+          import pathlib
+          allowed = []
+          mapping = {
+              "ssh-ed25519": ["ssh-ed25519"],
+              "ecdsa-sha2-nistp256": ["ecdsa-sha2-nistp256"],
+              "ecdsa-sha2-nistp384": ["ecdsa-sha2-nistp384"],
+              "ecdsa-sha2-nistp521": ["ecdsa-sha2-nistp521"],
+              "sk-ssh-ed25519@openssh.com": ["sk-ssh-ed25519@openssh.com"],
+              "sk-ecdsa-sha2-nistp256@openssh.com": ["sk-ecdsa-sha2-nistp256@openssh.com"],
+              "ssh-rsa": ["rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"],
+              "ssh-ed25519-cert-v01@openssh.com": ["ssh-ed25519-cert-v01@openssh.com"],
+              "ecdsa-sha2-nistp256-cert-v01@openssh.com": ["ecdsa-sha2-nistp256-cert-v01@openssh.com"],
+          }
+          for raw in pathlib.Path.home().joinpath(".ssh/known_hosts").read_text().splitlines():
+              fields = raw.split()
+              if not fields or fields[0].startswith("#"):
+                  continue
+              key_type = fields[2] if fields[0].startswith("@") and len(fields) > 2 else (fields[1] if len(fields) > 1 else "")
+              for algorithm in mapping.get(key_type, []):
+                  if algorithm not in allowed:
+                      allowed.append(algorithm)
+          if not allowed:
+              raise SystemExit("No supported pinned host-key algorithm was found")
+          print(",".join(allowed))
+          PY
+          )"
+          echo "OVH_HOST_KEY_ALGORITHMS=$host_key_algorithms" >> "$GITHUB_ENV"
+          echo "OVH_HOST_KEY_ALGORITHMS=$host_key_algorithms"
 
       - name: Stage only the two frontend assets and deploy helper
         env:
@@ -68,10 +97,10 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/professional-circle-ux-$RUN_ID-$ATTEMPT"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-professional-circle-ux.py "$target:$stage/deploy.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$OVH_HOST_KEY_ALGORITHMS" "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$OVH_HOST_KEY_ALGORITHMS" styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$OVH_HOST_KEY_ALGORITHMS" scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$OVH_HOST_KEY_ALGORITHMS" scripts/ops/ovh-deploy-professional-circle-ux.py "$target:$stage/deploy.py"
 
       - name: Build immutable release, switch Caddy, and verify hashes
         env:
@@ -83,7 +112,7 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/professional-circle-ux-$RUN_ID-$ATTEMPT"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$OVH_HOST_KEY_ALGORITHMS" "$target" \
             "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '$stage/deploy.py'"
 
       - name: Verify the public homepage and both versioned assets
