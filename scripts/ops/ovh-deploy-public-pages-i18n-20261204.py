@@ -174,8 +174,8 @@ def _deploy():
  need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
- need('styles/professional-circle-ux-v1.css?v=20261204-2' in home and
-      'scripts/professional-circle-ux-v1.js?v=20261204-3' in home,
+ need('styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1' in home and
+      'scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
       'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
@@ -274,8 +274,8 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.19-avatar-profile-photos-v1',
                  'scripts/02-content-admin.js?v=20261204-ar-rtl-v3',
-                'styles/professional-circle-ux-v1.css?v=20261204-2',
-                'scripts/professional-circle-ux-v1.js?v=20261204-3'):
+                'styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1',
+                'scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
