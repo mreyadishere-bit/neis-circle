@@ -108,8 +108,10 @@ as $$
     select 1
     from public.profiles p
     where p.id=(select auth.uid())
-      and lower(regexp_replace(btrim(coalesce(p.school_name,'NEIS')),'\s+',' ','g'))
-        in ('neis','nile egyptian international school','nile egyptian international schools')
+      and btrim(regexp_replace(
+        lower(regexp_replace(coalesce(p.school_name,'NEIS'), '[^[:alnum:]]+', ' ', 'g')),
+        '\\s+', ' ', 'g'
+      )) in ('neis','nile egyptian international school','nile egyptian international schools')
       and coalesce(p.account_status,'active')='active'
   );
 $$;
