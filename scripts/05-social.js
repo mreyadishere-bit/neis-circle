@@ -1276,20 +1276,37 @@ document.addEventListener('click',event=>{
  event.preventDefault();
  void loadCirclesFast(true);
 },true);
-let generalCircleEnrolledUser='',generalCircleEnrollmentPromise=null,generalCircleEnrollmentLastAttempt=0,generalCircleEnrollmentLastUser='';
+let generalCircleEnrolledUser='',generalCircleEnrollmentPromise=null,generalCircleEnrollmentLastAttempt=0,generalCircleEnrollmentLastUser='',generalCircleAuthGeneration=0,generalCircleAuthResetBound=false;
+function bindGeneralCircleAuthReset(){
+  if(generalCircleAuthResetBound||!sb?.auth||typeof sb.auth.onAuthStateChange!=='function')return;
+  generalCircleAuthResetBound=true;
+  sb.auth.onAuthStateChange((event,session)=>{
+    const nextUserId=String(session?.user?.id||'');
+    if(event==='SIGNED_OUT'||(nextUserId&&generalCircleEnrollmentLastUser&&nextUserId!==generalCircleEnrollmentLastUser)){
+      generalCircleAuthGeneration++;
+      generalCircleEnrolledUser='';
+      generalCircleEnrollmentLastUser='';
+      generalCircleEnrollmentLastAttempt=0;
+    }
+  });
+}
 async function ensureGeneralCircleMembershipOnLoad(){
   if(!sb||!authUser?.id)return;
+  bindGeneralCircleAuthReset();
   const userId=String(authUser.id);
+  if(generalCircleEnrollmentPromise)await generalCircleEnrollmentPromise;
   if(generalCircleEnrolledUser===userId)return;
-  if(generalCircleEnrollmentPromise){await generalCircleEnrollmentPromise;return}
   if(generalCircleEnrollmentLastUser===userId&&Date.now()-generalCircleEnrollmentLastAttempt<30000)return;
   generalCircleEnrollmentLastUser=userId;
   generalCircleEnrollmentLastAttempt=Date.now();
+  const authGeneration=generalCircleAuthGeneration;
   generalCircleEnrollmentPromise=(async()=>{
     try{
       const {error}=await sb.rpc('ensure_general_circle_membership');
       if(error)throw error;
-      generalCircleEnrolledUser=userId;
+      if(authGeneration===generalCircleAuthGeneration&&String(authUser?.id||'')===userId){
+        generalCircleEnrolledUser=userId;
+      }
     }catch(error){
       console.warn('[NEIS General Circle enrollment] Session safeguard unavailable; apply the General Circle login-safeguard migration to the active database.',error?.message||error);
     }finally{
