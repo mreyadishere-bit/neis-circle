@@ -182,15 +182,7 @@
     record.adjust=button;
   }
   function applyResult(record,result){
-    var transfer;
-    try{
-      transfer=new DataTransfer();
-      transfer.items.add(result.file);
-      record.input.files=transfer.files;
-    }catch(error){
-      tell(tr('Your browser could not attach the edited image. Please use a current Chrome, Edge, Safari, or Firefox version.','تعذر إرفاق الصورة المعدلة. استخدم إصدارًا حديثًا من Chrome أو Edge أو Safari أو Firefox.'));
-      return false;
-    }
+    const circleBanner=record.input?.id==='circleBannerInput';
     if(record.objectUrl)URL.revokeObjectURL(record.objectUrl);
     record.objectUrl=URL.createObjectURL(result.file);
     record.state=result.state;
@@ -199,7 +191,31 @@
     record.preview.classList.add('neis-edited-preview');
     record.preview.style.aspectRatio=String(result.state.aspect);
     ensureAdjust(record);
-    document.dispatchEvent(new CustomEvent('neis:image-cropped',{detail:{inputId:record.input?.id||'',file:result.file}}));
+
+    // Circle banners upload from the cropped File itself. Notify the Circle
+    // handler before attempting DataTransfer, which is restricted in some
+    // browser/file-picker contexts and is only needed by form-based uploads.
+    const dispatchCropEvent=()=>{
+      document.dispatchEvent(new CustomEvent('neis:image-cropped',{detail:{
+        inputId:record.input?.id||'',
+        circleId:record.input?.dataset?.circleId||'',
+        file:result.file
+      }}));
+    };
+    if(circleBanner)dispatchCropEvent();
+
+    try{
+      const transfer=new DataTransfer();
+      transfer.items.add(result.file);
+      record.input.files=transfer.files;
+    }catch(error){
+      console.warn('[NEIS image editor] Could not attach edited file to input',error);
+      if(!circleBanner){
+        tell(tr('Your browser could not attach the edited image. Please use a current Chrome, Edge, Safari, or Firefox version.','تعذر إرفاق الصورة المعدلة. استخدم إصدارًا حديثًا من Chrome أو Edge أو Safari أو Firefox.'));
+        return false;
+      }
+    }
+    if(!circleBanner)dispatchCropEvent();
     return true;
   }
   window.NEISImageEditor={
@@ -238,9 +254,6 @@
     if(!file)return;
     event.stopImmediatePropagation();
     if(!file.type.startsWith('image/')){input.value='';tell(tr('Choose a valid image file.','اختر ملف صورة صالحًا.'));return}
-    if(!window.NEISImageOptimizer){
-      input.value='';tell(tr('Image optimizer is loading. Refresh and try again.','أداة ضغط الصور لم تُحمّل بعد. حدّث الصفحة وحاول مجددًا.'));return;
-    }
     var preview=document.getElementById(config.preview);
     if(!preview)return;
     var previous=records.get(input);
@@ -252,12 +265,21 @@
     records.set(input,record);
     active=true;
     try{
-      // Convert large images before the crop dialog; otherwise the old
-      // 20MB hard stop prevents students from ever using their cover image.
-      if(file.size>window.NEISImageOptimizer.maxBytes)
-        tell(tr('Optimizing large image for upload…','جارٍ ضغط الصورة الكبيرة للرفع…'));
-      var optimized=await window.NEISImageOptimizer.prepare(file);
-      record.source=optimized.file;
+      // The cropper can safely create a bounded 1600px output. Pre-optimization
+      // is helpful but must never prevent the editor (or Circle banner upload) opening.
+      var sourceFile=file;
+      if(window.NEISImageOptimizer&&typeof window.NEISImageOptimizer.prepare==='function'){
+        try{
+          if(file.size>Number(window.NEISImageOptimizer.maxBytes||0))
+            tell(tr('Preparing image for editing…','جارٍ تجهيز الصورة للتعديل…'));
+          var optimized=await window.NEISImageOptimizer.prepare(file);
+          sourceFile=optimized?.file||file;
+        }catch(optimizerError){
+          console.warn('[NEIS image editor] Pre-optimization skipped; continuing with cropper',optimizerError);
+          tell(tr('Image optimization was skipped. You can still crop and upload this image.','تم تخطي ضغط الصورة. لا يزال بإمكانك قص الصورة ورفعها.'));
+        }
+      }
+      record.source=sourceFile;
       var result=await editor(record.source,config.aspect,null);
       if(result)applyResult(record,result);
       else{input.value='';restorePreview(record)}
