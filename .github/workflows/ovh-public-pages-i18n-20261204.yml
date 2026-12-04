@@ -18,6 +18,10 @@ on:
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
       - 'scripts/articles-v27.js'
+      - 'scripts/gallery-pinterest-v1.js'
+      - 'scripts/study-v42.js'
+      - 'scripts/opportunities-v22.js'
+      - 'qa/admin-content-edit-v1.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
       - 'qa/public-pages-ssr.test.mjs'
       - 'qa/language-quality-v1.test.mjs'
@@ -47,10 +51,14 @@ jobs:
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
           node --check scripts/articles-v27.js
+          node --check scripts/gallery-pinterest-v1.js
+          node --check scripts/study-v42.js
+          node --check scripts/opportunities-v22.js
           node --check qa/i18n-formatters.test.mjs
           node --check qa/public-pages-ssr.test.mjs
           node qa/i18n-formatters.test.mjs
           node qa/public-pages-ssr.test.mjs
+          node qa/admin-content-edit-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
           python3 -m py_compile scripts/ops/ovh-rollback-public-pages-i18n-20261204.py
       - name: Test Arabic UI localization on mobile, tablet and desktop
@@ -94,7 +102,7 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js; do
+          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js gallery-pinterest-v1.js study-v42.js opportunities-v22.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
