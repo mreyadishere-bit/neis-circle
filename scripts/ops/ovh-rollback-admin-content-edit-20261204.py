@@ -61,14 +61,21 @@ def load_backup():
     missing = [marker for marker in required if marker not in lowered]
     if missing:
         raise RuntimeError("PRE_EDIT_DATABASE_BACKUP_INCOMPLETE:" + ",".join(missing))
-    # pg_get_functiondef() already terminates each function body, but
-    # pg_get_triggerdef() does not terminate CREATE TRIGGER statements.
-    # Add a semicolon to each trigger statement before psql executes the batch.
+    # The stored output is assembled from separate psql rows. Ensure each
+    # captured CREATE FUNCTION statement and CREATE TRIGGER statement is
+    # terminated before concatenating them into one SQL transaction.
     lines = definitions.splitlines()
-    normalized = [
-        line.rstrip() + (";" if line.lstrip().lower().startswith("create trigger ") and not line.rstrip().endswith(";") else "")
-        for line in lines
-    ]
+    normalized = []
+    for line in lines:
+        stripped = line.strip()
+        is_function_terminator = (
+            stripped.startswith("$") and stripped.endswith("$")
+            and stripped.count("$") == 2
+        )
+        is_trigger_statement = line.lstrip().lower().startswith("create trigger ")
+        if (is_function_terminator or is_trigger_statement) and not line.rstrip().endswith(";"):
+            line = line.rstrip() + ";"
+        normalized.append(line)
     return "\n".join(normalized).rstrip() + "\n"
 
 
