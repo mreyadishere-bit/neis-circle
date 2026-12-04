@@ -1,18 +1,6 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'scripts/01-core.js'
-      - 'styles/app.css'
-      - 'styles/ui-v14.css'
-      - 'scripts/professional-circle-ux-v1.js'
-      - 'styles/professional-circle-ux-v1.css'
-      - 'scripts/ops/ovh-deploy-professional-circle-ux.py'
-      - 'qa/professional-circle-ux-v1.test.mjs'
-      - '.github/workflows/ovh-professional-circle-ux.yml'
   workflow_dispatch:
 
 permissions:
