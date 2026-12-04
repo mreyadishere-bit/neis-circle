@@ -246,6 +246,13 @@ jobs:
                   assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
                   assert 'grid-template-columns: minmax(270px, 320px) minmax(0, 1fr)' in professional_css
                   assert 'border-radius: 50% !important' in professional_css
+                  assert 'background:var(--primary,var(--accent))' in app_css
+                  assert 'top-actions #topAvatar' in ui_css and 'var(--primary,var(--accent))' in ui_css
+                  assert 'avatar-purple' not in ui_css and '#7357e8' not in ui_css
+                  assert '--primary: var(--accent)' in professional_css
+                  assert 'background: transparent !important' in professional_css
+                  assert 'function avatar(p,large=false){p=p||{};' in core_js
+                  assert 'style="--avatar:' not in core_js
                   print('THEME_PRIMARY_AVATARS=PASS')
                   print('IMAGE_AVATAR_WRAPPERS_TRANSPARENT=PASS')
                   print('CIRCLE_CHAT_GALLERY_ASSETS=PASS')
