@@ -37,7 +37,7 @@ assert.ok(!["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reh
 assert.doesNotMatch(index, /href="\/(?:about|team|privacy)(?:["/])/,'The homepage must not link to human-facing detail pages.');
 assert.ok(index.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The homepage must advertise its AI-readable profile.');
 assert.ok(about.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The About page must advertise its AI-readable profile.');
-assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/'], 'The sitemap must list only the homepage.');
+assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/','https://neiscircle.site/ai.html'], 'The sitemap must list the homepage and the approved AI-readable project profile only.');
 assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for hidden public pages and the old homepage illustration.');
 assert.ok(deploy.includes('(tmp/"assets/share-link/home-boys-original.jpg").unlink(missing_ok=True)'), 'The Multi-School deployer must remove the old homepage illustration from the published release.');
 assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document') && deploy.includes('HIDDEN_PUBLIC_FILE_PRESENT'), 'The deployer must validate the private source copy and keep the public page files removed.');
