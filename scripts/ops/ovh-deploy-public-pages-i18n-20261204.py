@@ -88,8 +88,8 @@ def hide_public_routes(path):
  while i<len(lines):
   line=lines[i]
   stripped=line.strip()
-  hidden_handler=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)',stripped)
-  redirect=re.match(r'^(?:rewrite|redir)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)',stripped)
+  hidden_handler=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
+  redirect=re.match(r'^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
   if redirect:
    i+=1
    continue
@@ -128,7 +128,7 @@ def hide_public_routes(path):
  need(all(not line.strip() or line.strip().startswith('#') for line in between),
       'PUBLIC_CADDY_SPA_HANDLER_GAP_UNEXPECTED')
 
- indent=re.match(r'^\\s*',cleaned[try_index]).group(0)
+ indent=re.match(r'^\s*',cleaned[try_index]).group(0)
  inner=indent+'    '
  route_block=[
   indent+'route {',
