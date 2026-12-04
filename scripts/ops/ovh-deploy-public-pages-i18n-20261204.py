@@ -147,7 +147,7 @@ def main():
       'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3' in target_index and
       'scripts/05-social.js?v=20261204-ar-rtl-v5' in target_index and
       'scripts/articles-v27.js?v=20261204-ar-rtl-v2' in target_index and
-      'scripts/language-quality-v1.js?v=20261204-quality-v4' in target_index,
+      'scripts/language-quality-v1.js?v=20261204-quality-v5' in target_index,
       'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
