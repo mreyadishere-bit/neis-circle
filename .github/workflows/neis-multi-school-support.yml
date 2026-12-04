@@ -171,13 +171,13 @@ jobs:
               actual=status(path)
               assert actual==404,("public page must return 404",path,actual)
 
-          assert "scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4" in html
-          assert "scripts/05-social.js?v=20261204-theme-primary-avatars-v7" in html
+          assert "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" in html
+          assert "scripts/05-social.js?v=20261205-gallery-route-bridge-v8" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
-          with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4",timeout=15) as response:
+          with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261205-discover-paginated-v5",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
               assert response.status==200
-          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261204-theme-primary-avatars-v7",timeout=15) as response:
+          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261205-gallery-route-bridge-v8",timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           assert "RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY" in multi

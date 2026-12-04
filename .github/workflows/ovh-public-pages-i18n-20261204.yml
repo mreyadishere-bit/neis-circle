@@ -276,9 +276,9 @@ jobs:
                   professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1')[2].decode('utf-8','replace')
                   assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
-                  admin_js=get('/scripts/02-content-admin.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
+                  admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
-                  article_js=get('/scripts/articles-v27.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
+                  article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   multi_school_js=get('/scripts/multi-school-v1.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
                   assert 'const DISCOVER_PAGE_SIZE=24' in multi_school_js
                   assert 'visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE)' in multi_school_js

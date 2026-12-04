@@ -105,7 +105,7 @@ assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/,
 assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards must retain the uploaded avatar URL.');
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
-assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261205-discover-paginated-v5/, 'The production deploy helper must validate the current profile-directory asset version.');
+assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
 assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-flagship-focus-discover-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(css,/outline: none !important;[\\s\\S]*?border: 0 !important;[\\s\\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
