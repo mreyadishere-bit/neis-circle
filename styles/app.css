@@ -4541,3 +4541,116 @@ bdi.username-isolate {
   height:19px;
   flex:0 0 19px;
 }
+
+
+/* Discord-style Circle discovery cards and creator-owned cover images. */
+.circle-discovery-card[href]{
+  display:block;
+  min-width:0;
+  padding:0;
+  overflow:hidden;
+  border-radius:20px;
+  background:var(--card);
+  border:1px solid var(--line);
+}
+.circle-card-banner{
+  position:relative;
+  width:100%;
+  height:136px;
+  overflow:hidden;
+  background:linear-gradient(135deg,var(--accent2),var(--soft));
+}
+.circle-card-banner-image,
+.circle-card-banner-placeholder{
+  display:grid;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.circle-card-banner-placeholder{
+  place-items:center;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,var(--card)),color-mix(in srgb,var(--accent2) 72%,var(--card)));
+}
+.circle-card-banner-placeholder span{
+  font-size:38px;
+  font-weight:850;
+  letter-spacing:.06em;
+  color:var(--ink);
+  opacity:.45;
+}
+.circle-card-owner-avatar{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:60px;
+  height:60px;
+  margin-top:-31px;
+  margin-inline-start:17px;
+  overflow:hidden;
+  border:4px solid var(--card);
+  border-radius:18px;
+  background:var(--card);
+  box-sizing:border-box;
+}
+.circle-card-owner-avatar .avatar,
+.circle-card-owner-avatar img{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:12px;
+  object-fit:cover;
+}
+.circle-card-content{padding:3px 18px 18px;min-width:0}
+.circle-card-content h3{margin:0 0 7px;font-size:16px;line-height:1.25}
+.circle-card-content p{
+  display:-webkit-box;
+  min-height:38px;
+  margin:0 0 13px;
+  overflow:hidden;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.55;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.circle-card-content .module-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:10px}
+.circle-card-content .circle-open-link{margin-top:14px}
+.circle-detail-banner{
+  position:relative;
+  width:100%;
+  height:190px;
+  margin:0 0 16px;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:22px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--soft));
+}
+.circle-detail-banner-image,
+.circle-detail-banner-placeholder{
+  display:grid;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.circle-detail-banner-placeholder{place-items:center}
+.circle-detail-banner-placeholder span{font-size:52px;font-weight:850;color:var(--muted);opacity:.45}
+.circle-banner-edit{
+  position:absolute;
+  inset-inline-end:14px;
+  bottom:14px;
+  z-index:3;
+  box-shadow:0 4px 18px #0002;
+}
+@media(max-width:760px){
+  .circle-card-banner{height:116px}
+  .circle-detail-banner{height:145px;border-radius:17px}
+  .circle-card-content{padding-inline:14px}
+}
+@media(max-width:760px){
+  html.mobile-keyboard-open .bottom-nav,
+  html.mobile-keyboard-open .bottom-nav-spacer{
+    display:none!important;
+  }
+}
