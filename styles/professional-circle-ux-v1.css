@@ -757,3 +757,21 @@ html[dir="rtl"] .circle-chat-fullscreen-main {
 .neis-avatar-preview img {
   background: transparent !important;
 }
+
+/* Cover avatar wrappers introduced by feature modules.
+   Initials-only wrappers use the active primary; image-backed wrappers stay clear. */
+:where([class*="avatar"],[id*="Avatar"]):not(:has(img)):not(:has(svg)) {
+  background: var(--primary) !important;
+  color: var(--accent-contrast, var(--on-accent, #fff)) !important;
+}
+:where([class*="avatar"],[id*="Avatar"]):has(img) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:where([class*="avatar"],[id*="Avatar"]):has(img) img {
+  background: transparent !important;
+  background-color: transparent !important;
+}
