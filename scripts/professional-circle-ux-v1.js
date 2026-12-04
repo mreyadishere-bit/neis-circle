@@ -7,7 +7,7 @@
   const root = document.documentElement;
   const isNeisSchool = function (value) {
     const normalized = String(value || 'NEIS').trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    return ['neis', 'nile egyptian international school', 'nile egyptian international schools'].includes(normalized);
+    return normalized === 'neis' || normalized.startsWith('neis ') || normalized.startsWith('nile egyptian international school');
   };
   const activeSchool = function () {
     return state && state.profile ? (state.profile.school_name || state.profile.schoolName || 'NEIS') : 'NEIS';
@@ -45,7 +45,7 @@
   function syncStudyNavigation() {
     const visible = mayUseStudy();
     root.classList.toggle('neis-study-unavailable', !visible);
-    document.querySelectorAll('[data-nav="study"], [data-view="study"], a[href="#/study"]').forEach(function (item) {
+    document.querySelectorAll('[data-nav="study"], [data-view="study"], [href="#/study"]').forEach(function (item) {
       item.classList.toggle('study-restricted-hidden', !visible);
       if (!visible) {
         item.setAttribute('aria-hidden', 'true');
