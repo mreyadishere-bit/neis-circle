@@ -57,6 +57,8 @@ try{
   assert.equal(await page.locator('.profile-bio').innerText(),'هذه نبذة طالب باللغة العربية مع English text.');
   assert.equal(await page.locator('.profile-hero .tag-row').innerText(),'Robotics · AI · Physics');
   assert.equal(await page.locator('.username-isolate').innerText(),'@eyad_student');
+  assert.equal(await page.locator('.reply-body').getAttribute('dir'),'auto','mixed-script replies use automatic direction');
+  assert.equal(await page.locator('.article-comment-body').getAttribute('dir'),'auto','mixed-script comments use automatic direction');
   assert.ok(sent.length>=2,'rapid bidirectional switch sends independent target batches');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('Mansoura National University')&&!i.text.includes('Monufia Faculty of Electronic Engineering'))),'custom institution names never reach the AI translator');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('student-written')&&!i.text.includes('student title')&&!i.text.includes('Eyad Ahmed')&&!i.text.includes('Grade 11'))),'posts and profile identity never reach AI');
