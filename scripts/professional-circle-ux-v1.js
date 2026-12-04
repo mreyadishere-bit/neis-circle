@@ -7,7 +7,7 @@
   const root = document.documentElement;
   const isNeisSchool = function (value) {
     const normalized = String(value || 'NEIS').trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    return normalized === 'neis' || normalized.startsWith('neis ') || normalized.startsWith('nile egyptian international school');
+    return ['neis', 'nile egyptian international schools', 'nile egyptian international school'].includes(normalized);
   };
   const activeSchool = function () {
     return state && state.profile ? (state.profile.school_name || state.profile.schoolName || 'NEIS') : 'NEIS';
