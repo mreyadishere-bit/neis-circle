@@ -99,6 +99,19 @@ assert.equal(
     body: 'Rawan replied to your message.' }, 'ar').body,
   'ردّ Rawan على رسالتك'
 );
+
+assert.equal(
+  i18n.formatNotification({ type: 'reaction', title: 'New like on your article',
+    body: 'Rawan liked “Fusion energy explained”.' }, 'ar').body,
+  'أعجب Rawan بمقالك "Fusion energy explained"',
+  'legacy reaction notification bodies are localized'
+);
+assert.equal(
+  i18n.formatNotification({ type: 'content_like', title: 'Someone liked your article',
+    body: 'Bassant liked “Robotics for beginners”.' }, 'ar').title,
+  'إعجاب جديد على مقالك',
+  'newer content_like notifications use the Arabic title'
+);
 assert.equal(
   i18n.formatNotification({ type: 'reply', title: 'New article comment', body: '' }, 'ar').title,
   'تعليق جديد على مقالك'
