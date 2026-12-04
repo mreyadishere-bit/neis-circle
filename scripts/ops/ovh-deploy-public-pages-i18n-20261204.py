@@ -175,7 +175,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1' in home and
-      'scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1' in home,
+      'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
       'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
@@ -268,14 +268,14 @@ def _deploy():
                 'scripts/05-social.js?v=20261204-circle-avatar-general-join-v2',
                 'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4',
+                'scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v5',
                 'styles/app.css?v=20261204-circle-header-owner-v2',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.19-avatar-profile-photos-v1',
                  'scripts/02-content-admin.js?v=20261204-ar-rtl-v3',
                 'styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1',
-                'scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1'):
+                'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
