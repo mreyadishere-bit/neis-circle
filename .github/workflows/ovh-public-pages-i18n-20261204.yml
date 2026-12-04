@@ -1,0 +1,171 @@
+name: NEIS Circle Public Pages and Arabic RTL Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'about.html'
+      - 'team.html'
+      - 'privacy.html'
+      - 'llms.txt'
+      - 'public/llms.txt'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'assets/share-link/home-boys-original.jpg'
+      - 'scripts/i18n-formatters-v1.js'
+      - 'scripts/05-social.js'
+      - 'scripts/03-auth-i18n.js'
+      - 'qa/i18n-formatters.test.mjs'
+      - 'qa/public-pages-ssr.test.mjs'
+      - 'qa/language-quality-v1.test.mjs'
+      - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
+      - 'scripts/ops/ovh-rollback-public-pages-i18n-20261204.py'
+      - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-public-pages-i18n-20261204
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source, schema, routes and Arabic formatters
+        run: |
+          set -euo pipefail
+          node --check scripts/i18n-formatters-v1.js
+          node --check scripts/05-social.js
+          node --check scripts/03-auth-i18n.js
+          node --check qa/i18n-formatters.test.mjs
+          node --check qa/public-pages-ssr.test.mjs
+          node qa/i18n-formatters.test.mjs
+          node qa/public-pages-ssr.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-rollback-public-pages-i18n-20261204.py
+      - name: Test Arabic UI localization on mobile, tablet and desktop
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node qa/language-quality-v1.test.mjs
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Stage approved public pages, scripts and original image
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/scripts' '$stage/assets/share-link'"
+          for file in index.html about.html team.html privacy.html robots.txt sitemap.xml llms.txt; do
+            scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
+          done
+          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js; do
+            scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
+          done
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes assets/share-link/home-boys-original.jpg "$target:$stage/assets/share-link/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
+      - name: Deploy isolated immutable frontend release
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '$stage/deploy.py'"
+      - name: Verify live HTML, public routes, image and crawler files
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from urllib.request import Request,urlopen
+          from PIL import Image
+          import io,re,time
+          ROOT='https://neiscircle.site'
+          UA='Mozilla/5.0 (compatible; NEISCircleReleaseCheck/1.0)'
+          def get(path):
+              req=Request(ROOT+path,headers={'User-Agent':UA,'Cache-Control':'no-cache','Pragma':'no-cache'})
+              with urlopen(req,timeout=25) as response:
+                  return response.status,response.headers.get('Content-Type',''),response.read()
+          for attempt in range(8):
+              try:
+                  status,mime,raw=get('/')
+                  home=raw.decode('utf-8','replace')
+                  assert status==200 and mime.startswith('text/html'),('home',status,mime)
+                  assert '<title>NEIS Circle — Independent Student Community Platform for Nile Egyptian International Schools</title>' in home
+                  assert 'id="publicSeoFallback"' in home and '<h1>' in home and '<nav' in home and '<footer' in home
+                  assert 'home-boys-original.jpg?v=20261204-boys-original-1491x1055' in home
+                  for slug in ('about','team','privacy'):
+                      status,mime,raw=get('/'+slug)
+                      page=raw.decode('utf-8','replace')
+                      assert status==200 and mime.startswith('text/html'),(slug,status,mime)
+                      assert '<title>' in page and '<h1>' in page and '<nav' in page and '<footer' in page
+                      assert 'rel="canonical"' in page and 'index,follow' in page
+                  status,mime,raw=get('/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055')
+                  assert status==200 and mime.startswith('image/jpeg'),('boys image',status,mime)
+                  with Image.open(io.BytesIO(raw)) as image:
+                      assert image.format=='JPEG' and image.size==(1491,1055),image.size
+                  status,mime,raw=get('/robots.txt')
+                  robots=raw.decode('utf-8','replace')
+                  assert status==200 and all('User-agent: '+bot in robots for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'))
+                  status,mime,raw=get('/sitemap.xml')
+                  sitemap=raw.decode('utf-8','replace')
+                  assert status==200 and all('https://neiscircle.site/'+slug in sitemap for slug in ('','about','team','privacy'))
+                  assert '<priority>1.0</priority>' in sitemap
+                  status,mime,raw=get('/llms.txt')
+                  llms=raw.decode('utf-8','replace')
+                  assert status==200 and 'NEIS Circle Student Team' in llms and 'NEISCircle' in llms and 'Eyad Ahmed' in llms
+                  status,mime,raw=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v3')
+                  assert status==200 and 'formatGrade' in raw.decode('utf-8','replace')
+                  print('PUBLIC_HTML_SSR=PASS')
+                  print('HOMEPAGE_BOYS_IMAGE=VISIBLE_AND_1491x1055')
+                  print('ABOUT_TEAM_PRIVACY_ROUTES=200')
+                  print('CRAWLER_FILES_AND_BRAND_SCHEMA=PASS')
+                  break
+              except Exception as error:
+                  print('PUBLIC_VERIFY_RETRY',attempt+1,type(error).__name__,str(error)[:180])
+                  if attempt==7: raise
+                  time.sleep(3)
+          PY
+      - name: Roll back only this frontend release if public verification fails
+        if: failure()
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT/rollback.py'"
