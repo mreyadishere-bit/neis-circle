@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atomic OVH deploy for AI UI localization plus natural social-image proportions."""
+"""Atomic OVH deploy for AI UI localization while human-facing social previews remain disabled."""
 from pathlib import Path
 import copy,fcntl,json,os,re,shutil,subprocess,sys,time,urllib.error,urllib.request
 
@@ -185,20 +185,28 @@ def deploy_frontend():
     require(source.is_dir() and source.parent==Path('/home/ubuntu/neis-frontend/releases'),
             'FRONTEND_NOT_IMMUTABLE_RELEASE')
     require(FRONT_OVERLAY.is_file(),'FRONTEND_OVERLAY_MISSING')
-    overlay=FRONT_OVERLAY.read_text()
-    require(overlay.count(str(source))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
+    overlay_raw=FRONT_OVERLAY.read_text()
+    bind_pattern=re.compile(r'(/home/ubuntu/neis-frontend/releases/[^:\s]+)(?=:/srv/neis-circle\b)')
+    bind_matches=list(bind_pattern.finditer(overlay_raw))
+    require(len(bind_matches)==1,'FRONTEND_OVERLAY_BIND_AMBIGUOUS')
+    configured=Path(bind_matches[0].group(1))
+    require(configured.parent==Path('/home/ubuntu/neis-frontend/releases') and configured.is_dir(),
+            'FRONTEND_OVERLAY_BIND_SOURCE_INVALID')
+    overlay=overlay_raw
+    if configured!=source:
+        overlay=overlay[:bind_matches[0].start(1)]+str(source)+overlay[bind_matches[0].end(1):]
+        print('FRONTEND_OVERLAY_REALIGNED_TO_LIVE_MOUNT=YES')
     html=(source/'index.html').read_text()
-    script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|ai-contextual-[A-Za-z0-9_-]+)'
+    script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    image_url='https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
-    preview_meta_present=('property="og:image"' in html and
-                          'name="twitter:image"' in html and
-                          image_url in html and
-                          'property="og:image:width" content="1491"' in html and
-                          'property="og:image:height" content="1055"' in html)
+    preview_meta_absent=('property="og:image"' not in html and
+                         'name="twitter:image"' not in html and
+                         'home-boys-original.jpg' not in html)
+    require(not (source/'assets/share-link/home-boys-original.jpg').exists(),
+            'PUBLIC_BOYS_IMAGE_ASSET_MUST_BE_ABSENT')
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
-    print('ACTIVE_FRONTEND_BOYS_IMAGE_PREVIEW_PRESENT='+str(preview_meta_present))
-    require(len(script_matches)==1 and preview_meta_present,'ACTIVE_FRONTEND_UNEXPECTED')
+    print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_ABSENT='+str(preview_meta_absent))
+    require(len(script_matches)==1 and preview_meta_absent,'ACTIVE_FRONTEND_UNEXPECTED')
     js=STAGE/'language-quality-v1.js'
     require(js.is_file(),'FRONTEND_FILES_MISSING')
     require(not FRONT_DEST.exists(),'FRONTEND_RELEASE_COLLISION')
@@ -209,10 +217,10 @@ def deploy_frontend():
     updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
     require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
     (temp/'index.html').write_text(updated)
-    require('ai-contextual-'+RUN in updated and image_url in updated and
-            'property="og:image:width" content="1491"' in updated and
-            'property="og:image:height" content="1055"' in updated,
+    require('ai-contextual-'+RUN in updated and 'property="og:image"' not in updated and
+            'name="twitter:image"' not in updated and 'home-boys-original.jpg' not in updated,
             'FRONTEND_INDEX_NOT_PATCHED')
+    (temp/'assets/share-link/home-boys-original.jpg').unlink(missing_ok=True)
     temp.rename(FRONT_DEST)
     phase='frontend_activate';changed=False
     try:
@@ -222,10 +230,11 @@ def deploy_frontend():
         cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-        require('ai-contextual-'+RUN in active and image_url in active and
-                'property="og:image:width" content="1491"' in active and
-                'property="og:image:height" content="1055"' in active,
+        require('ai-contextual-'+RUN in active and 'property="og:image"' not in active and
+                'name="twitter:image"' not in active and 'home-boys-original.jpg' not in active,
                 'LIVE_FRONTEND_INDEX_FAILED')
+        require(not (FRONT_DEST/'assets/share-link/home-boys-original.jpg').exists(),
+                'LIVE_BOYS_IMAGE_ASSET_REMAINS')
         require(run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/scripts/language-quality-v1.js'],timeout=25).split()[0]==digest(js),
                 'LIVE_LANGUAGE_JS_HASH_FAILED')
     except Exception:
@@ -236,16 +245,15 @@ def deploy_frontend():
         raise
 
 def main():
-    LOCK.parent.mkdir(parents=True,exist_ok=True)
-    with LOCK.open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        deploy_edge()
-        deploy_frontend()
-    print('AI_UI_LOCALIZATION=DEPLOYED')
+    global phase
+    phase='edge_release'
+    deploy_edge()
+    print('AI_UI_LOCALIZATION_BACKEND=DEPLOYED')
     print('CONTEXTUAL_AR_EN_TRANSLATION=ENABLED')
     print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
     print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
-    print('SOCIAL_PREVIEW_METADATA=PRESERVED')
+    print('FRONTEND_PUBLISH=OWNED_BY_PUBLIC_PAGES_WORKFLOW')
+    print('SOCIAL_PREVIEW_METADATA=DISABLED')
     print('DATABASE_SCHEMA=UNCHANGED')
     print('NON_FRONTEND_SERVICES=UNCHANGED')
 

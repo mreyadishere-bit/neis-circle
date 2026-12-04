@@ -34,10 +34,11 @@ def validate_public_metadata(document):
         raise RuntimeError("HOMEPAGE_AI_PROFILE_LINK_MISSING")
     hidden_markers=['publicSeoFallback','public-seo-','home-boys-original.jpg',
         'href="/about"','href="/team"','href="/privacy"',
-        'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled']
+        'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
+        'property="og:image"','name="twitter:image"']
     if any(marker in document for marker in hidden_markers):
         raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
-    if any(marker in head for marker in ['name="author"','name="description"','og:description','rel="about"','application/ld+json']):
+    if any(marker in head for marker in ['name="author"','name="description"','og:description','og:image','twitter:image','rel="about"','application/ld+json']):
         raise RuntimeError("HOMEPAGE_PUBLIC_SEO_METADATA_REMAINS")
 
 
@@ -138,8 +139,8 @@ def patch_about_caddy_routes(config):
     while index<len(lines):
         line=lines[index]
         stripped=line.strip()
-        route=re.match(r"^(?:handle|handle_path)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)",stripped)
-        redirect=re.match(r"^(?:rewrite|redir)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)",stripped)
+        route=re.match(r"^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
+        redirect=re.match(r"^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
         if redirect:
             index+=1
             continue
@@ -169,16 +170,30 @@ def patch_about_caddy_routes(config):
         raise RuntimeError("PUBLIC_CADDY_FALLBACK_NOT_FOUND")
     indent=re.match(r"^\s*",cleaned[fallback]).group(0)
     handlers=[]
-    for slug in ("about","team","privacy"):
-        handlers.extend([indent+"handle /"+slug+"* {",indent+"    respond 404",indent+"}"])
+    for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*"):
+        handlers.extend([indent+"handle "+hidden_path+" {",indent+"    respond 404",indent+"}"])
     cleaned[fallback:fallback]=handlers
     updated=before+"\n".join(cleaned)+after
     if updated==config:
         raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP")
-    for slug in ("about","team","privacy"):
-        if "handle /"+slug+"* {" not in updated or "respond 404" not in updated:
-            raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_MISSING:"+slug)
+    for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*"):
+        if "handle "+hidden_path+" {" not in updated or "respond 404" not in updated:
+            raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_MISSING:"+hidden_path)
     return updated
+
+
+def normalize_frontend_overlay(content,live_source):
+    pattern=re.compile(r"(/home/ubuntu/neis-frontend/releases/[^:\s]+)(?=:/srv/neis-circle\b)")
+    matches=list(pattern.finditer(content))
+    if len(matches)!=1:
+        raise RuntimeError("OVERLAY_SOURCE_BIND_AMBIGUOUS")
+    configured=Path(matches[0].group(1))
+    if configured.parent!=RELEASES or not configured.is_dir():
+        raise RuntimeError("OVERLAY_SOURCE_INVALID")
+    if configured!=live_source:
+        content=content[:matches[0].start(1)]+str(live_source)+content[matches[0].end(1):]
+        print("FRONTEND_OVERLAY_REALIGNED_TO_LIVE_MOUNT=YES")
+    return content
 
 
 def patch_auth_profile(path):
@@ -245,8 +260,7 @@ def main():
     if len(mounts)!=1: raise RuntimeError("ACTIVE_FRONTEND_MOUNT_AMBIGUOUS")
     source=mounts[0]
     if not str(source).startswith(str(RELEASES)+"/") or not (source/"index.html").is_file(): raise RuntimeError("ACTIVE_FRONTEND_UNEXPECTED")
-    old_overlay=OVERLAY.read_text()
-    if old_overlay.count(str(source))!=1: raise RuntimeError("OVERLAY_SOURCE_MISMATCH")
+    old_overlay=normalize_frontend_overlay(OVERLAY.read_text(),source)
     caddy_file_mounts=[Path(m["Source"]) for m in inspect.get("Mounts",[]) if m.get("Destination")=="/etc/caddy/Caddyfile" and m.get("Type")=="bind"]
     if len(caddy_file_mounts)!=1 or not caddy_file_mounts[0].is_file(): raise RuntimeError("CADDYFILE_BIND_MOUNT_AMBIGUOUS")
     caddy_path=caddy_file_mounts[0]
@@ -311,6 +325,7 @@ def main():
     shutil.copytree(source,tmp)
     for hidden_page in ("about.html","team.html","privacy.html"):
         (tmp/hidden_page).unlink(missing_ok=True)
+    (tmp/"assets/share-link/home-boys-original.jpg").unlink(missing_ok=True)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
     shutil.copy2(STAGE/"sitemap.xml",tmp/"sitemap.xml")
     shutil.copy2(STAGE/"robots.txt",tmp/"robots.txt")
@@ -380,13 +395,13 @@ def main():
         live_caddy=run(DOCKER+["exec",cid,"cat","/etc/caddy/Caddyfile"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
         validate_public_sitemap(live_sitemap)
-        required_hidden_routes=[f"handle /{slug}* {{" for slug in ("about","team","privacy")]
-        if any(route not in live_caddy for route in required_hidden_routes) or live_caddy.count("respond 404")<3:
+        required_hidden_routes=["handle "+route+" {" for route in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")]
+        if any(route not in live_caddy for route in required_hidden_routes) or live_caddy.count("respond 404")<4:
             raise RuntimeError("LIVE_PUBLIC_PAGE_404_ROUTE_VERIFY_FAILED")
-        for hidden_page in ("about.html","team.html","privacy.html"):
-            exists=subprocess.run(DOCKER+["exec",cid,"sh","-c","test ! -e /srv/neis-circle/"+hidden_page],capture_output=True,timeout=20)
+        for hidden_file in ("about.html","team.html","privacy.html","assets/share-link/home-boys-original.jpg"):
+            exists=subprocess.run(DOCKER+["exec",cid,"sh","-c","test ! -e /srv/neis-circle/"+hidden_file],capture_output=True,timeout=20)
             if exists.returncode:
-                raise RuntimeError("LIVE_HIDDEN_PUBLIC_FILE_PRESENT:"+hidden_page)
+                raise RuntimeError("LIVE_HIDDEN_PUBLIC_FILE_PRESENT:"+hidden_file)
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")

@@ -134,10 +134,11 @@ jobs:
                   assert code==200 and mime.startswith('text/html')
                   assert '<title>NEIS Circle</title>' in home
                   assert 'id="publicSeoFallback"' not in home and 'home-boys-original.jpg' not in home
+                  assert 'property="og:image"' not in home and 'name="twitter:image"' not in home
                   assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home
                   for name in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled'):
                       assert name not in home
-                  for route in ('/about','/about/','/about.html','/team','/team/','/team.html','/privacy','/privacy/','/privacy.html'):
+                  for route in ('/about','/about/','/about.html','/team','/team/','/team.html','/privacy','/privacy/','/privacy.html','/assets/share-link/home-boys-original.jpg'):
                       assert status(route)==404,('hidden route',route,status(route))
                   sitemap=get('/sitemap.xml')[2].decode('utf-8','replace')
                   assert '<loc>https://neiscircle.site/</loc>' in sitemap
@@ -153,7 +154,7 @@ jobs:
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
                   print('APP_ONLY_HOMEPAGE=PASS')
-                  print('ABOUT_TEAM_PRIVACY=404')
+                  print('ABOUT_TEAM_PRIVACY_AND_HOME_IMAGE=404')
                   print('AI_READABLE_PROFILE=PASS')
                   print('CRAWLER_FILES=PASS')
                   break

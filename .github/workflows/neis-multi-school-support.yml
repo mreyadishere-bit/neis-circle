@@ -22,6 +22,12 @@ on:
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
+      - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
+      - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
+      - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
+      - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
+      - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
+      - '.github/workflows/ovh-restore-home-boys-original-ratio-20261203.yml'
       - 'scripts/desktop-hover-rail-v1.js'
       - '.github/workflows/neis-multi-school-support.yml'
   push:
@@ -67,6 +73,8 @@ jobs:
           node --check scripts/admin-members-directory-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
           python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-deploy-language-share-quality-20261203.py
+          python3 -m py_compile scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: verify
@@ -148,8 +156,8 @@ jobs:
           assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
           assert 'id="publicSeoFallback"' not in html and 'home-boys-original.jpg' not in html
           assert all(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"])
-          assert not any(marker in head for marker in ['name="author"','name="description"','og:description','rel="about"','application/ld+json'])
-          for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
+          assert not any(marker in head for marker in ['name="author"','name="description"','og:description','og:image','twitter:image','rel="about"','application/ld+json'])
+          for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html","/assets/share-link/home-boys-original.jpg"]:
               actual=status(path)
               assert actual==404,("public page must return 404",path,actual)
 
@@ -196,7 +204,7 @@ jobs:
           assert key=="a1c8e4f20b7d4a6f9c3e1d8b5a2f6074"
 
           print("APP_ONLY_HOMEPAGE=PASS")
-          print("ABOUT_TEAM_PRIVACY=404")
+          print("ABOUT_TEAM_PRIVACY_AND_HOME_IMAGE=404")
           print("AI_READABLE_PROFILE=PASS")
           print("CRAWLER_RULES_AND_SITEMAP=PASS")
           print("MULTI_SCHOOL_ASSETS=PASS")
