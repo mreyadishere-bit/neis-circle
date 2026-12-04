@@ -26,7 +26,8 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
- 'scripts/language-quality-v1.js','scripts/articles-v27.js'
+ 'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/gallery-pinterest-v1.js',
+ 'scripts/study-v42.js','scripts/opportunities-v22.js'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
@@ -197,6 +198,10 @@ def _deploy():
  for route in ('https://neiscircle.site/about','https://neiscircle.site/team','https://neiscircle.site/privacy'):
   need(route not in llms,'LLMS_HIDDEN_PAGE_REFERENCE_REMAINS')
  run(COMPOSE+['config','--quiet'],timeout=60)
+ # Admin edit controls depend on the secured RPC and private audit migration.
+ rpc_check=run(COMPOSE+['exec','-T','db','psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres','-Atq','-c',
+  "select case when to_regprocedure('public.admin_moderate_content_edit(text,text,jsonb,text)') is not null and to_regprocedure('public.admin_content_edit_history(text,text,integer)') is not null then 1 else 0 end"],timeout=35)
+ need(rpc_check.strip()=='1','ADMIN_CONTENT_EDIT_DATABASE_RPC_NOT_DEPLOYED')
  live=mounts('supabase-caddy','/srv/neis-circle')
  caddy_paths=mounts('supabase-caddy','/etc/caddy/Caddyfile')
  if not caddy_paths:
