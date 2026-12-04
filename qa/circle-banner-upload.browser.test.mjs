@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-// The Circle handler calls NEISImageEditor.editFile() and uploads its returned
-// File directly. Verify that the cropper API opens and returns that File
-// without relying on the generic input change/DataTransfer pipeline.
+// Circle banners use NEISImageEditor.editFile() directly and pass its returned
+// File to the uploader; verify that the cropper returns it without optimizer
+// or DataTransfer support.
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
-  await page.setContent(`<!doctype html><html><head><meta charset="utf-8"></head><body>
-    <img id="circleBannerPreview" class="hidden" alt="">
-  </body></html>`);
+  await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
   await page.evaluate(()=>{
     window.toast=()=>{};
     Object.defineProperty(window,'DataTransfer',{
       configurable:true,
       value:class { constructor(){throw new Error('DataTransfer must not be required')} }
     });
+    window.__optimizerWasMissing=!window.NEISImageOptimizer;
   });
   await page.addScriptTag({path:'scripts/06-image-editor.js'});
   await page.evaluate(async()=>{
@@ -34,11 +33,12 @@ try{
   await page.locator('[data-neis-apply]').click();
   await page.waitForFunction(()=>!!window.__editResult?.file,{timeout:5000});
   const result=await page.evaluate(()=>({
+    optimizerWasMissing:window.__optimizerWasMissing,
     name:window.__editResult.file.name,
     type:window.__editResult.file.type,
-    size:window.__editResult.file.size,
-    width:window.__editResult.file.size>0
+    size:window.__editResult.file.size
   }));
+  assert.equal(result.optimizerWasMissing,true);
   assert.match(result.name,/-cropped\.png$/);
   assert.equal(result.type,'image/png');
   assert.ok(result.size>0,'cropper must return a non-empty edited File');
