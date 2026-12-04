@@ -1,5 +1,6 @@
 /* NEIS Circle — professional theme system and Circle polish. */
 :root {
+  --primary: var(--accent);
   --focus-ring: color-mix(in srgb, var(--accent) 44%, transparent);
   --surface-border: color-mix(in srgb, var(--line) 82%, transparent);
   --avatar-contrast: #ffffff;
@@ -110,13 +111,13 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
 
 /* All initials-based avatars use the active theme accent instead of page-specific colors. */
 .avatar, .mini-avatar {
-  background: var(--accent) !important;
-  color: var(--avatar-contrast, var(--on-accent, #fff)) !important;
-  border-color: color-mix(in srgb, var(--accent) 65%, var(--card));
+  background: var(--primary) !important;
+  color: var(--accent-contrast, var(--on-accent, #fff)) !important;
+  border-color: color-mix(in srgb, var(--primary) 65%, var(--card));
 }
 .circle-card-owner-avatar .circle-card-owner-initials {
-  background: var(--accent);
-  color: var(--avatar-contrast, var(--on-accent, #fff));
+  background: var(--primary);
+  color: var(--accent-contrast, var(--on-accent, #fff));
 }
 
 /* Official community gets a stable first position and a calm accent treatment. */
@@ -303,9 +304,9 @@ html.circle-chat-fullscreen-active body {
   aspect-ratio: 1 / 1 !important;
   border-radius: 50% !important;
   overflow: hidden !important;
-  background-color: var(--accent) !important;
-  color: var(--avatar-contrast, var(--on-accent, #fff)) !important;
-  border-color: color-mix(in srgb, var(--accent) 62%, var(--card)) !important;
+  background-color: var(--primary) !important;
+  color: var(--accent-contrast, var(--on-accent, #fff)) !important;
+  border-color: color-mix(in srgb, var(--primary) 62%, var(--card)) !important;
   box-sizing: border-box !important;
 }
 :where(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,.circle-card-owner-avatar) > img,
@@ -336,7 +337,7 @@ html.circle-chat-fullscreen-active body {
   min-width: 56px !important;
   min-height: 56px !important;
   border-radius: 50% !important;
-  background: var(--accent) !important;
+  background: var(--primary) !important;
 }
 .circle-card-owner-avatar > .avatar {
   width: 100% !important;
@@ -344,8 +345,8 @@ html.circle-chat-fullscreen-active body {
   min-width: 100% !important;
   min-height: 100% !important;
   border: 0 !important;
-  background: var(--accent) !important;
-  color: var(--avatar-contrast, var(--on-accent, #fff)) !important;
+  background: var(--primary) !important;
+  color: var(--accent-contrast, var(--on-accent, #fff)) !important;
   border-radius: 50% !important;
 }
 .circle-card-owner-avatar .circle-card-owner-initials {
@@ -712,4 +713,34 @@ html[dir="rtl"] .circle-chat-fullscreen-main {
 .chat-head .avatar.neis-uploaded-avatar>img,
 .circle-message .avatar.neis-uploaded-avatar>img {
   background:transparent!important;
+}
+
+
+/* Every initials-only identity marker uses the selected theme primary. */
+:where(.avatar,.mini-avatar,.circle-card-owner-initials,.main-admin-avatar,
+       .article-share-avatar,.amd-avatar,.livekit-person-avatar,
+       .livekit-preview-avatar,.livekit-floating-placeholder,
+       .neis-connect-avatar,.neis-invite-avatar):not(:has(img)) {
+  background: var(--primary) !important;
+  color: var(--accent-contrast, var(--on-accent, #fff)) !important;
+  border-color: color-mix(in srgb, var(--primary) 62%, var(--card)) !important;
+}
+/* Any avatar wrapper containing an image stays transparent, including outer wrappers. */
+:where(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
+       .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
+       .profile-avatar-circular,.user-avatar,.main-admin-avatar,
+       .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
+       .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar):has(img) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:where(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
+       .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
+       .profile-avatar-circular,.user-avatar,.main-admin-avatar,
+       .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
+       .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar):has(img) img {
+  background: transparent !important;
 }
