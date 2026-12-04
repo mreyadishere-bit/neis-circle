@@ -177,7 +177,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v1' in home and
+      'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v2' in home and
       'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
@@ -278,7 +278,7 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-ar-rtl-v3',
-                'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v1',
+                'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v2',
                 'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
