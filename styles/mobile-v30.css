@@ -2258,3 +2258,156 @@ html,body{max-width:100%;overflow-x:clip}.stage{width:100%;min-width:0;padding:1
     margin-bottom:0!important;
   }
 }
+
+
+/* Circle header card responsive override — follows legacy hero rules intentionally. */
+@media(max-width:960px) and (min-width:641px){
+  .circle-hero.circle-header-card{
+    display:grid!important;
+    grid-template-columns:minmax(155px,205px) minmax(0,1fr)!important;
+    align-items:center!important;
+    gap:15px 19px!important;
+    padding:19px!important;
+    text-align:start!important;
+  }
+  .circle-hero.circle-header-card .circle-header-media{
+    grid-column:1!important;
+    grid-row:1 / span 2!important;
+    width:100%!important;
+    min-width:0!important;
+    aspect-ratio:16 / 10!important;
+  }
+  .circle-hero.circle-header-card .circle-header-copy{
+    grid-column:2!important;
+    grid-row:1!important;
+    min-width:0!important;
+    display:flex!important;
+    align-items:flex-start!important;
+    text-align:start!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions{
+    grid-column:2!important;
+    grid-row:2!important;
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:8px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions button{
+    flex:0 1 auto!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:39px!important;
+    padding-inline:12px!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere!important;
+    text-overflow:clip!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions [data-report-target]{
+    flex:0 0 42px!important;
+    width:42px!important;
+  }
+}
+@media(max-width:760px){
+  .circle-hero.circle-header-card{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto!important;
+    align-items:stretch!important;
+    gap:15px!important;
+    width:100%!important;
+    min-width:0!important;
+    padding:14px!important;
+    overflow:hidden!important;
+    text-align:start!important;
+  }
+  .circle-hero.circle-header-card .circle-header-media{
+    grid-column:1!important;
+    grid-row:1!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    aspect-ratio:16 / 10!important;
+    align-self:stretch!important;
+  }
+  .circle-hero.circle-header-card .circle-header-copy{
+    grid-column:1!important;
+    grid-row:2!important;
+    display:flex!important;
+    align-items:flex-start!important;
+    width:100%!important;
+    min-width:0!important;
+    padding-inline:2px!important;
+    text-align:start!important;
+  }
+  .circle-hero.circle-header-card .circle-header-copy>.identity-line{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .circle-hero.circle-header-card .circle-header-copy h1,
+  .circle-hero.circle-header-card .circle-header-copy p{
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+    text-align:start!important;
+  }
+  .circle-hero.circle-header-card .circle-header-meta{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-start!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions{
+    grid-column:1!important;
+    grid-row:3!important;
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:8px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions button,
+  .circle-hero.circle-header-card .circle-header-actions .primary,
+  .circle-hero.circle-header-card .circle-header-actions .secondary{
+    flex:1 1 112px!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:42px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:8px 10px!important;
+    border-radius:12px!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere!important;
+    text-overflow:clip!important;
+    white-space:normal!important;
+    line-height:1.3!important;
+    font-size:10px!important;
+  }
+  .circle-hero.circle-header-card .circle-header-actions [data-report-target]{
+    flex:0 0 44px!important;
+    width:44px!important;
+    min-height:42px!important;
+  }
+}
+@media(max-width:390px){
+  .circle-hero.circle-header-card{padding:11px!important;gap:12px!important}
+  .circle-hero.circle-header-card .circle-header-copy h1{font-size:21px!important}
+  .circle-hero.circle-header-card .circle-header-actions button{flex-basis:104px!important}
+}
