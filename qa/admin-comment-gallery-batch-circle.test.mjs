@@ -77,7 +77,7 @@ assert.match(sql,/add column if not exists upload_batch_size integer/);
 assert.match(sql,/v_total<>v_expected or v_approved<>v_expected/);
 assert.match(sql,/uploaded an image to the gallery/);
 assert.match(sql,/uploaded '\|\|v_expected::text\|\|' images to the gallery/);
-assert.match(sql,/entity_type='gallery_batch'/);
+assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-circle-cards-kbd-v1/);
