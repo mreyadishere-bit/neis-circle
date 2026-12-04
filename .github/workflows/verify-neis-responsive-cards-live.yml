@@ -53,7 +53,7 @@ jobs:
           for route in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
               assert status(route)==404,("route must return 404",route,status(route))
 
-          asset=base+"/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack"
+          asset=base+"/scripts/multi-school-v1.js?v=20261204-ar-rtl-v3"
           with urllib.request.urlopen(asset,timeout=15) as response:
               js=response.read().decode("utf8","replace")
               assert response.status==200
