@@ -196,7 +196,8 @@
       // A message preview is authored by a student and must remain byte-for-byte intact.
       body = messagePreview;
     } else if (articleTitle && actor &&
-               (/article[_ -]?like|like[_ -]?article/.test(type) ||
+               (/article[_ -]?like|like[_ -]?article|content_like/.test(type) ||
+                type === 'reaction' && /article/i.test(rawTitle + ' ' + rawBody) ||
                 /^New like on your article$/i.test(rawTitle))) {
       body = 'أعجب ' + actor + ' بمقالك "' + articleTitle + '"';
     } else if (actor && articleTitle && /article_comment/.test(type)) {
