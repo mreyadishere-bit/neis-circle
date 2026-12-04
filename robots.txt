@@ -25,6 +25,17 @@ Disallow: /signin
 Disallow: /auth
 Disallow: /api
 
+User-agent: Google-Extended
+Allow: /
+Allow: /about
+Allow: /team
+Allow: /privacy
+Allow: /llms.txt
+Disallow: /login
+Disallow: /signin
+Disallow: /auth
+Disallow: /api
+
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
