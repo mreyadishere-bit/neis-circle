@@ -59,13 +59,13 @@ assert.deepEqual(homepageSoftware.creator, {'@id':'https://neiscircle.site/#stud
 for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) assert.ok(!index.includes(name), name + ' must stay out of homepage HTML.');
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
 assert.doesNotMatch(htmlHead, forbiddenMetadata, 'Homepage metadata must not contain technical or excluded wording.');
-assert.ok(llms.includes('NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).'), 'llms.txt must describe the student-led platform.');
+assert.ok(llms.includes('NEIS Circle Egypt is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students in Egypt.'), 'llms.txt must describe the student-led platform.');
 assert.ok(llms.includes('Creator: NEIS Circle Student Team.'), 'llms.txt must identify the collective student team as creator.');
 assert.ok(llms.includes(aboutCreator), 'llms.txt must include the creator statement.');
 assert.ok(llms.includes(aboutRelationship), 'llms.txt must explain the platform’s independent relationship to NEIS.');
 assert.ok(llms.includes(aboutAdmin), 'llms.txt must contain requested administrator statement.');
 for (const feature of ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]) assert.ok(llms.includes(feature), feature + ' must be documented in llms.txt.');
-assert.ok(llms.includes('NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.'), 'llms.txt must repeat the exact About overview.');
+assert.ok(llms.includes('NEIS Circle Egypt is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students in Egypt. It brings together Discover, Circles, Messages, Articles, Opportunities, and Study tools in one bilingual English/Arabic space.'), 'llms.txt must repeat the exact About overview.');
 assert.ok(llms.includes('AI-readable project profile: https://neiscircle.site/llms.txt'), 'llms.txt must link to the AI-readable project profile.');
 assert.doesNotMatch(llms, /https:\/\/neiscircle\.site\/(?:about|team|privacy)(?:\b|\/)/, 'AI profile must not link to hidden public pages.');
 assert.doesNotMatch(llms, forbiddenMetadata, 'llms.txt must not include technical, sign-in or verification details.');
