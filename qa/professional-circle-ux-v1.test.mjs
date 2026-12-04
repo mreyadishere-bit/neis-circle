@@ -10,6 +10,11 @@ const js = read('scripts/professional-circle-ux-v1.js');
 const social = read('scripts/05-social.js');
 const core = read('scripts/01-core.js');
 const admin = read('scripts/02-content-admin.js');
+const articles = read('scripts/articles-v27.js');
+const multiSchool = read('scripts/multi-school-v1.js');
+const searchAvatars = read('scripts/search-result-avatars-v1.js');
+const runtimeCore = read('scripts/runtime-core-v166.js');
+const authStudio = read('scripts/main-admin-auth-studio-v5.js');
 const publicDeploy = read('scripts/ops/ovh-deploy-public-pages-i18n-20261204.py');
 const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.yml');
 const circleWorkflow = read('.github/workflows/ovh-professional-circle-ux.yml');
@@ -49,6 +54,15 @@ assert.match(appCss, /\.avatar\{[^}]*background:var\(--primary,var\(--accent\)\)
 assert.match(css, /\.avatar, \.mini-avatar\s*\{[^}]*background: var\(--primary\)/, 'Shared avatar styles must use the theme primary.');
 assert.match(uiCss, /\.top-actions #topAvatar\{[^}]*background:var\(--primary,var\(--accent\)\)/, 'Navbar avatar must use the theme primary.');
 assert.doesNotMatch(uiCss, /avatar-purple|#7357e8/, 'The hardcoded purple navbar avatar palette must be removed.');
+for (const [name, source] of [
+  ['social', social], ['content admin', admin], ['articles', articles],
+  ['multi-school', multiSchool], ['search avatars', searchAvatars], ['runtime core', runtimeCore]
+]) {
+  assert.doesNotMatch(source, /color\s*:\s*['"]#(?:7056d8|006f5b)['"]/, name + ' must not assign an individual avatar color.');
+}
+assert.doesNotMatch(social, /color:sameBranch\?/, 'Circle chat initials must not switch colors by branch.');
+assert.doesNotMatch(runtimeCore, /color:previous\.color/, 'Realtime post avatars must not preserve a prior per-user color.');
+assert.match(authStudio, /background:var\(--primary,var\(--accent\)\)/, 'Admin Studio initials must use the active theme primary.');
 assert.match(css, /:has\(img\)[\s\S]*?background: transparent !important/, 'Image-containing avatar wrappers must remain transparent.');
 assert.match(css, /#neisAuthStudio \.st-avatar/, 'Admin Studio initials must use the same theme primary token.');
 assert.match(css, /#view \.amd-avatar/, 'Admin directory initials must use the same theme primary token.');
@@ -64,6 +78,18 @@ assert.match(publicWorkflow, /for file in 01-core\.js/, 'The frontend workflow m
 assert.match(publicWorkflow, /core_js=get\('\/scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1'\)/, 'Public verification must fetch the refreshed core asset.');
 assert.match(publicDeploy, /'styles\/ui-v14\.css'/, 'The deployment release must copy the navbar stylesheet.');
 assert.match(publicWorkflow, /styles\/ui-v14\.css/, 'The deployment workflow must stage the navbar stylesheet.');
+assert.match(publicWorkflow, /multi-school-v1\.js/, 'The main release must stage the multi-school avatar renderer.');
+assert.match(publicWorkflow, /search-result-avatars-v1\.js/, 'The main release must stage global search avatars.');
+assert.match(publicWorkflow, /runtime-core-v166\.js/, 'The main release must stage the realtime avatar model.');
+assert.match(publicWorkflow, /main-admin-auth-studio-v5\.js/, 'The main release must stage Admin Studio initials.');
+assert.match(publicDeploy, /scripts\/multi-school-v1\.js/, 'The immutable release must include the multi-school module.');
+assert.match(publicDeploy, /scripts\/search-result-avatars-v1\.js/, 'The immutable release must include global search avatars.');
+assert.match(publicDeploy, /scripts\/runtime-core-v166\.js/, 'The immutable release must include the realtime avatar model.');
+assert.match(publicDeploy, /scripts\/main-admin-auth-studio-v5\.js/, 'The immutable release must include Admin Studio initials.');
+assert.match(html, /scripts\/multi-school-v1\.js\?v=20261204-theme-primary-avatars-v4/, 'The multi-school avatar module must use a fresh cache version.');
+assert.match(html, /scripts\/search-result-avatars-v1\.js\?v=20261204-theme-primary-avatars-v3/, 'The search avatar module must use a fresh cache version.');
+assert.match(html, /scripts\/runtime-core-v166\.js\?v=20261204-theme-primary-avatars-v3/, 'The realtime avatar module must use a fresh cache version.');
+assert.match(html, /scripts\/main-admin-auth-studio-v5\.js\?v=20261204-theme-primary-avatars-v2/, 'The Admin Studio avatar module must use a fresh cache version.');
 assert.match(publicDeploy, /styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1/, 'The deployment contract must validate the navbar stylesheet version.');
 assert.match(admin, /select\('id,full_name,username,avatar_url,grade,branch,campus,bio,interests,role,onboarding_complete'\)/, 'The profile directory must provide uploaded photos to member, Circle and suggested-person avatars.');
 assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/, 'Navbar avatars must refresh after profile-directory hydration.');
