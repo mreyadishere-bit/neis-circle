@@ -27,10 +27,8 @@ Disallow: /api
 
 User-agent: Google-Extended
 Allow: /
-Allow: /about
-Allow: /team
-Allow: /privacy
 Allow: /llms.txt
+Allow: /public/llms.txt
 Disallow: /login
 Disallow: /signin
 Disallow: /auth
@@ -94,7 +92,6 @@ Sitemap: https://neiscircle.site/sitemap.xml
 
 User-agent: Applebot
 Allow: /
-Allow: /about
 Allow: /llms.txt
 Allow: /public/llms.txt
 Allow: /sitemap.xml
@@ -105,7 +102,6 @@ Disallow: /api
 
 User-agent: Claude-User
 Allow: /
-Allow: /about
 Allow: /llms.txt
 Allow: /public/llms.txt
 Allow: /sitemap.xml
@@ -116,7 +112,6 @@ Disallow: /api
 
 User-agent: Perplexity-User
 Allow: /
-Allow: /about
 Allow: /llms.txt
 Allow: /public/llms.txt
 Allow: /sitemap.xml
@@ -127,7 +122,6 @@ Disallow: /api
 
 User-agent: Meta-WebIndexer
 Allow: /
-Allow: /about
 Allow: /llms.txt
 Allow: /public/llms.txt
 Allow: /sitemap.xml
@@ -138,7 +132,6 @@ Disallow: /api
 
 User-agent: Meta-ExternalFetcher
 Allow: /
-Allow: /about
 Allow: /llms.txt
 Allow: /public/llms.txt
 Allow: /sitemap.xml

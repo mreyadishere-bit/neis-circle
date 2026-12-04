@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atomic frontend-only release for public SSR pages, Arabic i18n, and the original boys image."""
+"""Atomic frontend-only release: app-only homepage with an AI-readable profile."""
 from pathlib import Path
 import hashlib
 import json
@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT=Path('/home/ubuntu/neis-supabase')
 RELEASES=Path('/home/ubuntu/neis-frontend/releases')
@@ -22,89 +23,115 @@ COMPOSE=DOCKER+['compose']+[v for name in (
  'docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml'
 ) for v in ('-f',name)]
 COPY_FILES=(
- 'index.html','about.html','team.html','privacy.html','robots.txt','sitemap.xml','llms.txt',
- 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/language-quality-v1.js','scripts/articles-v27.js',
- 'assets/share-link/home-boys-original.jpg'
+ 'index.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
+ 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
+ 'scripts/language-quality-v1.js','scripts/articles-v27.js'
 )
-IMAGE='assets/share-link/home-boys-original.jpg'
-IMAGE_URL='/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
+REMOVED_FILES=('about.html','team.html','privacy.html')
 
 def need(ok,code):
- if not ok:raise RuntimeError(code)
+ if not ok:
+  raise RuntimeError(code)
 def run(args,timeout=100,check=True):
  p=subprocess.run(args,cwd=ROOT,capture_output=True,text=True,timeout=timeout)
- if check and p.returncode:raise RuntimeError('COMMAND_FAILED_'+(p.stderr or '')[-260:])
+ if check and p.returncode:
+  raise RuntimeError('COMMAND_FAILED_'+(p.stderr or '')[-260:])
  return p.stdout
 def digest(path):
  return hashlib.sha256(path.read_bytes()).hexdigest()
-def jpeg_dimensions(path):
- data=path.read_bytes()
- need(data[:3]==b'\xff\xd8\xff' and len(data)>30000,'BOYS_JPEG_INVALID')
- offset=2
- while offset+4<len(data):
-  if data[offset]!=0xff:
-   offset+=1
-   continue
-  while offset<len(data) and data[offset]==0xff:offset+=1
-  if offset>=len(data):break
-  marker=data[offset];offset+=1
-  if marker in (0xd8,0xd9) or 0xd0<=marker<=0xd7:continue
-  if offset+2>len(data):break
-  size=int.from_bytes(data[offset:offset+2],'big')
-  if size<2 or offset+size>len(data):break
-  if marker in (0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf):
-   height=int.from_bytes(data[offset+3:offset+5],'big')
-   width=int.from_bytes(data[offset+5:offset+7],'big')
-   return width,height
-  offset+=size
- raise RuntimeError('BOYS_JPEG_DIMENSIONS_UNREADABLE')
 def mounts(container,destination):
  info=json.loads(run(DOCKER+['inspect',container],timeout=25))[0]
  return [Path(m['Source']) for m in info.get('Mounts',[])
          if m.get('Type')=='bind' and m.get('Destination')==destination]
-def add_clean_routes(path):
+
+def hide_public_routes(path):
  config=path.read_text()
  site='neiscircle.site, www.neiscircle.site {'
  need(config.count(site)==1,'PUBLIC_CADDY_SITE_BLOCK_NOT_UNIQUE')
  start=config.index(site)
- # Caddy directive ordering applies rewrite before try_files; place exact routes beside
- # the current SPA fallback, preserving every unrelated host and directive.
- matches=list(re.finditer(r'(?m)^(\s*)try_files\s+\{path\}(?:\s+\{path\}/index\.html)?\s+/index\.html\s*$',config[start:]))
- need(len(matches)==1,'PUBLIC_CADDY_TRY_FILES_NOT_UNIQUE')
- m=matches[0]
- absolute=start+m.start()
- indent=m.group(1)
- block=config[start: start+m.end()]
- additions=[]
+ end=config.find('\n}\n',start)
+ need(end>start,'PUBLIC_CADDY_SITE_BLOCK_UNTERMINATED')
+ before=config[:start]
+ section=config[start:end]
+ after=config[end:]
+ lines=section.splitlines()
+ cleaned=[]
+ i=0
+ while i<len(lines):
+  line=lines[i]
+  stripped=line.strip()
+  route=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)',stripped)
+  redirect=re.match(r'^(?:rewrite|redir)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)',stripped)
+  if redirect:
+   i+=1
+   continue
+  if route:
+   depth=line.count('{')-line.count('}')
+   i+=1
+   while depth>0 and i<len(lines):
+    depth+=lines[i].count('{')-lines[i].count('}')
+    i+=1
+   continue
+  cleaned.append(line)
+  i+=1
+ fallback=None
+ for i,line in enumerate(cleaned):
+  if line.strip()!='handle {':
+   continue
+  depth=line.count('{')-line.count('}')
+  j=i+1
+  while depth>0 and j<len(cleaned):
+   depth+=cleaned[j].count('{')-cleaned[j].count('}')
+   j+=1
+  block='\n'.join(cleaned[i:j])
+  if 'try_files ' in block and '/index.html' in block and 'file_server' in block:
+   fallback=i
+   break
+ need(fallback is not None,'PUBLIC_CADDY_FALLBACK_NOT_FOUND')
+ indent=re.match(r'^\s*',cleaned[fallback]).group(0)
+ handlers=[]
  for slug in ('about','team','privacy'):
-  if not re.search(r'(?m)^\s*rewrite\s+/'+slug+r'\s+/'+slug+r'\.html\s*$',block) and not re.search(r'(?m)^\s*handle(?:_path)?\s+/'+slug+r'(?:\s|$)',block):
-   additions.append(indent+'rewrite /'+slug+' /'+slug+'.html')
- if additions:
-  config=config[:absolute]+'\n'.join(additions)+'\n'+config[absolute:]
- return config
+  handlers.extend([indent+'handle /'+slug+'* {',indent+'    respond 404',indent+'}'])
+ cleaned[fallback:fallback]=handlers
+ updated=before+'\n'.join(cleaned)+after
+ need(updated!=config,'PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP')
+ need(all('handle /'+slug+'* {' in updated for slug in ('about','team','privacy')),
+      'PUBLIC_CADDY_HIDE_ROUTE_MISSING')
+ return updated
+
 def main():
  need(bool(re.fullmatch(r'[0-9a-f]{12}',REV)),'INVALID_GITHUB_SHA')
  need(STAGE.is_dir() and RELEASES.is_dir() and OVERLAY.is_file(),'DEPLOY_PATHS_MISSING')
  staged={name:STAGE/name for name in COPY_FILES}
- for name,path in staged.items():need(path.is_file() and path.stat().st_size>0,'STAGED_FILE_MISSING_'+name)
- image=staged[IMAGE]
- need(jpeg_dimensions(image)==(1491,1055),'BOYS_IMAGE_NOT_ORIGINAL_1491x1055')
+ for name,path in staged.items():
+  need(path.is_file() and path.stat().st_size>0,'STAGED_FILE_MISSING_'+name)
  home=staged['index.html'].read_text()
- need(IMAGE_URL in home and 'id="publicSeoFallback"' in home,'HOMEPAGE_IMAGE_OR_SSR_MISSING')
- need('<h1>' in home and '<nav' in home and '<footer' in home,'HOMEPAGE_NOT_SEMANTIC')
- for name in ('about.html','team.html','privacy.html'):
-  page=staged[name].read_text()
-  for marker in ('<title>','<meta name="description"','<h1>','<nav','<footer','rel="canonical"'):
-   need(marker in page,'PUBLIC_PAGE_SEMANTIC_MISSING_'+name+'_'+marker)
+ need('<title>NEIS Circle</title>' in home and 'id="publicSeoFallback"' not in home,
+      'HOMEPAGE_NOT_APP_ONLY')
+ need('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home,
+      'HOMEPAGE_AI_PROFILE_LINK_MISSING')
+ for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
+                'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"'):
+  need(marker not in home,'HOMEPAGE_HIDDEN_COPY_REMAINS_'+marker.replace('/','_'))
  robots=staged['robots.txt'].read_text()
  for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'):
   need('User-agent: '+bot in robots,'ROBOTS_BOT_MISSING_'+bot)
+ for route in ('Allow: /llms.txt','Allow: /public/llms.txt'):
+  need(route in robots,'ROBOTS_AI_ROUTE_MISSING')
  sitemap=staged['sitemap.xml'].read_text()
- for slug in ('about','team','privacy'):
-  need('https://neiscircle.site/'+slug in sitemap,'SITEMAP_ROUTE_MISSING_'+slug)
+ try:
+  locations=[node.text for node in ET.fromstring(sitemap).iter() if node.tag.endswith('}loc')]
+ except ET.ParseError as error:
+  raise RuntimeError('SITEMAP_XML_INVALID') from error
+ need(locations==['https://neiscircle.site/'],'SITEMAP_MUST_ONLY_LIST_HOMEPAGE')
  llms=staged['llms.txt'].read_text()
+ public_llms=staged['public/llms.txt'].read_text()
+ need(llms==public_llms,'LLMS_COPIES_MISMATCH')
  need('NEIS Circle Student Team' in llms and 'Eyad Ahmed' in llms and
-      'https://neiscircle.site/team' in llms,'LLMS_PROFILE_INCOMPLETE')
+      'AI-readable project profile: https://neiscircle.site/llms.txt' in llms,
+      'LLMS_PROFILE_INCOMPLETE')
+ for route in ('https://neiscircle.site/about','https://neiscircle.site/team','https://neiscircle.site/privacy'):
+  need(route not in llms,'LLMS_HIDDEN_PAGE_REFERENCE_REMAINS')
  run(COMPOSE+['config','--quiet'],timeout=60)
  live=mounts('supabase-caddy','/srv/neis-circle')
  caddy_paths=mounts('supabase-caddy','/etc/caddy/Caddyfile')
@@ -112,7 +139,8 @@ def main():
   caddy_dirs=mounts('supabase-caddy','/etc/caddy')
   caddy_paths=[p/'Caddyfile' for p in caddy_dirs]
  need(len(live)==len(caddy_paths)==1,'LIVE_MOUNTS_AMBIGUOUS')
- old=live[0];caddy_file=caddy_paths[0]
+ old=live[0]
+ caddy_file=caddy_paths[0]
  need(old.parent==RELEASES and old.is_dir(),'LIVE_RELEASE_NOT_IMMUTABLE')
  need(caddy_file.is_file(),'CADDYFILE_MISSING')
  overlay_before=OVERLAY.read_text()
@@ -130,50 +158,56 @@ def main():
   dest=temp/name
   dest.parent.mkdir(parents=True,exist_ok=True)
   shutil.copy2(path,dest)
- # Verify every existing file outside the allowlist is byte-for-byte identical.
- allowed=set(COPY_FILES)
+ for name in REMOVED_FILES:
+  (temp/name).unlink(missing_ok=True)
+ allowed=set(COPY_FILES)|set(REMOVED_FILES)
  for old_file in old.rglob('*'):
-  if not old_file.is_file():continue
+  if not old_file.is_file():
+   continue
   rel=str(old_file.relative_to(old))
-  if rel in allowed:continue
+  if rel in allowed:
+   continue
   new_file=temp/rel
   need(new_file.is_file() and digest(old_file)==digest(new_file),'UNRELATED_FILE_CHANGED_'+rel)
  new_count=sum(p.is_file() for p in temp.rglob('*'))
- expected_new=sum(1 for name in COPY_FILES if not (old/name).is_file())
- need(new_count==count+expected_new,'RELEASE_FILE_COUNT_MISMATCH')
- need(jpeg_dimensions(temp/IMAGE)==(1491,1055),'LIVE_RELEASE_BOYS_IMAGE_INVALID')
+ expected_count=count-sum(1 for name in REMOVED_FILES if (old/name).is_file())+sum(1 for name in COPY_FILES if not (old/name).is_file())
+ need(new_count==expected_count,'RELEASE_FILE_COUNT_MISMATCH')
+ for name in REMOVED_FILES:
+  need(not (temp/name).exists(),'HIDDEN_PUBLIC_FILE_REMAINS_'+name)
  target_index=(temp/'index.html').read_text()
- need('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4' in target_index and
-      'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3' in target_index and
-      'scripts/05-social.js?v=20261204-ar-rtl-v5' in target_index and
-      'scripts/articles-v27.js?v=20261204-ar-rtl-v2' in target_index and
-      'scripts/language-quality-v1.js?v=20261204-quality-v5' in target_index,
-      'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
+ for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
+                'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
+                'scripts/05-social.js?v=20261204-ar-rtl-v5',
+                'scripts/articles-v27.js?v=20261204-ar-rtl-v2',
+                'scripts/language-quality-v1.js?v=20261204-quality-v5'):
+  need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
  backup=STAGE/'previous-release.txt'
- backup.write_text(str(old));backup.chmod(0o600)
+ backup.write_text(str(old))
+ backup.chmod(0o600)
  caddy_backup=STAGE/'Caddyfile.before'
- caddy_backup.write_text(caddy_before);caddy_backup.chmod(0o600)
- switched=False
+ caddy_backup.write_text(caddy_before)
+ caddy_backup.chmod(0o600)
  try:
-  updated=add_clean_routes(caddy_file)
-  caddy_file.write_text(updated)
+  caddy_file.write_text(hide_public_routes(caddy_file))
   run(DOCKER+['exec','supabase-caddy','caddy','validate','--config','/etc/caddy/Caddyfile'],timeout=50)
   OVERLAY.write_text(overlay_before.replace(str(old),str(target),1))
   run(COMPOSE+['config','--quiet'],timeout=60)
-  switched=True
   run(COMPOSE+['up','-d','--no-deps','caddy'],timeout=180)
   cid=run(COMPOSE+['ps','-q','caddy'],timeout=25).strip()
   need(bool(cid),'CADDY_CONTAINER_NOT_RUNNING')
   live_root=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=30)
-  need('id="publicSeoFallback"' in live_root and IMAGE_URL in live_root,'LIVE_HOMEPAGE_IMAGE_MISSING')
-  live_image=run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/'+IMAGE],timeout=25).split()[0]
-  need(live_image==digest(image),'LIVE_BOYS_IMAGE_HASH_MISMATCH')
-  live_config=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
+  need('<title>NEIS Circle</title>' in live_root and 'publicSeoFallback' not in live_root and
+       'llms.txt' in live_root,'LIVE_HOMEPAGE_CONTRACT_FAILED')
+  for name in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled','home-boys-original.jpg'):
+   need(name not in live_root,'LIVE_HOMEPAGE_HIDDEN_COPY_REMAINS')
+  live_caddy=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
   for slug in ('about','team','privacy'):
-   need('rewrite /'+slug+' /'+slug+'.html' in live_config or 'handle /'+slug in live_config,
-        'LIVE_CADDY_ROUTE_MISSING_'+slug)
+   need('handle /'+slug+'* {' in live_caddy and 'respond 404' in live_caddy,
+        'LIVE_CADDY_HIDE_ROUTE_MISSING_'+slug)
+  run(DOCKER+['exec',cid,'sh','-c',
+      'for f in /srv/neis-circle/about.html /srv/neis-circle/team.html /srv/neis-circle/privacy.html; do test ! -e "$f" || exit 1; done'],timeout=25)
  except Exception:
   OVERLAY.write_text(overlay_before)
   caddy_file.write_text(caddy_before)
@@ -184,13 +218,15 @@ def main():
    print('PUBLIC_PAGES_INTERNAL_ROLLBACK=UNVERIFIED')
   raise
  print('PUBLIC_PAGES_RELEASE='+str(target))
- print('PUBLIC_SSR_HOME_ABOUT_TEAM_PRIVACY=DEPLOYED')
- print('HOMEPAGE_BOYS_IMAGE=VISIBLE_1491x1055')
+ print('APP_ONLY_HOMEPAGE=DEPLOYED')
+ print('ABOUT_TEAM_PRIVACY=REMOVED_AND_404')
+ print('AI_READABLE_PROFILE=RETAINED_AT_LLM_TXT')
  print('ARABIC_I18N_HELPERS_AND_RTL=DEPLOYED')
- print('CADDY_PUBLIC_ROUTES=ABOUT_TEAM_PRIVACY')
  print('DATABASE_AUTH_SUPABASE_AND_OTHER_SERVICES=UNCHANGED')
+
 if __name__=='__main__':
- try:main()
+ try:
+  main()
  except Exception as error:
   print('PUBLIC_PAGES_DEPLOY=FAILED_'+str(error)[:260],file=sys.stderr)
   sys.exit(1)

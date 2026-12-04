@@ -48,7 +48,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-multi-school-release
+  group: neis-public-frontend-release
   cancel-in-progress: false
 jobs:
   verify:
@@ -59,11 +59,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
+      - name: Run multi-school and public-page QA
+        run: |
           node --check scripts/multi-school-v1.js
           node qa/multi-school-support.test.mjs
+          node qa/public-pages-ssr.test.mjs
           node --check scripts/admin-members-directory-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: verify
@@ -106,141 +109,98 @@ jobs:
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock env NEIS_UI_ONLY=1 NEIS_MULTI_SCHOOL_RUN_ID='$RUN_ID' python3 -" < scripts/ops/ovh-deploy-multi-school-v1.py
-      - name: Verify public application and responsive card assets
+      - name: Verify app-only homepage, hidden pages, AI profile and multi-school assets
         run: |
           python3 - <<'PY'
+          import json
           import time
           import urllib.request
+          import xml.etree.ElementTree as ET
+          from urllib.error import HTTPError
 
           base = "https://neiscircle.site"
-          last_error = None
+          def get(path):
+              request=urllib.request.Request(base+path,headers={"Cache-Control":"no-cache"})
+              with urllib.request.urlopen(request,timeout=15) as response:
+                  return response.status,response.headers.get("Content-Type",""),response.read()
+          def status(path):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(base+path,headers={"Cache-Control":"no-cache"}),timeout=15) as response:
+                      return response.status
+              except HTTPError as error:
+                  return error.code
+
+          last_error=None
           for attempt in range(12):
               try:
-                  req = urllib.request.Request(base + "/", headers={"Cache-Control": "no-cache"})
-                  with urllib.request.urlopen(req, timeout=10) as response:
-                      html = response.read().decode("utf8", "replace")
-                      assert response.status == 200
+                  code,mime,raw=get("/")
+                  html=raw.decode("utf8","replace")
+                  assert code==200 and mime.startswith("text/html")
                   break
               except Exception as error:
-                  last_error = error
-                  if attempt == 11:
+                  last_error=error
+                  if attempt==11:
                       raise RuntimeError("PUBLIC_APP_UNAVAILABLE_AFTER_RETRIES") from last_error
                   time.sleep(5)
 
-          assert "scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack" in html
-          assert "scripts/05-social.js?v=20261202-profile-card-text-stack" in html
-          with urllib.request.urlopen(base + "/scripts/multi-school-v1.js?v=2.6-mobile-tablet-profile-text-stack", timeout=15) as response:
-              multi = response.read().decode("utf8", "replace")
-              assert response.status == 200
-          with urllib.request.urlopen(base + "/scripts/05-social.js?v=20261202-profile-card-text-stack", timeout=15) as response:
-              social_js = response.read().decode("utf8", "replace")
-              assert response.status == 200
+          head=html.split("</head>",1)[0]
+          assert '<title>NEIS Circle</title>' in head
+          assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
+          assert 'id="publicSeoFallback"' not in html and 'home-boys-original.jpg' not in html
+          assert all(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"])
+          assert not any(marker in head for marker in ['name="author"','name="description"','og:description','rel="about"','application/ld+json'])
+          for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
+              actual=status(path)
+              assert actual==404,("public page must return 404",path,actual)
+
+          assert "scripts/multi-school-v1.js?v=20261204-ar-rtl-v3" in html
+          assert "scripts/05-social.js?v=20261204-ar-rtl-v5" in html
+          assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
+          with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261204-ar-rtl-v3",timeout=15) as response:
+              multi=response.read().decode("utf8","replace")
+              assert response.status==200
+          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261204-ar-rtl-v5",timeout=15) as response:
+              social_js=response.read().decode("utf8","replace")
+              assert response.status==200
           assert "RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY" in multi
           assert "@media(min-width:640px) and (max-width:1023px)" in multi
           assert "width:44px!important" in multi and "height:44px!important" in multi
           assert "profile-message-icon" in multi and "profile-message-icon" in social_js
           assert "person-card-copy" in multi and "person-card-copy" in social_js
           assert "person-tags-mobile" in multi and "person-tags-mobile" in social_js
-          assert "position:static!important" in multi
-          assert "line-height:1.5!important" in multi
-          head = html.split("</head>", 1)[0]
-          admin_names = ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
-          public_description = "NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
-          assert f'<meta name="description" content="{public_description}">' in head
-          assert f'<meta property="og:description" content="{public_description}">' in head
-          assert f'<meta name="twitter:description" content="{public_description}">' in head
-          assert '<meta name="author" content="NEIS Circle Student Team" />' in head
-          assert '<a href="/about" rel="help">About NEIS Circle</a>' in html
-          ld_open = '<script type="application/ld+json">'
-          ld_start = head.index(ld_open)
-          ld_end = head.index('</script>', ld_start)
-          schema = __import__("json").loads(head[ld_start + len(ld_open):ld_end].strip())
-          graph = schema.get("@graph", [])
-          organization = next(item for item in graph if item.get("@type") == "Organization")
-          website = next(item for item in graph if item.get("@type") == "WebSite")
-          assert organization.get("name") == "NEIS Students Sadat Branch"
-          assert [person.get("name") for person in organization.get("member", [])] == admin_names
-          assert all(person.get("jobTitle") == "Administrator" for person in organization.get("member", []))
-          assert website.get("name") == "NEIS Circle" and website.get("url") == "https://neiscircle.site/"
-          assert website.get("publisher") == {"@id": organization.get("@id")}
-          assert website.get("maintainer") == {"@id": organization.get("@id")}
-          creator_entity = next(item for item in graph if item.get("@type") == "Organization" and item.get("@id") == "https://neiscircle.site/#student-team")
-          assert creator_entity.get("name") == "NEIS Circle Student Team"
-          assert website.get("creator") == {"@id": creator_entity.get("@id")}
-          required_features = ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]
-          assert all(feature in website.get("description", "") for feature in required_features)
-          with urllib.request.urlopen(base + "/llms.txt", timeout=15) as response:
-              llms_text = response.read().decode("utf8", "replace")
-              assert response.status == 200
-          with urllib.request.urlopen(base + "/public/llms.txt", timeout=15) as response:
-              public_llms_text = response.read().decode("utf8", "replace")
-              assert response.status == 200
-          assert "NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS)." in llms_text
-          assert "Creator: NEIS Circle Student Team." in llms_text
-          assert "NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project." in llms_text
-          assert "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." in llms_text
-          assert all(feature in llms_text for feature in required_features)
-          assert llms_text == public_llms_text
-          with urllib.request.urlopen(base + "/robots.txt", timeout=15) as response:
-              robots_text = response.read().decode("utf8", "replace")
-              assert response.status == 200
-          assert "User-agent: *" in robots_text and "Allow: /" in robots_text
-          assert "Allow: /llms.txt" in robots_text and "Allow: /public/llms.txt" in robots_text
-          robot_groups = [block for block in robots_text.split("\n\n") if block.startswith("User-agent:")]
-          assert robot_groups and all(all("Disallow: " + route in block for route in ["/login","/signin","/auth","/api"]) for block in robot_groups)
-          assert all("User-agent: " + bot in robots_text for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Perplexity-User","Applebot","Meta-WebIndexer","Meta-ExternalFetcher"])
-          with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
-              android_manifest = __import__("json").loads(response.read().decode("utf8", "replace"))
-              assert response.status == 200 and isinstance(android_manifest.get("assets"), list)
-          with urllib.request.urlopen(base + "/mobile/android/latest.json", timeout=15) as response:
-              assert response.status == 200
-          assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
-          with urllib.request.urlopen(base + "/about", timeout=15) as response:
-              about = response.read().decode("utf8", "replace")
-              assert response.status == 200 and response.geturl() == base + "/about"
-              assert "text/html" in response.headers.get("Content-Type", "")
-          expected_about_admin = "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
-          expected_about_creator = "NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project."
-          expected_about_relationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system."
-          assert expected_about_admin in about
-          assert expected_about_creator in about
-          assert expected_about_relationship in about
-          assert all(feature in about for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English and Arabic"])
-          assert all(term not in about.lower() for term in ["github","database","google sign-in","mobile number registration","phone number verification"])
-          about_head = about.split("</head>", 1)[0]
-          about_json_open = '<script type="application/ld+json">'
-          about_json_start = about_head.index(about_json_open)
-          about_json_end = about_head.index("</script>", about_json_start)
-          about_schema = __import__("json").loads(about_head[about_json_start + len(about_json_open):about_json_end].strip())
-          about_graph = about_schema.get("@graph", [])
-          about_org = next(item for item in about_graph if item.get("@type") == "Organization")
-          about_site = next(item for item in about_graph if item.get("@type") == "WebSite")
-          about_page = next(item for item in about_graph if item.get("@type") == "AboutPage")
-          about_creator = next(item for item in about_graph if item.get("@type") == "Organization" and item.get("@id") == "https://neiscircle.site/#student-team")
-          assert [person.get("name") for person in about_org.get("member", [])] == admin_names
-          assert about_org.get("@id") == organization.get("@id")
-          assert about_site.get("@id") == website.get("@id")
-          assert about_page.get("@id") == "https://neiscircle.site/about#webpage"
-          assert about_page.get("mainEntity") == {"@id": website.get("@id")}
-          assert about_page.get("isPartOf") == {"@id": website.get("@id")}
-          assert about_creator.get("name") == "NEIS Circle Student Team"
-          assert about_site.get("creator") == {"@id": about_creator.get("@id")}
-          assert about_page.get("creator") == {"@id": about_creator.get("@id")}
-          assert '<link rel="about" href="https://neiscircle.site/about">' in about_head
-          assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in about_head
-          assert '<link rel="about" href="https://neiscircle.site/about">' in head
-          assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
-          with urllib.request.urlopen(base + "/indexnow-key.txt", timeout=15) as response:
-              indexnow_key = response.read().decode("utf8", "replace").strip()
-              assert response.status == 200 and indexnow_key == "a1c8e4f20b7d4a6f9c3e1d8b5a2f6074"
-          with urllib.request.urlopen(base + "/sitemap.xml", timeout=15) as response:
-              sitemap_xml = response.read().decode("utf8", "replace")
-              assert response.status == 200
-          assert "<loc>https://neiscircle.site/about</loc>" in sitemap_xml
-          assert "https://neiscircle.site/about.html" not in sitemap_xml
-          print("PUBLIC_MULTI_SCHOOL_APP=PASS")
-          print("PUBLIC_RESPONSIVE_PROFILE_CARDS=PASS")
-          print("DATABASE_UNCHANGED=TRUE")
+          assert "position:static!important" in multi and "line-height:1.5!important" in multi
+
+          llms=get("/llms.txt")[2].decode("utf8","replace")
+          public_llms=get("/public/llms.txt")[2].decode("utf8","replace")
+          assert llms==public_llms
+          assert "NEIS Circle Student Team" in llms and "Creator: NEIS Circle Student Team." in llms
+          assert "Attribution is collective; no individual is presented as sole creator." in llms
+          assert "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled." in llms
+          assert all(feature in llms for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"])
+          assert "AI-readable project profile: https://neiscircle.site/llms.txt" in llms
+          assert all("https://neiscircle.site/"+slug not in llms for slug in ("about","team","privacy"))
+
+          robots=get("/robots.txt")[2].decode("utf8","replace")
+          assert all("User-agent: "+bot in robots for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Perplexity-User","Google-Extended","Applebot","Meta-WebIndexer","Meta-ExternalFetcher"])
+          assert "Allow: /llms.txt" in robots and "Allow: /public/llms.txt" in robots
+          robot_groups=[group for group in robots.split("\n\n") if group.startswith("User-agent:")]
+          assert robot_groups and all(all("Disallow: "+route in group for route in ["/login","/signin","/auth","/api"]) for group in robot_groups)
+
+          sitemap=get("/sitemap.xml")[2].decode("utf8","replace")
+          locations=[element.text for element in ET.fromstring(sitemap).iter() if element.tag.endswith("}loc")]
+          assert locations==["https://neiscircle.site/"]
+
+          manifest=json.loads(get("/mobile/android/latest.json")[2].decode("utf8","replace"))
+          assert isinstance(manifest.get("assets"),list)
+          key=get("/indexnow-key.txt")[2].decode("utf8","replace").strip()
+          assert key=="a1c8e4f20b7d4a6f9c3e1d8b5a2f6074"
+
+          print("APP_ONLY_HOMEPAGE=PASS")
+          print("ABOUT_TEAM_PRIVACY=404")
+          print("AI_READABLE_PROFILE=PASS")
+          print("CRAWLER_RULES_AND_SITEMAP=PASS")
+          print("MULTI_SCHOOL_ASSETS=PASS")
+          print("ANDROID_UPDATE_MANIFEST=PASS")
           PY
       - name: Notify participating search engines through IndexNow
         continue-on-error: true
@@ -255,7 +215,6 @@ jobs:
               "keyLocation": "https://neiscircle.site/indexnow-key.txt",
               "urlList": [
                   "https://neiscircle.site/",
-                  "https://neiscircle.site/about",
                   "https://neiscircle.site/llms.txt",
                   "https://neiscircle.site/sitemap.xml"
               ]
