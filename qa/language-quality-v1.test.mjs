@@ -49,6 +49,10 @@ try{
   assert.equal(await page.locator('.reply-body').innerText(),'Student reply remains unchanged.');
   assert.equal(await page.locator('.article-comment-body').innerText(),'Article comment remains unchanged.');
   assert.equal(await page.locator('.article-comment-identity b').innerText(),'Student Full Name');
+  assert.equal(await page.locator('.profile-hero h1').innerText(),'Student Full Name');
+  assert.equal(await page.locator('.profile-bio').innerText(),'هذه نبذة طالب باللغة العربية مع English text.');
+  assert.equal(await page.locator('.profile-hero .tag-row').innerText(),'Robotics · AI · Physics');
+  assert.equal(await page.locator('.username-isolate').innerText(),'@eyad_student');
   assert.ok(sent.length>=2,'rapid bidirectional switch sends independent target batches');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('Mansoura National University')&&!i.text.includes('Monufia Faculty of Electronic Engineering'))),'custom institution names never reach the AI translator');
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('student-written')&&!i.text.includes('student title')&&!i.text.includes('Eyad Ahmed')&&!i.text.includes('Grade 11'))),'posts and profile identity never reach AI');
