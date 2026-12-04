@@ -135,7 +135,7 @@
 
   function isolateMentions(value) {
     const escaped = escapeHtml(value);
-    return escaped.replace(/(^|[\\s([{])@([A-Za-z0-9_]{3,30})\\b/g, function (_, prefix, username) {
+    return escaped.replace(/(^|[\s([{])@([A-Za-z0-9_]{3,30})\b/g, function (_, prefix, username) {
       return prefix + usernameMarkup(username);
     });
   }
