@@ -16,7 +16,7 @@ assert.doesNotMatch(home, /publicSeoFallback|public-seo-|Independent student com
 assert.doesNotMatch(home, /href="\/(?:about|team|privacy)(?:["/])/);
 for (const name of names) assert.ok(!home.includes(name), name + ' must stay out of homepage HTML.');
 const head = home.split('</head>', 1)[0];
-assert.doesNotMatch(head, /name="author"|name="description"|og:description|rel="about"|application\/ld\+json/i);
+assert.doesNotMatch(head, /name="author"|name="description"|og:description|og:image|twitter:image|rel="about"|application\/ld\+json/i);
 assert.ok(home.includes('id="authRoot"') && auth.includes('authScreen();return'), 'Signed-out visitors must see the authentication screen.');
 assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x => x[1]), ['https://neiscircle.site/']);
 for (const route of hiddenRoutes) assert.ok(!sitemap.includes('neiscircle.site/' + route));
@@ -32,7 +32,8 @@ assert.ok(robots.includes('Allow: /llms.txt') && robots.includes('Allow: /public
 assert.doesNotMatch(robots, /^Allow: \/(?:about|team|privacy)\/?$/m);
 const robotGroups = robots.split(/\n\n/).filter(group => group.startsWith('User-agent:'));
 for (const group of robotGroups) for (const route of ['/login','/signin','/auth','/api']) assert.ok(group.includes('Disallow: ' + route));
-assert.ok(deploy.includes("for slug in ('about','team','privacy')") && deploy.includes('respond 404'));
+assert.ok(deploy.includes("for hidden_path in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*')") && deploy.includes('respond 404'));
+assert.ok(deploy.includes("'assets/share-link/home-boys-original.jpg'"));
 assert.ok(deploy.includes('REMOVED_FILES') && deploy.includes('public/llms.txt'));
 assert.ok(rtl.includes('.reply-body,.article-comment-body'));
 console.log('NEIS_APP_ONLY_HOME_AI_PROFILE=PASS');
