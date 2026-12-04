@@ -27,7 +27,7 @@ COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js',
- 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css'
+ 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/mobile-v30.css'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
@@ -245,11 +245,12 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-admin-edit-circle-v6',
+                'scripts/05-social.js?v=20261204-circle-header-owner-v2',
                 'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
                 'scripts/06-image-editor.js?v=18.5-circle-banner-crop',
                 'scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4',
-                'styles/app.css?v=20261204-circle-cards-kbd-v1',
+                'styles/app.css?v=20261204-circle-header-owner-v2',
+                'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
