@@ -144,7 +144,7 @@ def main():
  need(jpeg_dimensions(temp/IMAGE)==(1491,1055),'LIVE_RELEASE_BOYS_IMAGE_INVALID')
  target_index=(temp/'index.html').read_text()
  need('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v3' in target_index and
-      'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v2' in target_index and
+      'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3' in target_index and
       'scripts/05-social.js?v=20261204-ar-rtl-v4' in target_index,
       'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
