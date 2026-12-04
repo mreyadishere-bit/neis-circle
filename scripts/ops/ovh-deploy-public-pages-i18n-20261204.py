@@ -80,7 +80,7 @@ def add_clean_routes(path):
   if not re.search(r'(?m)^\s*rewrite\s+/'+slug+r'\s+/'+slug+r'\.html\s*$',block) and not re.search(r'(?m)^\s*handle(?:_path)?\s+/'+slug+r'(?:\s|$)',block):
    additions.append(indent+'rewrite /'+slug+' /'+slug+'.html')
  if additions:
-  config=config[:absolute]+'\\n'.join(additions)+'\\n'+config[absolute:]
+  config=config[:absolute]+'\n'.join(additions)+'\n'+config[absolute:]
  return config
 def main():
  need(bool(re.fullmatch(r'[0-9a-f]{12}',REV)),'INVALID_GITHUB_SHA')
