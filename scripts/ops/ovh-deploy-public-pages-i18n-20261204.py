@@ -23,7 +23,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','about.html','team.html','privacy.html','robots.txt','sitemap.xml','llms.txt',
- 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/language-quality-v1.js',
+ 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/language-quality-v1.js','scripts/articles-v27.js',
  'assets/share-link/home-boys-original.jpg'
 )
 IMAGE='assets/share-link/home-boys-original.jpg'
@@ -143,9 +143,9 @@ def main():
  need(new_count==count+expected_new,'RELEASE_FILE_COUNT_MISMATCH')
  need(jpeg_dimensions(temp/IMAGE)==(1491,1055),'LIVE_RELEASE_BOYS_IMAGE_INVALID')
  target_index=(temp/'index.html').read_text()
- need('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v3' in target_index and
+ need('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4' in target_index and
       'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3' in target_index and
-      'scripts/05-social.js?v=20261204-ar-rtl-v4' in target_index,
+      'scripts/05-social.js?v=20261204-ar-rtl-v5' in target_index and\n      'scripts/articles-v27.js?v=20261204-ar-rtl-v2' in target_index,
       'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
