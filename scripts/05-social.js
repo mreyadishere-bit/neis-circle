@@ -2333,7 +2333,8 @@ circles=function(){
 function circleCreatorAvatar(p){
   const name=String(p?.full_name||p?.name||t('NEIS Student','طالب NEIS'));
   const creatorInitials=(typeof initials==='function'?initials(name):name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())||'ST';
-  const photo=String(p?.avatar_url||'').trim();
+  const candidate=String(p?.avatar_url||'').trim();
+  const photo=window.NEISIllustrations?.isApprovedAvatar?.(candidate)?candidate:'';
   return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(creatorInitials)}</span>`}</span>`;
 }
 function circleCard(c){
