@@ -129,3 +129,4 @@ assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v1
 assert.match(circleDeploy, /LIVE_ASSET_HASH_MISMATCH_/, 'The secondary release must verify each added asset hash.');
 
 console.log('Professional Circle UX contract passed.');
+// Keep release QA synchronized with the manually dispatched frontend workflow.
