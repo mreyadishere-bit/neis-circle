@@ -64,26 +64,9 @@ def load_backup():
     return definitions.rstrip() + "\n;"
 
 
-def rollback_sql(definitions, dry_run):
-    finish = "rollback;" if dry_run else "commit;"
-    return f"""
-begin;
-
-drop trigger if exists comments_notify_edit on public.comments;
-drop trigger if exists article_comments_notify_edit on public.article_comments;
-drop trigger if exists article_comments_touch on public.article_comments;
-drop trigger if exists admin_content_edit_audit_immutable on public.admin_content_edit_audit;
-
-drop function if exists public.admin_moderate_article_edit(bigint,jsonb,text);
-drop function if exists public.admin_content_edit_history(text,text,integer);
-drop function if exists public.admin_moderate_content_edit(text,text,jsonb,text);
-drop function if exists public.prevent_admin_content_edit_audit_mutation();
-drop table if exists public.admin_content_edit_audit;
-
--- Restore the exact function and trigger definitions captured before installation.
-{definitions}
-
-do $admin_edit_rollback_smoke$
+def verify_sql():
+    return r"""
+do $admin_edit_rollback_verify$
 begin
   if to_regclass('public.admin_content_edit_audit') is not null then
     raise exception 'ADMIN_EDIT_AUDIT_TABLE_STILL_EXISTS';
@@ -116,7 +99,37 @@ begin
     raise exception 'ADMIN_EDIT_NOTIFICATION_SUPPRESSION_STILL_PRESENT';
   end if;
 end
-$admin_edit_rollback_smoke$;
+$admin_edit_rollback_verify$;
+"""
+
+
+def rollback_sql(definitions, dry_run):
+    finish = "rollback;" if dry_run else "commit;"
+    return f"""
+begin;
+
+drop trigger if exists comments_notify_edit on public.comments;
+drop trigger if exists article_comments_notify_edit on public.article_comments;
+drop trigger if exists article_comments_touch on public.article_comments;
+
+do $admin_edit_drop_audit_trigger$
+begin
+  if to_regclass('public.admin_content_edit_audit') is not null then
+    execute 'drop trigger if exists admin_content_edit_audit_immutable on public.admin_content_edit_audit';
+  end if;
+end
+$admin_edit_drop_audit_trigger$;
+
+drop function if exists public.admin_moderate_article_edit(bigint,jsonb,text);
+drop function if exists public.admin_content_edit_history(text,text,integer);
+drop function if exists public.admin_moderate_content_edit(text,text,jsonb,text);
+drop function if exists public.prevent_admin_content_edit_audit_mutation();
+drop table if exists public.admin_content_edit_audit;
+
+-- Restore the exact function and trigger definitions captured before installation.
+{definitions}
+
+{verify_sql()}
 
 {finish}
 """
@@ -130,17 +143,22 @@ def main():
         print("PRE_EDIT_TRIGGERS_RESTORATION=PASS")
         return
 
-    # Preserve the private audit rows before removing the now-unused feature table.
-    audit_rows = db(
-        "select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) "
-        "from public.admin_content_edit_audit as a;"
+    # Preserve audit rows privately before removing the now-unused feature table.
+    table_exists = db(
+        "select (to_regclass('public.admin_content_edit_audit') is not null);"
+    ).strip() == "t"
+    audit_rows = (
+        db(
+            "select coalesce(jsonb_agg(to_jsonb(a)), '[]'::jsonb) "
+            "from public.admin_content_edit_audit as a;"
+        ).strip()
+        if table_exists else "[]"
     )
-    AUDIT_BACKUP.write_text(audit_rows.strip() + "\n")
+    AUDIT_BACKUP.write_text(audit_rows + "\n")
     AUDIT_BACKUP.chmod(0o600)
 
     db(rollback_sql(definitions, dry_run=False))
-    # Verify the committed production state independently.
-    db(rollback_sql(definitions, dry_run=True))
+    db(verify_sql())
     print("ADMIN_EDIT_DATABASE_ROLLBACK=APPLIED")
     print("PRE_EDIT_TRIGGERS_RESTORATION=VERIFIED")
     print("PRIVATE_AUDIT_ROWS_ARCHIVED=YES")
