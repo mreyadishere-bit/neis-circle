@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'scripts/01-core.js'
       - 'scripts/05-social.js'
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
@@ -22,6 +23,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'scripts/01-core.js'
       - 'ai.html'
       - 'about.html'
       - 'team.html'
@@ -71,6 +73,7 @@ jobs:
       - name: Validate source, schema, routes and Arabic formatters
         run: |
           set -euo pipefail
+          node --check scripts/01-core.js
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
           node --check scripts/03-auth-i18n.js
@@ -133,7 +136,7 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
+          for file in 01-core.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
@@ -221,6 +224,9 @@ jobs:
                   assert '.circle-hero.circle-header-card .circle-header-actions' in mobile_css and 'white-space:normal!important' in mobile_css
                   professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261204-3')[2].decode('utf-8','replace')
                   professional_css=get('/styles/professional-circle-ux-v1.css?v=20261204-2')[2].decode('utf-8','replace')
+                  core_js=get('/scripts/01-core.js?v=159.19-avatar-profile-photos-v1')[2].decode('utf-8','replace')
+                  assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
+                  assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
                   assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
                   assert 'grid-template-columns: minmax(270px, 320px) minmax(0, 1fr)' in professional_css
                   assert 'border-radius: 50% !important' in professional_css
