@@ -66,18 +66,34 @@ def hide_public_routes(path):
  before=config[:start]
  section=config[start:end]
  after=config[end:]
+
+ # The live Caddy site serves an SPA with try_files followed by file_server.
+ # Keep those handlers together in an explicit route so hidden paths can return
+ # 404 before the SPA fallback rewrites them to /index.html.
+ marker='@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*'
+ response='respond @neis_hidden_public 404'
+ fallback='try_files {path} /index.html'
+ if marker in section:
+  marker_at=section.find(marker)
+  response_at=section.find(response,marker_at)
+  fallback_at=section.find(fallback,marker_at)
+  server_at=section.find('file_server',fallback_at)
+  need(0 <= marker_at < response_at < fallback_at < server_at,
+       'PUBLIC_CADDY_EXISTING_HIDE_ROUTE_INVALID')
+  return config
+
  lines=section.splitlines()
  cleaned=[]
  i=0
  while i<len(lines):
   line=lines[i]
   stripped=line.strip()
-  route=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
-  redirect=re.match(r'^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
+  hidden_handler=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)',stripped)
+  redirect=re.match(r'^(?:rewrite|redir)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)',stripped)
   if redirect:
    i+=1
    continue
-  if route:
+  if hidden_handler:
    depth=line.count('{')-line.count('}')
    i+=1
    while depth>0 and i<len(lines):
@@ -86,29 +102,51 @@ def hide_public_routes(path):
    continue
   cleaned.append(line)
   i+=1
- fallback=None
+
+ # Find the existing top-level SPA fallback handlers, not similarly named
+ # directives that may belong to another nested handler.
+ depth=0
+ try_files=[]
+ file_servers=[]
  for i,line in enumerate(cleaned):
-  if line.strip()!='handle {':
-   continue
-  depth=line.count('{')-line.count('}')
-  j=i+1
-  while depth>0 and j<len(cleaned):
-   depth+=cleaned[j].count('{')-cleaned[j].count('}')
-   j+=1
-  block='\n'.join(cleaned[i:j])
-  if 'try_files ' in block and '/index.html' in block and 'file_server' in block:
-   fallback=i
-   break
- need(fallback is not None,'PUBLIC_CADDY_FALLBACK_NOT_FOUND')
- indent=re.match(r'^\s*',cleaned[fallback]).group(0)
- handlers=[]
- for hidden_path in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*'):
-  handlers.extend([indent+'handle '+hidden_path+' {',indent+'    respond 404',indent+'}'])
- cleaned[fallback:fallback]=handlers
+  stripped=line.strip()
+  if depth==1:
+   if stripped.startswith('try_files '):
+    try_files.append(i)
+   if stripped=='file_server' or stripped.startswith('file_server '):
+    file_servers.append(i)
+  depth+=line.count('{')-line.count('}')
+
+ need(len(try_files)==1 and len(file_servers)==1,
+      'PUBLIC_CADDY_SPA_HANDLERS_NOT_UNIQUE')
+ try_index=try_files[0]
+ server_index=file_servers[0]
+ need(server_index>try_index,'PUBLIC_CADDY_SPA_HANDLER_ORDER_INVALID')
+ need(cleaned[try_index].strip()==fallback and cleaned[server_index].strip()=='file_server',
+      'PUBLIC_CADDY_SPA_HANDLER_SHAPE_UNEXPECTED')
+ between=cleaned[try_index+1:server_index]
+ need(all(not line.strip() or line.strip().startswith('#') for line in between),
+      'PUBLIC_CADDY_SPA_HANDLER_GAP_UNEXPECTED')
+
+ indent=re.match(r'^\\s*',cleaned[try_index]).group(0)
+ inner=indent+'    '
+ route_block=[
+  indent+'route {',
+  inner+marker,
+  inner+response,
+ ]
+ route_block.extend(inner+line.strip() if line.strip() else '' for line in between)
+ route_block.extend([inner+fallback,inner+'file_server',indent+'}'])
+ cleaned[try_index:server_index+1]=route_block
+
  updated=before+'\n'.join(cleaned)+after
  need(updated!=config,'PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP')
- need(all('handle '+route+' {' in updated for route in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*')),
-      'PUBLIC_CADDY_HIDE_ROUTE_MISSING')
+ marker_at=updated.find(marker)
+ response_at=updated.find(response,marker_at)
+ fallback_at=updated.find(fallback,marker_at)
+ server_at=updated.find('file_server',fallback_at)
+ need(0 <= marker_at < response_at < fallback_at < server_at,
+      'PUBLIC_CADDY_HIDE_ROUTE_ORDER_INVALID')
  return updated
 
 def _deploy():
