@@ -78,6 +78,9 @@
     if(state.isAdmin&&!item.approved){
       actionButtons.push('<button type="button" data-approve-gallery="'+item.id+'" aria-label="Approve image">'+t('Approve','موافقة')+'</button>');
     }
+    if(state.isAdmin){
+      actionButtons.push('<button type="button" data-admin-edit-gallery="'+item.id+'" aria-label="'+t('Edit image details','تعديل بيانات الصورة')+'">'+t('Edit','تعديل')+'</button>');
+    }
     if(canDeleteGallery(item)){
       actionButtons.push('<button type="button" class="gallery-delete-button" data-delete-gallery="'+item.id+'" aria-label="Delete image">'+t('Delete','حذف')+'</button>');
     }
@@ -129,6 +132,13 @@
       }else render();
     },{passive:true});
   }
+
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-admin-edit-gallery]');
+    if(!button)return;
+    event.preventDefault();event.stopPropagation();
+    window.NEISAdminContentEditor?.open('gallery',button.dataset.adminEditGallery);
+  });
 
   gallery=function(){
     const category=state.galleryCategory==='art'?'art':'photograph';
