@@ -1,0 +1,296 @@
+/* NEIS Circle — professional theme system and Circle polish. */
+:root {
+  --focus-ring: color-mix(in srgb, var(--accent) 44%, transparent);
+  --surface-border: color-mix(in srgb, var(--line) 82%, transparent);
+  --avatar-contrast: #ffffff;
+  --on-accent: #ffffff;
+}
+html[data-theme="light"] {
+  --muted: #596a66;
+  --line: #d8e2de;
+  --shadow: 0 16px 44px rgba(20, 38, 33, .085);
+}
+html[data-theme="dark"] {
+  --ink: #edf3f8;
+  --muted: #b0bdc9;
+  --paper: #101923;
+  --card: #192633;
+  --soft: #223342;
+  --line: rgba(174, 195, 214, .17);
+  --accent2: #263e50;
+  --shadow: 0 22px 62px rgba(0, 0, 0, .34);
+  --focus-ring: rgba(119, 190, 229, .48);
+  color-scheme: dark;
+}
+html[data-theme="dark"][data-style-theme="classic"] {
+  --paper: #111a23; --card: #1a2733; --soft: #243442; --line: rgba(181, 202, 220, .17);
+  --ink: #edf3f8; --muted: #b2bfcb; --accent: #70d8bf; --accent2: #1c3d3a; --on-accent: #10251f;
+}
+html[data-theme="dark"][data-style-theme="emerald"] {
+  --paper: #101c1a; --card: #1a2b27; --soft: #263a34; --line: rgba(169, 211, 195, .18);
+  --ink: #eef7f3; --muted: #b4c8c0; --accent: #77d9b9; --accent2: #204238; --on-accent: #10271f;
+}
+html[data-theme="dark"][data-style-theme="ocean"] {
+  --paper: #101a24; --card: #1a2937; --soft: #253746; --line: rgba(174, 204, 230, .18);
+  --ink: #eff6fc; --muted: #b5c7d6; --accent: #86c5f1; --accent2: #213f58; --on-accent: #102333;
+}
+html[data-theme="dark"][data-style-theme="sunset"] {
+  --paper: #211915; --card: #2b211c; --soft: #392b24; --line: rgba(232, 197, 174, .18);
+  --ink: #fbf1e9; --muted: #d0bdb0; --accent: #f0aa91; --accent2: #493027; --on-accent: #342017;
+}
+html[data-theme="dark"][data-style-theme="minimal"] {
+  --paper: #141918; --card: #1e2522; --soft: #2a332f; --line: rgba(193, 211, 201, .17);
+  --ink: #f0f5f1; --muted: #b9c8c0; --accent: #dce9e1; --accent2: #303a35; --on-accent: #18231d;
+}
+html[data-theme="dark"][data-style-theme="custom"] {
+  --paper: #111a23; --card: #1a2733; --soft: #243442; --line: rgba(181, 202, 220, .17);
+  --ink: #edf3f8; --muted: #b2bfcb; --accent: var(--custom-accent, #86c5f1); --accent2: color-mix(in srgb, var(--accent) 19%, var(--card));
+  --on-accent: var(--custom-accent-contrast, #ffffff);
+}
+
+/* Consistent interactive surfaces and keyboard visibility across all presets. */
+:where(button, input, textarea, select, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+:where(input, textarea, select, .search, .chat-form) {
+  border-color: var(--surface-border);
+}
+:where(.field input, .field textarea, .field select, input, textarea, select):focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+:where(.field input, .field textarea, .field select, input, textarea, select) {
+  background-color: var(--soft);
+  color: var(--ink);
+}
+:where(.field input, .field textarea, .field select, input, textarea, select)::placeholder {
+  color: var(--muted);
+  opacity: .86;
+}
+:where(.secondary, .tabs button, .chip, .round-btn, .nav-btn) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+:where(.secondary, .tabs button, .chip):hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  color: var(--ink);
+}
+.primary {
+  color: var(--on-accent, #ffffff) !important;
+}
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .search-suggest,
+html[data-theme="dark"] .mobile-nav-sheet,
+html[data-theme="dark"] .toast {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+html[data-theme="dark"] .tabs button.active,
+html[data-theme="dark"] .chip.active {
+  color: var(--on-accent, #10251f);
+}
+html[data-theme="dark"] ::selection {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--ink);
+}
+html[data-theme="dark"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-theme="dark"] ::-webkit-scrollbar-track { background: color-mix(in srgb, var(--paper) 82%, transparent); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  border: 2px solid var(--paper);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 46%, var(--card));
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 58%, var(--muted));
+}
+
+/* All initials-based avatars use the active theme accent instead of page-specific colors. */
+.avatar, .mini-avatar {
+  background: var(--accent) !important;
+  color: var(--avatar-contrast, var(--on-accent, #fff)) !important;
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--card));
+}
+.circle-card-owner-avatar .circle-card-owner-initials {
+  background: var(--accent);
+  color: var(--avatar-contrast, var(--on-accent, #fff));
+}
+
+/* Official community gets a stable first position and a calm accent treatment. */
+.general-circle-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 12px 34px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.general-circle-card:hover {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 18px 44px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.circle-official-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  margin: 0 0 9px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 11%, var(--card));
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .045em;
+}
+html[dir="rtl"] .circle-official-badge { letter-spacing: 0; }
+
+/* Keep the Circle members list to roughly eight compact rows, scrolling internally. */
+.circle-members-side-card .circle-members-side-list {
+  max-height: 392px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 48%, transparent) transparent;
+  padding-inline-end: 3px;
+}
+.circle-members-side-card .circle-members-side-list::-webkit-scrollbar { width: 6px; }
+.circle-members-side-card .circle-members-side-list::-webkit-scrollbar-track { background: transparent; }
+.circle-members-side-card .circle-members-side-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+}
+.circle-members-side-card .circle-members-side-list::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 60%, var(--muted));
+}
+
+/* Inline manager actions — no redundant role label above the selector. */
+.result-row > .circle-member-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.circle-member-controls select[data-member-role] {
+  width: auto;
+  min-width: 112px;
+  min-height: 34px;
+  padding: 5px 30px 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.circle-member-controls .danger,
+.circle-member-controls button[data-remove-member] {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, #d65b5b 34%, var(--line)) !important;
+  border-radius: 999px;
+  background: transparent !important;
+  color: #d66f6f !important;
+  font-size: 11px;
+  font-weight: 750;
+  box-shadow: none;
+}
+.circle-member-controls .danger:hover,
+.circle-member-controls button[data-remove-member]:hover {
+  border-color: #d65b5b !important;
+  background: color-mix(in srgb, #d65b5b 10%, transparent) !important;
+  color: #e78383 !important;
+}
+
+/* Circle Chat uses the same desktop footprint as the DMs conversation panel. */
+@media (min-width: 761px) {
+  .dm-like-circle-chat {
+    width: 100%;
+    height: calc(100dvh - 160px);
+    min-height: 600px;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+.dm-like-circle-chat .circle-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.circle-chat-fullscreen-toggle {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  margin-inline-start: auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.circle-chat-fullscreen-toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent2);
+  color: var(--ink);
+}
+.circle-chat-fullscreen-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.circle-chat-fullscreen-active,
+html.circle-chat-fullscreen-active body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden !important;
+}
+.dm-like-circle-chat.circle-chat-fullscreen {
+  position: fixed !important;
+  z-index: 240 !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+}
+.circle-chat-fullscreen-active .top,
+.circle-chat-fullscreen-active .bottom-nav,
+.circle-chat-fullscreen-active .rail {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+@media (max-width: 760px) {
+  .dm-like-circle-chat.circle-chat-fullscreen .circle-chat-head {
+    flex-basis: 62px !important;
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+  }
+  .dm-like-circle-chat.circle-chat-fullscreen #circleChatFlow {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+  .circle-member-controls {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .result-row > .circle-member-controls {
+    flex: 1 0 100%;
+    margin-inline-start: 0;
+  }
+  .circle-member-controls select[data-member-role] {
+    min-width: 104px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .circle-members-side-card .circle-members-side-list { scroll-behavior: auto; }
+  :where(.secondary, .tabs button, .chip, .round-btn, .nav-btn) { transition: none; }
+}
