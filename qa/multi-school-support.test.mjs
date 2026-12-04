@@ -21,7 +21,7 @@ const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-ar-rtl-v3/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-theme-primary-avatars-v4/, 'Multi-school layer must load after the existing app layers.');
 const aboutAdmin = 'NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.';
 const aboutCreator = 'NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.';
 const aboutRelationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.";
@@ -160,7 +160,7 @@ assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar sta
 assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
-assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-ar-rtl-v3/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-theme-primary-avatars-v4/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
 assert.match(index, /scripts\/05-social\.js\?v=20261204-route-render-recovery-v6/, 'Connections card markup must load from the updated social asset.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');

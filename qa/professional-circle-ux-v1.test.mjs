@@ -106,7 +106,7 @@ assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards mu
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
-assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-image-avatar-surfaces-v1/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-flagship-ui-grid-theme-v1/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
 assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatars must be rendered from the social module.');
@@ -139,7 +139,7 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-image-avatar-surfaces-v1/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-flagship-ui-grid-theme-v1/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');

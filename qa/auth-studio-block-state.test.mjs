@@ -13,7 +13,7 @@ assert.match(studio,/blocked\?'Unblock':'Block'/);
 assert.match(studio,/Unavailable · deactivated separately/);
 assert.match(studio,/dataset\.stBlock=blocked\?'false':'true'/);
 assert.match(studio,/main_admin_auth_set_block/);
-assert.match(html,/main-admin-auth-studio-v5\.js\?v=20261203-block-state-fix/);
+assert.match(html,/main-admin-auth-studio-v5\.js\?v=20261204-theme-primary-avatars-v2/);
 console.log('AUTH_STUDIO_BLOCKED_VS_DEACTIVATED=PASS');
 console.log('AUTH_STUDIO_TRUE_BLOCKS_SHOW_UNBLOCK=PASS');
 console.log('AUTH_STUDIO_SELF_DEACTIVATION_PROTECTED=PASS');
