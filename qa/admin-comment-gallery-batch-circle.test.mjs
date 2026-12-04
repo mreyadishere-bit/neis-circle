@@ -90,6 +90,19 @@ const bannerSaveEnd=social.indexOf('\n}',bannerSaveStart)+2;
 const bannerSave=social.slice(bannerSaveStart,bannerSaveEnd);
 assert.match(bannerSave,/state\.isAdmin\|\|same\(circle\.owner_id,authUser\.id\)/);
 assert.doesNotMatch(bannerSave,/myRole|circle_members|\['owner','admin'\]/);
+// Banner upload must be keyed to the originating Circle and must not silently
+// depend on current route state, pre-optimization, or DataTransfer support.
+assert.match(circleView,/data-circle-id="\$\{esc\(c\.id\)\}"/);
+assert.match(bannerSave,/targetCircleId\|\|picker\?\.dataset\.circleId\|\|state\.activeCircleId/);
+assert.doesNotMatch(bannerSave,/state\.view!==['"]circle-detail/);
+assert.match(bannerSave,/window\.uploadMedia/);
+assert.match(bannerSave,/if\(!imageUrl\)throw new Error/);
+assert.match(bannerSave,/catch\(error\)/);
+assert.match(bannerSave,/savedUrl=check\.data\?\.banner_url/);
+assert.match(cropper,/var sourceFile=file/);
+assert.doesNotMatch(cropper,/Image optimizer is loading\. Refresh and try again\./);
+assert.match(cropper,/if\(circleBanner\)dispatchCropEvent\(\)/);
+assert.match(cropper,/circleId:record\.input\?\.dataset\?\.circleId/);
 assert.match(css,/border-radius:50%/);
 assert.match(css,/align-items:center;[\s\S]*justify-content:center/);
 assert.match(css,/object-fit:cover;[\s\S]*object-position:center/);
@@ -123,9 +136,9 @@ assert.match(sql,/to_regclass\('public\.notification_broadcast_settings'\)/);
 assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
-assert.match(html,/styles\/app\.css\?v=20261204-circle-header-owner-v2/);
-assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-header-owner-v2/);
-assert.match(html,/scripts\/06-image-editor\.js\?v=18\.5-circle-banner-crop/);
+assert.match(html,/styles\/app\.css\?v=20261204-circle-banner-upload-fix-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-banner-upload-fix-v1/);
+assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-admin-comment-edit-v3/);
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-gallery-batch-v4/);
 
