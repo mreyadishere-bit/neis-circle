@@ -11,6 +11,7 @@ on:
       - 'styles/app.css'
       - 'styles/mobile-v30.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/circle-banner-upload.browser.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
   push:
@@ -36,6 +37,7 @@ on:
       - 'styles/app.css'
       - 'styles/mobile-v30.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/circle-banner-upload.browser.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
       - 'qa/public-pages-ssr.test.mjs'
@@ -69,6 +71,7 @@ jobs:
           node --check scripts/06-image-editor.js
           node --check scripts/gallery-pinterest-v1.js
           node --check qa/admin-comment-gallery-batch-circle.test.mjs
+          node --check qa/circle-banner-upload.browser.test.mjs
           node qa/admin-comment-gallery-batch-circle.test.mjs
           node qa/gallery-pinterest.test.mjs
           node --check qa/i18n-formatters.test.mjs
@@ -83,6 +86,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
+          node qa/circle-banner-upload.browser.test.mjs
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: validate
@@ -191,10 +195,12 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261204-circle-header-owner-v2')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261204-circle-banner-upload-fix-v2')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
-                  cropper=get('/scripts/06-image-editor.js?v=18.5-circle-banner-crop')[2].decode('utf-8','replace')
-                  assert 'neis:image-cropped' in cropper
+                  assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
+                  cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
+                  assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
+                  assert 'Image optimizer is loading. Refresh and try again.' not in cropper
                   gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
                   app_css=get('/styles/app.css?v=20261204-circle-header-owner-v2')[2].decode('utf-8','replace')
