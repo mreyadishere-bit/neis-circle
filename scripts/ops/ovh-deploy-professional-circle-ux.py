@@ -24,8 +24,14 @@ STAGE = Path("/home/ubuntu/neis-backups") / f"professional-circle-ux-{RUN_ID}-{A
 DEST = RELEASES / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
 CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261204-avatar-source-fix-1">'
-JS_TAG = '<script src="' + JS_PATH + '?v=20261204-avatar-source-fix-1" defer></script>'
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261204-theme-primary-avatars-v2">'
+JS_TAG = '<script src="' + JS_PATH + '?v=20261204-route-render-recovery-v2" defer></script>'
+CORE_PATH = "scripts/01-core.js"
+CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
+APP_PATH = "styles/app.css"
+APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1">'
+UI_PATH = "styles/ui-v14.css"
+UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
 DOCKER = ["sudo", "-n", "/usr/bin/docker"]
 COMPOSE = DOCKER + ["compose"] + [
     part
@@ -100,8 +106,11 @@ def deploy():
     need(STAGE.is_dir() and RELEASES.is_dir() and OVERLAY.is_file(), "DEPLOY_PATHS_MISSING")
     staged_css = STAGE / "professional-circle-ux-v1.css"
     staged_js = STAGE / "professional-circle-ux-v1.js"
-    need(staged_css.is_file() and staged_css.stat().st_size > 0, "STAGED_CSS_MISSING")
-    need(staged_js.is_file() and staged_js.stat().st_size > 0, "STAGED_JS_MISSING")
+    staged_core = STAGE / "01-core.js"
+    staged_app = STAGE / "app.css"
+    staged_ui = STAGE / "ui-v14.css"
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
+        need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
 
@@ -126,11 +135,29 @@ def deploy():
     updated_index = replace_or_insert(
         updated_index, JS_PATH, JS_TAG, js_anchor, "PROFESSIONAL_JS"
     )
+    updated_index = replace_or_insert(
+        updated_index, CORE_PATH, CORE_TAG,
+        r"<script\b(?=[^>]*src=['\"]scripts/02-content-admin\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
+        "CORE_SCRIPT",
+    )
+    updated_index = replace_or_insert(
+        updated_index, APP_PATH, APP_TAG,
+        r"<link\b(?=[^>]*href=['\"]styles/magnus-neis-v1\.css(?:\?[^'\"]*)?['\"])[^>]*>",
+        "APP_STYLESHEET",
+    )
+    updated_index = replace_or_insert(
+        updated_index, UI_PATH, UI_TAG,
+        r"<link\b(?=[^>]*href=['\"]styles/ui-v13\.css(?:\?[^'\"]*)?['\"])[^>]*>",
+        "UI_STYLESHEET",
+    )
 
     temporary = Path(str(DEST) + ".building")
     shutil.copytree(old, temporary)
     shutil.copy2(staged_css, temporary / CSS_PATH)
     shutil.copy2(staged_js, temporary / JS_PATH)
+    shutil.copy2(staged_core, temporary / CORE_PATH)
+    shutil.copy2(staged_app, temporary / APP_PATH)
+    shutil.copy2(staged_ui, temporary / UI_PATH)
     (temporary / "index.html").write_text(updated_index)
     need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
@@ -138,13 +165,15 @@ def deploy():
          "RELEASE_CSS_REFERENCE_INVALID")
     need((temporary / "index.html").read_text().count(JS_TAG) == 1,
          "RELEASE_JS_REFERENCE_INVALID")
+    for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID")):
+        need((temporary / "index.html").read_text().count(tag) == 1, code)
 
     # Confirm every pre-existing asset remains byte-identical, apart from index.html.
     for old_file in old.rglob("*"):
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, CORE_PATH, APP_PATH, UI_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -167,7 +196,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(CSS_TAG in live_index and JS_TAG in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,CORE_TAG,APP_TAG,UI_TAG)), "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -179,6 +208,9 @@ def deploy():
         ).split()[0]
         need(live_css_hash == digest(staged_css), "LIVE_CSS_HASH_MISMATCH")
         need(live_js_hash == digest(staged_js), "LIVE_JS_HASH_MISMATCH")
+        for rel, staged in ((CORE_PATH,staged_core),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
+            live_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + rel],timeout=30).split()[0]
+            need(live_hash == digest(staged), "LIVE_ASSET_HASH_MISMATCH_" + rel)
 
         caddyfile = run(
             DOCKER + ["exec", container_id, "cat", "/etc/caddy/Caddyfile"],
