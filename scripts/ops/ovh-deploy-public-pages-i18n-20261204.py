@@ -26,7 +26,8 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
- 'scripts/language-quality-v1.js','scripts/articles-v27.js',
+ 'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
+ 'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js',
  'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
 )
@@ -281,8 +282,13 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-route-render-recovery-v6',
-                'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
+                'scripts/05-social.js?v=20261204-theme-primary-avatars-v7',
+                'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
+                'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
+                'scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4',
+                'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
+                'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
+                'scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
