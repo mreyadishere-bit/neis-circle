@@ -139,6 +139,9 @@
     if (typeof window.render !== 'function' || window.render.__neisFullscreenStable) return;
     const previousRender = window.render;
     const stableRender = function () {
+      if (fullscreenShell && (state.view !== 'circle-detail' || state.circleTab !== 'chat')) {
+        exitFullscreen();
+      }
       if (fullscreenShell && state.view === 'circle-detail' && state.circleTab === 'chat') {
         fullscreenRenderDeferred = true;
         syncTopAvatar();
