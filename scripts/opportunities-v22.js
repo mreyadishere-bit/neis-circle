@@ -108,7 +108,7 @@ let searchTimer=null;
 function bindOpportunityControls(root=document){
   root.querySelectorAll('[data-new-opportunity]').forEach(b=>b.onclick=()=>editor());
   root.querySelectorAll('[data-view-opportunity]').forEach(b=>b.onclick=e=>{e.stopPropagation();details(b.dataset.viewOpportunity)});
-  root.querySelectorAll('[data-edit-opportunity]').forEach(b=>b.onclick=e=>{e.stopPropagation();const o=find(b.dataset.editOpportunity);if(o){closeModal();editor(o)}});
+  root.querySelectorAll('[data-edit-opportunity]').forEach(b=>b.onclick=e=>{e.stopPropagation();const o=find(b.dataset.editOpportunity);if(o){if(state.isAdmin&&!eq(o.author_id,authUser?.id)){window.NEISAdminContentEditor?.open('opportunity',o.id);return}closeModal();editor(o)}});
   root.querySelectorAll('[data-delete-opportunity]').forEach(b=>b.onclick=e=>{e.stopPropagation();removeOpportunity(b.dataset.deleteOpportunity)});
   root.querySelectorAll('[data-close-opportunity]').forEach(b=>b.onclick=e=>{e.stopPropagation();closeOpportunity(b.dataset.closeOpportunity)});
 }
@@ -119,6 +119,7 @@ bindDynamic=function(){priorBind();bindOpportunityControls(document);const searc
 const priorLoad=loadLiveData;let opportunityChannel=null;
 loadLiveData=async function(){await priorLoad();if(!sb||!authUser)return;const {data,error}=await sb.from('opportunities').select('*,author:profiles!opportunities_author_id_fkey(id,full_name,username,grade,branch,avatar_url)').order('created_at',{ascending:false}).limit(500);if(!error)state.opportunitiesData=data||[];else{state.opportunitiesData=[];state.dataErrors=state.dataErrors||{};state.dataErrors.opportunities=error}if(!opportunityChannel){opportunityChannel=sb.channel(`neis-opportunities-${authUser.id}`).on('postgres_changes',{event:'*',schema:'public',table:'opportunities'},async()=>{await loadLiveData();if(state.view==='opportunities')render()}).subscribe()}}
 
+window.NEISOpportunityRefresh=loadLiveData;
 setTimeout(async()=>{if(authUser){await loadLiveData();if(state.view==='opportunities')render()}},350);
 let opportunityDeepLinkOpened='';
 function openOpportunityDeepLink(attempt=0){const match=location.hash.match(/^#\/opportunities\?opportunity=([^&]+)/);if(!match)return;const id=decodeURIComponent(match[1]),row=find(id);if(!row){if(attempt<8)setTimeout(()=>openOpportunityDeepLink(attempt+1),300);return}if(opportunityDeepLinkOpened===location.hash)return;opportunityDeepLinkOpened=location.hash;details(id)}
