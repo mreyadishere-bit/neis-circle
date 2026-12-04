@@ -2305,31 +2305,60 @@ function circleCard(c){
   return `<a class="module-card profile-card circle-discovery-card" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content"><h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${mine?.status==='active'?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>`;
 }
 let circleBannerUploadBusy=false;
-async function saveCircleBannerFromCroppedFile(file){
-  if(circleBannerUploadBusy||!file||!sb||!authUser||state.view!=='circle-detail'||!state.activeCircleId)return;
-  const circleId=state.activeCircleId,circle=byId(state.circleRows,circleId);
-  if(!circle||!(state.isAdmin||same(circle.owner_id,authUser.id)))return;
+async function saveCircleBannerFromCroppedFile(file,targetCircleId=''){
+  if(circleBannerUploadBusy||!file)return;
+  const picker=$('#circleBannerInput');
+  const circleId=String(targetCircleId||picker?.dataset.circleId||state.activeCircleId||'').trim();
+  if(!sb||!authUser){toast(t('Sign in before uploading a Circle banner.','سجّل الدخول قبل رفع غلاف المجتمع.'));return}
+  if(!circleId){toast(t('Could not identify this Circle. Reopen the Circle and try again.','تعذر تحديد المجتمع. افتح المجتمع مرة أخرى وحاول مجددًا.'));return}
+  const circle=byId(state.circleRows,circleId);
+  if(!circle){toast(t('This Circle is no longer available. Refresh and try again.','هذا المجتمع لم يعد متاحًا. حدّث الصفحة وحاول مجددًا.'));return}
+  if(!(state.isAdmin||same(circle.owner_id,authUser.id))){
+    toast(t('Only the Circle creator or a site admin can change its banner.','يمكن لمنشئ المجتمع أو مسؤول المنصة فقط تغيير الغلاف.'));
+    return;
+  }
+
   circleBannerUploadBusy=true;
   try{
-    const imageUrl=await uploadMedia(file,'circle-banners');
-    if(!imageUrl)return;
+    const uploader=window.uploadMedia;
+    if(typeof uploader!=='function')throw new Error(t('The image uploader is not ready. Refresh and try again.','أداة رفع الصور غير جاهزة. حدّث الصفحة وحاول مجددًا.'));
+    toast(t('Uploading Circle banner…','جارٍ رفع غلاف المجتمع…'));
+    const imageUrl=await uploader.call(window,file,'circle-banners');
+    if(!imageUrl)throw new Error(t('The image upload did not complete. Please choose the image and try again.','لم يكتمل رفع الصورة. اختر الصورة وحاول مرة أخرى.'));
+
     const {data,error}=await sb.rpc('update_circle_banner',{target_circle:circleId,banner_url_input:imageUrl});
-    if(error||!data){toast(error?safeError(error,'save this Circle banner'):t('The Circle banner could not be saved.','تعذر حفظ غلاف المجتمع.'));return}
-    const updated=Array.isArray(data)?data[0]:data;
-    circle.banner_url=updated?.banner_url||imageUrl;
+    if(error)throw error;
+
+    let savedUrl=(Array.isArray(data)?data[0]:data)?.banner_url||'';
+    if(!savedUrl){
+      const check=await sb.from('circles').select('banner_url').eq('id',circleId).maybeSingle();
+      if(check.error)throw check.error;
+      savedUrl=check.data?.banner_url||'';
+    }
+    if(!savedUrl)throw new Error(t('The image was uploaded, but the Circle did not confirm the banner update. Please retry.','تم رفع الصورة، لكن تعذر تأكيد حفظ الغلاف على المجتمع. حاول مرة أخرى.'));
+
+    circle.banner_url=savedUrl;
     const cached=state.circleRows.find(item=>same(item.id,circleId));
-    if(cached)cached.banner_url=circle.banner_url;
-    const picker=$('#circleBannerInput');if(picker)picker.value='';
-    render();
-    toast(t('Circle banner updated.','تم تحديث غلاف المجتمع.'));
-  }finally{circleBannerUploadBusy=false}
+    if(cached)cached.banner_url=savedUrl;
+    const currentPicker=$('#circleBannerInput');
+    if(currentPicker)currentPicker.value='';
+    if(state.view==='circle-detail'&&same(state.activeCircleId,circleId))render();
+    toast(t('Circle banner updated successfully.','تم تحديث غلاف المجتمع بنجاح.'));
+  }catch(error){
+    console.error('[NEIS Circle banner upload]',error);
+    toast(safeError(error,'save this Circle banner'));
+  }finally{
+    circleBannerUploadBusy=false;
+  }
 }
 if(!window.__neisCircleBannerCropBound){
   window.__neisCircleBannerCropBound=true;
   document.addEventListener('neis:image-cropped',event=>{
-    if(event.detail?.inputId==='circleBannerInput')void saveCircleBannerFromCroppedFile(event.detail.file);
+    const detail=event.detail||{};
+    if(detail.inputId==='circleBannerInput')void saveCircleBannerFromCroppedFile(detail.file,detail.circleId);
   });
 }
+
 function circleView(){
   const c=byId(state.circleRows,state.activeCircleId);
   if(!c)return blank(t('Circle not found','المجتمع غير موجود'),t('It may have been removed or is private.','ربما تمت إزالته أو أصبح خاصًا.'));
@@ -2345,7 +2374,7 @@ function circleView(){
     ?`<img class="circle-header-banner-image" src="${esc(c.banner_url)}" alt="${esc(c.name)}" loading="lazy" decoding="async">`
     :`<div class="circle-header-banner-placeholder" aria-label="${esc(c.name)}"><span>${esc(circleInitials)}</span></div>`;
   const bannerControls=canEditBanner
-    ?`<button type="button" class="circle-banner-edit" data-circle-banner-edit="${esc(c.id)}" aria-label="${t(c.banner_url?'Change Circle banner':'Add Circle banner',c.banner_url?'تغيير غلاف المجتمع':'إضافة غلاف المجتمع')}" title="${t(c.banner_url?'Change banner':'Add banner',c.banner_url?'تغيير الغلاف':'إضافة غلاف')}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="circleBannerInput" class="hidden" type="file" accept="image/*"><img id="circleBannerPreview" class="hidden" alt="">`
+    ?`<button type="button" class="circle-banner-edit" data-circle-banner-edit="${esc(c.id)}" aria-label="${t(c.banner_url?'Change Circle banner':'Add Circle banner',c.banner_url?'تغيير غلاف المجتمع':'إضافة غلاف المجتمع')}" title="${t(c.banner_url?'Change banner':'Add banner',c.banner_url?'تغيير الغلاف':'إضافة غلاف')}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="circleBannerInput" class="hidden" type="file" accept="image/*" data-circle-id="${esc(c.id)}"><img id="circleBannerPreview" class="hidden" alt="">`
     :'';
   return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${members.length}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${mine?.status==='active'?(role==='owner'?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
 }
