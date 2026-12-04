@@ -18,6 +18,11 @@ on:
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
       - 'scripts/articles-v27.js'
+      - 'scripts/06-image-editor.js'
+      - 'scripts/gallery-pinterest-v1.js'
+      - 'styles/app.css'
+      - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/gallery-pinterest.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
       - 'qa/public-pages-ssr.test.mjs'
       - 'qa/language-quality-v1.test.mjs'
@@ -47,6 +52,11 @@ jobs:
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
           node --check scripts/articles-v27.js
+          node --check scripts/06-image-editor.js
+          node --check scripts/gallery-pinterest-v1.js
+          node --check qa/admin-comment-gallery-batch-circle.test.mjs
+          node qa/admin-comment-gallery-batch-circle.test.mjs
+          node qa/gallery-pinterest.test.mjs
           node --check qa/i18n-formatters.test.mjs
           node --check qa/public-pages-ssr.test.mjs
           node qa/i18n-formatters.test.mjs
@@ -94,9 +104,10 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js; do
+          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
       - name: Deploy isolated app-only frontend release
@@ -165,6 +176,15 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
+                  social=get('/scripts/05-social.js?v=20261204-admin-edit-circle-v6')[2].decode('utf-8','replace')
+                  assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
+                  cropper=get('/scripts/06-image-editor.js?v=18.5-circle-banner-crop')[2].decode('utf-8','replace')
+                  assert 'neis:image-cropped' in cropper
+                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4')[2].decode('utf-8','replace')
+                  assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
+                  app_css=get('/styles/app.css?v=20261204-circle-cards-kbd-v1')[2].decode('utf-8','replace')
+                  assert 'circle-card-owner-avatar' in app_css and 'mobile-keyboard-open' in app_css
+                  print('CIRCLE_CHAT_GALLERY_ASSETS=PASS')
                   print('APP_ONLY_HOMEPAGE=PASS')
                   print('ABOUT_TEAM_PRIVACY_AND_HOME_IMAGE=404')
                   print('AI_READABLE_PROFILE=PASS')
