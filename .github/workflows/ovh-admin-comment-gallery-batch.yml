@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
+      - 'supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
@@ -70,6 +71,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql \
             "$target:$stage/migration.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql \
+            "$target:$stage/banner-permissions.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -84,6 +88,7 @@ jobs:
           set -euo pipefail
           cd /home/ubuntu/neis-supabase
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/migration.sql'
+          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/banner-permissions.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -91,6 +96,10 @@ jobs:
               and to_regclass('public.circles') is not null
               and exists(select 1 from information_schema.columns where table_schema='public' and table_name='circles' and column_name='banner_url')
               and to_regprocedure('public.update_circle_banner(uuid,text)') is not null
+              and position('v_circle.owner_id=v_actor' in pg_get_functiondef('public.update_circle_banner(uuid,text)'::regprocedure))>0
+              and position('circle_members' in pg_get_functiondef('public.update_circle_banner(uuid,text)'::regprocedure))=0
+              and to_regprocedure('public.guard_circle_banner_owner_admin()') is not null
+              and exists(select 1 from pg_trigger where tgrelid='public.circles'::regclass and tgname='circles_banner_owner_admin_guard' and not tgisinternal)
               and has_function_privilege('authenticated','public.update_circle_banner(uuid,text)','EXECUTE')
               and not has_function_privilege('anon','public.update_circle_banner(uuid,text)','EXECUTE')
               and exists(select 1 from information_schema.columns where table_schema='public' and table_name='gallery_items' and column_name='upload_batch_id')
