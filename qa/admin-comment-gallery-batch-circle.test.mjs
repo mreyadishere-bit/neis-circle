@@ -169,7 +169,9 @@ assert.match(social,/if\(typeof window\.articles==='function'\)custom\.articles=
 assert.match(social,/if\(typeof window\.admin==='function'\)custom\.admin=window\.admin/,'The active renderer must mount Admin.');
 assert.match(social,/head==='gallery'&&parts\[1\]\)state\.galleryCategory=parts\[1\]==='art'\?'art':'photograph'/,'Gallery deep links must sync the selected category.');
 assert.match(gallery,/window\.gallery=function\(\)/,'Gallery renderer must be exposed safely from its strict IIFE.');
-assert.match(gallery,/routeTo\('gallery\/'\+category\)/,'Photograph and Art tabs must navigate through the shared route parser.');
+assert.match(gallery,/document\.addEventListener\('click',handleGalleryCategoryClick,true\)/,'Photograph and Art tabs must use delegated route activation.');
+assert.match(gallery,/navigateGalleryCategory\(category\)/,'Both Gallery categories must share the public route bridge.');
+assert.match(social,/window\.NEISAppNavigation=Object\.freeze/,'The Gallery module must reach the app-private route handler through its explicit bridge.');
 assert.match(pro,/if \(!authUser \|\| mayUseStudy\(\) \|\| !routeIsStudy\(\)\) return false/,'Study guard must only block entry to Study, never navigation away.');
 assert.match(pro,/function exitFullscreen\(\)/);
 assert.match(pro,/shell\.remove\(\)/,'Fullscreen shell must be removed during route cleanup.');
