@@ -72,6 +72,12 @@ assert.equal(
 assert.ok(i18n.usernameMarkup('<b>student</b>').includes('&lt;b&gt;'),
   'username markup escapes unsafe text while preserving LTR isolation');
 
+assert.equal(
+  i18n.isolateMentions('Hi @eyad_student, ask @another_user!'),
+  'Hi <bdi class="username-isolate" dir="ltr">@eyad_student</bdi>, ask <bdi class="username-isolate" dir="ltr">@another_user</bdi>!',
+  'user-authored mentions keep their text and isolate direction'
+);
+
 const sourceRows = Object.freeze({
   type: 'circle_message',
   title: 'New messages in Robotics Circle',
