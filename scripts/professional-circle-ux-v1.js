@@ -20,7 +20,7 @@
   };
 
   function updateAvatarContrast() {
-    let value = getComputedStyle(root).getPropertyValue('--accent').trim();
+    const value = getComputedStyle(root).getPropertyValue('--accent').trim();
     let rgb = null;
     const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
     const functional = value.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
@@ -58,58 +58,45 @@
   }
 
   function routeIsStudy() {
-    const path = String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-    return path === 'study';
+    return String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0] === 'study';
   }
 
   function protectStudyRoute() {
-    if (authUser && !mayUseStudy() && routeIsStudy()) {
-      state.view = 'home';
-      history.replaceState(null, '', '#/home');
-      return true;
-    }
-    return false;
+    if (!authUser || mayUseStudy() || (!routeIsStudy() && state.view !== 'study')) return false;
+    exitFullscreen();
+    if (routeIsStudy()) history.replaceState(null, '', '#/home');
+    state.view = 'home';
+    if (typeof window.nav === 'function') window.nav('home');
+    return true;
   }
 
-  if (typeof window.applyRoute === 'function') {
-    const originalApplyRoute = window.applyRoute;
-    window.applyRoute = function () {
-      protectStudyRoute();
-      const result = originalApplyRoute.apply(this, arguments);
-      syncStudyNavigation();
-      return result;
-    };
-  }
-
-  if (typeof window.routeTo === 'function') {
-    const originalRouteTo = window.routeTo;
-    window.routeTo = function (path, replace) {
-      if (String(path || '').replace(/^\/+/, '').split(/[/?]/)[0] === 'study' && authUser && !mayUseStudy()) {
+  if (typeof window.nav === 'function') {
+    const originalNav = window.nav;
+    window.nav = function (destination) {
+      if (String(destination || '').split(/[/?]/)[0] === 'study' && authUser && !mayUseStudy()) {
         exitFullscreen();
-        return originalRouteTo.call(this, 'home', true);
+        return originalNav.call(this, 'home');
       }
-      if (!String(path || '').startsWith('circles/')) exitFullscreen();
-      return originalRouteTo.apply(this, arguments);
-    };
-  }
-
-  if (typeof window.render === 'function') {
-    const originalRender = window.render;
-    window.render = function () {
-      protectStudyRoute();
-      const result = originalRender.apply(this, arguments);
+      if (!String(destination || '').startsWith('circles/')) exitFullscreen();
+      const result = originalNav.apply(this, arguments);
       syncStudyNavigation();
-      updateAvatarContrast();
       return result;
     };
   }
+
+  window.addEventListener('hashchange', function (event) {
+    if (protectStudyRoute()) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    syncStudyNavigation();
+    if (!String(location.hash || '').includes('/chat')) exitFullscreen();
+  }, true);
 
   const mobileNavRoot = document.getElementById('mobileNavRoot');
   if (mobileNavRoot && 'MutationObserver' in window) {
     new MutationObserver(syncStudyNavigation).observe(mobileNavRoot, { childList: true, subtree: true });
   }
-  syncStudyNavigation();
-  updateAvatarContrast();
 
   if (typeof window.applyPrefs === 'function') {
     const originalApplyPrefs = window.applyPrefs;
@@ -120,63 +107,61 @@
       return result;
     };
   }
+  updateAvatarContrast();
+  syncStudyNavigation();
 
-  /* Keep every initials-based avatar on the active theme accent. Photos remain untouched. */
-  document.addEventListener('DOMContentLoaded', updateAvatarContrast);
-  if ('MutationObserver' in window) {
-    const avatarObserver = new MutationObserver(function (records) {
-      if (records.some(function (record) { return record.type === 'attributes' && record.attributeName === 'data-theme' || record.attributeName === 'data-style-theme'; })) {
-        updateAvatarContrast();
-      }
-    });
-    avatarObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-style-theme'] });
-  }
-
-  const isGeneralCircle = function (circle) {
-    const name = String(circle && circle.name || '').trim().toLocaleLowerCase();
-    return name === 'general circle' || name === 'general';
+  const isGeneralCircle = function (name) {
+    return /^general(?: circle)?$/i.test(String(name || '').trim());
   };
 
-  if (typeof window.circleCard === 'function') {
-    const originalCircleCard = window.circleCard;
-    window.circleCard = function (circle) {
-      let markup = originalCircleCard.apply(this, arguments);
-      if (!isGeneralCircle(circle)) return markup;
-      markup = markup.replace('class="module-card profile-card circle-discovery-card"', 'class="module-card profile-card circle-discovery-card general-circle-card"');
-      markup = markup.replace('<div class="circle-card-content"><h3>', '<div class="circle-card-content"><span class="circle-official-badge">' + text('Official', 'رسمي') + '</span><h3>');
-      return markup;
-    };
-  }
+  function decorateCircleUi() {
+    syncStudyNavigation();
+    protectStudyRoute();
+    updateAvatarContrast();
 
-  if (typeof window.circles === 'function') {
-    const originalCircles = window.circles;
-    window.circles = function () {
-      if (Array.isArray(state.circleRows)) {
-        state.circleRows.sort(function (a, b) {
-          return Number(isGeneralCircle(b)) - Number(isGeneralCircle(a));
-        });
+    const cards = Array.from(document.querySelectorAll('#view .circle-discovery-card'));
+    let generalCard = null;
+    cards.forEach(function (card) {
+      const heading = card.querySelector('.circle-card-content h3, h3');
+      if (!heading || !isGeneralCircle(heading.textContent)) return;
+      generalCard = card;
+      card.classList.add('general-circle-card');
+      const content = card.querySelector('.circle-card-content');
+      if (content && !content.querySelector('.circle-official-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'circle-official-badge';
+        badge.textContent = text('Official', 'رسمي');
+        content.insertBefore(badge, content.firstChild);
       }
-      return originalCircles.apply(this, arguments);
-    };
-  }
+    });
+    const grid = document.querySelector('#view .circle-discovery-grid');
+    if (grid && generalCard && grid.firstElementChild !== generalCard) grid.prepend(generalCard);
 
-  if (typeof window.circleTabContent === 'function') {
-    const originalCircleTabContent = window.circleTabContent;
-    window.circleTabContent = function (circle, mine, members) {
-      let markup = originalCircleTabContent.apply(this, arguments);
-      if (state.circleTab === 'members') {
-        markup = markup.replace(
-          /<div class="identity-line"><span class="role-pill [^"]+">[^<]*<\/span>(<select data-member-role=)/g,
-          '<div class="circle-member-controls">$1'
-        );
-      }
-      if (state.circleTab === 'chat') {
-        const label = text('Toggle fullscreen', 'تبديل ملء الشاشة');
-        const button = '<button type="button" class="round-btn circle-chat-fullscreen-toggle" data-circle-chat-fullscreen aria-label="' + label + '" title="' + label + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/></svg></button>';
-        markup = markup.replace('</div></div><div class="circle-pinned-panel', '</div>' + button + '</div><div class="circle-pinned-panel');
-      }
-      return markup;
-    };
+    document.querySelectorAll('#view select[data-member-role]').forEach(function (select) {
+      const controls = select.parentElement;
+      if (!controls) return;
+      controls.classList.add('circle-member-controls');
+      const redundantRole = controls.querySelector('.role-pill');
+      if (redundantRole) redundantRole.remove();
+    });
+
+    const chat = document.querySelector('#view .dm-like-circle-chat');
+    const header = chat && chat.querySelector('.circle-chat-head');
+    if (header && !header.querySelector('[data-circle-chat-fullscreen]')) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'round-btn circle-chat-fullscreen-toggle';
+      button.setAttribute('data-circle-chat-fullscreen', '');
+      button.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-label', text('Toggle fullscreen', 'تبديل ملء الشاشة'));
+      button.title = text('Toggle fullscreen', 'تبديل ملء الشاشة');
+      button.innerHTML = fullscreenIcon(false);
+      header.appendChild(button);
+    }
+
+    if (root.classList.contains('circle-chat-fullscreen-active') && !document.querySelector('#view .dm-like-circle-chat')) {
+      exitFullscreen();
+    }
   }
 
   function fullscreenIcon(expanded) {
@@ -186,8 +171,7 @@
   }
 
   function exitFullscreen() {
-    const expanded = root.classList.contains('circle-chat-fullscreen-active');
-    if (!expanded) return;
+    if (!root.classList.contains('circle-chat-fullscreen-active')) return;
     root.classList.remove('circle-chat-fullscreen-active');
     document.body.classList.remove('circle-chat-fullscreen-active');
     const chat = document.querySelector('.dm-like-circle-chat');
@@ -233,13 +217,12 @@
 
   const view = document.getElementById('view');
   if (view && 'MutationObserver' in window) {
-    new MutationObserver(function () {
-      if (root.classList.contains('circle-chat-fullscreen-active') && !view.querySelector('.dm-like-circle-chat')) exitFullscreen();
-    }).observe(view, { childList: true, subtree: true });
+    new MutationObserver(decorateCircleUi).observe(view, { childList: true, subtree: true });
   }
+  decorateCircleUi();
 
   window.NEISProfessionalCircleUX = {
-    version: '1.0.0',
+    version: '1.0.1',
     isNeisSchool: isNeisSchool,
     mayUseStudy: mayUseStudy,
     syncStudyNavigation: syncStudyNavigation,
