@@ -2743,6 +2743,65 @@ const normalizedReportStatus=value=>String(value||'').trim().toLowerCase();
 const canControlAuthorLikeEmails=()=>state.isAdmin&&String(authUser?.email||'').trim().toLowerCase()===AUTHOR_LIKE_EMAIL_ADMIN;
 const canOpenAdminModerationTargets=()=>state.isAdmin&&String(authUser?.email||'').trim().toLowerCase()===AUTHOR_LIKE_EMAIL_ADMIN;
 const canOpenDmSafetyReview=()=>state.isAdmin&&isMainAdminUser();
+
+
+const ADMIN_EDITABLE_CONTENT_FIELDS={
+  post:[{key:'title',label:'Post title | عنوان المنشور',type:'text',max:140,required:true},{key:'body',label:'Post text | نص المنشور',type:'textarea',rows:6,max:6000,required:true},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500},{key:'link_button_label',label:'Link button label | اسم زر الرابط',type:'text',max:36},{key:'link_button_url',label:'HTTPS link | رابط HTTPS',type:'url',max:2048},{key:'youtube_url',label:'Video URL | رابط الفيديو',type:'url',max:2048}],
+  reply:[{key:'body',label:'Comment / reply | التعليق أو الرد',type:'textarea',rows:5,max:4000,required:true}],
+  article:[{key:'title_en',label:'English title | العنوان الإنجليزي',type:'text',max:180},{key:'title_ar',label:'Arabic title | العنوان العربي',type:'text',max:180},{key:'excerpt_en',label:'English summary | الملخص الإنجليزي',type:'textarea',rows:3,max:1200},{key:'excerpt_ar',label:'Arabic summary | الملخص العربي',type:'textarea',rows:3,max:1200},{key:'category',label:'Category | التصنيف',type:'text',max:80},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500}],
+  'article comment':[{key:'body',label:'Article comment | تعليق المقال',type:'textarea',rows:5,max:4000,required:true}],
+  gallery:[{key:'caption_en',label:'English caption | الوصف الإنجليزي',type:'textarea',rows:3,max:2000},{key:'caption_ar',label:'Arabic caption | الوصف العربي',type:'textarea',rows:3,max:2000},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500},{key:'category',label:'Category | التصنيف',type:'select',options:['photograph','art']}],
+  opportunity:[{key:'title',label:'Title | العنوان',type:'text',max:180,required:true},{key:'description',label:'Description | التفاصيل',type:'textarea',rows:6,max:10000,required:true},{key:'opportunity_type',label:'Type | النوع',type:'select',options:['Volunteering','Internship','Scholarship','Event','Competition','Course','Other']},{key:'organization',label:'Organization | الجهة',type:'text',max:180,required:true},{key:'location',label:'Location | المكان',type:'text',max:180,required:true},{key:'external_url',label:'External URL | الرابط الخارجي',type:'url',max:2048},{key:'deadline',label:'Deadline | آخر موعد',type:'date'},{key:'start_date',label:'Start date | تاريخ البداية',type:'date'},{key:'end_date',label:'End date | تاريخ النهاية',type:'date'},{key:'status',label:'Status | الحالة',type:'select',options:['open','closed']}],
+  'study resource':[{key:'title',label:'Title | العنوان',type:'text',max:180,required:true},{key:'description',label:'Description | الوصف',type:'textarea',rows:4,max:3000},{key:'subject',label:'Subject | المادة',type:'text',max:100,required:true},{key:'unit',label:'Block / unit | البلوك',type:'text',max:120,required:true},{key:'lesson',label:'Lesson | الدرس',type:'text',max:160,required:true},{key:'external_url',label:'Resource URL | رابط المصدر',type:'url',max:2048,required:true},{key:'resource_type',label:'Resource type | نوع المصدر',type:'select',options:['document','pdf','video','website','presentation','other']},{key:'language',label:'Language | اللغة',type:'select',options:['en','ar','both','other']}]
+};
+const ADMIN_EDITABLE_CONTENT_TABLES={post:'posts',reply:'comments',article:'articles','article comment':'article_comments',gallery:'gallery_items',opportunity:'opportunities','study resource':'study_resources'};
+function adminEditFieldMarkup(field,row){
+  const raw=row?.[field.key],value=Array.isArray(raw)?raw.join(', '):(raw??'');
+  const base='id="adminContentEdit_'+field.key+'" maxlength="'+(field.max||500)+'" '+(field.required?'required':'')+' dir="auto"';
+  if(field.type==='textarea')return '<label class="field"><span>'+esc(field.label)+'</span><textarea '+base+' rows="'+(field.rows||3)+'">'+esc(value)+'</textarea></label>';
+  if(field.type==='select')return '<label class="field"><span>'+esc(field.label)+'</span><select '+base+'>'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(value)===option?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select></label>';
+  return '<label class="field"><span>'+esc(field.label)+'</span><input type="'+(field.type==='date'?'date':field.type==='url'?'url':'text')+'" '+base+' value="'+esc(field.type==='date'&&value?String(value).slice(0,10):value)+'"></label>';
+}
+async function openAdminModerationEditor(type,id){
+  if(!state.isAdmin||!authUser?.id||!id)return;
+  const normalizedType=String(type||'').toLowerCase(),table=ADMIN_EDITABLE_CONTENT_TABLES[normalizedType],fields=ADMIN_EDITABLE_CONTENT_FIELDS[normalizedType];
+  if(!table||!fields){toast(t('This content type cannot be edited here.','نوع المحتوى ده غير متاح للتعديل من هنا.'));return}
+  const {data:row,error}=await sb.from(table).select('*').eq('id',id).maybeSingle();
+  if(error||!row){toast(error?safeError(error,'load this content'):t('This content is no longer available.','المحتوى ده لم يعد متاحًا.'));return}
+  const historyResult=await sb.rpc('admin_content_edit_history',{content_type_input:normalizedType,content_id_input:String(id),limit_input:12});
+  const history=historyResult.error?[]:(historyResult.data||[]);
+  const historyMarkup=history.length
+    ?'<details><summary>'+t('Private admin edit history','سجل تعديلات الأدمن الخاص')+' · '+history.length+'</summary>'+history.map(entry=>'<article><b>'+esc(entry.editor_name||t('Administrator','أدمن'))+'</b><small>'+esc(when(entry.created_at))+'</small><p>'+esc(entry.reason||'')+'</p><div><strong>'+t('Before','قبل')+'</strong><pre>'+esc(JSON.stringify(entry.old_values||{},null,2))+'</pre></div><div><strong>'+t('After','بعد')+'</strong><pre>'+esc(JSON.stringify(entry.new_values||{},null,2))+'</pre></div></article>').join('')+'</details>'
+    :'<p>'+t('No previous admin edits are recorded.','لا توجد تعديلات إدارية سابقة مسجلة.')+'</p>';
+  openModal('<div class="modal-head"><div><p class="kicker"><i></i>'+t('Private moderation','مراجعة إدارية خاصة')+'</p><h2>'+t('Edit content','تعديل المحتوى')+'</h2><p>'+t('The author will not receive an edit notification or public edited marker. Changes and reasons are recorded privately for administrators.','صاحب المحتوى لن يصله إشعار بالتعديل ولن تظهر علامة تعديل عامة. يتم حفظ التغييرات وأسبابها في سجل خاص بالأدمن فقط.')+'</p></div><button class="close" data-close>×</button></div><form id="adminContentEditForm">'+fields.map(field=>adminEditFieldMarkup(field,row)).join('')+'<label class="field"><span>'+t('Reason for moderation (required)','سبب التعديل الإداري (مطلوب)')+'</span><textarea id="adminContentEditReason" required minlength="5" maxlength="500" rows="2" dir="auto"></textarea></label><p>'+t('Owner ID, author identity, original publication date, and public edited timestamp stay unchanged.','لن تتغير هوية صاحب المحتوى أو تاريخ النشر الأصلي أو وقت التعديل الظاهر للعامة.')+'</p><div class="modal-actions"><button type="button" class="secondary" data-close>'+t('Cancel','إلغاء')+'</button><button type="submit" class="primary" id="adminContentEditSave">'+t('Save moderation edit','حفظ التعديل الإداري')+'</button></div></form>'+historyMarkup,true);
+  const form=$('#adminContentEditForm');if(!form)return;
+  form.onsubmit=async event=>{
+    event.preventDefault();if(!state.isAdmin||!authUser?.id)return;
+    const reason=$('#adminContentEditReason')?.value.trim()||'';
+    if(reason.length<5){toast(t('Add a short moderation reason first.','اكتب سببًا مختصرًا للتعديل الإداري أولًا.'));return}
+    const changes={};
+    for(const field of fields){const input=$('#adminContentEdit_'+field.key);if(!input)continue;const value=input.value.trim();changes[field.key]=field.type==='tags'?value.split(',').map(item=>item.trim()).filter(Boolean).slice(0,12):value}
+    const save=$('#adminContentEditSave');if(!save||save.disabled)return;
+    save.disabled=true;save.textContent=t('Saving…','جارٍ الحفظ…');
+    const {data,error:editError}=await sb.rpc('admin_moderate_content_edit',{content_type_input:normalizedType,content_id_input:String(id),changes_input:changes,reason_input:reason});
+    if(editError||!data?.updated){toast(editError?safeError(editError,'save this moderation edit'):t('No changes were needed.','لا توجد تغييرات مطلوبة.'));save.disabled=false;save.textContent=t('Save moderation edit','حفظ التعديل الإداري');return}
+    closeModal();const updated=data.updated_row||{};
+    if(normalizedType==='post'){
+      const previous=state.posts.find(item=>same(item.id,id))||row;
+      const {data:livePost,error:readError}=await sb.from('posts').select(postRealtimeFields).eq('id',id).maybeSingle();
+      if(!readError&&livePost)await handlePostRealtime({eventType:'UPDATE',new:livePost,old:previous});
+    }else if(normalizedType==='reply'){await comments(updated.post_id||row.post_id,id)}
+    else if(normalizedType==='article comment'){await window.NEISAdminArticleCommentRefresh?.(updated.article_id||row.article_id)}
+    else if(normalizedType==='article'){await window.NEISSecondaryData?.loadArticles?.({force:true,useCache:false});render()}
+    else if(normalizedType==='gallery'){await window.NEISSecondaryData?.loadGallery?.({force:true,useCache:false});render()}
+    else if(normalizedType==='study resource'){await window.NEISStudyRefresh?.();render()}
+    else if(normalizedType==='opportunity'){await window.NEISOpportunityRefresh?.();render()}
+    if(state.view==='admin'){await loadAdminContentModerationFeed();render()}
+    toast(t('Content updated privately. No author notification was sent.','تم تعديل المحتوى بشكل خاص. لم يتم إرسال إشعار لصاحب المحتوى.'));
+  };
+}
+window.NEISAdminContentEditor={open:openAdminModerationEditor};
+
 async function openAdminModerationTarget(type,id){
   if(!canOpenAdminModerationTargets()||!type||!id)return;
   const targetType=String(type),targetId=String(id),feedItem=adminModerationFeedItem(targetType,targetId);
