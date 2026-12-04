@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Atomic frontend-only release: app-only homepage with an AI-readable profile."""
 from pathlib import Path
+import fcntl
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ COPY_FILES=(
  'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js'
 )
-REMOVED_FILES=('about.html','team.html','privacy.html')
+REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
 def need(ok,code):
  if not ok:
@@ -43,6 +44,17 @@ def mounts(container,destination):
  info=json.loads(run(DOCKER+['inspect',container],timeout=25))[0]
  return [Path(m['Source']) for m in info.get('Mounts',[])
          if m.get('Type')=='bind' and m.get('Destination')==destination]
+
+def normalize_frontend_overlay(content,live_source):
+ pattern=re.compile(r'(/home/ubuntu/neis-frontend/releases/[^:\\s]+)(?=:/srv/neis-circle\\b)')
+ matches=list(pattern.finditer(content))
+ need(len(matches)==1,'FRONTEND_OVERLAY_BIND_AMBIGUOUS')
+ configured=Path(matches[0].group(1))
+ need(configured.parent==RELEASES and configured.is_dir(),'FRONTEND_OVERLAY_SOURCE_INVALID')
+ if configured!=live_source:
+  content=content[:matches[0].start(1)]+str(live_source)+content[matches[0].end(1):]
+  print('FRONTEND_OVERLAY_REALIGNED_TO_LIVE_MOUNT=YES')
+ return content
 
 def hide_public_routes(path):
  config=path.read_text()
@@ -60,8 +72,8 @@ def hide_public_routes(path):
  while i<len(lines):
   line=lines[i]
   stripped=line.strip()
-  route=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)',stripped)
-  redirect=re.match(r'^(?:rewrite|redir)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)',stripped)
+  route=re.match(r'^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
+  redirect=re.match(r'^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)',stripped)
   if redirect:
    i+=1
    continue
@@ -90,16 +102,16 @@ def hide_public_routes(path):
  need(fallback is not None,'PUBLIC_CADDY_FALLBACK_NOT_FOUND')
  indent=re.match(r'^\s*',cleaned[fallback]).group(0)
  handlers=[]
- for slug in ('about','team','privacy'):
-  handlers.extend([indent+'handle /'+slug+'* {',indent+'    respond 404',indent+'}'])
+ for hidden_path in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*'):
+  handlers.extend([indent+'handle '+hidden_path+' {',indent+'    respond 404',indent+'}'])
  cleaned[fallback:fallback]=handlers
  updated=before+'\n'.join(cleaned)+after
  need(updated!=config,'PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP')
- need(all('handle /'+slug+'* {' in updated for slug in ('about','team','privacy')),
+ need(all('handle '+route+' {' in updated for route in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*')),
       'PUBLIC_CADDY_HIDE_ROUTE_MISSING')
  return updated
 
-def main():
+def _deploy():
  need(bool(re.fullmatch(r'[0-9a-f]{12}',REV)),'INVALID_GITHUB_SHA')
  need(STAGE.is_dir() and RELEASES.is_dir() and OVERLAY.is_file(),'DEPLOY_PATHS_MISSING')
  staged={name:STAGE/name for name in COPY_FILES}
@@ -111,7 +123,8 @@ def main():
  need('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home,
       'HOMEPAGE_AI_PROFILE_LINK_MISSING')
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
-                'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"'):
+                'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"',
+                'property="og:image"','name="twitter:image"'):
   need(marker not in home,'HOMEPAGE_HIDDEN_COPY_REMAINS_'+marker.replace('/','_'))
  robots=staged['robots.txt'].read_text()
  for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'):
@@ -143,8 +156,8 @@ def main():
  caddy_file=caddy_paths[0]
  need(old.parent==RELEASES and old.is_dir(),'LIVE_RELEASE_NOT_IMMUTABLE')
  need(caddy_file.is_file(),'CADDYFILE_MISSING')
- overlay_before=OVERLAY.read_text()
- need(overlay_before.count(str(old))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
+ overlay_original=OVERLAY.read_text()
+ overlay_before=normalize_frontend_overlay(overlay_original,old)
  current_index=(old/'index.html').read_text()
  for marker in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js','original-tab-20261119'):
   need(marker in current_index,'LIVE_APP_MARKER_MISSING_'+marker)
@@ -175,6 +188,9 @@ def main():
  for name in REMOVED_FILES:
   need(not (temp/name).exists(),'HIDDEN_PUBLIC_FILE_REMAINS_'+name)
  target_index=(temp/'index.html').read_text()
+ need('property="og:image"' not in target_index and 'name="twitter:image"' not in target_index,
+      'SOCIAL_PREVIEW_METADATA_MUST_BE_ABSENT')
+ target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
                 'scripts/05-social.js?v=20261204-ar-rtl-v5',
@@ -203,11 +219,13 @@ def main():
   for name in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled','home-boys-original.jpg'):
    need(name not in live_root,'LIVE_HOMEPAGE_HIDDEN_COPY_REMAINS')
   live_caddy=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
-  for slug in ('about','team','privacy'):
-   need('handle /'+slug+'* {' in live_caddy and 'respond 404' in live_caddy,
-        'LIVE_CADDY_HIDE_ROUTE_MISSING_'+slug)
+  for route in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*'):
+   need('handle '+route+' {' in live_caddy and 'respond 404' in live_caddy,
+        'LIVE_CADDY_HIDE_ROUTE_MISSING_'+route)
+  need('property="og:image"' not in live_root and 'name="twitter:image"' not in live_root,
+       'LIVE_SOCIAL_PREVIEW_METADATA_REMAINS')
   run(DOCKER+['exec',cid,'sh','-c',
-      'for f in /srv/neis-circle/about.html /srv/neis-circle/team.html /srv/neis-circle/privacy.html; do test ! -e "$f" || exit 1; done'],timeout=25)
+      'for f in /srv/neis-circle/about.html /srv/neis-circle/team.html /srv/neis-circle/privacy.html /srv/neis-circle/assets/share-link/home-boys-original.jpg; do test ! -e "$f" || exit 1; done'],timeout=25)
  except Exception:
   OVERLAY.write_text(overlay_before)
   caddy_file.write_text(caddy_before)
@@ -223,6 +241,13 @@ def main():
  print('AI_READABLE_PROFILE=RETAINED_AT_LLM_TXT')
  print('ARABIC_I18N_HELPERS_AND_RTL=DEPLOYED')
  print('DATABASE_AUTH_SUPABASE_AND_OTHER_SERVICES=UNCHANGED')
+
+def main():
+ LOCK=Path('/home/ubuntu/neis-backups/locks/frontend-release.lock')
+ LOCK.parent.mkdir(parents=True,exist_ok=True)
+ with LOCK.open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  _deploy()
 
 if __name__=='__main__':
  try:
