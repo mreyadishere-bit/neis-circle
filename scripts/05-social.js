@@ -3230,7 +3230,7 @@ comments=async function(postId,targetCommentId=''){
           <small>${window.NEISI18N?.usernameMarkup(profile?.username||'student')||('<bdi dir=\"ltr\">@'+esc(profile?.username||'student')+'</bdi>')} · ${when(r.created_at)}${r.updated_at&&r.updated_at!==r.created_at?` · ${t('edited','معدل')}`:''}</small>
         </div>
       </div>
-      <p class="reply-body" dir="auto">${r.deleted_at?`<i>${t('This reply was deleted.','تم حذف هذا الرد.')}</i>`:esc(r.body)}</p>
+      <p class="reply-body" dir="auto">${r.deleted_at?`<i>${t('This reply was deleted.','تم حذف هذا الرد.')}</i>`:(window.NEISI18N?.isolateMentions(r.body)??esc(r.body))}</p>
       ${!r.deleted_at?`<div class="reply-actions">
         <button class="reply-action ${like.mine?'active':''}" data-comment-like="${r.id}" aria-pressed="${like.mine?'true':'false'}"><span class="like-heart">♡</span><span>${t('Like','إعجاب')}</span><b>${like.count||0}</b></button>
         ${same(p.author_id,authUser.id)&&!same(r.author_id,authUser.id)
