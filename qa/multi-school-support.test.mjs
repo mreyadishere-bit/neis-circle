@@ -45,7 +45,17 @@ assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.include
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
 assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'));
-assert.doesNotMatch(htmlHead, /name="author"|name="description"|og:description|og:image|twitter:image|rel="about"|application\/ld\+json/);
+assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
+assert.ok(htmlHead.includes('og:description') && htmlHead.includes('application/ld+json'), 'Homepage must expose a description and structured identity for search crawlers.');
+assert.doesNotMatch(htmlHead, /name="author"|og:image|twitter:image|rel="about"/);
+const homepageSchemaMatch = htmlHead.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+assert.ok(homepageSchemaMatch, 'Homepage must expose structured data.');
+const homepageGraph = JSON.parse(homepageSchemaMatch[1])['@graph'];
+const homepageSoftware = homepageGraph.find(node => node['@type'] === 'SoftwareApplication');
+const homepageTeam = homepageGraph.find(node => node['@id'] === 'https://neiscircle.site/#student-team');
+assert.ok(homepageSoftware && homepageSoftware.name === 'NEIS Circle');
+assert.ok(homepageTeam && homepageTeam.name === 'NEIS Circle Student Team');
+assert.deepEqual(homepageSoftware.creator, {'@id':'https://neiscircle.site/#student-team'});
 for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) assert.ok(!index.includes(name), name + ' must stay out of homepage HTML.');
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
 assert.doesNotMatch(htmlHead, forbiddenMetadata, 'Homepage metadata must not contain technical or excluded wording.');
