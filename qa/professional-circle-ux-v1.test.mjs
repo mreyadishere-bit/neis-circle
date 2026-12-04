@@ -96,10 +96,10 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\\/01-core\\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\\/app\\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\\/ui-v14\\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\\.css\\?v=20261204-theme-primary-avatars-v2/, 'The secondary workflow must use the current avatar stylesheet version.');
-assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\\/01-core\\.js\\?v=159\\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
-assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\\/app\\.css\\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
-assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\\/ui-v14\\.css\\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261204-theme-primary-avatars-v2/, 'The secondary workflow must use the current avatar stylesheet version.');
+assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
+assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
+assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
 assert.match(circleDeploy, /LIVE_ASSET_HASH_MISMATCH_/, 'The secondary release must verify each added asset hash.');
 
 console.log('Professional Circle UX contract passed.');
