@@ -330,14 +330,24 @@
       const selectedCategory=document.getElementById('galleryUploadCategory').value==='art'?'art':'photograph';
       state.galleryCategory=selectedCategory;
       let uploaded=0,failed=0;
+      const uploadedImages=[];
       for(const item of chosen){
         const image_url=await uploadMedia(item.file,'gallery');
         if(!image_url){failed++;continue}
-        const {error}=await sb.from('gallery_items').insert({
-          author_id:authUser.id,image_url,category:selectedCategory,caption_en:'',caption_ar:'',tags:[],approved:state.isAdmin
-        });
-        if(error){console.error('[NEIS gallery insert]',error);failed++}
-        else uploaded++;
+        uploadedImages.push(image_url);
+      }
+      if(uploadedImages.length){
+        const uploadBatchId=window.crypto.randomUUID();
+        const uploadBatchSize=uploadedImages.length;
+        const rows=uploadedImages.map(image_url=>({
+          author_id:authUser.id,image_url,category:selectedCategory,caption_en:'',caption_ar:'',tags:[],
+          approved:state.isAdmin,upload_batch_id:uploadBatchId,upload_batch_size:uploadBatchSize
+        }));
+        const {error}=await sb.from('gallery_items').insert(rows);
+        if(error){
+          console.error('[NEIS gallery batch insert]',error);
+          failed+=rows.length;
+        }else uploaded=rows.length;
       }
       releasePreviewUrls();
       closeModal();
