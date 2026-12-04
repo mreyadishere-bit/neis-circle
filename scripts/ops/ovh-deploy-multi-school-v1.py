@@ -35,7 +35,7 @@ def validate_public_metadata(document):
     hidden_markers=['publicSeoFallback','public-seo-','home-boys-original.jpg',
         'href="/about"','href="/team"','href="/privacy"',
         'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
-        'property="og:image"',"name=\\"twitter:image\\""]
+        'property="og:image"','name="twitter:image"']
     if any(marker in document for marker in hidden_markers):
         raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
     if any(marker in head for marker in ['name="author"','name="description"','og:description','og:image','twitter:image','rel="about"','application/ld+json']):
