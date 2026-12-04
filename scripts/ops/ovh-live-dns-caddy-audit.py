@@ -28,6 +28,9 @@ def load_searchbot_networks():
 
 def audit_host_firewall():
  print('=== READ ONLY HOST FIREWALL AUDIT ===')
+ ranges=load_searchbot_networks()
+ print('OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT='+str(len(ranges)) if ranges else
+       'OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT=UNAVAILABLE')
  ufw=safe_command(['sudo','-n','ufw','status','verbose'])
  if ufw and ufw.returncode==0:
   body=ufw.stdout.lower()
@@ -77,10 +80,6 @@ def audit_host_firewall():
    print('HOST_UFW_WEB_RULE_SCOPE=NO_WEB_RULES')
  else:
   print('HOST_UFW_STATUS=UNAVAILABLE')
-
- ranges=load_searchbot_networks()
- print('OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT='+str(len(ranges)) if ranges else
-       'OAI_SEARCHBOT_OFFICIAL_PREFIX_COUNT=UNAVAILABLE')
 
  ipt=safe_command(['sudo','-n','iptables-save'])
  if not ipt or ipt.returncode!=0:
