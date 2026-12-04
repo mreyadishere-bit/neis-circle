@@ -671,3 +671,25 @@ html[dir="rtl"] .circle-chat-fullscreen-sidebar,
 html[dir="rtl"] .circle-chat-fullscreen-main {
   direction: rtl !important;
 }
+
+
+/* Theme color belongs to initials only, never behind an actual profile image. */
+.user-avatar.has-profile-image,
+.mini-avatar.user-avatar.has-profile-image,
+.avatar.neis-uploaded-avatar,
+.avatar.neis-illustrated-avatar {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.avatar.neis-uploaded-avatar>img,
+.avatar.neis-illustrated-avatar>img,
+.user-avatar.has-profile-image>img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
