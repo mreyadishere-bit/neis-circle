@@ -173,4 +173,10 @@ assert.match(pro,/if \(!authUser \|\| mayUseStudy\(\) \|\| !routeIsStudy\(\)\) r
 assert.match(pro,/function exitFullscreen\(\)/);
 assert.match(pro,/shell\.remove\(\)/,'Fullscreen shell must be removed during route cleanup.');
 
+assert.match(pro,/if \(!String\(location\.hash \|\| ''\)\.includes\('\/chat'\)\) exitFullscreen\(\)/,'Leaving the Circle chat hash route must close the fullscreen overlay.');
+assert.match(pro,/if \(!String\(destination \|\| ''\)\.startsWith\('circles\/'\)\) exitFullscreen\(\)/,'Sidebar navigation must close fullscreen chat before rendering another section.');
+assert.match(social,/const mine=membership\(c\.id\),members=\(Array\.isArray\(state\.circleMembers\)\?state\.circleMembers:\[\]\)/,'Circle detail must tolerate missing member data.');
+assert.match(gallery,/Array\.isArray\(state\.gallery\)\?state\.gallery:\[\]/,'Gallery must tolerate missing gallery data.');
+
+
 console.log('NEIS admin comments, Circle cards, mobile keyboard, and Gallery batch checks passed.');
