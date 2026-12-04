@@ -7,7 +7,7 @@ ROOT=Path("/home/ubuntu/neis-supabase")
 RUN=re.sub(r"[^0-9A-Za-z_-]","",os.environ.get("GITHUB_RUN_ID","manual"))
 ATTEMPT=re.sub(r"[^0-9A-Za-z_-]","",os.environ.get("GITHUB_RUN_ATTEMPT","1"))
 STAGE=Path("/home/ubuntu/neis-backups")/f"admin-content-edit-{RUN}-{ATTEMPT}"
-SQL_NAME="20261204130000_admin_content_edit_audit.sql"
+SQL_NAMES=("20261204130000_admin_content_edit_audit.sql","20261204150000_admin_article_body_edit.sql")
 DOCKER=["sudo","-n","/usr/bin/docker"]
 COMPOSE=DOCKER+["compose"]+[v for name in (
  "docker-compose.yml","docker-compose.security.yml","docker-compose.caddy.yml",
@@ -47,6 +47,12 @@ begin
   if to_regprocedure('public.admin_content_edit_history(text,text,integer)') is null then
     raise exception 'ADMIN_CONTENT_EDIT_HISTORY_RPC_MISSING';
   end if;
+  if to_regprocedure('public.admin_moderate_article_edit(bigint,jsonb,text)') is null then
+    raise exception 'ADMIN_ARTICLE_EDIT_RPC_MISSING';
+  end if;
+  if has_function_privilege('anon','public.admin_moderate_article_edit(bigint,jsonb,text)','EXECUTE') then
+    raise exception 'ANON_CAN_EXECUTE_ADMIN_ARTICLE_EDIT_RPC';
+  end if;
   if has_function_privilege('anon','public.admin_moderate_content_edit(text,text,jsonb,text)','EXECUTE') then
     raise exception 'ANON_CAN_EXECUTE_ADMIN_EDIT_RPC';
   end if;
@@ -70,9 +76,11 @@ def main():
  if not ROOT.is_dir() or not STAGE.is_dir():
   raise RuntimeError("ADMIN_CONTENT_EDIT_PATHS_MISSING")
  sql_path=STAGE/SQL_NAME
- if not sql_path.is_file() or sql_path.is_symlink() or sql_path.stat().st_size<10000:
-  raise RuntimeError("ADMIN_CONTENT_EDIT_MIGRATION_MISSING")
- sql=sql_path.read_text()
+ sql_paths=[STAGE/name for name in SQL_NAMES]
+ for sql_path in sql_paths:
+  if not sql_path.is_file() or sql_path.is_symlink() or sql_path.stat().st_size<10000:
+   raise RuntimeError("ADMIN_CONTENT_EDIT_MIGRATION_MISSING:"+sql_path.name)
+ sql="\n".join(path.read_text() for path in sql_paths)
  if "--dry-run-db" in sys.argv:
   body=transaction_body(sql)
   db(body+"\n"+smoke_sql()+"\nrollback;\n")

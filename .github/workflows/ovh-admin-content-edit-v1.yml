@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261204130000_admin_content_edit_audit.sql'
+      - 'supabase/migrations/20261204150000_admin_article_body_edit.sql'
       - 'scripts/ops/ovh-deploy-admin-content-edit-v1.py'
       - 'qa/admin-content-edit-v1.test.mjs'
       - '.github/workflows/ovh-admin-content-edit-v1.yml'
@@ -57,6 +58,7 @@ jobs:
           stage="/home/ubuntu/neis-backups/admin-content-edit-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204130000_admin_content_edit_audit.sql "$target:$stage/20261204130000_admin_content_edit_audit.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204150000_admin_article_body_edit.sql "$target:$stage/20261204150000_admin_article_body_edit.sql"
       - name: Validate SQL and permissions in a rolled-back transaction
         env:
           HOST: ${{ secrets.OVH_HOST }}

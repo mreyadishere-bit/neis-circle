@@ -2751,7 +2751,7 @@ const canOpenDmSafetyReview=()=>state.isAdmin&&isMainAdminUser();
 const ADMIN_EDITABLE_CONTENT_FIELDS={
   post:[{key:'title',label:'Post title | عنوان المنشور',type:'text',max:140},{key:'body',label:'Post text | نص المنشور',type:'textarea',rows:6,max:6000,required:true},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500},{key:'link_button_label',label:'Link button label | اسم زر الرابط',type:'text',max:36},{key:'link_button_url',label:'HTTPS link | رابط HTTPS',type:'url',max:2048},{key:'youtube_url',label:'Video URL | رابط الفيديو',type:'url',max:2048}],
   reply:[{key:'body',label:'Comment / reply | التعليق أو الرد',type:'textarea',rows:5,max:4000,required:true}],
-  article:[{key:'title_en',label:'English title | العنوان الإنجليزي',type:'text',max:180},{key:'title_ar',label:'Arabic title | العنوان العربي',type:'text',max:180},{key:'excerpt_en',label:'English summary | الملخص الإنجليزي',type:'textarea',rows:3,max:1200},{key:'excerpt_ar',label:'Arabic summary | الملخص العربي',type:'textarea',rows:3,max:1200},{key:'category',label:'Category | التصنيف',type:'text',max:80},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500}],
+  article:[{key:'title_en',label:'English title | العنوان الإنجليزي',type:'text',max:180},{key:'title_ar',label:'Arabic title | العنوان العربي',type:'text',max:180},{key:'excerpt_en',label:'English summary | الملخص الإنجليزي',type:'textarea',rows:3,max:1200},{key:'excerpt_ar',label:'Arabic summary | الملخص العربي',type:'textarea',rows:3,max:1200},{key:'content_en',label:'Full English article | نص المقال الإنجليزي',type:'rich',rows:12,max:50000},{key:'content_ar',label:'Full Arabic article | نص المقال العربي',type:'rich',rows:12,max:50000},{key:'category',label:'Category | التصنيف',type:'text',max:80},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500}],
   'article comment':[{key:'body',label:'Article comment | تعليق المقال',type:'textarea',rows:5,max:4000,required:true}],
   gallery:[{key:'caption_en',label:'English caption | الوصف الإنجليزي',type:'textarea',rows:3,max:2000},{key:'caption_ar',label:'Arabic caption | الوصف العربي',type:'textarea',rows:3,max:2000},{key:'tags',label:'Tags (comma separated) | الوسوم',type:'tags',max:500},{key:'category',label:'Category | التصنيف',type:'select',options:['photograph','art']}],
   opportunity:[{key:'title',label:'Title | العنوان',type:'text',max:180,required:true},{key:'description',label:'Description | التفاصيل',type:'textarea',rows:6,max:10000,required:true},{key:'opportunity_type',label:'Type | النوع',type:'select',options:['Volunteering','Internship','Scholarship','Event','Competition','Course','Other']},{key:'organization',label:'Organization | الجهة',type:'text',max:180,required:true},{key:'location',label:'Location | المكان',type:'text',max:180,required:true},{key:'external_url',label:'External URL | الرابط الخارجي',type:'url',max:2048},{key:'deadline',label:'Deadline | آخر موعد',type:'date'},{key:'start_date',label:'Start date | تاريخ البداية',type:'date'},{key:'end_date',label:'End date | تاريخ النهاية',type:'date'},{key:'status',label:'Status | الحالة',type:'select',options:['open','closed']}],
@@ -2761,6 +2761,18 @@ const ADMIN_EDITABLE_CONTENT_TABLES={post:'posts',reply:'comments',article:'arti
 function adminEditFieldMarkup(field,row){
   const raw=row?.[field.key],value=Array.isArray(raw)?raw.join(', '):(raw??'');
   const base='id="adminContentEdit_'+field.key+'" maxlength="'+(field.max||500)+'" '+(field.required?'required':'')+' dir="auto"';
+  if(field.type==='rich'){
+    const clean=typeof safeRich==='function'?safeRich(String(value||'')):esc(value);
+    const toolbar='<div class="admin-rich-toolbar" role="toolbar" aria-label="'+esc(field.label)+'">'+
+      '<button type="button" data-admin-rich-field="'+esc(field.key)+'" data-admin-rich-command="bold" aria-label="Bold"><b>B</b></button>'+
+      '<button type="button" data-admin-rich-field="'+esc(field.key)+'" data-admin-rich-command="italic" aria-label="Italic"><i>I</i></button>'+
+      '<button type="button" data-admin-rich-field="'+esc(field.key)+'" data-admin-rich-command="underline" aria-label="Underline"><u>U</u></button>'+
+      '<button type="button" data-admin-rich-field="'+esc(field.key)+'" data-admin-rich-command="insertUnorderedList" aria-label="Bulleted list">• List</button>'+
+      '<button type="button" data-admin-rich-field="'+esc(field.key)+'" data-admin-rich-command="insertOrderedList" aria-label="Numbered list">1. List</button>'+
+      '</div>';
+    return '<label class="field admin-rich-field"><span>'+esc(field.label)+'</span>'+toolbar+
+      '<div id="adminContentEdit_'+field.key+'" class="rich-editor admin-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-max-length="'+(field.max||50000)+'" dir="auto" style="min-height:'+(Math.max(8,field.rows||12)*22)+'px;max-height:440px;overflow:auto;padding:12px;border:1px solid var(--border,#d9e0e8);border-radius:12px;background:var(--surface,#fff)" >'+clean+'</div></label>';
+  }
   if(field.type==='textarea')return '<label class="field"><span>'+esc(field.label)+'</span><textarea '+base+' rows="'+(field.rows||3)+'">'+esc(value)+'</textarea></label>';
   if(field.type==='select')return '<label class="field"><span>'+esc(field.label)+'</span><select '+base+'>'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(value)===option?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select></label>';
   return '<label class="field"><span>'+esc(field.label)+'</span><input type="'+(field.type==='date'?'date':field.type==='url'?'url':'text')+'" '+base+' value="'+esc(field.type==='date'&&value?String(value).slice(0,10):value)+'"></label>';
@@ -2778,15 +2790,34 @@ async function openAdminModerationEditor(type,id){
     :'<p>'+t('No previous admin edits are recorded.','لا توجد تعديلات إدارية سابقة مسجلة.')+'</p>';
   openModal('<div class="modal-head"><div><p class="kicker"><i></i>'+t('Private moderation','مراجعة إدارية خاصة')+'</p><h2>'+t('Edit content','تعديل المحتوى')+'</h2><p>'+t('The author will not receive an edit notification or public edited marker. Changes and reasons are recorded privately for administrators.','صاحب المحتوى لن يصله إشعار بالتعديل ولن تظهر علامة تعديل عامة. يتم حفظ التغييرات وأسبابها في سجل خاص بالأدمن فقط.')+'</p></div><button class="close" data-close>×</button></div><form id="adminContentEditForm">'+fields.map(field=>adminEditFieldMarkup(field,row)).join('')+'<label class="field"><span>'+t('Reason for moderation (required)','سبب التعديل الإداري (مطلوب)')+'</span><textarea id="adminContentEditReason" required minlength="5" maxlength="500" rows="2" dir="auto"></textarea></label><p>'+t('Owner ID, author identity, original publication date, and public edited timestamp stay unchanged.','لن تتغير هوية صاحب المحتوى أو تاريخ النشر الأصلي أو وقت التعديل الظاهر للعامة.')+'</p><div class="modal-actions"><button type="button" class="secondary" data-close>'+t('Cancel','إلغاء')+'</button><button type="submit" class="primary" id="adminContentEditSave">'+t('Save moderation edit','حفظ التعديل الإداري')+'</button></div></form>'+historyMarkup,true);
   const form=$('#adminContentEditForm');if(!form)return;
+  form.querySelectorAll('[data-admin-rich-command]').forEach(button=>button.onclick=()=>{
+    const editor=$('#adminContentEdit_'+button.dataset.adminRichField);
+    if(!editor)return;
+    editor.focus();
+    try{document.execCommand(button.dataset.adminRichCommand,false,null)}catch(_){}
+  });
   form.onsubmit=async event=>{
     event.preventDefault();if(!state.isAdmin||!authUser?.id)return;
     const reason=$('#adminContentEditReason')?.value.trim()||'';
     if(reason.length<5){toast(t('Add a short moderation reason first.','اكتب سببًا مختصرًا للتعديل الإداري أولًا.'));return}
     const changes={};
-    for(const field of fields){const input=$('#adminContentEdit_'+field.key);if(!input)continue;const value=input.value.trim();changes[field.key]=field.type==='tags'?value.split(',').map(item=>item.trim()).filter(Boolean).slice(0,12):value}
+    for(const field of fields){
+      const input=$('#adminContentEdit_'+field.key);if(!input)continue;
+      if(field.type==='rich'){
+        const raw=input.innerHTML||'';
+        if(raw.length>(field.max||50000)){toast(t('The article section is too long.','قسم المقال أطول من الحد المسموح.'));return}
+        changes[field.key]=typeof safeRich==='function'?safeRich(raw):raw;
+      }else{
+        const value=input.value.trim();
+        changes[field.key]=field.type==='tags'?value.split(',').map(item=>item.trim()).filter(Boolean).slice(0,12):value;
+      }
+    }
     const save=$('#adminContentEditSave');if(!save||save.disabled)return;
     save.disabled=true;save.textContent=t('Saving…','جارٍ الحفظ…');
-    const {data,error:editError}=await sb.rpc('admin_moderate_content_edit',{content_type_input:normalizedType,content_id_input:String(id),changes_input:changes,reason_input:reason});
+    const rpcResult=normalizedType==='article'
+      ?await sb.rpc('admin_moderate_article_edit',{article_id_input:Number(id),changes_input:changes,reason_input:reason})
+      :await sb.rpc('admin_moderate_content_edit',{content_type_input:normalizedType,content_id_input:String(id),changes_input:changes,reason_input:reason});
+    const {data,error:editError}=rpcResult;
     if(editError||!data?.updated){toast(editError?safeError(editError,'save this moderation edit'):t('No changes were needed.','لا توجد تغييرات مطلوبة.'));save.disabled=false;save.textContent=t('Save moderation edit','حفظ التعديل الإداري');return}
     closeModal();const updated=data.updated_row||{};
     if(normalizedType==='post'){
