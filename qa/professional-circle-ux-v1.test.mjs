@@ -9,6 +9,7 @@ const html = read('index.html');
 const js = read('scripts/professional-circle-ux-v1.js');
 const css = read('styles/professional-circle-ux-v1.css');
 const sql = read('supabase/migrations/20261204190000_general_circle_study_access.sql');
+const enrollmentSql = read('supabase/migrations/20261204200000_general_circle_login_safeguard.sql');
 
 assert.match(html, /professional-circle-ux-v1\.css/, 'The professional theme stylesheet must be loaded.');
 assert.match(html, /professional-circle-ux-v1\.js/, 'The Circle UX layer must be loaded.');
@@ -26,5 +27,19 @@ assert.match(css, /circle-member-controls select\[data-member-role\]/, 'The role
 assert.match(sql, /auto_join_general_circle_after_profile_insert/, 'New profiles must be auto-enrolled in General Circle.');
 assert.match(sql, /on conflict\(circle_id,user_id\) do nothing/i, 'General Circle membership backfill must be idempotent.');
 assert.match(sql, /study_access_is_neis\(\)/, 'Study access must also be guarded by database policies.');
+assert.match(js, /function safeAvatarUrl/, 'Uploaded profile photo URLs must be resolved before initials fallbacks.');
+assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
+assert.match(js, /window\.circleCreatorAvatar = creatorAvatar/, 'Circle creator cards must reuse the canonical profile initials/photo renderer.');
+assert.match(js, /installGeneralCircleSessionGuard/, 'Loading an authenticated session must attempt General Circle enrollment.');
+assert.match(js, /ensure_general_circle_membership/, 'The session safeguard must call the database membership RPC.');
+assert.match(js, /circle-chat-fullscreen-shell/, 'Fullscreen Circle Chat must use a dedicated fixed overlay shell.');
+assert.match(js, /installRenderStabilityGuard/, 'Fullscreen Circle Chat must survive realtime or focus-triggered render calls.');
+assert.match(css, /grid-template-columns: minmax\(270px, 320px\) minmax\(0, 1fr\)/, 'Fullscreen Circle Chat must use a two-column layout.');
+assert.match(css, /border-radius: 50% !important/, 'User avatar elements must be circular.');
+assert.match(enrollmentSql, /ensure_general_circle_membership/, 'The login RPC must ensure current users are enrolled.');
+assert.match(enrollmentSql, /on conflict\(circle_id,user_id\) do nothing/i, 'The General Circle backfill and triggers must be idempotent.');
+assert.match(enrollmentSql, /after insert on public\.profiles/, 'New profile creation must auto-enroll new users.');
+assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill must preserve account eligibility restrictions.');
+
 
 console.log('Professional Circle UX contract passed.');
