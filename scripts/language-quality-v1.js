@@ -75,7 +75,7 @@ function scan(root=document.body){
  if(!start.querySelectorAll)return;
  start.querySelectorAll('[placeholder],[title],[aria-label],input,textarea,[contenteditable="true"]').forEach(element);
  const boxes=[];if(start.matches?.(UI))boxes.push(start);start.querySelectorAll(UI).forEach(x=>boxes.push(x));
- for(const b of new Set(boxes)){if(excluded(b))continue;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))textNode(n)}
+ for(const b of new Set(boxes)){element(b);if(excluded(b))continue;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))textNode(n)}
 }
 async function accessToken(){if(typeof sb==='undefined'||!sb?.auth?.getSession)return '';const r=await sb.auth.getSession();return r?.data?.session?.access_token||''}
 async function flush(){
