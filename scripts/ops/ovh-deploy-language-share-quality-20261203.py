@@ -245,15 +245,14 @@ def deploy_frontend():
         raise
 
 def main():
-    LOCK.parent.mkdir(parents=True,exist_ok=True)
-    with LOCK.open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
-        deploy_edge()
-        deploy_frontend()
-    print('AI_UI_LOCALIZATION=DEPLOYED')
+    global phase
+    phase='edge_release'
+    deploy_edge()
+    print('AI_UI_LOCALIZATION_BACKEND=DEPLOYED')
     print('CONTEXTUAL_AR_EN_TRANSLATION=ENABLED')
     print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
     print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
+    print('FRONTEND_PUBLISH=OWNED_BY_PUBLIC_PAGES_WORKFLOW')
     print('SOCIAL_PREVIEW_METADATA=DISABLED')
     print('DATABASE_SCHEMA=UNCHANGED')
     print('NON_FRONTEND_SERVICES=UNCHANGED')
