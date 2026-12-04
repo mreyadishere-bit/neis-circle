@@ -39,7 +39,7 @@ assert.ok(index.includes('<link rel="alternate" type="text/plain" href="https://
 assert.ok(about.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The About page must advertise its AI-readable profile.');
 assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/'], 'The sitemap must list only the homepage.');
 assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for slug in ("about","team","privacy")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for About, Team and Privacy.');
-assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document'), 'The deployer must validate the About page and sitemap before and after activation.');
+assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document') && deploy.includes('HIDDEN_PUBLIC_FILE_PRESENT'), 'The deployer must validate the private source copy and keep the public page files removed.');
 assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.includes('get("/sitemap.xml")'), 'The live verifier must check hidden routes and the reduced sitemap.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
@@ -47,7 +47,7 @@ assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https
 assert.doesNotMatch(htmlHead, /name="author"|name="description"|og:description|rel="about"|application\/ld\+json/);
 for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) assert.ok(!index.includes(name), name + ' must stay out of homepage HTML.');
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
-assert.doesNotMatch(publicDescription, forbiddenMetadata, 'Public snippet must not contain technical or excluded wording.');
+assert.doesNotMatch(htmlHead, forbiddenMetadata, 'Homepage metadata must not contain technical or excluded wording.');
 assert.ok(llms.includes('NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).'), 'llms.txt must describe the student-led platform.');
 assert.ok(llms.includes('Creator: NEIS Circle Student Team.'), 'llms.txt must identify the collective student team as creator.');
 assert.ok(llms.includes(aboutCreator), 'llms.txt must include the creator statement.');
@@ -75,7 +75,7 @@ assert.ok(deploy.includes('STAGE/"public/indexnow-key.txt"') && deploy.includes(
 assert.ok(wf.includes('api.indexnow.org/indexnow') && wf.includes('https://neiscircle.site/indexnow-key.txt'), 'The release must notify participating search engines of canonical URLs.');
 assert.ok(deploy.includes('STAGE/"robots.txt"') && deploy.includes('mobile/android/latest.json'), 'The deployer must stage and publish crawler rules and the Android update manifest.');
 assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt') && wf.includes('robots.txt') && wf.includes('mobile/android/latest.json'), 'The workflow must stage llms.txt, robots.txt and the Android manifest.');
-assert.ok(liveVerifier.includes('base + "/llms.txt"') && liveVerifier.includes('PUBLIC_LLMS_TXT=PASS') && liveVerifier.includes('PUBLIC_ROBOTS_TXT=PASS') && liveVerifier.includes('PUBLIC_ANDROID_UPDATE_MANIFEST=PASS'), 'The post-deploy verifier must test public machine-readable resources.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
+assert.ok(liveVerifier.includes('get("/llms.txt")') && liveVerifier.includes('AI_READABLE_PROFILE=PASS') && liveVerifier.includes('ROBOTS_AND_SITEMAP=PASS') && liveVerifier.includes('ANDROID_UPDATE_MANIFEST=PASS'), 'The post-deploy verifier must test public machine-readable resources.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
 assert.match(multi, /toLowerCase\(\)\.includes\('school'\)\?120:100/, 'Institution names must be bounded separately from branch/year values.');
 assert.match(multi, /const ACADEMIC_STATUS_OPTIONS=\[/, 'School grade and university status options must remain selectable.');
