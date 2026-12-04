@@ -28,7 +28,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-language-share-quality
+  group: neis-public-frontend-release
   cancel-in-progress: false
 jobs:
   validate:
@@ -93,7 +93,7 @@ jobs:
             echo 'PINNED_OVH_HOST_KEY_MISSING: OVH_SSH_KNOWN_HOSTS must contain the verified current host key' >&2
             exit 1
           }
-      - name: Stage the AI translator and corrected social image
+      - name: Stage the AI translator only
         env:
           HOST: ${{ secrets.OVH_HOST }}
           RUN_ID: ${{ github.run_id }}
@@ -116,41 +116,32 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/ui-translation-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 '$stage/deploy.py'"
-      - name: Verify localization asset and disabled social preview metadata
+      - name: Verify localization asset while human-facing social previews stay hidden
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from urllib.request import Request,urlopen
-          import re, time, urllib.error
+          from urllib.error import HTTPError
+          import re
           root='https://neiscircle.site'
-          headers={'User-Agent':'facebookexternalhit/1.1','Cache-Control':'no-cache'}
-          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
-          js_match=re.search(r'(scripts/language-quality-v1\.js\?v=ai-contextual-[A-Za-z0-9_-]+)',html)
-          assert js_match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
-          js=urlopen(Request(root+'/'+js_match.group(1),headers={'Cache-Control':'no-cache'}),timeout=25).read().decode('utf8','replace')
-          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-          image='https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055'
-          assert '<meta property="og:image" content="'+image+'">' in html, 'BOYS_OG_IMAGE_MISSING'
-          assert '<meta name="twitter:image" content="'+image+'">' in html, 'BOYS_TWITTER_IMAGE_MISSING'
-          assert '<meta property="og:image:width" content="1491">' in html, 'BOYS_OG_WIDTH_MISSING'
-          assert '<meta property="og:image:height" content="1055">' in html, 'BOYS_OG_HEIGHT_MISSING'
-          request=urllib.request.Request(root+'/assets/share-link/home-boys-original.jpg?v=20261204-boys-original-1491x1055',headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'})
-          image_bytes=None
-          last_error=None
-          for attempt in range(8):
+          headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}
+          def status(path):
               try:
-                  with urlopen(request,timeout=25) as response:
-                      image_bytes=response.read()
-                      assert response.status==200 and response.headers.get('Content-Type','').startswith('image/jpeg')
-                      assert image_bytes[:3]==bytes([255,216,255]), 'BOYS_JPEG_INVALID'
-                  break
-              except (urllib.error.URLError,TimeoutError,ConnectionError,OSError) as error:
-                  last_error=error
-                  if attempt==7:
-                      raise
-                  print('BOYS_IMAGE_FETCH_RETRY='+str(attempt+1)+'_'+type(error).__name__)
-                  time.sleep(2)
-          assert image_bytes is not None, 'BOYS_IMAGE_FETCH_FAILED_'+str(last_error)
+                  with urlopen(Request(root+path,headers=headers),timeout=20) as response:
+                      return response.status
+              except HTTPError as error:
+                  return error.code
+          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
+          assert 'property="og:image"' not in html and 'name="twitter:image"' not in html
+          assert 'home-boys-original.jpg' not in html
+          match=re.search(r'(scripts/language-quality-v1\\.js\\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+))',html)
+          assert match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
+          js=urlopen(Request(root+'/'+match.group(1),headers=headers),timeout=25).read().decode('utf8','replace')
+          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
+          for route in ('/about','/team','/privacy','/assets/share-link/home-boys-original.jpg'):
+              actual=status(route)
+              assert actual==404, ('HIDDEN_PUBLIC_RESOURCE',route,actual)
           print('AI_LOCALIZATION_ASSET=PASS')
-          print('HOMEPAGE_BOYS_SOCIAL_PREVIEW=PRESERVED_1491x1055')
+          print('HOMEPAGE_SOCIAL_PREVIEW=DISABLED')
+          print('HIDDEN_PUBLIC_RESOURCES=404')
           PY
