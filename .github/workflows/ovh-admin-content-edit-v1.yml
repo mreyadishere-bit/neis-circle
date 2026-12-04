@@ -36,9 +36,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned OVH SSH
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          KEY: \${{ secrets.OVH_SSH_KEY }}
-          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
@@ -48,9 +48,9 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Stage migration for rolled-back database dry run
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
@@ -59,9 +59,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204130000_admin_content_edit_audit.sql "$target:$stage/20261204130000_admin_content_edit_audit.sql"
       - name: Validate SQL and permissions in a rolled-back transaction
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 - --dry-run-db" < scripts/ops/ovh-deploy-admin-content-edit-v1.py
@@ -75,9 +75,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure pinned OVH SSH
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          KEY: \${{ secrets.OVH_SSH_KEY }}
-          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
@@ -87,9 +87,9 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Stage protected database migration
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
@@ -98,9 +98,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204130000_admin_content_edit_audit.sql "$target:$stage/20261204130000_admin_content_edit_audit.sql"
       - name: Apply additive admin edit RPC and private audit table
         env:
-          HOST: \${{ secrets.OVH_HOST }}
-          RUN_ID: \${{ github.run_id }}
-          ATTEMPT: \${{ github.run_attempt }}
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 -" < scripts/ops/ovh-deploy-admin-content-edit-v1.py
