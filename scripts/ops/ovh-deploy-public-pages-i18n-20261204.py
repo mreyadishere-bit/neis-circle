@@ -245,9 +245,9 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-circle-header-owner-v2',
+                'scripts/05-social.js?v=20261204-circle-banner-upload-fix-v1',
                 'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
-                'scripts/06-image-editor.js?v=18.5-circle-banner-crop',
+                'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4',
                 'styles/app.css?v=20261204-circle-header-owner-v2',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
