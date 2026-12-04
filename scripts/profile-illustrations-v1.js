@@ -82,7 +82,7 @@
    renderPicker();
    modal.querySelector('[data-avatar-search]').focus();
  }
- window.NEISIllustrations={openPicker};
+ window.NEISIllustrations={openPicker,isApprovedAvatar:authorized};
  document.addEventListener('click',async e=>{
    if(e.target.closest('[data-edit-illustration]')){openPicker();return}
    const root=e.target.closest('#neisIllustrationPicker');if(!root)return;
