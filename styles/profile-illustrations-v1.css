@@ -78,3 +78,16 @@
  .circle-message .avatar.neis-illustrated-avatar,
  .chat-head .avatar.neis-illustrated-avatar {flex-shrink:0}
 }
+
+/* Image avatars must never inherit the theme-filled initials background. */
+.avatar.neis-illustrated-avatar,
+.neis-illustrated-avatar {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.avatar.neis-illustrated-avatar>img,
+.neis-illustrated-avatar>img {
+  background:transparent!important;
+  object-fit:contain;
+}
