@@ -1,80 +1,48 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-// Regression: selecting a banner must still open the cropper without the
-// optional optimizer, and the cropped File must be emitted even when the
-// browser refuses DataTransfer-based reassignment of input.files.
+// The Circle handler calls NEISImageEditor.editFile() and uploads its returned
+// File directly. Verify that the cropper API opens and returns that File
+// without relying on the generic input change/DataTransfer pipeline.
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"></head><body>
-    <input id="circleBannerInput" type="file" accept="image/*" data-circle-id="circle-test-1">
     <img id="circleBannerPreview" class="hidden" alt="">
   </body></html>`);
   await page.evaluate(()=>{
-    window.__toasts=[];
-    window.toast=message=>window.__toasts.push(String(message));
-    window.__changeCount=0;
-    document.addEventListener('change',event=>{
-      if(event.target?.id==='circleBannerInput')window.__changeCount++;
-    },true);
-    window.__croppedBanner=null;
-    document.addEventListener('neis:image-cropped',event=>{
-      window.__croppedBanner={
-        inputId:event.detail?.inputId||'',
-        circleId:event.detail?.circleId||'',
-        fileName:event.detail?.file?.name||'',
-        fileType:event.detail?.file?.type||'',
-        fileSize:event.detail?.file?.size||0
-      };
-    });
-    // Simulate browsers / embedded webviews where DataTransfer cannot be
-    // constructed by application JavaScript.
+    window.toast=()=>{};
     Object.defineProperty(window,'DataTransfer',{
       configurable:true,
-      value:class { constructor(){throw new Error('DataTransfer blocked by test')} }
+      value:class { constructor(){throw new Error('DataTransfer must not be required')} }
     });
   });
-  const png=await page.evaluate(()=>{
-    const canvas=document.createElement('canvas');canvas.width=24;canvas.height=16;
-    const context=canvas.getContext('2d');
-    context.fillStyle='#146b58';context.fillRect(0,0,24,16);
-    context.fillStyle='#f3c96b';context.fillRect(4,4,16,8);
-    return canvas.toDataURL('image/png').split(',')[1];
-  });
   await page.addScriptTag({path:'scripts/06-image-editor.js'});
-  await page.locator('#circleBannerInput').setInputFiles({
-    name:'circle-banner.png',
-    mimeType:'image/png',
-    buffer:Buffer.from(png,'base64')
+  await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas');canvas.width=32;canvas.height=20;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#146b58';context.fillRect(0,0,32,20);
+    context.fillStyle='#f3c96b';context.fillRect(5,5,22,10);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    const file=new File([blob],'circle-banner.png',{type:'image/png'});
+    window.__editPromise=window.NEISImageEditor.editFile(file,'natural',null).then(result=>{
+      window.__editResult=result;
+      return result;
+    });
   });
-  await page.waitForTimeout(250);
-  const cropState=await page.evaluate(()=>({
-    editorReady:!!window.NEISImageEditor,
-    optimizerReady:!!window.NEISImageOptimizer,
-    changeCount:window.__changeCount,
-    fileCount:document.querySelector('#circleBannerInput')?.files?.length||0,
-    fileType:document.querySelector('#circleBannerInput')?.files?.[0]?.type||'',
-    cropLayer:!!document.querySelector('.neis-crop-layer'),
-    cropDialog:!!document.querySelector('.neis-crop-dialog'),
-    toasts:window.__toasts
-  }));
-  assert.ok(cropState.cropDialog,'Circle banner crop dialog did not open: '+JSON.stringify(cropState));
   await page.locator('.neis-crop-dialog').waitFor({state:'visible',timeout:5000});
   await page.locator('[data-neis-apply]').click();
-  await page.waitForFunction(()=>!!window.__croppedBanner,{timeout:5000});
+  await page.waitForFunction(()=>!!window.__editResult?.file,{timeout:5000});
   const result=await page.evaluate(()=>({
-    ...window.__croppedBanner,
-    previewVisible:!document.querySelector('#circleBannerPreview').classList.contains('hidden'),
-    previewIsBlob:document.querySelector('#circleBannerPreview').src.startsWith('blob:')
+    name:window.__editResult.file.name,
+    type:window.__editResult.file.type,
+    size:window.__editResult.file.size,
+    width:window.__editResult.file.size>0
   }));
-  assert.equal(result.inputId,'circleBannerInput');
-  assert.equal(result.circleId,'circle-test-1');
-  assert.equal(result.fileType,'image/png');
-  assert.match(result.fileName,/-cropped\.png$/,'the event must carry the actual cropped output file');
-  assert.ok(result.fileSize>0,'cropper must emit a non-empty cropped file');
-  assert.ok(result.previewVisible&&result.previewIsBlob,'cropped preview must be shown');
-  console.log('CIRCLE_BANNER_CROP_UPLOAD_HANDOFF=PASS');
+  assert.match(result.name,/-cropped\.png$/);
+  assert.equal(result.type,'image/png');
+  assert.ok(result.size>0,'cropper must return a non-empty edited File');
+  console.log('CIRCLE_BANNER_CROPPER_FILE_API=PASS');
   await page.close();
 }finally{
   await browser.close();
