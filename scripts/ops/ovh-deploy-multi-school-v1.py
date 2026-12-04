@@ -28,33 +28,18 @@ def sql(statement):
 
 def validate_public_metadata(document):
     head=document.split("</head>",1)[0]
-    description="NEIS Circle is an independent student community platform built for Nile Egyptian International Schools (NEIS) students to connect, join interest-based circles, share articles, and collaborate."
-    author_meta='<meta name="author" content="NEIS Circle Student Team" />'
-    tags=['<meta name="description" content="'+description+'">','<meta property="og:description" content="'+description+'">','<meta name="twitter:description" content="'+description+'">',author_meta]
-    if any(tag not in head for tag in tags): raise RuntimeError("PUBLIC_SEO_META_CONTRACT_FAILED")
-    marker='<script type="application/ld+json">'
-    if head.count(marker)!=1: raise RuntimeError("JSON_LD_SCRIPT_CONTRACT_FAILED")
-    schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
-    graph=schema.get("@graph",[])
-    organization=next((item for item in graph if item.get("@type")=="Organization"),None)
-    website=next((item for item in graph if item.get("@type")=="WebSite"),None)
-    creator=next((item for item in graph if item.get("@type")=="Organization" and item.get("@id")=="https://neiscircle.site/#student-team"),None)
-    about_page=next((item for item in graph if item.get("@type")=="AboutPage" and item.get("@id")=="https://neiscircle.site/about#webpage"),None)
-    if not organization or not website or organization.get("name")!="NEIS Students Sadat Branch": raise RuntimeError("JSON_LD_ENTITIES_CONTRACT_FAILED")
-    names=["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]
-    members=organization.get("member",[])
-    if [m.get("name") for m in members]!=names or any(m.get("jobTitle")!="Administrator" for m in members): raise RuntimeError("JSON_LD_ADMIN_MEMBERS_CONTRACT_FAILED")
-    if not creator or creator.get("name")!="NEIS Circle Student Team" or website.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_CREATOR_TEAM_CONTRACT_FAILED")
-    if not website or website.get("name")!="NEIS Circle" or website.get("url")!="https://neiscircle.site/" or website.get("publisher")!={"@id":organization.get("@id")} or website.get("maintainer")!={"@id":organization.get("@id")}: raise RuntimeError("JSON_LD_ORGANIZATION_LINK_CONTRACT_FAILED")
-    if not about_page or website.get("hasPart")!={"@id":about_page.get("@id")} or about_page.get("isPartOf")!={"@id":website.get("@id")} or about_page.get("creator")!={"@id":creator.get("@id")}: raise RuntimeError("JSON_LD_ABOUT_LINK_CONTRACT_FAILED")
-    if '<link rel="about" href="https://neiscircle.site/about">' not in head or '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head: raise RuntimeError("HOMEPAGE_ABOUT_LINK_CONTRACT_FAILED")
-    if '<a href="/about" rel="help">About NEIS Circle</a>' not in document: raise RuntimeError("HOMEPAGE_CRAWLABLE_ABOUT_ANCHOR_MISSING")
-    website_description=website.get("description","")
-    for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]:
-        if feature not in website_description: raise RuntimeError("JSON_LD_FEATURE_CONTRACT_FAILED:"+feature)
-    public_text=" ".join([description,website_description,organization.get("description","")]).lower()
-    excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification"]
-    if any(term in public_text for term in excluded): raise RuntimeError("PUBLIC_SEO_EXCLUSION_CONTRACT_FAILED")
+    if '<title>NEIS Circle</title>' not in head:
+        raise RuntimeError("HOMEPAGE_TITLE_CONTRACT_FAILED")
+    if '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' not in head:
+        raise RuntimeError("HOMEPAGE_AI_PROFILE_LINK_MISSING")
+    hidden_markers=['publicSeoFallback','public-seo-','home-boys-original.jpg',
+        'href="/about"','href="/team"','href="/privacy"',
+        'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled']
+    if any(marker in document for marker in hidden_markers):
+        raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
+    if any(marker in head for marker in ['name="author"','name="description"','og:description','rel="about"','application/ld+json']):
+        raise RuntimeError("HOMEPAGE_PUBLIC_SEO_METADATA_REMAINS")
+
 
 def validate_llms_document(content):
     required=[
@@ -62,26 +47,37 @@ def validate_llms_document(content):
       "Creator: NEIS Circle Student Team.",
       "NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.",
       "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS).",
-      "Official About page: https://neiscircle.site/about",
-      "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled."
+      "NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.",
+      "AI-readable project profile: https://neiscircle.site/llms.txt"
     ]
-    if any(value not in content for value in required): raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
+    if any(value not in content for value in required):
+        raise RuntimeError("LLMS_TXT_CONTRACT_FAILED")
+    if any(route in content for route in [
+        "https://neiscircle.site/about","https://neiscircle.site/team","https://neiscircle.site/privacy"
+    ]):
+        raise RuntimeError("LLMS_HIDDEN_PAGE_REFERENCE_REMAINS")
     for feature in ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]:
-        if feature not in content: raise RuntimeError("LLMS_TXT_FEATURE_CONTRACT_FAILED:"+feature)
+        if feature not in content:
+            raise RuntimeError("LLMS_TXT_FEATURE_CONTRACT_FAILED:"+feature)
     excluded=["github","repository","database","backend","google sign-in","login wall","phone number verification"]
-    if any(term in content.lower() for term in excluded): raise RuntimeError("LLMS_TXT_EXCLUSION_CONTRACT_FAILED")
+    if any(term in content.lower() for term in excluded):
+        raise RuntimeError("LLMS_TXT_EXCLUSION_CONTRACT_FAILED")
+
 
 def validate_robots_document(content):
     normalized=content.replace("\r\n","\n").strip()
     groups=[group for group in normalized.split("\n\n") if group.startswith("User-agent:")]
-    if not groups: raise RuntimeError("ROBOTS_CRAWLER_CONTRACT_FAILED")
+    if not groups:
+        raise RuntimeError("ROBOTS_CRAWLER_CONTRACT_FAILED")
     required=["Allow: /","Allow: /llms.txt","Allow: /public/llms.txt","Disallow: /login","Disallow: /signin","Disallow: /auth","Disallow: /api"]
     for group in groups:
-        if any(rule not in group for rule in required): raise RuntimeError("ROBOTS_ROUTE_CONTRACT_FAILED:"+group.splitlines()[0])
+        if any(rule not in group for rule in required):
+            raise RuntimeError("ROBOTS_ROUTE_CONTRACT_FAILED:"+group.splitlines()[0])
     for bot in ["Googlebot","Bingbot","GPTBot","OAI-SearchBot","ChatGPT-User","ClaudeBot","Claude-SearchBot","Claude-User","PerplexityBot","Perplexity-User","Applebot","Meta-WebIndexer","Meta-ExternalFetcher"]:
-        if "User-agent: "+bot not in normalized: raise RuntimeError("ROBOTS_BOT_CONTRACT_FAILED:"+bot)
-    if "Sitemap: https://neiscircle.site/sitemap.xml" not in normalized: raise RuntimeError("ROBOTS_SITEMAP_CONTRACT_FAILED")
-
+        if "User-agent: "+bot not in normalized:
+            raise RuntimeError("ROBOTS_BOT_CONTRACT_FAILED:"+bot)
+    if "Sitemap: https://neiscircle.site/sitemap.xml" not in normalized:
+        raise RuntimeError("ROBOTS_SITEMAP_CONTRACT_FAILED")
 
 def validate_about_document(content):
     canonical='<link rel="canonical" href="https://neiscircle.site/about">'
@@ -121,61 +117,68 @@ def validate_public_sitemap(content):
     except ET.ParseError as error:
         raise RuntimeError("SITEMAP_XML_INVALID") from error
     locations=[element.text for element in root.iter() if element.tag.endswith("}loc")]
-    if locations.count("https://neiscircle.site/")!=1 or locations.count("https://neiscircle.site/about")!=1: raise RuntimeError("SITEMAP_REQUIRED_URLS_MISSING")
-    if "https://neiscircle.site/about.html" in locations: raise RuntimeError("SITEMAP_OLD_ABOUT_URL_PRESENT")
-    for loc in ["https://neiscircle.site/","https://neiscircle.site/about"]:
-        url_node=next((node for node in root if any(child.tag.endswith("}loc") and child.text==loc for child in node)),None)
-        if url_node is None or not any(child.tag.endswith("}lastmod") and child.text=="2026-12-02" for child in url_node): raise RuntimeError("SITEMAP_LASTMOD_MISSING:"+loc)
+    if locations!=["https://neiscircle.site/"]:
+        raise RuntimeError("SITEMAP_MUST_ONLY_LIST_HOMEPAGE")
 
 
 def patch_about_caddy_routes(config):
     site_marker="neiscircle.site, www.neiscircle.site {"
-    if config.count(site_marker)!=1: raise RuntimeError("ABOUT_CADDY_SITE_BLOCK_AMBIGUOUS")
+    if config.count(site_marker)!=1:
+        raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_AMBIGUOUS")
     site_start=config.index(site_marker)
     site_end=config.find("\n}\n",site_start)
-    if site_end<0: raise RuntimeError("ABOUT_CADDY_SITE_BLOCK_UNTERMINATED")
-    site=config[site_start:site_end]
-    routes=[
-        ("about","  handle /about {\n    rewrite * /about.html\n    file_server\n  }"),
-        ("html","  handle /about.html {\n    redir /about 301\n  }"),
-        ("slash","  handle /about/ {\n    redir /about 301\n  }")
-    ]
-    direct_routes=["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]
-    if all(route in site for route in direct_routes): return config
-    if any(route in site for route in direct_routes) or any(route in site for _,route in routes):
-        raise RuntimeError("ABOUT_CADDY_ROUTE_PARTIALLY_CONFIGURED")
-    lines=site.splitlines(True)
-    fallback_index=None
-    fallback_indent=None
-    for index in range(len(lines)-1,-1,-1):
+    if site_end<0:
+        raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_UNTERMINATED")
+    before=config[:site_start]
+    section=config[site_start:site_end]
+    after=config[site_end:]
+    lines=section.splitlines()
+    cleaned=[]
+    index=0
+    while index<len(lines):
         line=lines[index]
-        if line.strip()!="handle {": continue
-        indent=len(line)-len(line.lstrip())
-        for end in range(index+1,len(lines)):
-            closing=lines[end]
-            if closing.strip()=="}" and len(closing)-len(closing.lstrip())==indent:
-                block="".join(lines[index:end+1])
-                if "try_files " in block and "/index.html" in block and "file_server" in block:
-                    fallback_index=index
-                    fallback_indent=indent
-                break
-        if fallback_index is not None: break
-    if fallback_index is not None:
-        indent=" "*fallback_indent
-        route_text="".join(
-            indent+block.replace("\n", "\n"+indent) + "\n"
-            for _,block in routes
-        )
-        lines.insert(fallback_index,route_text)
-        updated_site="".join(lines)
-    else:
-        root_line="  root * /srv/neis-circle"
-        if site.count(root_line)!=1 or "try_files " not in site or "file_server" not in site:
-            raise RuntimeError("ABOUT_CADDY_FALLBACK_LAYOUT_UNSUPPORTED")
-        route_text="  redir /about.html /about 301\n  redir /about/ /about 301\n  rewrite /about /about.html\n"
-        updated_site=site.replace(root_line,root_line+"\n"+route_text.rstrip("\n"),1)
-    if updated_site==site: raise RuntimeError("ABOUT_CADDY_ROUTE_PATCH_NOOP")
-    return config[:site_start]+updated_site+config[site_end:]
+        stripped=line.strip()
+        route=re.match(r"^(?:handle|handle_path)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)",stripped)
+        redirect=re.match(r"^(?:rewrite|redir)\s+/(about|team|privacy)(?:\*|\.html|/|\s|$)",stripped)
+        if redirect:
+            index+=1
+            continue
+        if route:
+            depth=line.count("{")-line.count("}")
+            index+=1
+            while depth>0 and index<len(lines):
+                depth+=lines[index].count("{")-lines[index].count("}")
+                index+=1
+            continue
+        cleaned.append(line)
+        index+=1
+    fallback=None
+    for index,line in enumerate(cleaned):
+        if line.strip()!="handle {":
+            continue
+        depth=line.count("{")-line.count("}")
+        end=index+1
+        while depth>0 and end<len(cleaned):
+            depth+=cleaned[end].count("{")-cleaned[end].count("}")
+            end+=1
+        block="\n".join(cleaned[index:end])
+        if "try_files " in block and "/index.html" in block and "file_server" in block:
+            fallback=index
+            break
+    if fallback is None:
+        raise RuntimeError("PUBLIC_CADDY_FALLBACK_NOT_FOUND")
+    indent=re.match(r"^\s*",cleaned[fallback]).group(0)
+    handlers=[]
+    for slug in ("about","team","privacy"):
+        handlers.extend([indent+"handle /"+slug+"* {",indent+"    respond 404",indent+"}"])
+    cleaned[fallback:fallback]=handlers
+    updated=before+"\n".join(cleaned)+after
+    if updated==config:
+        raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP")
+    for slug in ("about","team","privacy"):
+        if "handle /"+slug+"* {" not in updated or "respond 404" not in updated:
+            raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_MISSING:"+slug)
+    return updated
 
 
 def patch_auth_profile(path):
@@ -234,8 +237,7 @@ def main():
     validate_public_metadata(html)
     android_manifest=json.loads((STAGE/"mobile/android/latest.json").read_text())
     if not isinstance(android_manifest.get("tag_name"),str) or not isinstance(android_manifest.get("assets"),list): raise RuntimeError("ANDROID_UPDATE_MANIFEST_CONTRACT_FAILED")
-    author_meta='<meta name="author" content="NEIS Circle Student Team" />'
-    if author_meta not in html or 'type="application/ld+json"' not in html or any(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]): raise RuntimeError("ADMIN_METADATA_CONTRACT_FAILED")
+    validate_public_metadata(html)
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
     raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -308,8 +310,9 @@ def main():
         print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
     tmp=Path(str(target)+".building")
     shutil.copytree(source,tmp)
+    for hidden_page in ("about.html","team.html","privacy.html"):
+        (tmp/hidden_page).unlink(missing_ok=True)
     shutil.copy2(STAGE/"index.html",tmp/"index.html")
-    shutil.copy2(STAGE/"about.html",tmp/"about.html")
     shutil.copy2(STAGE/"sitemap.xml",tmp/"sitemap.xml")
     shutil.copy2(STAGE/"robots.txt",tmp/"robots.txt")
     (tmp/"mobile/android").mkdir(parents=True,exist_ok=True)
@@ -374,17 +377,17 @@ def main():
         live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
         live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
-        live_about=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/about.html"])
         live_sitemap=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/sitemap.xml"])
         live_caddy=run(DOCKER+["exec",cid,"cat","/etc/caddy/Caddyfile"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
-        validate_about_document(live_about)
         validate_public_sitemap(live_sitemap)
-        required_about_routes=["redir /about.html /about 301","redir /about/ /about 301","rewrite /about /about.html"]
-        if any(route not in live_caddy for route in required_about_routes):
-            route_lines=[line.strip() for line in live_caddy.splitlines() if any(token in line for token in ["about","redir","rewrite","try_files","root * /srv/neis-circle"])]
-            print("LIVE_ABOUT_CADDY_ROUTE_LINES="+repr(route_lines))
-            raise RuntimeError("LIVE_ABOUT_CADDY_ROUTE_VERIFY_FAILED")
+        required_hidden_routes=[f"handle /{slug}* {{" for slug in ("about","team","privacy")]
+        if any(route not in live_caddy for route in required_hidden_routes) or live_caddy.count("respond 404")<3:
+            raise RuntimeError("LIVE_PUBLIC_PAGE_404_ROUTE_VERIFY_FAILED")
+        for hidden_page in ("about.html","team.html","privacy.html"):
+            exists=subprocess.run(DOCKER+["exec",cid,"sh","-c","test ! -e /srv/neis-circle/"+hidden_page],capture_output=True,timeout=20)
+            if exists.returncode:
+                raise RuntimeError("LIVE_HIDDEN_PUBLIC_FILE_PRESENT:"+hidden_page)
         validate_public_metadata(live_html)
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
