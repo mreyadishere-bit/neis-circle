@@ -716,31 +716,44 @@ html[dir="rtl"] .circle-chat-fullscreen-main {
 }
 
 
+
 /* Every initials-only identity marker uses the selected theme primary. */
-:where(.avatar,.mini-avatar,.circle-card-owner-initials,.main-admin-avatar,
-       .article-share-avatar,.amd-avatar,.livekit-person-avatar,
-       .livekit-preview-avatar,.livekit-floating-placeholder,
-       .neis-connect-avatar,.neis-invite-avatar):not(:has(img)) {
+:is(.avatar,.mini-avatar,.circle-card-owner-initials,.main-admin-avatar,
+    .article-share-avatar,.amd-avatar,.livekit-person-avatar,
+    .livekit-preview-avatar,.livekit-floating-placeholder,.neis-connect-avatar,
+    .neis-invite-avatar,.st-avatar):not(:has(img)),
+#mainAdminRoles .main-admin-avatar,
+#neisAuthStudio .st-avatar,
+#view .amd-avatar,
+.neis-games-overlay .neis-connect-avatar,
+#view .neis-invite-avatar {
   background: var(--primary) !important;
   color: var(--accent-contrast, var(--on-accent, #fff)) !important;
   border-color: color-mix(in srgb, var(--primary) 62%, var(--card)) !important;
 }
 /* Any avatar wrapper containing an image stays transparent, including outer wrappers. */
-:where(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
-       .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
-       .profile-avatar-circular,.user-avatar,.main-admin-avatar,
-       .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
-       .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar):has(img) {
+:is(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
+    .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
+    .profile-avatar-circular,.user-avatar,.main-admin-avatar,
+    .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
+    .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar,
+    .st-avatar):has(img),
+#topAvatar:has(img),
+#railAvatar:has(img) {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
-:where(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
-       .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
-       .profile-avatar-circular,.user-avatar,.main-admin-avatar,
-       .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
-       .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar):has(img) img {
+:is(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
+    .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
+    .profile-avatar-circular,.user-avatar,.main-admin-avatar,
+    .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
+    .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar,
+    .st-avatar):has(img) img,
+#topAvatar:has(img) img,
+#railAvatar:has(img) img,
+.neis-avatar-preview img {
   background: transparent !important;
 }
