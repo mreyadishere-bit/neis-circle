@@ -113,13 +113,21 @@ $$;
 create index if not exists gallery_items_upload_batch_idx
   on public.gallery_items(upload_batch_id,approved);
 
--- The requested Gallery approval event must actually notify other members.
--- Enable its in-app channel by default while preserving the existing email preference.
-insert into public.notification_broadcast_settings(event_key,site_enabled,email_enabled)
-values('new_gallery',true,false)
-on conflict(event_key) do update
-  set site_enabled=true,
-      updated_at=now();
+-- The live database may predate the optional broadcast-settings matrix.
+-- If present, enable its in-app Gallery channel and preserve the email preference.
+-- If absent, the trigger below defaults to in-app notifications and no email.
+do $gallery_notification_setting$
+begin
+  if to_regclass('public.notification_broadcast_settings') is not null then
+    execute $statement$
+      insert into public.notification_broadcast_settings(event_key,site_enabled,email_enabled)
+      values('new_gallery',true,false)
+      on conflict(event_key) do update
+        set site_enabled=true,updated_at=now()
+    $statement$;
+  end if;
+end
+$gallery_notification_setting$;
 
 -- One broadcast for the whole batch, only after every expected row exists and
 -- every image in that batch has been approved/live in Gallery.
@@ -174,12 +182,20 @@ begin
     v_message:=v_uploader_name||' uploaded '||v_expected::text||' images to the gallery';
   end if;
 
-  select s.site_enabled,s.email_enabled
-    into site_on,email_on
-  from public.notification_broadcast_settings s
-  where s.event_key='new_gallery';
+  -- Enable in-app notices by default. Honor the site's broadcast matrix if
+  -- this optional table exists, but do not fail Gallery approval if it does not.
+  site_on:=true;
+  email_on:=false;
+  if to_regclass('public.notification_broadcast_settings') is not null then
+    execute
+      'select site_enabled,email_enabled from public.notification_broadcast_settings where event_key=$1'
+      into site_on,email_on
+      using 'new_gallery';
+    site_on:=coalesce(site_on,true);
+    email_on:=coalesce(email_on,false);
+  end if;
 
-  if coalesce(site_on,false) then
+  if site_on then
     insert into public.notifications(user_id,actor_id,type,title,body,entity_type,entity_id,route)
     select p.id,new.author_id,'new_gallery','New gallery upload',left(v_message,180),
            'gallery_batch',v_batch_id::text,'gallery'
