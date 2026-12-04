@@ -1,5 +1,5 @@
 /* NEIS Circle v14 — targeted navigation, header and discussion corrections. */
-:root{--avatar-purple:#7357e8;--chrome-control:40px;--chrome-icon:18px}
+:root{--chrome-control:40px;--chrome-icon:18px}
 
 /* Desktop rail: one continuous tool list, including Settings. */
 .rail{padding-block:18px;gap:14px}
@@ -19,7 +19,7 @@
 .top-actions .round-btn[data-action="language"]{font-size:11px;letter-spacing:.02em}
 .top-actions .round-btn[data-action="theme"]{font-size:17px}
 .top-actions .round-btn svg{width:var(--chrome-icon);height:var(--chrome-icon)}
-.top-actions #topAvatar{border:1px solid color-mix(in srgb,var(--avatar-purple) 42%,var(--line));background:var(--avatar-purple);color:#fff;font-size:11px;font-weight:800}
+.top-actions #topAvatar{border:1px solid color-mix(in srgb,var(--primary,var(--accent)) 42%,var(--line));background:var(--primary,var(--accent));color:var(--accent-contrast,var(--on-accent,#fff));font-size:11px;font-weight:800}
 
 /* Thread hierarchy: independent surfaces and deliberate spacing at every depth. */
 .reply-tree{display:grid;gap:18px}
