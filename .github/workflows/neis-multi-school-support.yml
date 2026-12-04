@@ -22,6 +22,12 @@ on:
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
+      - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
+      - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
+      - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
+      - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
+      - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
+      - '.github/workflows/ovh-restore-home-boys-original-ratio-20261203.yml'
       - 'scripts/desktop-hover-rail-v1.js'
       - '.github/workflows/neis-multi-school-support.yml'
   push:
@@ -67,6 +73,8 @@ jobs:
           node --check scripts/admin-members-directory-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
           python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-deploy-language-share-quality-20261203.py
+          python3 -m py_compile scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: verify
