@@ -12,7 +12,12 @@ try{
     <img id="circleBannerPreview" class="hidden" alt="">
   </body></html>`);
   await page.evaluate(()=>{
-    window.toast=()=>{};
+    window.__toasts=[];
+    window.toast=message=>window.__toasts.push(String(message));
+    window.__changeCount=0;
+    document.addEventListener('change',event=>{
+      if(event.target?.id==='circleBannerInput')window.__changeCount++;
+    },true);
     window.__croppedBanner=null;
     document.addEventListener('neis:image-cropped',event=>{
       window.__croppedBanner={
@@ -43,6 +48,18 @@ try{
     mimeType:'image/png',
     buffer:Buffer.from(png,'base64')
   });
+  await page.waitForTimeout(250);
+  const cropState=await page.evaluate(()=>({
+    editorReady:!!window.NEISImageEditor,
+    optimizerReady:!!window.NEISImageOptimizer,
+    changeCount:window.__changeCount,
+    fileCount:document.querySelector('#circleBannerInput')?.files?.length||0,
+    fileType:document.querySelector('#circleBannerInput')?.files?.[0]?.type||'',
+    cropLayer:!!document.querySelector('.neis-crop-layer'),
+    cropDialog:!!document.querySelector('.neis-crop-dialog'),
+    toasts:window.__toasts
+  }));
+  assert.ok(cropState.cropDialog,'Circle banner crop dialog did not open: '+JSON.stringify(cropState));
   await page.locator('.neis-crop-dialog').waitFor({state:'visible',timeout:5000});
   await page.locator('[data-neis-apply]').click();
   await page.waitForFunction(()=>!!window.__croppedBanner,{timeout:5000});
