@@ -693,3 +693,23 @@ html[dir="rtl"] .circle-chat-fullscreen-main {
   border:0!important;
   box-shadow:none!important;
 }
+
+/* Higher-specificity profile/chat layouts must also stay transparent for images. */
+.profile-hero .avatar.neis-illustrated-avatar,
+.chat-head .avatar.neis-illustrated-avatar,
+.circle-message .avatar.neis-illustrated-avatar,
+.profile-hero .avatar.neis-uploaded-avatar,
+.chat-head .avatar.neis-uploaded-avatar,
+.circle-message .avatar.neis-uploaded-avatar {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.profile-hero .avatar.neis-illustrated-avatar>img,
+.chat-head .avatar.neis-illustrated-avatar>img,
+.circle-message .avatar.neis-illustrated-avatar>img,
+.profile-hero .avatar.neis-uploaded-avatar>img,
+.chat-head .avatar.neis-uploaded-avatar>img,
+.circle-message .avatar.neis-uploaded-avatar>img {
+  background:transparent!important;
+}
