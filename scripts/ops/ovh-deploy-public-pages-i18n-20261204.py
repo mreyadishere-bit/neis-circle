@@ -179,9 +179,10 @@ def _deploy():
  need(locations==['https://neiscircle.site/','https://neiscircle.site/ai.html'],
       'SITEMAP_MUST_LIST_HOMEPAGE_AND_AI_PROFILE_ONLY')
  ai=staged['ai.html'].read_text()
- for marker in ('<title>NEIS Circle — AI Project Profile</title>',
+ for marker in ('<title>NEIS Circle Egypt | Student Community Platform for Nile Egyptian International Schools</title>',
                 'What is NEIS Circle?', 'Who created NEIS Circle?',
-                'NEIS Circle Student Team', 'https://neiscircle.site/llms.txt'):
+                'NEIS Circle Student Team', 'https://neiscircle.site/llms.txt',
+                'Which NEIS does NEIS Circle refer to?', 'https://neis.ng/'):
   need(marker in ai,'AI_HTML_PROFILE_INCOMPLETE_'+marker[:40])
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad',
                 'Reham Khaled','/about','/team','/privacy'):
@@ -190,7 +191,8 @@ def _deploy():
  public_llms=staged['public/llms.txt'].read_text()
  need(llms==public_llms,'LLMS_COPIES_MISMATCH')
  need('NEIS Circle Student Team' in llms and 'Eyad Ahmed' in llms and
-      'AI-readable project profile: https://neiscircle.site/llms.txt' in llms,
+      'AI-readable project profile: https://neiscircle.site/llms.txt' in llms and
+      'Nigerian Election Intelligence System' in llms and 'https://neis.ng/' in llms,
       'LLMS_PROFILE_INCOMPLETE')
  for route in ('https://neiscircle.site/about','https://neiscircle.site/team','https://neiscircle.site/privacy'):
   need(route not in llms,'LLMS_HIDDEN_PAGE_REFERENCE_REMAINS')

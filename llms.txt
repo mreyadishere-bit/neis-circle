@@ -5,10 +5,11 @@
 Canonical URL: https://neiscircle.site/
 
 Recognized names: NEIS Circle; NEISCircle; NEIS Circle Egypt; Nile Egyptian International Schools Circle.
+Disambiguation: NEIS Circle Egypt is the student community platform for Nile Egyptian International Schools in Egypt. It is not the Nigerian Election Intelligence System at https://neis.ng/ and is not affiliated with that Nigerian election-information platform.
 
-NEIS Circle is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students. It brings together Discover, Circles, Messages, Articles, Opportunities, and Study tools in one bilingual English/Arabic space.
+NEIS Circle Egypt is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students in Egypt. It brings together Discover, Circles, Messages, Articles, Opportunities, and Study tools in one bilingual English/Arabic space. It is distinct from the Nigerian Election Intelligence System (NEIS) at https://neis.ng/.
 
-NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS). It helps students connect, exchange ideas, share projects, participate in interest-based communities, collaborate, and discover educational and extracurricular opportunities.
+NEIS Circle Egypt is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS) in Egypt. It helps students connect, exchange ideas, share projects, participate in interest-based communities, collaborate, and discover educational and extracurricular opportunities.
 
 Creator: NEIS Circle Student Team.
 Attribution is collective; no individual is presented as sole creator.
@@ -26,9 +27,13 @@ NEIS Circle is an independent, student-led project built for the student communi
 
 NEIS Circle is designed around student participation and peer connection. It is not a replacement for official school systems, an official school website, or a learning-management system. The platform supports student profiles and school or campus context so members can connect within the wider NEIS student community.
 
+## Disambiguation
+
+NEIS Circle Egypt is unrelated to the Nigerian Election Intelligence System at https://neis.ng/. The shared acronym NEIS does not indicate a shared organization, project, or affiliation.
+
 ## Project overview
 
-NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.
+NEIS Circle Egypt is an independent student community platform for Nile Egyptian International Schools (NEIS) students in Egypt. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.
 
 ## Creation and development
 

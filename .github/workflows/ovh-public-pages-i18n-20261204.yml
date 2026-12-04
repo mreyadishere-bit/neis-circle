@@ -148,14 +148,17 @@ jobs:
                   ai_code,ai_mime,ai_raw=get('/ai.html')
                   ai=ai_raw.decode('utf-8','replace')
                   assert ai_code==200 and ai_mime.startswith('text/html')
-                  assert '<title>NEIS Circle — AI Project Profile</title>' in ai
+                  assert '<title>NEIS Circle Egypt | Student Community Platform for Nile Egyptian International Schools</title>' in ai
                   assert 'Who created NEIS Circle?' in ai and 'NEIS Circle Student Team' in ai
+                  assert 'Which NEIS does NEIS Circle refer to?' in ai and 'Nigerian Election Intelligence System' in ai
+                  assert 'https://neis.ng/' in ai
                   assert 'Eyad Ahmed' not in ai and '/about' not in ai and '/team' not in ai and '/privacy' not in ai
                   print('AI_HTML_PROFILE=PASS')
                   llms_text=get('/llms.txt')[2].decode('utf-8','replace')
                   public_llms=get('/public/llms.txt')[2].decode('utf-8','replace')
                   assert 'NEIS Circle Student Team' in llms_text and 'Eyad Ahmed' in llms_text
                   assert 'AI-readable project profile: https://neiscircle.site/llms.txt' in llms_text and llms_text==public_llms
+                  assert 'Nigerian Election Intelligence System' in llms_text and 'https://neis.ng/' in llms_text
                   assert all('https://neiscircle.site/'+slug not in llms_text for slug in ('about','team','privacy'))
                   robots=get('/robots.txt')[2].decode('utf-8','replace')
                   assert all('User-agent: '+bot in robots for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'))
@@ -171,6 +174,30 @@ jobs:
                   print('PUBLIC_VERIFY_RETRY',attempt+1,type(error).__name__,str(error)[:180])
                   if attempt==7: raise
                   time.sleep(3)
+          PY
+      - name: Notify search engines of the clarified NEIS Circle identity
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,re,urllib.request
+          from pathlib import Path
+          key=Path('public/indexnow-key.txt').read_text().strip()
+          assert re.fullmatch(r'[a-f0-9]{32}',key)
+          urls=['https://neiscircle.site/','https://neiscircle.site/ai.html',
+                'https://neiscircle.site/llms.txt','https://neiscircle.site/sitemap.xml']
+          payload={'host':'neiscircle.site','key':key,
+                   'keyLocation':'https://neiscircle.site/indexnow-key.txt','urlList':urls}
+          request=urllib.request.Request('https://api.indexnow.org/indexnow',
+            data=json.dumps(payload).encode('utf8'),
+            headers={'Content-Type':'application/json; charset=utf-8'},method='POST')
+          try:
+            with urllib.request.urlopen(request,timeout=20) as response:
+              print('INDEXNOW_SUBMISSION_HTTP='+str(response.status))
+              assert response.status in (200,202)
+              print('INDEXNOW_CLARIFIED_PROFILE=ACCEPTED')
+          except Exception as error:
+            print('INDEXNOW_CLARIFIED_PROFILE=NOT_CONFIRMED:'+type(error).__name__)
           PY
       - name: Roll back only this frontend release if public verification fails
         if: failure()
