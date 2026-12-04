@@ -113,6 +113,14 @@ $$;
 create index if not exists gallery_items_upload_batch_idx
   on public.gallery_items(upload_batch_id,approved);
 
+-- The requested Gallery approval event must actually notify other members.
+-- Enable its in-app channel by default while preserving the existing email preference.
+insert into public.notification_broadcast_settings(event_key,site_enabled,email_enabled)
+values('new_gallery',true,false)
+on conflict(event_key) do update
+  set site_enabled=true,
+      updated_at=now();
+
 -- One broadcast for the whole batch, only after every expected row exists and
 -- every image in that batch has been approved/live in Gallery.
 create or replace function public.broadcast_gallery_approval()
