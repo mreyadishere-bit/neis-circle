@@ -1,0 +1,106 @@
+name: NEIS Admin Content Edit and Private Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261204130000_admin_content_edit_audit.sql'
+      - 'scripts/ops/ovh-deploy-admin-content-edit-v1.py'
+      - 'qa/admin-content-edit-v1.test.mjs'
+      - '.github/workflows/ovh-admin-content-edit-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: neis-admin-content-edit-db
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate protected admin edit migration
+        run: |
+          set -euo pipefail
+          node qa/admin-content-edit-v1.test.mjs
+          python3 -m py_compile scripts/ops/ovh-deploy-admin-content-edit-v1.py
+  database-dry-run:
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          KEY: \${{ secrets.OVH_SSH_KEY }}
+          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage migration for rolled-back database dry run
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/admin-content-edit-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204130000_admin_content_edit_audit.sql "$target:$stage/20261204130000_admin_content_edit_audit.sql"
+      - name: Validate SQL and permissions in a rolled-back transaction
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 - --dry-run-db" < scripts/ops/ovh-deploy-admin-content-edit-v1.py
+  deploy:
+    needs: [validate, database-dry-run]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          KEY: \${{ secrets.OVH_SSH_KEY }}
+          KNOWN: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Stage protected database migration
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/admin-content-edit-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261204130000_admin_content_edit_audit.sql "$target:$stage/20261204130000_admin_content_edit_audit.sql"
+      - name: Apply additive admin edit RPC and private audit table
+        env:
+          HOST: \${{ secrets.OVH_HOST }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 -" < scripts/ops/ovh-deploy-admin-content-edit-v1.py
