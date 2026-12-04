@@ -32,7 +32,7 @@ assert.ok(robots.includes('Allow: /llms.txt') && robots.includes('Allow: /public
 assert.doesNotMatch(robots, /^Allow: \/(?:about|team|privacy)\/?$/m);
 const robotGroups = robots.split(/\n\n/).filter(group => group.startsWith('User-agent:'));
 for (const group of robotGroups) for (const route of ['/login','/signin','/auth','/api']) assert.ok(group.includes('Disallow: ' + route));
-for (const route of hiddenRoutes) assert.ok(deploy.includes('handle /' + route + '*') && deploy.includes('respond 404'));
+assert.ok(deploy.includes("for slug in ('about','team','privacy')") && deploy.includes('respond 404'));
 assert.ok(deploy.includes('REMOVED_FILES') && deploy.includes('public/llms.txt'));
 assert.ok(rtl.includes('.reply-body,.article-comment-body'));
 console.log('NEIS_APP_ONLY_HOME_AI_PROFILE=PASS');
