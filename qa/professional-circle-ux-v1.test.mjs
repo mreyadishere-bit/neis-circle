@@ -13,6 +13,8 @@ const admin = read('scripts/02-content-admin.js');
 const publicDeploy = read('scripts/ops/ovh-deploy-public-pages-i18n-20261204.py');
 const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.yml');
 const css = read('styles/professional-circle-ux-v1.css');
+const appCss = read('styles/app.css');
+const uiCss = read('styles/ui-v14.css');
 const sql = read('supabase/migrations/20261204190000_general_circle_study_access.sql');
 const enrollmentSql = read('supabase/migrations/20261204200000_general_circle_login_safeguard.sql');
 
@@ -38,6 +40,14 @@ assert.match(js, /safeAvatarUrl\(profile\.avatar_url\)/, 'The shared avatar brid
 assert.match(js, /isApprovedAvatarUrl/, 'Only NEIS-approved avatar URLs may pass the shared validator.');
 assert.match(js, /community-media/, 'Uploaded photos must use the NEIS media bucket.');
 assert.match(js, /profile-avatars/, 'Uploaded photos must be stored in a dedicated NEIS profile-avatar folder.');
+assert.match(css, /--primary:\s*var\(--accent\)/, 'The primary token must track the active theme accent.');
+assert.doesNotMatch(core, /style="--avatar:/, 'The shared initials renderer must not add per-person avatar colors.');
+assert.doesNotMatch(core, /p\.color\s*\|\|\s*"#7056d8"/, 'The shared initials renderer must not use the legacy purple fallback.');
+assert.match(appCss, /\.avatar\{[^}]*background:var\(--primary,var\(--accent\)\)/, 'Base avatars must use the theme primary.');
+assert.match(css, /\.avatar, \.mini-avatar\s*\{[^}]*background: var\(--primary\)/, 'Shared avatar styles must use the theme primary.');
+assert.match(uiCss, /\.top-actions #topAvatar\{[^}]*background:var\(--primary,var\(--accent\)\)/, 'Navbar avatar must use the theme primary.');
+assert.doesNotMatch(uiCss, /avatar-purple|#7357e8/, 'The hardcoded purple navbar avatar palette must be removed.');
+assert.match(css, /:has\(img\)[\s\S]*?background: transparent !important/, 'Image-containing avatar wrappers must remain transparent.');
 assert.match(css, /user-avatar\.has-profile-image[\s\S]*?background:transparent!important/, 'Image avatars must not receive the theme-colored initials background.');
 assert.match(js, /\['topAvatar','railAvatar'\]/, 'Both navbar avatar slots must use the logged-in profile photo.');
 assert.match(core, /profiles!posts_author_id_fkey\(full_name,grade,campus,avatar_url\)/, 'Feed rows must carry each author’s uploaded profile photo.');
@@ -45,7 +55,10 @@ assert.match(core, /author_id:p\.author_id,avatar_url:p\.profiles\?\.avatar_url/
 assert.match(publicDeploy, /'scripts\/01-core\.js'/, 'The production frontend release must copy the updated core script.');
 assert.match(publicDeploy, /CORE_POST_AVATAR_SOURCE_MISSING/, 'The frontend release must verify the post-avatar data contract.');
 assert.match(publicWorkflow, /for file in 01-core\.js/, 'The frontend workflow must stage the refreshed core script.');
-assert.match(publicWorkflow, /core_js=get\('\/scripts\/01-core\.js\?v=159\.19-avatar-profile-photos-v1'\)/, 'Public verification must fetch the refreshed core asset.');
+assert.match(publicWorkflow, /core_js=get\('\/scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1'\)/, 'Public verification must fetch the refreshed core asset.');
+assert.match(publicDeploy, /'styles\/ui-v14\.css'/, 'The deployment release must copy the navbar stylesheet.');
+assert.match(publicWorkflow, /styles\/ui-v14\.css/, 'The deployment workflow must stage the navbar stylesheet.');
+assert.match(publicDeploy, /styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1/, 'The deployment contract must validate the navbar stylesheet version.');
 assert.match(admin, /select\('id,full_name,username,avatar_url,grade,branch,campus,bio,interests,role,onboarding_complete'\)/, 'The profile directory must provide uploaded photos to member, Circle and suggested-person avatars.');
 assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/, 'Navbar avatars must refresh after profile-directory hydration.');
 assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards must retain the uploaded avatar URL.');
