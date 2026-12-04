@@ -352,6 +352,7 @@ const applyRealtimeNotification=(...args)=>notificationRuntime.applyRealtime(...
 const refreshNotificationsOnly=(...args)=>notificationRuntime.refresh(...args);
 const setupNotificationRealtime=(...args)=>notificationRuntime.setup(...args);
 function routeTo(path,replace=false){const hash='#/'+String(path||'home').replace(/^\/+/, '');if(location.hash===hash){applyRoute();return}(replace?history.replaceState(null,'',hash):history.pushState(null,'',hash));applyRoute()}
+window.NEISAppNavigation=Object.freeze({navigate:(path,replace=false)=>routeTo(path,replace)});
 
 function applyRoute(){
   if(!authUser)return;
@@ -2330,7 +2331,7 @@ circles=function(){
   let items=Array.isArray(state.circleRows)?[...state.circleRows].filter(Boolean):[],q=normalize(state.query);if(q)items=items.filter(c=>match(q,c.name,c.description,c.category));
   if(state.circleFilter==='joined')items=items.filter(c=>membership(c.id)?.status==='active');
   if(state.circleFilter==='created')items=items.filter(c=>same(c.owner_id,authUser.id));
-  return `${pageTitle(t('Circles','المجتمعات'),t('Real student communities with posts, chat, meetings and shared purpose.','مجتمعات طلابية حقيقية بها منشورات ودردشة واجتماعات وهدف مشترك.'),`<button class="primary circle-create-button" data-new-circle aria-label="${t('New circle','مجتمع جديد')}">${t('+ New circle','+ مجتمع جديد')}</button>`)}<div class="tabs"><button class="${state.circleFilter==='all'?'active':''}" data-circle-filter="all">${t('Explore','استكشف')}</button><button class="${state.circleFilter==='joined'?'active':''}" data-circle-filter="joined">${t('Joined','منضم إليها')}</button><button class="${state.circleFilter==='created'?'active':''}" data-circle-filter="created">${t('Created','أنشأتها')}</button></div><div class="grid-3 circle-discovery-grid" style="margin-top:18px">${items.length?items.map(circleCard).join(''):state.circlesLoading?emptyState(t('Loading Circles…','جارٍ تحميل المجتمعات…'),t('Fetching current communities.','جارٍ تحميل المجتمعات الحالية.')):state.dataErrors?.circles?`<div class="empty neis-circles-retry"><b>${t('Could not load Circles','تعذّر تحميل المجتمعات')}</b><span>${t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.')}</span><button type="button" class="primary" data-circle-retry>${t('Retry','إعادة المحاولة')}</button></div>`:emptyState(state.circleFilter==='all'?t('No Circles available to your account','لا توجد مجتمعات متاحة لحسابك'):t('No Circles match this filter','لا توجد مجتمعات تطابق الفلتر'),state.circleFilter==='all'?t('Only communities visible to your account appear here. You can join private Circles using an invitation.','تظهر هنا فقط المجتمعات المتاحة لحسابك، ويمكنك الانضمام إلى المجتمعات الخاصة باستخدام دعوة.'):t('Change the filter or create a Circle.','غيّر الفلتر أو أنشئ مجتمعًا.'))}</div>`
+  return `${pageTitle(t('Circles','المجتمعات'),t('Real student communities with posts, chat, meetings and shared purpose.','مجتمعات طلابية حقيقية بها منشورات ودردشة واجتماعات وهدف مشترك.'),`<button class="primary circle-create-button" data-new-circle aria-label="${t('New circle','مجتمع جديد')}">${t('+ New circle','+ مجتمع جديد')}</button>`)}<div class="tabs"><button class="${state.circleFilter==='all'?'active':''}" data-circle-filter="all">${t('Explore','استكشف')}</button><button class="${state.circleFilter==='joined'?'active':''}" data-circle-filter="joined">${t('Joined','منضم إليها')}</button><button class="${state.circleFilter==='created'?'active':''}" data-circle-filter="created">${t('Created','أنشأتها')}</button></div><div class="grid-3 circle-discovery-grid" style="margin-top:18px">${items.length?items.map(circleCard).join(''):state.circlesLoading?circleCardsSkeleton():state.dataErrors?.circles?`<div class="empty neis-circles-retry"><b>${t('Could not load Circles','تعذّر تحميل المجتمعات')}</b><span>${t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.')}</span><button type="button" class="primary" data-circle-retry>${t('Retry','إعادة المحاولة')}</button></div>`:emptyState(state.circleFilter==='all'?t('No Circles available to your account','لا توجد مجتمعات متاحة لحسابك'):t('No Circles match this filter','لا توجد مجتمعات تطابق الفلتر'),state.circleFilter==='all'?t('Only communities visible to your account appear here. You can join private Circles using an invitation.','تظهر هنا فقط المجتمعات المتاحة لحسابك، ويمكنك الانضمام إلى المجتمعات الخاصة باستخدام دعوة.'):t('Change the filter or create a Circle.','غيّر الفلتر أو أنشئ مجتمعًا.'))}</div>`
 };
 function circleCreatorAvatar(p){
   const name=String(p?.full_name||p?.name||t('NEIS Student','طالب NEIS'));
@@ -2338,6 +2339,14 @@ function circleCreatorAvatar(p){
   const candidate=String(p?.avatar_url||'').trim();
   const photo=window.NEISIllustrations?.isApprovedAvatar?.(candidate)?candidate:'';
   return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(creatorInitials)}</span>`}</span>`;
+}
+function circleCardsSkeleton(){
+  return Array.from({length:6},()=>'<article class="circle-skeleton-card" aria-hidden="true">'+
+    '<div class="circle-skeleton-banner"></div><div class="circle-skeleton-avatar"></div>'+
+    '<div class="circle-skeleton-content"><span class="circle-skeleton-line short"></span>'+
+    '<span class="circle-skeleton-line description"></span><span class="circle-skeleton-line description"></span>'+
+    '<div class="circle-skeleton-meta"><span></span><span></span></div><span class="circle-skeleton-action"></span></div></article>'
+  ).join('');
 }
 function circleCard(c){
   c=c||{};

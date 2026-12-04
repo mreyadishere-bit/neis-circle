@@ -1211,3 +1211,143 @@ html[data-theme="dark"][data-style-theme="minimal"],
 html[data-theme="dark"][data-style-theme="custom"] {
   --accent2: color-mix(in srgb, var(--accent) 14%, var(--card));
 }
+
+
+/* 2026-12-05 — seamless typing focus inside recessed/pill composers. */
+:where(.chat-form,.reply-composer,.article-comment-composer,.search) :is(input:not([type="checkbox"]):not([type="radio"]),textarea):focus,
+#globalSearch:focus,
+#liveChatInput:focus,
+#circleChatInput:focus {
+  outline: none !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:where(.chat-form,.reply-composer,.article-comment-composer,.search):focus-within {
+  border-color: color-mix(in srgb,var(--accent) 24%,var(--line));
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent);
+}
+.chat-form :is(input,textarea):focus,
+.reply-composer :is(input,textarea):focus,
+.article-comment-composer textarea:focus,
+#globalSearch:focus {
+  background: transparent !important;
+}
+.circle-discovery-grid > .circle-skeleton-card {
+  display:flex;flex-direction:column;min-width:0;min-height:370px;height:100%;
+  padding:0;overflow:hidden;border:1px solid var(--surface-border);border-radius:22px;
+  background:var(--card);box-shadow:var(--surface-shadow);
+}
+.circle-skeleton-banner {height:136px;flex:0 0 136px;background:var(--soft)}
+.circle-skeleton-avatar {
+  width:56px;height:56px;flex:0 0 56px;margin:-28px 0 0 18px;
+  border:4px solid var(--card);border-radius:50%;background:var(--soft);
+}
+.circle-skeleton-content {display:flex;flex:1;flex-direction:column;gap:12px;padding:8px 18px 18px}
+.circle-skeleton-line,.circle-skeleton-meta span,.circle-skeleton-action {
+  display:block;border-radius:999px;background:linear-gradient(100deg,var(--soft) 20%,color-mix(in srgb,var(--soft) 55%,var(--card)) 38%,var(--soft) 58%);
+  background-size:220% 100%;animation:neis-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.circle-skeleton-line {height:10px;width:78%}
+.circle-skeleton-line.short {width:48%}
+.circle-skeleton-line.description {width:94%;height:9px}
+.circle-skeleton-meta {display:flex;justify-content:space-between;gap:14px;margin-top:auto}
+.circle-skeleton-meta span {width:34%;height:9px}
+.circle-skeleton-action {height:40px;width:100%;margin-top:3px;border-radius:12px}
+.gallery-loading-skeleton {pointer-events:none}
+.gallery-loading-skeleton .gallery-masonry-column {min-width:0}
+.gallery-skeleton-card {
+  width:100%;height:182px;margin:0 0 15px;border-radius:16px;
+  background:linear-gradient(105deg,var(--soft) 20%,color-mix(in srgb,var(--soft) 58%,var(--card)) 40%,var(--soft) 60%);
+  background-size:220% 100%;animation:neis-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.gallery-skeleton-card-1 {height:236px}
+.gallery-skeleton-card-2 {height:154px}
+.gallery-skeleton-card-3 {height:208px}
+@keyframes neis-skeleton-shimmer {to {background-position-x:-220%}}
+@media(max-width:1100px) {
+  .gallery-loading-skeleton {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gallery-loading-skeleton .gallery-masonry-column:nth-child(n+5) {display:none}
+}
+@media(max-width:760px) {
+  .circle-skeleton-banner {height:116px;flex-basis:116px}
+  .gallery-loading-skeleton {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gallery-loading-skeleton .gallery-masonry-column:nth-child(n+4) {display:none}
+}
+@media(max-width:480px) {
+  .gallery-loading-skeleton {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gallery-loading-skeleton .gallery-masonry-column:nth-child(n+3) {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .circle-skeleton-line,.circle-skeleton-meta span,.circle-skeleton-action,.gallery-skeleton-card {animation:none}
+}
+
+
+/* 2026-12-05 — neutral flagship surface system. Accent variables remain per-preset. */
+html[data-theme="dark"],
+html[data-theme="dark"][data-style-theme="classic"],
+html[data-theme="dark"][data-style-theme="emerald"],
+html[data-theme="dark"][data-style-theme="ocean"],
+html[data-theme="dark"][data-style-theme="sunset"],
+html[data-theme="dark"][data-style-theme="minimal"],
+html[data-theme="dark"][data-style-theme="custom"] {
+  --paper: color-mix(in srgb, var(--accent) 2%, #111416);
+  --card: color-mix(in srgb, var(--accent) 3%, #1a1e22);
+  --soft: color-mix(in srgb, var(--accent) 4%, #24292d);
+  --line: rgba(232, 238, 241, .095);
+  --surface-border: rgba(232, 238, 241, .085);
+  --surface-shadow: 0 16px 42px rgba(0, 0, 0, .23);
+  --ink: #f1f4f5;
+  --muted: #aeb8be;
+  --focus-ring: color-mix(in srgb, var(--accent) 24%, transparent);
+  --accent2: color-mix(in srgb, var(--accent) 12%, var(--card));
+  --primary-button-surface: color-mix(in srgb, var(--accent) 29%, var(--card));
+  --primary-button-ink: #f4f7f6;
+}
+#view > .hero .hero-main {
+  background: radial-gradient(ellipse at 82% 8%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 46%), linear-gradient(136deg, #202725 0%, #18201f 100%);
+  border-color: color-mix(in srgb, var(--accent) 23%, rgba(255,255,255,.12));
+  box-shadow: 0 18px 46px rgba(15, 24, 21, .15);
+}
+html[data-theme="dark"] #view > .hero .hero-main {
+  background: radial-gradient(ellipse at 82% 8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 45%), linear-gradient(136deg, #151a1d 0%, #202629 100%);
+  border-color: color-mix(in srgb, var(--accent) 23%, var(--line));
+  box-shadow: 0 18px 52px rgba(0, 0, 0, .30);
+}
+html[data-theme="light"] .backdrop { background: rgba(14, 22, 19, .38); backdrop-filter: blur(8px); }
+html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-filter: blur(9px); }
+
+/* Search and discussion composers keep the outer pill, not a second inner border. */
+:where(.chat-form,.reply-composer,.article-comment-composer,.search,.connections-toolbar) :is(input:not([type="checkbox"]):not([type="radio"]),textarea):focus,
+#globalSearch:focus, #articleCommentInput:focus, #replyContent:focus, #liveChatInput:focus, #circleChatInput:focus {
+  outline: none !important; border: 0 !important; border-color: transparent !important;
+  box-shadow: none !important; background: transparent !important;
+}
+:where(.chat-form,.reply-composer,.article-comment-composer,.search,.connections-toolbar):focus-within {
+  border-color: color-mix(in srgb, var(--accent) 23%, var(--line));
+}
+
+/* Stable title slot and fixed card track make every Circle row identical. */
+.circle-discovery-grid { grid-auto-rows: 398px !important; }
+.circle-discovery-grid .circle-card-content > h3 {
+  box-sizing: border-box; display: flex !important; flex: 0 0 2.7em !important;
+  min-height: 2.7em !important; max-height: 2.7em; overflow: hidden;
+  align-items: flex-start; line-height: 1.35;
+}
+.circle-discovery-grid .circle-card-content > p { flex-basis: auto; }
+@media(max-width:760px) { .circle-discovery-grid { grid-auto-rows: 380px !important; } }
+
+/* Compact Discover cards are rendered in batches, not thousands at once. */
+.discover-load-more-wrap { display:flex;justify-content:center;margin:18px 0 26px; }
+.discover-load-more-wrap button { min-width:180px; }
+.student-skeleton-card {
+  min-width:0;min-height:270px;padding:22px;border:1px solid var(--surface-border);
+  border-radius:20px;background:var(--card);box-shadow:var(--surface-shadow);
+  display:grid;grid-template-rows:54px 18px 1fr 42px;gap:16px;
+}
+.student-skeleton-card span { display:block;border-radius:999px;background:linear-gradient(100deg,var(--soft) 20%,color-mix(in srgb,var(--soft) 55%,var(--card)) 40%,var(--soft) 60%);background-size:220% 100%;animation:neis-skeleton-shimmer 1.35s ease-in-out infinite; }
+.student-skeleton-avatar { width:52px;height:52px;border-radius:50%!important; }
+.student-skeleton-name { width:58%;height:12px; }
+.student-skeleton-lines { height:70px;border-radius:12px!important; }
+.student-skeleton-actions { width:82%;height:38px; }
+@media(prefers-reduced-motion:reduce){.student-skeleton-card span{animation:none}}

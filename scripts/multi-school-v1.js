@@ -619,20 +619,35 @@
 
   const baseLoad=loadLiveData;
   loadLiveData=async function(){
-    await baseLoad();
-    if(!sb||!authUser)return;
-    const {data,error}=await sb.from('profiles').select('id,school_name,grade,branch,campus').limit(2000);
-    if(error){console.warn('[multi-school] directory enrichment unavailable',error);return}
-    const byId=new Map((data||[]).map(p=>[String(p.id),p]));
-    state.members=(state.members||[]).map(p=>({...p,...(byId.get(String(p.id))||{}),school_name:schoolOf(byId.get(String(p.id))||p)}));
-    const own=byId.get(String(authUser.id));if(own){state.profile.school_name=schoolOf(own);state.profile.branch=own.branch||state.profile.branch;state.profile.grade=own.grade||state.profile.grade}
-    (state.posts||[]).forEach(post=>{const author=byId.get(String(post.author_id));if(author)post.meta=authorMeta(author)});
+    const userId=String(authUser?.id||'');
+    if(!sb||!userId){await baseLoad();return}
+    const showInitialSkeleton=!(Array.isArray(state.members)&&state.members.length);
+    if(showInitialSkeleton)state.profileDirectoryLoading=true;
+    try{
+      const [_,directory]=await Promise.all([
+        baseLoad(),
+        sb.from('profiles').select('id,school_name,grade,branch,campus').limit(2000)
+      ]);
+      if(String(authUser?.id||'')!==userId)return;
+      const {data,error}=directory||{};
+      if(error){console.warn('[multi-school] directory enrichment unavailable',error);return}
+      const byId=new Map((data||[]).map(p=>[String(p.id),p]));
+      state.members=(state.members||[]).map(p=>({...p,...(byId.get(String(p.id))||{}),school_name:schoolOf(byId.get(String(p.id))||p)}));
+      const own=byId.get(userId);if(own){state.profile.school_name=schoolOf(own);state.profile.branch=own.branch||state.profile.branch;state.profile.grade=own.grade||state.profile.grade}
+      (state.posts||[]).forEach(post=>{const author=byId.get(String(post.author_id));if(author)post.meta=authorMeta(author)});
+    }finally{
+      if(showInitialSkeleton){
+        state.profileDirectoryLoading=false;
+        if(state.view==='discover')render();
+      }
+    }
   };
 
   function authorMeta(p){return [schoolOf(p),gradeOf(p),branchOf(p)].filter(Boolean).join(' · ')}
   window.authorMeta=authorMeta;
   window.NEISAuthorMeta=authorMeta;
   
+  const DISCOVER_PAGE_SIZE=24;
   const baseDiscover=discover;
   discover=function(){
     const members=(state.members||[]).filter(p=>String(p.id)!==String(authUser?.id));
@@ -649,6 +664,11 @@
     if(branchFilter!=='all')people=people.filter(p=>branchOf(p)===branchFilter);
     if(state.discoverFilter==='Same school')people=people.filter(p=>schoolKey(schoolOf(p))===schoolKey(schoolOf(state.profile)));
     if(state.discoverFilter==='Programming')people=people.filter(p=>normalizeSearch(p.interests).includes('programming'));
+    const pageSignature=JSON.stringify([query,schoolFilter,gradeFilter,branchFilter,state.discoverFilter||'Recommended']);
+    if(state.discoverPageSignature!==pageSignature){state.discoverPageSignature=pageSignature;state.discoverPage=1}
+    const currentPage=Math.max(1,Number(state.discoverPage)||1);
+    const visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE);
+    const skeletonCards=Array.from({length:6},()=>'<article class="student-skeleton-card" aria-hidden="true"><span class="student-skeleton-avatar"></span><span class="student-skeleton-name"></span><span class="student-skeleton-lines"></span><span class="student-skeleton-actions"></span></article>').join('');
     const option=(value,selected,label=value,protect=false)=>`<option value="${esc(value)}" ${protect?'data-user-content="true" ':''}${selected===value?'selected':''}>${esc(label)}</option>`;
     return `${pageTitle(text('Discover students','اكتشف الطلاب'),text('Meet students from NEIS, other schools and universities.','تعرّف على طلاب NEIS والمدارس والجامعات الأخرى.'))}
       <section class="discover-filter-panel multi-school-filters" aria-label="${text('Student filters','فلاتر الطلاب')}">
@@ -659,7 +679,7 @@
       </section>
       <div class="tabs discover-shortcuts">${[['Recommended','الكل'],['Same school','نفس المدرسة'],['Programming','البرمجة']].map(([v,a])=>`<button class="${state.discoverFilter===v?'active':''}" data-discover-filter="${v}">${text(v,a)}</button>`).join('')}</div>
       <p class="discover-result-count">${people.length} ${text(people.length===1?'student':'students','طالب')}</p>
-      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?people.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),avatar_url:p.avatar_url},true)}<div class="person-card-copy"><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir="ltr">@'+esc(p.username||'student')+'</bdi>')}</p><div class="person-tags person-tags-mobile" style="display:none"><span class="post-kind">${esc(window.NEISI18N?.formatGrade(gradeOf(p)||text('Student','طالب'),state.lang)??gradeOf(p)??text('Student','طالب'))}</span><span class="branch-tag institution-name" data-user-content="true">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(window.NEISI18N?.formatBranch(branchOf(p),state.lang)??branchOf(p))}</span>`:''}</div></div></div><div class="person-tags person-tags-desktop"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}" aria-label="${text('Message','مراسلة')}" title="${text('Message','مراسلة')}"><span class="profile-message-icon hidden" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="profile-message-label">${text('Message','مراسلة')}</span></button></div></article>`}).join(''):emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, university status, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>`;
+      <div class="grid-3 people-grid discover-connections-grid" style="margin-top:18px">${people.length?visiblePeople.map(p=>{const followed=(state.follows||[]).some(f=>String(f.follower_id)===String(authUser?.id)&&String(f.following_id)===String(p.id)&&f.status==='accepted');return `<article class="module-card profile-card student-card" data-open-profile="${esc(p.id)}" tabindex="0"><div class="person-card-head">${avatar({name:p.full_name||'Student',initials:initials(p.full_name||'Student'),avatar_url:p.avatar_url},true)}<div class="person-card-copy"><h3>${esc(p.full_name||'Student')}</h3><p class="person-handle">${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir="ltr">@'+esc(p.username||'student')+'</bdi>')}</p><div class="person-tags person-tags-mobile" style="display:none"><span class="post-kind">${esc(window.NEISI18N?.formatGrade(gradeOf(p)||text('Student','طالب'),state.lang)??gradeOf(p)??text('Student','طالب'))}</span><span class="branch-tag institution-name" data-user-content="true">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(window.NEISI18N?.formatBranch(branchOf(p),state.lang)??branchOf(p))}</span>`:''}</div></div></div><div class="person-tags person-tags-desktop"><span class="post-kind">${esc(gradeOf(p)||text('Student','طالب'))}</span><span class="branch-tag">${esc(schoolOf(p))}</span>${branchOf(p)?`<span class="post-kind">${esc(branchOf(p))}</span>`:''}</div><p class="person-interests">${esc((p.interests||[]).join(' · ')||p.bio||text('Learning and community','التعلم والمجتمع'))}</p><div class="profile-actions"><button class="secondary" data-v6-follow="${esc(p.id)}">${followed?text('Following ✓','تتم المتابعة ✓'):text('Follow','متابعة')}</button><button class="primary" data-message-user="${esc(p.id)}" aria-label="${text('Message','مراسلة')}" title="${text('Message','مراسلة')}"><span class="profile-message-icon hidden" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="profile-message-label">${text('Message','مراسلة')}</span></button></div></article>`}).join(''):state.profileDirectoryLoading?skeletonCards:emptyState(text('No students found','لا يوجد طلاب'),text('Try another school, grade, university status, campus, or search term.','جرّب مدرسة أو صفًا أو حرمًا جامعيًا أو عبارة بحث أخرى.'))}</div>${visiblePeople.length<people.length?'<div class="discover-load-more-wrap"><button type="button" class="secondary" data-discover-load-more>'+text('Load more','عرض المزيد')+' · '+visiblePeople.length+' / '+people.length+'</button></div>':''}`;
   };
   document.addEventListener('change',event=>{
     const id=event.target?.id;
@@ -667,11 +687,14 @@
     else if(id==='discoverGradeFilter')state.discoverGrade=event.target.value;
     else if(id==='discoverBranchFilter')state.discoverBranch=event.target.value;
     else return;
+    state.discoverPage=1;
     render();
   });
   document.addEventListener('click',event=>{
+    const more=event.target?.closest?.('[data-discover-load-more]');
+    if(more){state.discoverPage=(Number(state.discoverPage)||1)+1;render();return}
     const reset=event.target?.closest?.('[data-reset-discover]');
-    if(reset){state.discoverSchoolFilter='all';state.discoverGrade='all';state.discoverBranch='all';state.discoverFilter='Recommended';render()}
+    if(reset){state.discoverSchoolFilter='all';state.discoverGrade='all';state.discoverBranch='all';state.discoverFilter='Recommended';state.discoverPage=1;render()}
   });
   const oldPostCard=postCard;
   postCard=function(post){const author=(state.members||[]).find(p=>String(p.id)===String(post.author_id));return oldPostCard({...post,meta:author?authorMeta(author):post.meta})};

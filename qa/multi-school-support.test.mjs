@@ -21,7 +21,7 @@ const pwa = read('scripts/pwa-install-v117.js');
 const wf = read('.github/workflows/neis-multi-school-support.yml');
 const liveVerifier = read('.github/workflows/verify-neis-responsive-cards-live.yml');
 
-assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-theme-primary-avatars-v4/, 'Multi-school layer must load after the existing app layers.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=20261205-discover-paginated-v5/, 'Multi-school layer must load after the existing app layers.');
 const aboutAdmin = 'NEIS Circle is administered by NEIS Students Sadat Branch: Eyad Ahmed, Abdelrahman Ahmed, Fatema Rateb, Bassant Asaad, and Reham Khaled.';
 const aboutCreator = 'NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.';
 const aboutRelationship = "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS). It is separate from the school's official administration systems and is not an official school portal or learning-management system.";
@@ -146,6 +146,11 @@ assert.match(multi, /Branch \/ Campus \(optional\)/, 'Campus/branch must remain 
 assert.match(multi, /discoverSchoolFilter/, 'Student discovery must include a school filter.');
 assert.match(multi, /discoverGradeFilter/, 'Student discovery must retain a school grade / university status filter.');
 assert.match(multi, /discoverBranchFilter/, 'Student discovery must retain a branch/campus filter.');
+assert.match(multi,/const DISCOVER_PAGE_SIZE=24/,'Discover must render only the first 24 cards initially.');
+assert.match(multi,/visiblePeople=people\.slice\(0,currentPage\*DISCOVER_PAGE_SIZE\)/,'Discover must paginate the rendered student cards.');
+assert.match(multi,/data-discover-load-more/,'Discover must preserve access to all matching students.');
+assert.match(multi,/Promise\.all\(\[[\s\S]*?baseLoad\(\)[\s\S]*?sb\.from\('profiles'\)/,'School enrichment must run in parallel with core loading.');
+assert.match(multi,/state\.profileDirectoryLoading=true/,'Initial Discover must show a loading shell while directory data is prepared.');
 assert.match(multi, /Same school/, 'The old same-branch shortcut must become institution-aware.');
 assert.match(multi, /matchesSearch\(query,p\.full_name,p\.username,p\.grade,p\.branch,p\.campus,p\.school_name/, 'Discovery search must include institution and campus.');
 assert.match(multi, /schoolOf\(p\)/, 'Student cards must display the institution.');
@@ -160,7 +165,7 @@ assert.match(rail, /localStorage\.removeItem\(KEY\)/, 'Legacy pinned sidebar sta
 assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(KEY/, 'Sidebar pinning must not persist across visits.');
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
-assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-theme-primary-avatars-v4/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
+assert.match(index, /scripts\/multi-school-v1\.js\?v=20261205-discover-paginated-v5/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
 assert.match(index, /scripts\/05-social\.js\?v=20261204-theme-primary-avatars-v7/, 'Connections card markup must load from the updated social asset.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');

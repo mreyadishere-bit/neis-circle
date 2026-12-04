@@ -130,6 +130,13 @@
     },{passive:true});
   }
 
+  function gallerySkeletonMarkup(){
+    const columns=Array.from({length:5},(_,column)=>'<div class="gallery-masonry-column" aria-hidden="true">'+
+      Array.from({length:3},(_,row)=>'<div class="gallery-skeleton-card gallery-skeleton-card-'+((column+row)%4)+'"></div>').join('')+
+      '</div>').join('');
+    return '<div class="gallery-masonry gallery-latest-grid gallery-loading-skeleton" aria-busy="true" aria-label="'+t('Loading Gallery images','جارٍ تحميل صور المعرض')+'">'+columns+'</div>';
+  }
+
   window.gallery=function(){
     const category=state.galleryCategory==='art'?'art':'photograph';
     const items=galleryVisibleItems(category);
@@ -147,8 +154,8 @@
       '<button class="primary" data-action="new-gallery">＋ '+t('Upload images','رفع الصور')+'</button>')+
       '<div class="gallery-category-switch" role="tablist" aria-label="Gallery category">'+tabs+'</div>'+
       '<div class="gallery-toolbar">'+controls+'<span class="gallery-count">'+items.length+' '+t('images','صور')+'</span></div>'+
-      (items.length?galleryMasonryMarkup(items):
-      '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>');
+      (state.galleryLoaded!==true?gallerySkeletonMarkup():(items.length?galleryMasonryMarkup(items):
+      '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>'));
   };
 
   function openGalleryImage(id){
@@ -465,31 +472,69 @@
     });
   }
 
+  function navigateGalleryCategory(category){
+    const next=category==='art'?'art':'photograph';
+    state.galleryCategory=next;
+    const navigation=window.NEISAppNavigation;
+    if(navigation&&typeof navigation.navigate==='function'){
+      navigation.navigate('gallery/'+next);
+      return true;
+    }
+    if(typeof window.nav==='function'){
+      window.nav('gallery');
+      return true;
+    }
+    if(typeof window.render==='function'){
+      window.render();
+      return true;
+    }
+    return false;
+  }
+  function handleGalleryCategoryClick(event){
+    const button=event.target?.closest?.('[data-gallery-category]');
+    if(!button)return;
+    event.preventDefault();
+    navigateGalleryCategory(button.dataset.galleryCategory);
+  }
+  function handleGalleryCategoryKeydown(event){
+    const button=event.target?.closest?.('[data-gallery-category]');
+    if(!button||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    const tabs=[...document.querySelectorAll('[data-gallery-category]')];
+    const index=tabs.indexOf(button);
+    if(index<0||!tabs.length)return;
+    event.preventDefault();
+    const rtl=document.documentElement.dir==='rtl';
+    let next=index;
+    if(event.key==='Home')next=0;
+    else if(event.key==='End')next=tabs.length-1;
+    else{
+      const forward=(event.key==='ArrowRight')!==rtl;
+      next=(index+(forward?1:-1)+tabs.length)%tabs.length;
+    }
+    const target=tabs[next];
+    navigateGalleryCategory(target?.dataset?.galleryCategory);
+    const focusNext=()=>{
+      const selector='[data-gallery-category="'+(target?.dataset?.galleryCategory==='art'?'art':'photograph')+'"]';
+      document.querySelector(selector)?.focus?.({preventScroll:true});
+    };
+    if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(focusNext);
+    else focusNext();
+  }
+  if(!window.__neisGalleryCategoryEventsV2){
+    window.__neisGalleryCategoryEventsV2=true;
+    document.addEventListener('click',handleGalleryCategoryClick,true);
+    document.addEventListener('keydown',handleGalleryCategoryKeydown,true);
+  }
+
   function bindGalleryControls(root=document){
     const scope=root&&typeof root.querySelectorAll==='function'?root:document;
     scope.querySelectorAll('[data-action="new-gallery"]').forEach(button=>{button.onclick=newGallery;});
-    const categoryTabs=[...scope.querySelectorAll('[data-gallery-category]')];
-    categoryTabs.forEach((button,index)=>{
-      button.onclick=()=>{
-        const category=button.dataset.galleryCategory==='art'?'art':'photograph';
-        state.galleryCategory=category;
-        if(typeof routeTo==='function')routeTo('gallery/'+category);
-        else if(typeof render==='function')render();
-      };
-      button.onkeydown=event=>{
-        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-        event.preventDefault();
-        const rtl=document.documentElement.dir==='rtl';
-        let next=index;
-        if(event.key==='Home')next=0;
-        else if(event.key==='End')next=categoryTabs.length-1;
-        else {
-          const forward=(event.key==='ArrowRight')!==rtl;
-          next=(index+(forward?1:-1)+categoryTabs.length)%categoryTabs.length;
-        }
-        categoryTabs[next]?.focus();
-        categoryTabs[next]?.click();
-      };
+    scope.querySelectorAll('[data-gallery-category]').forEach(button=>{
+      const active=(button.dataset.galleryCategory==='art'?'art':'photograph')===
+        (state.galleryCategory==='art'?'art':'photograph');
+      button.setAttribute('role','tab');
+      button.setAttribute('aria-selected',String(active));
+      button.setAttribute('tabindex',active?'0':'-1');
     });
     scope.querySelectorAll('[data-gallery-uploader-filter]').forEach(select=>{
       select.onchange=()=>{state.galleryUploaderFilter=select.value==='mine'?'mine':'everyone';render();};
@@ -540,5 +585,5 @@
     return result;
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.8.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.9.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage,navigateCategory:navigateGalleryCategory};
 })();

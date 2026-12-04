@@ -27,7 +27,7 @@ COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
- 'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js',
+ 'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
  'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
 )
@@ -169,7 +169,7 @@ def _deploy():
       'CORE_ASSET_REFERENCE_MISSING')
  need('styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' in home,
       'NAVBAR_AVATAR_THEME_REFERENCE_MISSING')
- need('scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4' in home,
+ need('scripts/02-content-admin.js?v=20261205-discover-paginated-v5' in home,
       'ADMIN_CONTENT_ASSET_REFERENCE_MISSING')
  need('firstHomePaint' in staged['scripts/02-content-admin.js'].read_text() and
       'avatar_url:m.avatar_url||""' in staged['scripts/02-content-admin.js'].read_text(),
@@ -178,7 +178,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1' in home and
+      'styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -214,10 +214,29 @@ def _deploy():
       'border-radius: 50% !important' in professional_css,
       'CIRCLE_CARD_FIXED_GEOMETRY_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
+ social_js=staged['scripts/05-social.js'].read_text()
+ secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
+ multi_school_js=staged['scripts/multi-school-v1.js'].read_text()
  need('const previousBindV6=bindV6' in gallery_js and
       'bindGalleryControls(root)' in gallery_js and
-      'aria-selected=' in gallery_js,
-      'GALLERY_ART_TAB_BINDING_MISSING')
+      'aria-selected=' in gallery_js and
+      "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery_js and
+      'navigateGalleryCategory(category)' in gallery_js,
+      'GALLERY_ART_TAB_BEHAVIOR_MISSING')
+ need('const DISCOVER_PAGE_SIZE=24' in multi_school_js and
+      'visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE)' in multi_school_js and
+      'data-discover-load-more' in multi_school_js and
+      'Promise.all([' in multi_school_js,
+      'DISCOVER_PAGINATION_AND_PARALLEL_LOAD_MISSING')
+ need('grid-auto-rows: 398px !important' in staged['styles/professional-circle-ux-v1.css'].read_text() and
+      'neutral flagship surface system' in staged['styles/professional-circle-ux-v1.css'].read_text(),
+      'FLAGSHIP_NEUTRAL_DARK_SURFACES_MISSING')
+ need('window.NEISAppNavigation=Object.freeze({navigate:(path,replace=false)=>routeTo(path,replace)})' in social_js,
+      'GALLERY_ROUTE_BRIDGE_MISSING')
+ need("version:'173.1'" in secondary_js and
+      'function requestRows(name,{background=false}={})' in secondary_js and
+      'if(!cached.fresh)void requestRows(name,{background:true})' in secondary_js,
+      'SECONDARY_STALE_WHILE_REVALIDATE_MISSING')
  need('heading.appendChild(badge)' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
       'GENERAL_CIRCLE_BADGE_ALIGNMENT_MISSING')
  need('circle-fullscreen-member' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
@@ -313,22 +332,23 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-theme-primary-avatars-v7',
-                'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
-                'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4',
+                'scripts/05-social.js?v=20261205-gallery-route-bridge-v8',
+                'scripts/articles-v27.js?v=20261205-discover-paginated-v5',
+                'scripts/02-content-admin.js?v=20261205-discover-paginated-v5',
+                'scripts/multi-school-v1.js?v=20261205-discover-paginated-v5',
                 'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-route-bind-v1',
+                'scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-delegated-nav-v2',
+                'scripts/secondary-data-v173.js?v=173.1-swr-cache',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
                  'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
-                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1',
+                 'scripts/02-content-admin.js?v=20261205-discover-paginated-v5',
+                'styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)

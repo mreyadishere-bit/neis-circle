@@ -153,6 +153,7 @@ jobs:
           for file in index.html ai.html robots.txt sitemap.xml llms.txt; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/secondary-data-v173.js "$target:$stage/scripts/secondary-data-v173.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
           for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
@@ -229,18 +230,24 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261204-theme-primary-avatars-v7')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261205-gallery-route-bridge-v8')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
                   cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
-                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-route-bind-v1')[2].decode('utf-8','replace')
+                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-delegated-nav-v2')[2].decode('utf-8','replace')
+                  secondary=get('/scripts/secondary-data-v173.js?v=173.1-swr-cache')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
                   assert 'const previousBindV6=bindV6' in gallery
                   assert 'bindGalleryControls(root)' in gallery
                   assert 'aria-selected=' in gallery
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1')[2].decode('utf-8','replace')
+                  assert "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery
+                  assert 'navigateGalleryCategory(category)' in gallery
+                  assert 'window.NEISAppNavigation' in social
+                  assert "version:'173.1'" in secondary
+                  assert 'function requestRows(name,{background=false}={})' in secondary
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3')[2].decode('utf-8','replace')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   app_css=get('/styles/app.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
@@ -269,10 +276,14 @@ jobs:
                   professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1')[2].decode('utf-8','replace')
                   assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
-                  admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
+                  admin_js=get('/scripts/02-content-admin.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
-                  article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
-                  multi_school_js=get('/scripts/multi-school-v1.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
+                  article_js=get('/scripts/articles-v27.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
+                  multi_school_js=get('/scripts/multi-school-v1.js?v=20261205-discover-paginated-v5')[2].decode('utf-8','replace')
+                  assert 'const DISCOVER_PAGE_SIZE=24' in multi_school_js
+                  assert 'visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE)' in multi_school_js
+                  assert 'data-discover-load-more' in multi_school_js
+                  assert 'Promise.all([' in multi_school_js
                   search_avatar_js=get('/scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
                   runtime_core_js=get('/scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
                   auth_studio_js=get('/scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2')[2].decode('utf-8','replace')

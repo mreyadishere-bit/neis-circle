@@ -29,7 +29,9 @@ assert.match(script,/function bindGalleryControls\(root=document\)/,'Gallery con
 assert.match(script,/const previousBindV6=bindV6/,'The custom Gallery route must wrap its own page binder.');
 assert.match(script,/bindV6=function\(root=document\)[\s\S]*?bindGalleryControls\(root\)/,'Gallery tabs must be bound after the custom Gallery view is rendered.');
 assert.match(script,/role="tab" aria-selected="/,'Gallery category tabs must expose the correct selected state.');
-assert.match(script,/routeTo\('gallery\/'\+category\)/,'Gallery category selection must update the category route.');
+assert.match(script,/navigateGalleryCategory\(category\)/,'Gallery tab clicks must use the shared route helper.');
+assert.match(script,/document\.addEventListener\('click',handleGalleryCategoryClick,true\)/,'Gallery tab clicks must be delegated from document capture.');
+assert.match(social,/window\.NEISAppNavigation=Object\.freeze/,'The Gallery module must have an explicit bridge to the app-private router.');
 assert.ok(social.includes("state.galleryCategory=parts[1]==='art'?'art':'photograph'"),'Gallery deep links must restore the Art or Photograph category.');
 assert.ok(social.includes("custom.gallery=window.gallery")&&social.includes("bindV6()"),'The custom Gallery view must render and bind its controls.');
 assert.match(core,/e\.target\.closest\("\[data-nav\]"\)/,'Global navigation must use the central delegated click handler.');
@@ -113,4 +115,45 @@ assert.match(ownerDeleteMigration,/mreyadishere@gmail\.com/i,'The Gallery delete
 assert.match(ownerDeleteMigration,/revoke all on function public\.delete_gallery_item/i,'The owner delete RPC must not be public');
 assert.match(deployScript,/pg_dump/,'Owner deletion migration deployment must make a database backup');
 assert.match(deployScript,/pg_restore/,'Owner deletion migration deployment must verify the backup');
+
+{
+  const listeners={};
+  const routes=[];
+  const tabs=[
+    {dataset:{galleryCategory:'photograph'},focus(){}},
+    {dataset:{galleryCategory:'art'},focus(){}}
+  ];
+  const documentMock={
+    documentElement:{dir:'ltr'},
+    addEventListener(type,handler,capture){listeners[type]={handler,capture}},
+    querySelectorAll(selector){return selector==='[data-gallery-category]'?tabs:[]},
+    querySelector(selector){return selector.includes('"art"')?tabs[1]:tabs[0]}
+  };
+  const windowMock={
+    __neisPinterestGalleryV1:false,
+    NEISAppNavigation:{navigate(path){routes.push(path)}},
+    requestAnimationFrame(callback){callback()}
+  };
+  const context={
+    window:windowMock,document:documentMock,state:{},console,
+    bindDynamic(){},bindV6(){},render(){routes.push('render')},
+    URL,Intl,Date,Array,Math,Number,String,Boolean,Set,Map,Promise
+  };
+  vm.runInNewContext(script,context,{filename:'gallery-pinterest-behavior.js'});
+  assert.equal(listeners.click?.capture,true,'Gallery click handler must be delegated at document capture');
+  const artButton={
+    dataset:{galleryCategory:'art'},
+    closest(selector){return selector==='[data-gallery-category]'?this:null}
+  };
+  let prevented=0;
+  listeners.click.handler({target:artButton,preventDefault(){prevented++}});
+  assert.equal(prevented,1,'The delegated click handler must consume the tab click');
+  assert.equal(context.state.galleryCategory,'art','The click must activate the Art category');
+  assert.deepEqual(routes,['gallery/art'],'The click must navigate through the app router bridge');
+
+  listeners.keydown.handler({target:tabs[0],key:'ArrowRight',preventDefault(){prevented++}});
+  assert.equal(context.state.galleryCategory,'art','Arrow navigation must select the next category');
+  assert.deepEqual(routes,['gallery/art','gallery/art'],'Keyboard activation must use the same router bridge');
+}
+
 console.log('Gallery Pinterest checks passed.');

@@ -46,12 +46,28 @@
       }
     }catch(_){}
   }
-  function apply(name,rows){
+  function rowsFor(name){
+    if(name==='articles')return state.articles||[];
+    if(name==='gallery')return state.gallery||[];
+    if(name==='badges')return state.profileBadges||[];
+    if(name==='reports')return state.reports||[];
+    return [];
+  }
+  function setRows(name,rows){
     const data=Array.isArray(rows)?rows:[];
     if(name==='articles')state.articles=data;
-    else if(name==='gallery')state.gallery=data;
+    else if(name==='gallery'){state.gallery=data;state.galleryLoaded=true;state.galleryLoading=false;}
     else if(name==='badges')state.profileBadges=data;
     else if(name==='reports')state.reports=data;
+    return data;
+  }
+  function applyCached(name,cache){
+    setRows(name,cache.rows);
+    memory.set(name,{loadedAt:cache.savedAt,userId:userKey()});
+    return cache.rows;
+  }
+  function apply(name,rows){
+    const data=setRows(name,rows);
     memory.set(name,{loadedAt:Date.now(),userId:userKey()});
     if(cacheable(name))writeCache(name,data);
     return data;
@@ -66,7 +82,7 @@
   }
   async function request(name){
     if(name==='articles')return sb.from('articles').select('*,author:profiles!articles_author_id_fkey(full_name,username,grade,branch)').order('created_at',{ascending:false});
-    if(name==='gallery')return sb.from('gallery_items').select('*,author:profiles!gallery_items_author_id_fkey(full_name,username,grade,branch)').order('created_at',{ascending:false});
+    if(name==='gallery')return sb.from('gallery_items').select('id,author_id,image_url,created_at,approved,category,author:profiles!gallery_items_author_id_fkey(full_name,username,grade,branch)').order('created_at',{ascending:false});
     if(name==='badges')return sb.from('profile_badges').select('user_id,badge_key,awarded_at');
     if(name==='reports'){
       if(!state.isAdmin)return {data:[],error:null};
@@ -74,35 +90,59 @@
     }
     return {data:[],error:new Error('unknown_secondary_resource')};
   }
+  function shouldRenderRevalidatedResource(name){
+    if(name==='gallery')return state.view==='gallery'||state.view==='admin';
+    if(name==='articles')return state.view==='articles'||state.view==='admin';
+    if(name==='badges')return state.view==='profile-detail';
+    return false;
+  }
+  async function requestRows(name,{background=false}={}){
+    if(inflight.has(name))return inflight.get(name);
+    const requestedUser=userKey();
+    const previousRows=rowsFor(name);
+    if(name==='gallery')state.galleryLoading=true;
+    const promise=(async()=>{
+      try{
+        const result=await request(name);
+        if(requestedUser!==userKey())return rowsFor(name);
+        if(result?.error)throw result.error;
+        const nextRows=apply(name,result?.data||[]);
+        if(background&&JSON.stringify(previousRows)!==JSON.stringify(nextRows)&&
+           requestedUser===userKey()&&shouldRenderRevalidatedResource(name)&&
+           typeof render==='function'){
+          render();
+        }
+        return nextRows;
+      }catch(error){
+        if(background){
+          console.warn('[NEIS secondary] '+name+' background refresh failed',error);
+          if(name==='gallery')state.galleryLoading=false;
+          return previousRows;
+        }
+        if(name==='gallery'){
+          state.galleryLoading=false;
+          state.galleryLoaded=true;
+        }
+        throw error;
+      }finally{
+        if(inflight.get(name)===promise)inflight.delete(name);
+      }
+    })();
+    inflight.set(name,promise);
+    return promise;
+  }
   async function load(name,{force=false,useCache=true}={}){
     if(!sb||!authUser)return [];
-    if(!force&&isFresh(name)){
-      if(name==='articles')return state.articles||[];
-      if(name==='gallery')return state.gallery||[];
-      if(name==='badges')return state.profileBadges||[];
-      if(name==='reports')return state.reports||[];
-    }
-    if(!force&&useCache){
+    if(!force&&isFresh(name))return rowsFor(name);
+    if(!force&&useCache&&cacheable(name)){
       const cached=readCache(name);
-      if(cached?.fresh){
-        memory.set(name,{loadedAt:cached.savedAt,userId:userKey()});
-        if(name==='articles')state.articles=cached.rows;
-        else if(name==='gallery')state.gallery=cached.rows;
-        else if(name==='badges')state.profileBadges=cached.rows;
+      if(cached){
+        applyCached(name,cached);
+        if(!cached.fresh)void requestRows(name,{background:true});
         return cached.rows;
       }
     }
-    if(inflight.has(name))return inflight.get(name);
-    const promise=(async()=>{
-      const result=await request(name);
-      if(result?.error){
-        console.warn('[NEIS secondary] '+name+' load failed',result.error);
-        throw result.error;
-      }
-      return apply(name,result?.data||[]);
-    })().finally(()=>inflight.delete(name));
-    inflight.set(name,promise);
-    return promise;
+    return requestRows(name);
   }
   function invalidate(name){
     memory.delete(name);
@@ -121,7 +161,9 @@
     let changed=false;
     await Promise.all(tasks.map(async name=>{
       const fresh=isFresh(name);
-      try{await load(name);if(!fresh)changed=true}catch(_){}
+      try{await load(name);if(!fresh)changed=true}catch(_){
+        if(name==='gallery'&&state.view===before&&typeof render==='function')render();
+      }
     }));
     if(changed&&state.view===before&&typeof render==='function'){
       // Never force a Home rebuild for secondary data; active media must keep playing.
@@ -129,13 +171,15 @@
     }
   }
   function clearUser(){
+    state.galleryLoading=false;
+    state.galleryLoaded=false;
     memory.clear();
     inflight.clear();
     clearCache();
   }
 
   window.NEISSecondaryData={
-    version:'173.0',
+    version:'173.1',
     load,
     loadArticles:options=>load('articles',options),
     loadGallery:options=>load('gallery',options),

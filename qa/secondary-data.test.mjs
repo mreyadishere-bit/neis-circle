@@ -53,7 +53,7 @@ const storage=new SessionStorageMock();
 const counts={};
 let context=makeContext(storage,counts);
 
-assert.equal(context.NEISSecondaryData.version,'173.0');
+assert.equal(context.NEISSecondaryData.version,'173.1');
 
 await context.NEISSecondaryData.loadArticles();
 await context.NEISSecondaryData.loadArticles();
@@ -84,6 +84,21 @@ assert.equal(counts.reports,2,'private reports must not persist in session stora
 
 await context.NEISSecondaryData.loadArticles({force:true,useCache:false});
 assert.equal(counts.articles,2,'forced article refresh must hit the backend');
+
+
+storage.setItem('neis-secondary-v173:u1:gallery',JSON.stringify({
+  savedAt:Date.now()-10*60*1000,
+  rows:[{id:99,category:'art',image_url:'/stale.jpg'}]
+}));
+context=makeContext(storage,counts);
+context.state.view='gallery';
+const staleGallery=await context.NEISSecondaryData.loadGallery();
+assert.equal(staleGallery[0].id,99,'stale Gallery rows must be returned immediately');
+await new Promise(resolve=>setTimeout(resolve,0));
+assert.equal(context.state.gallery[0].id,2,'background refresh must replace stale Gallery rows');
+assert.equal(context.state.galleryLoading,false,'Gallery loading state must clear after the refresh');
+assert.ok(counts.gallery_items>=2,'stale Gallery cache must trigger a background request');
+assert.ok(counts.render>=1,'the visible Gallery must render after changed rows arrive');
 
 context.NEISSecondaryData.clearUser();
 assert.equal(storage.length,0,'clearUser must clear persistent secondary caches');
