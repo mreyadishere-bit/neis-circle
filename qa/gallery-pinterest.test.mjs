@@ -10,6 +10,9 @@ const storageDeleteMigration=fs.readFileSync(root+'/supabase/migrations/20261128
 const ownerDeleteMigration=fs.readFileSync(root+'/supabase/migrations/20261128171000_owner_gallery_delete.sql','utf8');
 const deployScript=fs.readFileSync(root+'/scripts/ops/ovh-deploy-gallery-visual-v2.py','utf8');
 const html=fs.readFileSync(root+'/index.html','utf8');
+const social=fs.readFileSync(root+'/scripts/05-social.js','utf8');
+const core=fs.readFileSync(root+'/scripts/01-core.js','utf8');
+const runtimeCore=fs.readFileSync(root+'/scripts/runtime-core-v166.js','utf8');
 const migration=fs.readFileSync(root+'/supabase/migrations/20261128120000_gallery_categories.sql','utf8');
 
 new vm.Script(script,{filename:'gallery-pinterest-v1.js'});
@@ -22,6 +25,17 @@ assert.match(script,/state\.galleryCategory=selectedCategory/,'After upload, the
 assert.match(script,/filter\(item=>\(item\.category\|\|'photograph'\)===category\)/,'Gallery view must isolate each category');
 assert.match(script,/MAX_FILES=20/,'Batch upload limit must remain 20');
 assert.match(script,/\[data-action="new-gallery"\].*newGallery/,'Gallery upload buttons must open the uploader');
+assert.match(script,/function bindGalleryControls\(root=document\)/,'Gallery controls must have a shared scoped binder.');
+assert.match(script,/const previousBindV6=bindV6/,'The custom Gallery route must wrap its own page binder.');
+assert.match(script,/bindV6=function\(root=document\)[\s\S]*?bindGalleryControls\(root\)/,'Gallery tabs must be bound after the custom Gallery view is rendered.');
+assert.match(script,/role="tab" aria-selected="/,'Gallery category tabs must expose the correct selected state.');
+assert.match(script,/routeTo\('gallery\/'\+category\)/,'Gallery category selection must update the category route.');
+assert.ok(social.includes("state.galleryCategory=parts[1]==='art'?'art':'photograph'"),'Gallery deep links must restore the Art or Photograph category.');
+assert.ok(social.includes("custom.gallery=window.gallery")&&social.includes("bindV6()"),'The custom Gallery view must render and bind its controls.');
+assert.match(core,/e\.target\.closest\("\[data-nav\]"\)/,'Global navigation must use the central delegated click handler.');
+assert.match(core,/e\.target\.closest\("\[data-action\]"\)/,'Global action buttons must use the central delegated click handler.');
+assert.ok(runtimeCore.includes('bindDynamic()')&&runtimeCore.includes('bindV6()'),'The fallback renderer must attach base and feature event handlers.');
+
 assert.match(script,/\[data-approve-gallery\][\s\S]*moderateGallery/,'Admin approval controls must remain wired');
 assert.match(script,/MAX_BYTES=8\*1024\*1024/,'Per-image size limit must remain 8 MB');
 assert.ok(script.includes('loading=') && script.includes('lazy'),'Gallery images must lazy-load');

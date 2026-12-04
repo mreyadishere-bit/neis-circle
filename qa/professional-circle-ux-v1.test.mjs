@@ -8,6 +8,8 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const html = read('index.html');
 const js = read('scripts/professional-circle-ux-v1.js');
 const social = read('scripts/05-social.js');
+const galleryScript = read('scripts/gallery-pinterest-v1.js');
+const themeScript = read('scripts/03-auth-i18n.js');
 const core = read('scripts/01-core.js');
 const admin = read('scripts/02-content-admin.js');
 const articles = read('scripts/articles-v27.js');
@@ -142,6 +144,45 @@ assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
 assert.match(circleDeploy, /LIVE_ASSET_HASH_MISMATCH_/, 'The secondary release must verify each added asset hash.');
+
+/* Home desktop grid and flagship theme surface contracts. */
+assert.match(css, /@media \(min-width: 1101px\)[\s\S]*?#view > \.hero[\s\S]*?grid-template-columns: minmax\(0, 1fr\) 330px;[\s\S]*?#view > \.dashboard[\s\S]*?grid-template-columns: minmax\(0, 1fr\) 330px;[\s\S]*?gap: 22px;/, 'Home hero and feed must share the exact desktop columns and gutter.');
+assert.match(css, /radial-gradient\(ellipse at 84% 7%[\s\S]*?linear-gradient\(132deg/, 'The Home hero must have a restrained layered depth treatment.');
+assert.match(css, /html\[data-style-theme="emerald"\][\s\S]*?--paper: #f4f8f6; --card: #ffffff; --soft: #edf3f0;/, 'Emerald light mode must use neutral elevated surfaces.');
+assert.match(css, /html\[data-style-theme="ocean"\],[\s\S]*?--paper: #f5f8fb; --card: #ffffff; --soft: #eef3f8;/, 'Ocean light mode must use crisp neutral surfaces.');
+assert.match(css, /html\[data-style-theme="sunset"\][\s\S]*?--paper: #faf7f4; --card: #fffdfb; --soft: #f4eeea;/, 'Sunset light mode must retain its warm palette with cleaner surfaces.');
+assert.match(css, /html\[data-theme="dark"\]\[data-style-theme="emerald"\][\s\S]*?--paper: #101713; --card: #19231e; --soft: #222d27;/, 'Emerald dark mode must use neutral charcoal surfaces.');
+assert.match(css, /html\[data-theme="dark"\]\[data-style-theme="ocean"\],[\s\S]*?--paper: #11171e; --card: #1a242d; --soft: #242f39;/, 'Ocean dark mode must use neutral obsidian surfaces.');
+assert.match(css, /html\[data-theme="dark"\]\[data-style-theme="sunset"\][\s\S]*?--paper: #1a1513; --card: #241d19; --soft: #302721;/, 'Sunset dark mode must use subtle warm charcoal surfaces.');
+assert.match(css, /--surface-border: rgba\(/, 'Themes must use delicate translucent surface borders.');
+assert.match(css, /--surface-shadow: 0 10px 32px/, 'Light theme cards must use diffused shadows.');
+assert.match(css, /--primary-button-surface: color-mix\(in srgb, var\(--accent\) 30%, var\(--card\)\)/, 'Dark primary actions must soften the accent fill without replacing the theme palette.');
+assert.match(css, /::-webkit-scrollbar-thumb/, 'Scrollbar styling must use the active theme surfaces.');
+assert.match(themeScript, /id:'emerald'/, 'The Emerald theme choice must remain available.');
+assert.match(themeScript, /id:'ocean'/, 'The Ocean theme choice must remain available.');
+assert.match(themeScript, /id:'sunset'/, 'The Sunset theme choice must remain available.');
+assert.match(themeScript, /id:'classic'/, 'The Classic theme choice must remain available.');
+assert.match(themeScript, /id:'minimal'/, 'The Minimal theme choice must remain available.');
+assert.match(themeScript, /id:'custom'/, 'The Custom theme choice must remain available.');
+assert.doesNotMatch(css.slice(css.indexOf('/* Flagship surface system')), /--accent\s*:/, 'The flagship surface layer must not replace the existing theme accent palettes.');
+assert.match(css, /html\[data-theme="dark"\]\[data-style-theme="classic"\][\s\S]*?--accent2: color-mix\(in srgb, var\(--accent\) 14%, var\(--card\)\)/, 'Dark theme accent undertones must be softened into the card surface.');
+assert.match(css, /@media \(max-width: 760px\)\s*\{\s*\.circle-discovery-grid \.circle-card-banner \{ flex-basis: 116px; height: 116px !important;/, 'Circle banners must retain their compact mobile height.');
+
+
+/* Circle cards align to the actual rendered markup, including the compact mobile banner. */
+assert.match(social, /<div class="grid-3 circle-discovery-grid"/, 'Circles must keep their shared grid wrapper.');
+assert.match(social, /<a class="module-card profile-card circle-discovery-card" href=/, 'Circle cards must remain native navigation links.');
+assert.match(css, /\.circle-discovery-grid\s*\{[^}]*grid-auto-rows: 1fr;/, 'Every Circle row must use equal-height grid tracks.');
+assert.match(css, /\.circle-discovery-grid \.circle-card-banner\s*\{\s*flex: 0 0 136px;\s*height: 136px !important;/, 'Desktop Circle banners must have a uniform fixed height.');
+assert.match(css, /\.circle-discovery-grid \.circle-card-owner-avatar[\s\S]*?border-radius: 50% !important/, 'Circle creator avatars must overlap banners as perfect circles.');
+assert.match(css, /\.circle-discovery-grid \.circle-card-content > p[\s\S]*?-webkit-line-clamp: 2 !important/, 'Circle descriptions must have a fixed two-line area.');
+assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta[\s\S]*?margin-top: auto !important/, 'Circle metadata must be pinned to the bottom.');
+assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open-link[\s\S]*?min-height: 40px/, 'Open and View Circle actions must share a common bottom-button height.');
+assert.match(galleryScript, /bindGalleryControls\(root\)/, 'Gallery controls must work in the custom route renderer.');
+assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261205-flagship-ui-grid-theme-v1/, 'The public deploy helper must verify the flagship theme stylesheet version.');
+assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261205-flagship-ui-grid-theme-v1/, 'The focused release must publish the flagship theme stylesheet.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-flagship-ui-grid-theme-v1/, 'The focused workflow must verify the flagship theme stylesheet.');
+
 
 console.log('Professional Circle UX contract passed.');
 // Keep release QA synchronized with the manually dispatched frontend workflow.

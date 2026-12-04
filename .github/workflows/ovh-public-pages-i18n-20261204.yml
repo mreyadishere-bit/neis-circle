@@ -235,9 +235,12 @@ jobs:
                   cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
-                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6')[2].decode('utf-8','replace')
+                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-route-bind-v1')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1')[2].decode('utf-8','replace')
+                  assert 'const previousBindV6=bindV6' in gallery
+                  assert 'bindGalleryControls(root)' in gallery
+                  assert 'aria-selected=' in gallery
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1')[2].decode('utf-8','replace')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   app_css=get('/styles/app.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
@@ -252,6 +255,13 @@ jobs:
                   assert 'circle-discovery-card[href]' in professional_css and 'margin-top: auto !important' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-dialog' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-footer' in professional_css
+                  assert '@media (min-width: 1101px)' in professional_css
+                  assert 'grid-template-columns: minmax(0, 1fr) 330px' in professional_css
+                  assert '--surface-border: rgba(' in professional_css
+                  assert '--primary-button-surface: color-mix' in professional_css
+                  assert 'radial-gradient(ellipse at 84% 7%' in professional_css
+                  assert 'grid-auto-rows: 1fr' in professional_css
+                  assert 'flex: 0 0 136px' in professional_css
                   assert 'function avatar(p,large=false){p=p||{};' in core_js
                   assert 'style="--avatar:' not in core_js
                   mobile_css=get('/styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1')[2].decode('utf-8','replace')

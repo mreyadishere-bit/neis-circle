@@ -178,7 +178,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1' in home and
+      'styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -200,6 +200,24 @@ def _deploy():
  need('#neisIllustrationPicker .neis-avatar-dialog' in professional_css and
       '#neisIllustrationPicker .neis-avatar-footer' in professional_css,
       'ILLUSTRATION_MODAL_SURFACE_MISSING')
+ need('@media (min-width: 1101px)' in professional_css and
+      'grid-template-columns: minmax(0, 1fr) 330px' in professional_css and
+      'gap: 22px' in professional_css,
+      'HOME_DESKTOP_GRID_ALIGNMENT_MISSING')
+ need('--surface-border: rgba(' in professional_css and
+      '--surface-shadow: 0 10px 32px' in professional_css and
+      '--primary-button-surface: color-mix' in professional_css and
+      'radial-gradient(ellipse at 84% 7%' in professional_css,
+      'FLAGSHIP_THEME_SURFACES_MISSING')
+ need('grid-auto-rows: 1fr' in professional_css and
+      'flex: 0 0 136px' in professional_css and
+      'border-radius: 50% !important' in professional_css,
+      'CIRCLE_CARD_FIXED_GEOMETRY_MISSING')
+ gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
+ need('const previousBindV6=bindV6' in gallery_js and
+      'bindGalleryControls(root)' in gallery_js and
+      'aria-selected=' in gallery_js,
+      'GALLERY_ART_TAB_BINDING_MISSING')
  need('heading.appendChild(badge)' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
       'GENERAL_CIRCLE_BADGE_ALIGNMENT_MISSING')
  need('circle-fullscreen-member' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
@@ -303,14 +321,14 @@ def _deploy():
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6',
+                'scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-route-bind-v1',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
                  'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1',
+                'styles/professional-circle-ux-v1.css?v=20261205-flagship-ui-grid-theme-v1',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)

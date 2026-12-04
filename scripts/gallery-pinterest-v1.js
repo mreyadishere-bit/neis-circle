@@ -133,7 +133,7 @@
   window.gallery=function(){
     const category=state.galleryCategory==='art'?'art':'photograph';
     const items=galleryVisibleItems(category);
-    const tabs=categories.map(item=>'<button type="button" class="gallery-category-tab '+(category===item.id?'active':'')+'" data-gallery-category="'+item.id+'"><b>'+t(item.en,item.ar)+'</b><span>'+t(item.desc,item.id==='art'?'رسومات ولوحات وأعمال إبداعية.':'صور فوتوغرافية وأماكن ولحظات.')+'</span></button>').join('');
+    const tabs=categories.map(item=>'<button type="button" role="tab" aria-selected="'+(category===item.id?'true':'false')+'" tabindex="'+(category===item.id?'0':'-1')+'" class="gallery-category-tab '+(category===item.id?'active':'')+'" data-gallery-category="'+item.id+'"><b>'+t(item.en,item.ar)+'</b><span>'+t(item.desc,item.id==='art'?'رسومات ولوحات وأعمال إبداعية.':'صور فوتوغرافية وأماكن ولحظات.')+'</span></button>').join('');
     const controls='<div class="gallery-filter-controls">'+
       '<label class="gallery-control"><span>'+t('Filter','تصفية')+'</span><select data-gallery-uploader-filter aria-label="'+t('Filter gallery images','تصفية صور المعرض')+'">'+
         '<option value="everyone" '+(state.galleryUploaderFilter==='everyone'?'selected':'')+'>'+t('Everyone','الجميع')+'</option>'+
@@ -465,18 +465,39 @@
     });
   }
 
-  const previousBind=bindDynamic;
-  bindDynamic=function(){
-    previousBind();
-    document.querySelectorAll('[data-action="new-gallery"]').forEach(button=>{button.onclick=newGallery;});
-    document.querySelectorAll('[data-gallery-category]').forEach(button=>{button.onclick=()=>{const category=button.dataset.galleryCategory==='art'?'art':'photograph';state.galleryCategory=category;if(typeof routeTo==='function')routeTo('gallery/'+category);else render()}});
-    document.querySelectorAll('[data-gallery-uploader-filter]').forEach(select=>{
-      select.onchange=()=>{state.galleryUploaderFilter=select.value==='mine'?'mine':'everyone';render()};
+  function bindGalleryControls(root=document){
+    const scope=root&&typeof root.querySelectorAll==='function'?root:document;
+    scope.querySelectorAll('[data-action="new-gallery"]').forEach(button=>{button.onclick=newGallery;});
+    const categoryTabs=[...scope.querySelectorAll('[data-gallery-category]')];
+    categoryTabs.forEach((button,index)=>{
+      button.onclick=()=>{
+        const category=button.dataset.galleryCategory==='art'?'art':'photograph';
+        state.galleryCategory=category;
+        if(typeof routeTo==='function')routeTo('gallery/'+category);
+        else if(typeof render==='function')render();
+      };
+      button.onkeydown=event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const rtl=document.documentElement.dir==='rtl';
+        let next=index;
+        if(event.key==='Home')next=0;
+        else if(event.key==='End')next=categoryTabs.length-1;
+        else {
+          const forward=(event.key==='ArrowRight')!==rtl;
+          next=(index+(forward?1:-1)+categoryTabs.length)%categoryTabs.length;
+        }
+        categoryTabs[next]?.focus();
+        categoryTabs[next]?.click();
+      };
     });
-    document.querySelectorAll('[data-gallery-sort]').forEach(select=>{
-      select.onchange=()=>{state.gallerySortOrder=select.value==='oldest'?'oldest':'latest';render()};
+    scope.querySelectorAll('[data-gallery-uploader-filter]').forEach(select=>{
+      select.onchange=()=>{state.galleryUploaderFilter=select.value==='mine'?'mine':'everyone';render();};
     });
-    document.querySelectorAll('[data-gallery-open]').forEach(button=>{
+    scope.querySelectorAll('[data-gallery-sort]').forEach(select=>{
+      select.onchange=()=>{state.gallerySortOrder=select.value==='oldest'?'oldest':'latest';render();};
+    });
+    scope.querySelectorAll('[data-gallery-open]').forEach(button=>{
       button.onclick=()=>{
         const card=button.closest('.gallery-pin');
         const isMobileTouch=!!window.matchMedia&&window.matchMedia(
@@ -487,26 +508,37 @@
           document.querySelectorAll('.gallery-pin.gallery-actions-visible').forEach(item=>{
             item.classList.remove('gallery-actions-visible');
           });
-          if(!alreadyVisible){
-            card.classList.add('gallery-actions-visible');
-            return;
-          }
+          if(!alreadyVisible){card.classList.add('gallery-actions-visible');return;}
         }
         openGalleryImage(button.dataset.galleryOpen);
       };
     });
-    document.querySelectorAll('[data-approve-gallery]').forEach(button=>{
+    scope.querySelectorAll('[data-approve-gallery]').forEach(button=>{
       button.onclick=()=>window.moderateGallery?.(button.dataset.approveGallery,{approved:true});
     });
-    document.querySelectorAll('[data-delete-gallery]').forEach(button=>{
+    scope.querySelectorAll('[data-delete-gallery]').forEach(button=>{
       button.onclick=()=>deleteGalleryImage(button.dataset.deleteGallery);
     });
-    document.querySelectorAll('[data-delete-gallery-modal]').forEach(button=>{
+    scope.querySelectorAll('[data-delete-gallery-modal]').forEach(button=>{
       button.onclick=()=>deleteGalleryImage(button.dataset.deleteGalleryModal);
     });
     bindGalleryImageLoading();
     bindGalleryMasonryResize();
+  }
+
+  /* Gallery uses the custom route renderer, which calls bindV6 rather than bindDynamic. */
+  const previousBind=bindDynamic;
+  bindDynamic=function(){
+    const result=previousBind.apply(this,arguments);
+    bindGalleryControls(document);
+    return result;
+  };
+  const previousBindV6=bindV6;
+  bindV6=function(root=document){
+    const result=previousBindV6.call(this,root);
+    bindGalleryControls(root);
+    return result;
   };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.7.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
+  window.NEISGalleryPinterest={version:'1.8.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage};
 })();
