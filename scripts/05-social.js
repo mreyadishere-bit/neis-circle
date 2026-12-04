@@ -1601,15 +1601,18 @@ postCard=function(p){
   const liked=state.liked.map(String).includes(String(p.id)),saved=state.saved.map(String).includes(String(p.id));
   const own=p.is_live&&same(p.author_id,authUser?.id);
   const mainAdmin=p.is_live&&isMainAdminUser();
-  const canEditManagedPost=own||mainAdmin;
+  const canEditManagedPost=own;
+  const adminCanEditPost=p.is_live&&state.isAdmin&&!own;
   const canDeleteManagedPost=p.is_live&&(own||mainAdmin||state.isAdmin||(p.circle_id&&canModerateCircle(p.circle_id)));
   const titleDirection=articleTextDirection(p.title||''),bodyDirection=articleTextDirection(p.body||'');
   const longBody=String(p.body||'').length>420||String(p.body||'').split(/\n/).length>6,expanded=expandedPostIds.has(String(p.id));
   const menu=canEditManagedPost
     ?`<button class="post-owner-menu" data-edit-post="${esc(p.id)}" aria-label="${t('Edit post','تعديل المنشور')}">•••</button>${canDeleteManagedPost?`<button class="danger" data-delete-post="${esc(p.id)}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`:''}`
-    :canDeleteManagedPost
-      ?`<button class="danger" data-delete-post="${esc(p.id)}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`
-      :`<button class="post-report-menu" data-report-target="post" data-report-id="${esc(p.id)}" aria-label="${t('Report post','الإبلاغ عن المنشور')}">⚑</button>`;
+    :adminCanEditPost
+      ?`<button class="post-owner-menu" data-admin-edit-post="${esc(p.id)}" aria-label="${t('Edit post','تعديل المنشور')}">✎</button>${canDeleteManagedPost?`<button class="danger" data-delete-post="${esc(p.id)}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`:''}`
+      :canDeleteManagedPost
+        ?`<button class="danger" data-delete-post="${esc(p.id)}" aria-label="${t('Delete post','حذف المنشور')}">×</button>`
+        :`<button class="post-report-menu" data-report-target="post" data-report-id="${esc(p.id)}" aria-label="${t('Report post','الإبلاغ عن المنشور')}">⚑</button>`;
   const hasLinkButton=!!(p.link_button_label&&p.link_button_url&&postButtonUrlValid(p.link_button_url));
   const linkButton=hasLinkButton?`<div class="post-link-button-wrap"><a class="post-link-button" href="${esc(p.link_button_url)}" target="_blank" rel="noopener noreferrer nofollow ugc"><span>${esc(p.link_button_label)}</span><b aria-hidden="true">↗</b></a></div>`:'';
   return `<article class="post" id="post-${esc(p.id)}" data-post="${esc(p.id)}" data-post-version="${postRealtimeVersion(p)}"><div class="post-top"><button class="author-link post-author" data-open-profile="${esc(p.author_id||'')}">${avatar(p)}<span class="post-person"><b>${esc(p.user)}</b><small>${esc(window.NEISI18N?.formatIdentityMeta(p.meta,state.lang)??p.meta)} · ${esc(p.time)}</small></span></button><div class="post-meta-actions"><span class="post-kind">${esc(window.NEISI18N?.formatPostTag(p.kind,state.lang)??p.kind)}</span><div class="post-menu">${menu}</div></div></div><h3 dir="auto">${esc(p.title)}</h3><p class="post-body ${longBody&&!expanded?'collapsed':''}" dir="auto">${esc(p.body)}</p>${longBody?`<button type="button" class="post-read-more" data-post-read-more="${esc(p.id)}" aria-expanded="${expanded}">${expanded?t('Show less','عرض أقل'):t('Read more','اقرأ المزيد')}</button>`:''}${postImageGallery(p)}${videoEmbedMarkup(p)}${linkButton}<div class="tag-row">${(p.tags||[]).map(tag=>`<button class="chip" data-topic="${esc(tag)}">#${esc(tag)}</button>`).join('')}</div><div class="post-actions"><button class="action ${liked?'active':''}" data-action="like" data-id="${esc(p.id)}">${icon('heart')}<span>${t('Helpful','مفيد')}</span><b>${p.likes}</b></button><button class="action" data-action="comments" data-id="${esc(p.id)}">${icon('chat')}<span>${t('Replies','الردود')}</span><b>${p.comments||0}</b></button><button class="action save ${saved?'active':''}" data-action="save" data-id="${esc(p.id)}">${icon('save')}<span>${saved?t('Saved','محفوظ'):t('Save','حفظ')}</span></button><button class="action" data-action="share" data-id="${esc(p.id)}">${icon('share')}<span>${t('Share','مشاركة')}</span></button></div></article>`
@@ -3225,10 +3228,12 @@ admin=function(){
         const type=String(x.content_type||''),id=String(x.content_id||''),mail=adminContentEmailBroadcasts[adminEmailBroadcastKey(type,id)];
         const mailLabel=mail?t('Emailed','تم الإرسال')+' · '+Number(mail.recipient_count||0):t('Email all','إرسال بريد للجميع');
         const emailable=ADMIN_EMAILABLE_CONTENT_TYPES.has(type);
+        const editableAdminContent=!!ADMIN_EDITABLE_CONTENT_FIELDS[type];
         return `<div class="admin-content-row" ${moderationLinks?`data-admin-open-content="${esc(type)}" data-admin-content-id="${esc(id)}" role="link" tabindex="0" aria-label="${t('Open content','فتح المحتوى')}: ${esc(x.title||type)}"`:''}>
           <div><b>${esc(x.title||t('Untitled','بدون عنوان'))}</b><p>${esc(type)} · ${esc(x.meta||x.author_name||'')} · ${x.created_at?when(x.created_at):''}</p></div>
           <div class="admin-content-actions">
             ${emailable?`<button class="secondary admin-email-content ${mail?'is-sent':''}" data-admin-email-content="${esc(type)}" data-admin-email-content-id="${esc(id)}" data-admin-email-title="${esc(x.title||type)}">${mailLabel}</button>`:''}
+            ${editableAdminContent?`<button class="secondary" data-admin-edit-feed="${esc(type)}" data-admin-edit-feed-id="${esc(id)}">${t('Edit','تعديل')}</button>`:''}
             <button class="secondary danger" data-delete-admin-feed="${esc(type)}" data-delete-admin-feed-id="${esc(id)}" data-delete-admin-feed-title="${esc(x.title||type)}">${t('Delete','حذف')}</button>
           </div>
         </div>`;
@@ -3298,6 +3303,7 @@ comments=async function(postId,targetCommentId=''){
         <button class="reply-action" data-reply-to="${r.id}">${t('Reply','رد')}</button>
         ${profile?.username?`<button class="reply-action native-mention-action" data-native-mention data-comment-mention="${r.id}">@ ${t('Mention','منشن')}</button>`:''}
         ${own?`<button class="reply-action" data-edit-reply="${r.id}">${t('Edit','تعديل')}</button>`:''}
+        ${state.isAdmin&&!own?`<button class="reply-action" data-admin-edit-reply="${r.id}">${t('Edit','تعديل')}</button>`:''}
         ${deletable?`<button class="reply-action danger-text" data-delete-reply="${r.id}">${t('Delete','حذف')}</button>`:`<button class="reply-action" data-report-target="comment" data-report-id="${r.id}">${t('Report','إبلاغ')}</button>`}
       </div>`:''}
     </article>`;
@@ -3329,6 +3335,11 @@ comments=async function(postId,targetCommentId=''){
   const bindDiscussionManagement=()=>{
     const scope=$('#replyContent');if(!scope)return;
     scope.onclick=async event=>{
+      const adminEditButton=event.target.closest('[data-admin-edit-reply]');
+      if(adminEditButton&&scope.contains(adminEditButton)){
+        event.preventDefault();event.stopPropagation();
+        await openAdminModerationEditor('reply',adminEditButton.dataset.adminEditReply);return;
+      }
       const editButton=event.target.closest('[data-edit-reply]');
       if(editButton&&scope.contains(editButton)){
         event.preventDefault();event.stopPropagation();
@@ -4004,6 +4015,8 @@ function bindV6(root=document){
   root.querySelectorAll('[data-admin-post-email-toggle]').forEach(el=>el.onclick=()=>changeAdminPostEmailSetting(el.dataset.adminPostEmailToggle==='true'));
   if(state.view==='admin'&&canOpenAdminModerationTargets()&&!adminContentModeration.loaded&&!adminContentModeration.loading)loadAdminModerationEmailData();
   root.querySelectorAll('[data-admin-email-content][data-admin-email-content-id]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();sendAdminContentEmail(el.dataset.adminEmailContent,el.dataset.adminEmailContentId,el.dataset.adminEmailTitle)});
+  root.querySelectorAll('[data-admin-edit-feed][data-admin-edit-feed-id]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();openAdminModerationEditor(el.dataset.adminEditFeed,el.dataset.adminEditFeedId)});
+  root.querySelectorAll('[data-admin-edit-post]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();openAdminModerationEditor('post',el.dataset.adminEditPost)});
   root.querySelectorAll('[data-delete-admin-feed][data-delete-admin-feed-id]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();deleteAdminModerationFeedItem(el.dataset.deleteAdminFeed,el.dataset.deleteAdminFeedId,el.dataset.deleteAdminFeedTitle)});
   const adminContentType=root.querySelector('[data-admin-content-type]');if(adminContentType)adminContentType.onchange=()=>{adminContentModeration.type=adminContentType.value;loadAdminContentModerationFeed()};
   const adminContentPeriod=root.querySelector('[data-admin-content-period]');if(adminContentPeriod)adminContentPeriod.onchange=()=>{adminContentModeration.period=adminContentPeriod.value;if(adminContentModeration.period!=='custom'){adminContentModeration.from='';adminContentModeration.to='';loadAdminContentModerationFeed()}else render()};
