@@ -234,7 +234,6 @@ def main():
     if not re.fullmatch(r"[a-f0-9]{32}",indexnow_key): raise RuntimeError("INDEXNOW_KEY_FORMAT_INVALID")
     robots=(STAGE/"robots.txt").read_text()
     validate_robots_document(robots)
-    validate_public_metadata(html)
     android_manifest=json.loads((STAGE/"mobile/android/latest.json").read_text())
     if not isinstance(android_manifest.get("tag_name"),str) or not isinstance(android_manifest.get("assets"),list): raise RuntimeError("ANDROID_UPDATE_MANIFEST_CONTRACT_FAILED")
     validate_public_metadata(html)
