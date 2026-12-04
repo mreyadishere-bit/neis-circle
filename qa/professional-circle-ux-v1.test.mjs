@@ -14,6 +14,7 @@ assert.match(html, /professional-circle-ux-v1\.css/, 'The professional theme sty
 assert.match(html, /professional-circle-ux-v1\.js/, 'The Circle UX layer must be loaded.');
 assert.ok(html.indexOf('professional-circle-ux-v1.css') > html.indexOf('neis-circle-voice-recorder-20261201-v4.css'), 'The final theme layer must load after the other feature styles.');
 assert.match(js, /function protectStudyRoute/, 'Direct Study URL access must be guarded.');
+assert.match(js, /\['neis', 'nile egyptian international schools', 'nile egyptian international school'\]\.includes\(normalized\)/, 'Study navigation must use the same exact NEIS school aliases as multi-school onboarding.');
 assert.match(js, /syncStudyNavigation/, 'Study navigation visibility must be synchronized.');
 assert.match(js, /general-circle-card/, 'The official General Circle must receive featured styling.');
 assert.match(js, /circle-member-controls/, 'Circle owner controls must be rendered as an inline control group.');
