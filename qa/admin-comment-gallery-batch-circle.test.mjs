@@ -9,6 +9,7 @@ const gallery=read('scripts/gallery-pinterest-v1.js');
 const css=read('styles/app.css');
 const html=read('index.html');
 const sql=read('supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql');
+const bannerPermissions=read('supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql');
 
 // Any signed-in admin sees Edit on all discussion comments; only non-admin saves
 // are constrained client-side to their own author_id. RLS remains authoritative.
@@ -66,6 +67,40 @@ assert.match(sql,/add column if not exists banner_url text/);
 assert.match(sql,/create or replace function public\.update_circle_banner/);
 assert.match(sql,/public\.is_admin\(\)/);
 
+const creatorAvatarStart=social.indexOf('function circleCreatorAvatar(');
+const creatorAvatarEnd=social.indexOf('\nfunction circleCard(c)',creatorAvatarStart);
+assert.ok(creatorAvatarStart>=0&&creatorAvatarEnd>creatorAvatarStart);
+const creatorAvatar=social.slice(creatorAvatarStart,creatorAvatarEnd);
+assert.match(creatorAvatar,/circle-card-owner-photo/);
+assert.match(creatorAvatar,/circle-card-owner-initials/);
+assert.match(creatorAvatar,/p\?\.avatar_url/);
+const circleViewStart=social.indexOf('function circleView()');
+const circleViewEnd=social.indexOf('\nfunction circleTabContent',circleViewStart);
+assert.ok(circleViewStart>=0&&circleViewEnd>circleViewStart);
+const circleView=social.slice(circleViewStart,circleViewEnd);
+assert.match(circleView,/circle-header-media/);
+assert.match(circleView,/circle-header-banner-image/);
+assert.match(circleView,/circle-header-actions/);
+assert.doesNotMatch(circleView,/circle-detail-banner/);
+assert.match(circleView,/const canEditBanner=!!\(state\.isAdmin\|\|isCreator\)/);
+assert.doesNotMatch(circleView,/\['owner','admin'\]\.includes/);
+const bannerSaveStart=social.indexOf('async function saveCircleBannerFromCroppedFile');
+const bannerSaveEnd=social.indexOf('\n}',bannerSaveStart)+2;
+const bannerSave=social.slice(bannerSaveStart,bannerSaveEnd);
+assert.match(bannerSave,/state\.isAdmin\|\|same\(circle\.owner_id,authUser\.id\)/);
+assert.doesNotMatch(bannerSave,/myRole|circle_members|\['owner','admin'\]/);
+assert.match(css,/border-radius:50%/);
+assert.match(css,/align-items:center;[\s\S]*justify-content:center/);
+assert.match(css,/object-fit:cover;[\s\S]*object-position:center/);
+assert.match(css,/circle-hero\.circle-header-card/);
+assert.match(css,/grid-template-columns:minmax\(190px,240px\) minmax\(0,1fr\) minmax\(132px,164px\)/);
+assert.match(css,/@media\(max-width:640px\)[\s\S]*\.circle-header-media/);
+assert.match(bannerPermissions,/v_circle\.owner_id=v_actor/);
+assert.doesNotMatch(bannerPermissions,/cm\.role|circle_members/);
+assert.match(bannerPermissions,/guard_circle_banner_owner_admin/);
+assert.match(bannerPermissions,/before insert or update of banner_url on public\.circles/);
+assert.match(bannerPermissions,/auth\.role\(\)/);
+
 // Batch uploads insert once with a shared batch ID/size. The DB only broadcasts
 // after the expected number of rows exists and all of them are approved.
 assert.match(gallery,/const uploadedImages=\[\]/);
@@ -84,8 +119,8 @@ assert.match(sql,/to_regclass\('public\.notification_broadcast_settings'\)/);
 assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
-assert.match(html,/styles\/app\.css\?v=20261204-circle-cards-kbd-v1/);
-assert.match(html,/scripts\/05-social\.js\?v=20261204-admin-edit-circle-v6/);
+assert.match(html,/styles\/app\.css\?v=20261204-circle-header-owner-v2/);
+assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-header-owner-v2/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=18\.5-circle-banner-crop/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-admin-comment-edit-v3/);
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-gallery-batch-v4/);
