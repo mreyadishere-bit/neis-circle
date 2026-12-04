@@ -46,7 +46,7 @@ def mounts(container,destination):
          if m.get('Type')=='bind' and m.get('Destination')==destination]
 
 def normalize_frontend_overlay(content,live_source):
- pattern=re.compile(r'(/home/ubuntu/neis-frontend/releases/[^:\\s]+)(?=:/srv/neis-circle\\b)')
+ pattern=re.compile(r'(/home/ubuntu/neis-frontend/releases/[^:\s]+)(?=:/srv/neis-circle\b)')
  matches=list(pattern.finditer(content))
  need(len(matches)==1,'FRONTEND_OVERLAY_BIND_AMBIGUOUS')
  configured=Path(matches[0].group(1))
