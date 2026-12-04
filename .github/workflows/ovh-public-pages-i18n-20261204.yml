@@ -13,6 +13,7 @@ on:
       - 'scripts/gallery-pinterest-v1.js'
       - 'scripts/professional-circle-ux-v1.js'
       - 'styles/app.css'
+      - 'styles/ui-v14.css'
       - 'styles/mobile-v30.css'
       - 'styles/professional-circle-ux-v1.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
@@ -144,6 +145,7 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/styles/ui-v14.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/styles/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
