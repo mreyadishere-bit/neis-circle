@@ -43,6 +43,7 @@ try{
   // Arabic→English and English→Arabic items at the same time.
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
   await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
+  await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='واجهة عربية: Admin'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert.equal(await page.locator('.badge-admin').innerText(),'واجهة عربية: Admin','admin badges are localized');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
