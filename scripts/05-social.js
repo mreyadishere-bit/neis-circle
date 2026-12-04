@@ -1276,8 +1276,31 @@ document.addEventListener('click',event=>{
  event.preventDefault();
  void loadCirclesFast(true);
 },true);
+let generalCircleEnrolledUser='',generalCircleEnrollmentPromise=null,generalCircleEnrollmentLastAttempt=0,generalCircleEnrollmentLastUser='';
+async function ensureGeneralCircleMembershipOnLoad(){
+  if(!sb||!authUser?.id)return;
+  const userId=String(authUser.id);
+  if(generalCircleEnrolledUser===userId)return;
+  if(generalCircleEnrollmentPromise){await generalCircleEnrollmentPromise;return}
+  if(generalCircleEnrollmentLastUser===userId&&Date.now()-generalCircleEnrollmentLastAttempt<30000)return;
+  generalCircleEnrollmentLastUser=userId;
+  generalCircleEnrollmentLastAttempt=Date.now();
+  generalCircleEnrollmentPromise=(async()=>{
+    try{
+      const {error}=await sb.rpc('ensure_general_circle_membership');
+      if(error)throw error;
+      generalCircleEnrolledUser=userId;
+    }catch(error){
+      console.warn('[NEIS General Circle enrollment] Session safeguard unavailable; apply the General Circle login-safeguard migration to the active database.',error?.message||error);
+    }finally{
+      generalCircleEnrollmentPromise=null;
+    }
+  })();
+  await generalCircleEnrollmentPromise;
+}
 loadLiveData=async function(){
   if(!sb||!authUser)return;
+  await ensureGeneralCircleMembershipOnLoad();
   const uid=authUser.id;
   // Notifications are latency-sensitive: start cache hydration, realtime, and
   // the fresh sync before the heavier social/bootstrap data finishes loading.
@@ -1304,6 +1327,7 @@ loadLiveData=async function(){
   const messageReactionRes=await messageReactionData.load({sb,...messageReactionData.idsFromState(state)});if(!messageReactionRes.error)state.messageReactions=messageReactionRes.data||[]
   await setupV6Realtime(uid);
   await notificationSetupPromise;
+  window.NEISProfessionalCircleUX?.syncTopAvatar?.();
   if(!notificationVisibilityBound){notificationVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshNotificationsOnly(true)});window.addEventListener('focus',()=>refreshNotificationsOnly(true));document.addEventListener('pointerdown',unlockNotificationSound,{capture:true});document.addEventListener('keydown',unlockNotificationSound,{capture:true})}
 };
 
@@ -2291,9 +2315,9 @@ circles=function(){
 };
 function circleCreatorAvatar(p){
   const name=String(p?.full_name||p?.name||t('NEIS Student','طالب NEIS'));
-  const initials=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'ST';
+  const creatorInitials=(typeof initials==='function'?initials(name):name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())||'ST';
   const photo=String(p?.avatar_url||'').trim();
-  return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(initials)}</span>`}</span>`;
+  return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(creatorInitials)}</span>`}</span>`;
 }
 function circleCard(c){
   const members=state.circleMembers.filter(m=>same(m.circle_id,c.id)&&m.status==='active').length,mine=membership(c.id);
@@ -2301,7 +2325,7 @@ function circleCard(c){
   const initials=(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
   const banner=c.banner_url
     ?`<img class="circle-card-banner-image" src="${esc(c.banner_url)}" alt="" loading="lazy" decoding="async">`
-    :`<div class="circle-card-banner-placeholder"><span>${esc(initials)}</span></div>`;
+    :`<div class="circle-card-banner-placeholder"><span>${esc(creatorInitials)}</span></div>`;
   return `<a class="module-card profile-card circle-discovery-card" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content"><h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${mine?.status==='active'?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>`;
 }
 let circleBannerUploadBusy=false;
