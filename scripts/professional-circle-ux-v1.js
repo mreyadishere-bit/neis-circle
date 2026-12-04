@@ -39,7 +39,9 @@
     const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
     const whiteContrast = 1.05 / (luminance + 0.05);
     const darkContrast = (luminance + 0.05) / 0.05;
-    root.style.setProperty('--avatar-contrast', whiteContrast >= darkContrast ? '#ffffff' : '#10202b');
+    const foreground = whiteContrast >= darkContrast ? '#ffffff' : '#10202b';
+    root.style.setProperty('--avatar-contrast', foreground);
+    root.style.setProperty('--on-accent', foreground);
   }
 
   function syncStudyNavigation() {
