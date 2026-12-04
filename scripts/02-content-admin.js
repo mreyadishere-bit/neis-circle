@@ -120,6 +120,7 @@ function applyOwnProfileRow(p){
   state.profile={
     name:p.full_name||authUser.user_metadata?.full_name||'Student',
     username:p.username||'',
+    avatar_url:p.avatar_url||'',
     grade:p.grade||'',
     branch:p.branch||'',
     campus:p.campus||'',
@@ -141,6 +142,7 @@ function refreshPrimaryBackground(){
     if(!memberRes.error){
       state.members=memberRes.data||state.members||[];
       window.NEISProfileCache?.write?.(uid,state.members);
+      window.NEISProfessionalCircleUX?.syncTopAvatar?.();
     }else console.warn('[NEIS startup] member directory refresh failed',memberRes.error);
       if(state.view==='home'){
         // Update the visible counter without rebuilding posts or interrupting media.

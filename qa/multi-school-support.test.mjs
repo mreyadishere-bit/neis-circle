@@ -37,7 +37,7 @@ assert.ok(!["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reh
 assert.doesNotMatch(index, /href="\/(?:about|team|privacy)(?:["/])/,'The homepage must not link to human-facing detail pages.');
 assert.ok(index.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The homepage must advertise its AI-readable profile.');
 assert.ok(about.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'), 'The About page must advertise its AI-readable profile.');
-assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/'], 'The sitemap must list only the homepage.');
+assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['https://neiscircle.site/','https://neiscircle.site/ai.html'], 'The sitemap must list the homepage and the approved AI-readable project profile only.');
 assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for hidden public pages and the old homepage illustration.');
 assert.ok(deploy.includes('(tmp/"assets/share-link/home-boys-original.jpg").unlink(missing_ok=True)'), 'The Multi-School deployer must remove the old homepage illustration from the published release.');
 assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document') && deploy.includes('HIDDEN_PUBLIC_FILE_PRESENT'), 'The deployer must validate the private source copy and keep the public page files removed.');
@@ -45,7 +45,7 @@ assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.include
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
 assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'));
-assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
+assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle Egypt is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
 assert.ok(htmlHead.includes('og:description') && htmlHead.includes('application/ld+json'), 'Homepage must expose a description and structured identity for search crawlers.');
 assert.doesNotMatch(htmlHead, /name="author"|og:image|twitter:image|rel="about"/);
 const homepageSchemaMatch = htmlHead.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
@@ -59,13 +59,13 @@ assert.deepEqual(homepageSoftware.creator, {'@id':'https://neiscircle.site/#stud
 for (const name of ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"]) assert.ok(!index.includes(name), name + ' must stay out of homepage HTML.');
 const forbiddenMetadata = /github|repository|database|backend|google sign-in|login wall|phone number verification/i;
 assert.doesNotMatch(htmlHead, forbiddenMetadata, 'Homepage metadata must not contain technical or excluded wording.');
-assert.ok(llms.includes('NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).'), 'llms.txt must describe the student-led platform.');
+assert.ok(llms.includes('NEIS Circle Egypt is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students in Egypt.'), 'llms.txt must describe the student-led platform.');
 assert.ok(llms.includes('Creator: NEIS Circle Student Team.'), 'llms.txt must identify the collective student team as creator.');
 assert.ok(llms.includes(aboutCreator), 'llms.txt must include the creator statement.');
 assert.ok(llms.includes(aboutRelationship), 'llms.txt must explain the platform’s independent relationship to NEIS.');
 assert.ok(llms.includes(aboutAdmin), 'llms.txt must contain requested administrator statement.');
 for (const feature of ["Discover","Connections","Circles","Messaging","Articles","Opportunities","Study Tools","Saved Library","Community Gallery","Timetable","Games","voice messages","English","Arabic"]) assert.ok(llms.includes(feature), feature + ' must be documented in llms.txt.');
-assert.ok(llms.includes('NEIS Circle is an independent student community platform for Nile Egyptian International Schools (NEIS) students. Through Discover, Connections, interest-based Circles, Messaging, Articles, and Opportunities, students can connect, share ideas, and collaborate in English and Arabic.'), 'llms.txt must repeat the exact About overview.');
+assert.ok(llms.includes('NEIS Circle Egypt is an independent, student-led community platform for Nile Egyptian International Schools (NEIS) students in Egypt. It brings together Discover, Circles, Messages, Articles, Opportunities, and Study tools in one bilingual English/Arabic space.'), 'llms.txt must repeat the exact About overview.');
 assert.ok(llms.includes('AI-readable project profile: https://neiscircle.site/llms.txt'), 'llms.txt must link to the AI-readable project profile.');
 assert.doesNotMatch(llms, /https:\/\/neiscircle\.site\/(?:about|team|privacy)(?:\b|\/)/, 'AI profile must not link to hidden public pages.');
 assert.doesNotMatch(llms, forbiddenMetadata, 'llms.txt must not include technical, sign-in or verification details.');
@@ -161,7 +161,7 @@ assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(K
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
 assert.match(index, /scripts\/multi-school-v1\.js\?v=20261204-ar-rtl-v3/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
-assert.match(index, /scripts\/05-social\.js\?v=20261204-ar-rtl-v5/, 'Connections card markup must load from the updated social asset.');
+assert.match(index, /scripts\/05-social\.js\?v=20261204-circle-avatar-general-join-v2/, 'Connections card markup must load from the updated social asset.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const responsiveCardMarker=multi.indexOf('/* RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY */');

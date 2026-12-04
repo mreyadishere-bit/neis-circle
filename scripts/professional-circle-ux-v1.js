@@ -5,6 +5,160 @@
   window.__NEIS_PROFESSIONAL_CIRCLE_UX_V1 = true;
 
   const root = document.documentElement;
+
+  let fullscreenShell = null;
+  let fullscreenPlaceholder = null;
+  let fullscreenChat = null;
+  let fullscreenRenderDeferred = false;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]);
+    });
+  }
+
+  function safeAvatarUrl(value) {
+    try {
+      const parsed = new URL(String(value || ''), location.href);
+      return parsed.protocol === 'https:' ? parsed.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function initialsForName(name) {
+    if (typeof initials === 'function') return initials(String(name || 'Student'));
+    return String(name || 'Student').trim().split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(function (part) { return part.charAt(0); }).join('').toUpperCase() || 'ST';
+  }
+
+  function avatarProfileFor(person) {
+    const source = person || {};
+    let related = null;
+    if ((source.author_id || source.sender_id) && Array.isArray(state.members)) {
+      related = state.members.find(function (member) {
+        return String(member.id) === String(source.author_id || source.sender_id);
+      }) || null;
+    }
+    const own = source.id && authUser && String(source.id) === String(authUser.id);
+    const merged = Object.assign({}, related || {}, source);
+    if (own) {
+      const ownProfile = state.profile || {};
+      merged.avatar_url = source.avatar_url || ownProfile.avatar_url || (related && related.avatar_url) || '';
+      merged.full_name = source.full_name || ownProfile.full_name || merged.full_name;
+    }
+    return merged;
+  }
+
+  function syncTopAvatar() {
+    const own = Array.isArray(state.members) && authUser
+      ? state.members.find(function (member) { return String(member.id) === String(authUser.id); })
+      : null;
+    const profile = Object.assign({}, own || {}, state.profile || {});
+    const metadata = authUser && authUser.user_metadata || {};
+    const name = profile.full_name || profile.name || profile.username || metadata.full_name || metadata.name || 'Student';
+    const photo = authUser ? safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url) ||
+      (own && own.avatar_url) || metadata.avatar_url || metadata.picture) : '';
+    ['topAvatar','railAvatar'].forEach(function (id) {
+      const button = document.getElementById(id);
+      if (!button) return;
+      button.classList.add('mini-avatar', 'user-avatar', 'profile-avatar-circular');
+      if (id === 'topAvatar') button.classList.add('top-profile-avatar');
+      button.setAttribute('aria-label', name);
+      button.setAttribute('title', name);
+      if (photo) {
+        button.innerHTML = '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" decoding="async">';
+      } else {
+        button.textContent = initialsForName(name);
+      }
+    });
+  }
+
+  function installAvatarPhotoBridge() {
+    if (typeof window.avatar === 'function' && !window.avatar.__neisPhotoBridge) {
+      const previousAvatar = window.avatar;
+      const photoAvatar = function (person, large) {
+        const profile = avatarProfileFor(person);
+        const photo = safeAvatarUrl(profile.avatar_url || profile.photo_url || profile.picture);
+        if (photo) {
+          return '<span class="avatar neis-uploaded-avatar ' + (large ? 'large' : '') + '" aria-hidden="true">' +
+            '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" loading="lazy" decoding="async"></span>';
+        }
+        return previousAvatar.apply(this, arguments);
+      };
+      photoAvatar.__neisPhotoBridge = true;
+      photoAvatar.previousAvatar = previousAvatar;
+      window.avatar = photoAvatar;
+    }
+
+  }
+
+  function circleChatMembers() {
+    const circleId = state.activeCircleId;
+    return (Array.isArray(state.circleMembers) ? state.circleMembers : [])
+      .filter(function (member) {
+        return String(member.circle_id) === String(circleId) && member.status === 'active';
+      })
+      .map(function (member) {
+        const profile = member.profile || (Array.isArray(state.members)
+          ? state.members.find(function (row) { return String(row.id) === String(member.user_id); })
+          : null) || {};
+        return Object.assign({id:member.user_id, full_name:'Student'}, profile);
+      });
+  }
+
+  function renderFullscreenMembers() {
+    if (!fullscreenShell) return;
+    const list = fullscreenShell.querySelector('[data-fullscreen-members]');
+    const count = fullscreenShell.querySelector('[data-fullscreen-member-count]');
+    if (!list) return;
+    const members = circleChatMembers();
+    if (count) count.textContent = String(members.length);
+    const input = fullscreenShell.querySelector('[data-fullscreen-member-search]');
+    const query = String(input && input.value || '').trim().toLocaleLowerCase();
+    const visible = members.filter(function (member) {
+      return !query || String(member.full_name || member.name || '').toLocaleLowerCase().includes(query) ||
+        String(member.username || '').toLocaleLowerCase().includes(query);
+    });
+    list.innerHTML = visible.map(function (member) {
+      const name = member.full_name || member.name || 'Student';
+      const image = safeAvatarUrl(member.avatar_url);
+      const picture = typeof window.avatar === 'function'
+        ? window.avatar({name:name, initials:initialsForName(name), avatar_url:image}, true)
+        : '<span class="avatar">' + escapeHtml(initialsForName(name)) + '</span>';
+      return '<div class="circle-fullscreen-member" data-member-id="' + escapeHtml(member.id || '') + '">' +
+        picture + '<span class="circle-fullscreen-member-copy"><b>' + escapeHtml(name) + '</b>' +
+        (member.username ? '<small>@' + escapeHtml(member.username) + '</small>' : '') +
+        '</span></div>';
+    }).join('') || '<div class="circle-fullscreen-members-empty">' +
+      escapeHtml(text('No matching members','لا يوجد أعضاء مطابقون')) + '</div>';
+  }
+
+
+  function installRenderStabilityGuard() {
+    if (typeof window.render !== 'function' || window.render.__neisFullscreenStable) return;
+    const previousRender = window.render;
+    const stableRender = function () {
+      if (fullscreenShell && (state.view !== 'circle-detail' || state.circleTab !== 'chat')) {
+        exitFullscreen();
+      }
+      if (fullscreenShell && state.view === 'circle-detail' && state.circleTab === 'chat') {
+        fullscreenRenderDeferred = true;
+        syncTopAvatar();
+        renderFullscreenMembers();
+        return;
+      }
+      const result = previousRender.apply(this, arguments);
+      syncTopAvatar();
+      return result;
+    };
+    stableRender.__neisFullscreenStable = true;
+    window.render = stableRender;
+  }
+
+  installAvatarPhotoBridge();
+  installRenderStabilityGuard();
+  syncTopAvatar();
   const isNeisSchool = function (value) {
     const normalized = String(value || 'NEIS').trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return ['neis', 'nile egyptian international schools', 'nile egyptian international school'].includes(normalized);
@@ -166,8 +320,12 @@
       }
     }
 
-    if (root.classList.contains('circle-chat-fullscreen-active') && !document.querySelector('#view .dm-like-circle-chat')) {
+    if (root.classList.contains('circle-chat-fullscreen-active') && !fullscreenShell &&
+        !document.querySelector('#view .dm-like-circle-chat')) {
       exitFullscreen();
+    }
+    if (fullscreenShell) {
+      renderFullscreenMembers();
     }
   }
   function fullscreenIcon(expanded) {
@@ -176,35 +334,92 @@
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/></svg>';
   }
 
+  function updateFullscreenButton(expanded) {
+    const button = fullscreenChat && fullscreenChat.querySelector('[data-circle-chat-fullscreen]');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(expanded));
+    button.setAttribute('aria-label', expanded ? text('Exit fullscreen', 'الخروج من ملء الشاشة') : text('Toggle fullscreen', 'تبديل ملء الشاشة'));
+    button.title = expanded ? text('Exit fullscreen', 'الخروج من ملء الشاشة') : text('Toggle fullscreen', 'تبديل ملء الشاشة');
+    button.innerHTML = fullscreenIcon(expanded);
+  }
+
   function exitFullscreen() {
-    if (!root.classList.contains('circle-chat-fullscreen-active')) return;
+    if (!fullscreenShell) {
+      root.classList.remove('circle-chat-fullscreen-active');
+      document.body.classList.remove('circle-chat-fullscreen-active');
+      return;
+    }
+    const shell = fullscreenShell;
+    const chat = fullscreenChat;
+    const placeholder = fullscreenPlaceholder;
+    updateFullscreenButton(false);
+    fullscreenShell = null;
+    fullscreenChat = null;
+    fullscreenPlaceholder = null;
+    if (chat && placeholder && placeholder.parentNode) {
+      placeholder.parentNode.insertBefore(chat, placeholder);
+    }
+    if (placeholder && placeholder.parentNode) placeholder.parentNode.removeChild(placeholder);
+    shell.remove();
     root.classList.remove('circle-chat-fullscreen-active');
     document.body.classList.remove('circle-chat-fullscreen-active');
-    const chat = document.querySelector('.dm-like-circle-chat');
-    if (chat) chat.classList.remove('circle-chat-fullscreen');
-    const button = document.querySelector('[data-circle-chat-fullscreen]');
-    if (button) {
-      button.setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-label', text('Toggle fullscreen', 'تبديل ملء الشاشة'));
-      button.title = text('Toggle fullscreen', 'تبديل ملء الشاشة');
-      button.innerHTML = fullscreenIcon(false);
+    updateFullscreenButton(false);
+    if (fullscreenRenderDeferred && state.view === 'circle-detail' && state.circleTab === 'chat' &&
+        document.getElementById('view')) {
+      fullscreenRenderDeferred = false;
+      if (typeof window.render === 'function') {
+        const render = window.render;
+        window.render = render.__neisFullscreenStable ? render.previousRender || render : render;
+        // The stable wrapper intentionally defers chat rebuilds. A single normal
+        // render is safe now that the shell has been detached.
+        const stable = window.render;
+        try { stable.call(window); } finally { window.render = render; }
+      }
+    } else {
+      fullscreenRenderDeferred = false;
     }
   }
 
   function toggleFullscreen() {
-    const chat = document.querySelector('.dm-like-circle-chat');
-    if (!chat) return;
-    const expanded = !root.classList.contains('circle-chat-fullscreen-active');
-    root.classList.toggle('circle-chat-fullscreen-active', expanded);
-    document.body.classList.toggle('circle-chat-fullscreen-active', expanded);
-    chat.classList.toggle('circle-chat-fullscreen', expanded);
-    const button = chat.querySelector('[data-circle-chat-fullscreen]');
-    if (button) {
-      button.setAttribute('aria-pressed', String(expanded));
-      button.setAttribute('aria-label', expanded ? text('Exit fullscreen', 'الخروج من ملء الشاشة') : text('Toggle fullscreen', 'تبديل ملء الشاشة'));
-      button.title = expanded ? text('Exit fullscreen', 'الخروج من ملء الشاشة') : text('Toggle fullscreen', 'تبديل ملء الشاشة');
-      button.innerHTML = fullscreenIcon(expanded);
+    if (fullscreenShell) {
+      exitFullscreen();
+      return;
     }
+    const chat = document.querySelector('#view .dm-like-circle-chat');
+    if (!chat) return;
+    const placeholder = document.createComment('circle-chat-fullscreen-origin');
+    chat.parentNode.insertBefore(placeholder, chat);
+    const shell = document.createElement('section');
+    shell.className = 'circle-chat-fullscreen-shell';
+    shell.setAttribute('role', 'dialog');
+    shell.setAttribute('aria-modal', 'true');
+    shell.setAttribute('aria-label', text('Fullscreen Circle Chat', 'دردشة المجتمع بملء الشاشة'));
+    shell.innerHTML =
+      '<aside class="circle-chat-fullscreen-sidebar">' +
+        '<div class="circle-fullscreen-sidebar-head">' +
+          '<div><b>' + escapeHtml(text('Circle members','أعضاء المجتمع')) + '</b>' +
+          '<small><span data-fullscreen-member-count>0</span> ' + escapeHtml(text('members','أعضاء')) + '</small></div>' +
+        '</div>' +
+        '<label class="circle-fullscreen-member-search-wrap">' +
+          '<span aria-hidden="true">⌕</span>' +
+          '<input type="search" data-fullscreen-member-search autocomplete="off" placeholder="' +
+            escapeHtml(text('Search members','ابحث عن عضو')) + '">' +
+        '</label>' +
+        '<div class="circle-fullscreen-member-list" data-fullscreen-members></div>' +
+      '</aside>' +
+      '<div class="circle-chat-fullscreen-main"></div>';
+    fullscreenShell = shell;
+    fullscreenPlaceholder = placeholder;
+    fullscreenChat = chat;
+    shell.querySelector('.circle-chat-fullscreen-main').appendChild(chat);
+    document.body.appendChild(shell);
+    root.classList.add('circle-chat-fullscreen-active');
+    document.body.classList.add('circle-chat-fullscreen-active');
+    updateFullscreenButton(true);
+    renderFullscreenMembers();
+    const search = shell.querySelector('[data-fullscreen-member-search]');
+    if (search) search.addEventListener('input', renderFullscreenMembers);
+    if (search) search.focus({preventScroll:true});
   }
 
   document.addEventListener('click', function (event) {
@@ -221,6 +436,12 @@
     }
   });
 
+  document.addEventListener('click', function (event) {
+    if (!fullscreenShell) return;
+    const tab = event.target && event.target.closest && event.target.closest('[data-circle-tab]');
+    if (tab && tab.getAttribute('data-circle-tab') !== 'chat') exitFullscreen();
+  }, true);
+
   const view = document.getElementById('view');
   if (view && 'MutationObserver' in window) {
     new MutationObserver(decorateCircleUi).observe(view, { childList: true, subtree: true });
@@ -228,10 +449,13 @@
   decorateCircleUi();
 
   window.NEISProfessionalCircleUX = {
-    version: '1.0.2',
+    version: '1.1.0',
     isNeisSchool: isNeisSchool,
     mayUseStudy: mayUseStudy,
     syncStudyNavigation: syncStudyNavigation,
-    exitFullscreen: exitFullscreen
+    exitFullscreen: exitFullscreen,
+    toggleFullscreen: toggleFullscreen,
+    syncTopAvatar: syncTopAvatar,
+    renderFullscreenMembers: renderFullscreenMembers
   };
 })();

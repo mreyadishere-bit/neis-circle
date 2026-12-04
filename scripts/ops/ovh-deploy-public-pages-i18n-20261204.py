@@ -25,9 +25,10 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
- 'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
+ 'scripts/01-core.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js',
- 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/mobile-v30.css'
+ 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/mobile-v30.css',
+ 'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
@@ -163,6 +164,20 @@ def _deploy():
       'HOMEPAGE_AI_PROFILE_LINK_MISSING')
  need('<link rel="alternate" type="text/html" href="https://neiscircle.site/ai.html"' in home,
       'HOMEPAGE_AI_HTML_PROFILE_LINK_MISSING')
+ need('scripts/01-core.js?v=159.19-avatar-profile-photos-v1' in home,
+      'CORE_ASSET_REFERENCE_MISSING')
+ need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
+      'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
+      'CORE_POST_AVATAR_SOURCE_MISSING')
+ need('styles/professional-circle-ux-v1.css?v=20261204-2' in home and
+      'scripts/professional-circle-ux-v1.js?v=20261204-3' in home,
+      'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
+ need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
+      'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
+      'PROFESSIONAL_CIRCLE_UX_SCRIPT_CONTRACT_MISSING')
+ need('circle-chat-fullscreen-shell' in staged['styles/professional-circle-ux-v1.css'].read_text() and
+      'border-radius: 50% !important' in staged['styles/professional-circle-ux-v1.css'].read_text(),
+      'PROFESSIONAL_CIRCLE_UX_CSS_CONTRACT_MISSING')
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
                 'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"',
                 'property="og:image"','name="twitter:image"'):
@@ -245,13 +260,16 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-circle-banner-upload-fix-v2',
+                'scripts/05-social.js?v=20261204-circle-avatar-general-join-v2',
                 'scripts/articles-v27.js?v=20261204-admin-comment-edit-v3',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4',
                 'styles/app.css?v=20261204-circle-header-owner-v2',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
-                'scripts/language-quality-v1.js?v=20261204-quality-v5'):
+                'scripts/language-quality-v1.js?v=20261204-quality-v5',
+                 'scripts/01-core.js?v=159.19-avatar-profile-photos-v1',
+                'styles/professional-circle-ux-v1.css?v=20261204-2',
+                'scripts/professional-circle-ux-v1.js?v=20261204-3'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
