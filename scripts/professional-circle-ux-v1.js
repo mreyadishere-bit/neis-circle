@@ -44,7 +44,13 @@
       }) || null;
     }
     const own = source.id && authUser && String(source.id) === String(authUser.id);
-    return Object.assign({}, related || {}, source, own ? (state.profile || {}) : {});
+    const merged = Object.assign({}, related || {}, source);
+    if (own) {
+      const ownProfile = state.profile || {};
+      merged.avatar_url = source.avatar_url || ownProfile.avatar_url || (related && related.avatar_url) || '';
+      merged.full_name = source.full_name || ownProfile.full_name || merged.full_name;
+    }
+    return merged;
   }
 
   function syncTopAvatar() {
@@ -56,7 +62,8 @@
     const profile = Object.assign({}, state.profile || {}, own || {});
     const metadata = authUser && authUser.user_metadata || {};
     const name = profile.full_name || profile.name || profile.username || metadata.full_name || metadata.name || 'Student';
-    const photo = safeAvatarUrl(profile.avatar_url || metadata.avatar_url || metadata.picture);
+    const photo = safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url) ||
+      profile.avatar_url || metadata.avatar_url || metadata.picture);
     button.classList.add('mini-avatar', 'user-avatar', 'top-profile-avatar');
     button.setAttribute('aria-label', name);
     button.setAttribute('title', name);
