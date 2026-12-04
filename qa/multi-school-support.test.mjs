@@ -45,7 +45,7 @@ assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.include
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
 assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'));
-assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
+assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle Egypt is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
 assert.ok(htmlHead.includes('og:description') && htmlHead.includes('application/ld+json'), 'Homepage must expose a description and structured identity for search crawlers.');
 assert.doesNotMatch(htmlHead, /name="author"|og:image|twitter:image|rel="about"/);
 const homepageSchemaMatch = htmlHead.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
