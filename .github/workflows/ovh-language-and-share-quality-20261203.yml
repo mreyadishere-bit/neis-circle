@@ -134,7 +134,7 @@ jobs:
           html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
           assert 'property="og:image"' not in html and 'name="twitter:image"' not in html
           assert 'home-boys-original.jpg' not in html
-          match=re.search(r'(scripts/language-quality-v1\\.js\\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+))',html)
+          match=re.search(r'(scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+))',html)
           assert match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
           js=urlopen(Request(root+'/'+match.group(1),headers=headers),timeout=25).read().decode('utf8','replace')
           assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
