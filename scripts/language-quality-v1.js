@@ -4,7 +4,7 @@
 if(window.__NEIS_LANGUAGE_AI_V2)return;window.__NEIS_LANGUAGE_AI_V2=true;
 const ENDPOINT=String(window.NEIS_CONFIG?.supabaseUrl||'https://supabase.neiscircle.site').replace(/\/$/,'')+'/functions/v1/ui-translation';
 const CACHE_KEY='neis-ai-ui-localization-v2',BATCH=35,LIMIT=1800;
-const UI='button,option,label.field,nav,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,[role="button"]';
+const UI='button,option,label.field,nav,.reply-body,.article-comment-body,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,[role="button"]';
 const PROTECTED='[data-user-content],.username-isolate,.reply-body,.article-comment-body,.article-comment-identity > b,.multi-school-profile-meta,.institution-name,.account-row > div:first-child,.account-row > div:first-child *,.post h3,.post > p,.post-person,.message-text,.chat-message,.bubble,.reader-body,.article-reader-body,.rich-editor,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.thread-list .thread,.chat-head,.person > div,.person > div *,.person-card-copy h3,.person-card-copy .person-handle,.person-interests,.suggested-person-copy b,.profile-hero h1,.profile-bio,.user-bio,.member-row,.profile-name,.user-name,.author-copy,.author-link,.article-share-person,.neis-connect,.ttai-bubble,.neis-chat-game-card,[contenteditable="true"],textarea,script,style,noscript';
 const nodes=new WeakMap(),attrs=new WeakMap(),queue=[],queued=new Set(),failed=new Map();
 let cache={};try{cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')}catch(_){}
@@ -62,7 +62,7 @@ function attr(el,name,kind){
 }
 function element(el){
  if(!(el instanceof Element))return;
- if(el.matches('.post h3,.post > p,.message-text,.bubble,.reader-body,.article-reader-body,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.profile-bio,.user-bio'))el.setAttribute('dir','auto');
+ if(el.matches('.post h3,.post > p,.message-text,.reply-body,.article-comment-body,.bubble,.reader-body,.article-reader-body,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.profile-bio,.user-bio'))el.setAttribute('dir','auto');
  if(!excluded(el)&&el.matches('input,textarea,[contenteditable="true"]')){
   const t=(el.getAttribute('type')||'text').toLowerCase();
   if(!['email','url','tel','password','number','date','datetime-local','time','checkbox','radio'].includes(t))el.setAttribute('dir','auto');
