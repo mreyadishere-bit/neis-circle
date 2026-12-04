@@ -629,7 +629,7 @@ if (!circleCreateSection) failures.push('Circle creation action section could no
 else {
   if (circleCreateSection.includes('loadLiveData()')) failures.push('Circle creation must remain targeted and must not call loadLiveData().');
   if (circleCreateSection.includes("select('*')")) failures.push('Circle creation must not request wildcard fields.');
-  if (!circleCreateSection.includes("select('id,owner_id,name,description,category,privacy,created_at')")) failures.push('Circle creation must select scoped Circle fields.');
+  if (!circleCreateSection.includes("select('id,owner_id,name,description,category,privacy,banner_url,created_at')") && !circleCreateSection.includes("select('id,owner_id,name,description,category,privacy,created_at')")) failures.push('Circle creation must select scoped Circle fields, including the optional banner URL when available.');
   if (!circleCreateSection.includes("select('circle_id,user_id,role,status,joined_at')")) failures.push('Circle creation must load only the new owner membership.');
   if (!circleCreateSection.includes('handleCircleMemberRealtime')) failures.push('Circle creation must delegate owner membership to handleCircleMemberRealtime.');
 }
