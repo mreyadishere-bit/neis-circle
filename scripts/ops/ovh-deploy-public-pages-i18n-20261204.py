@@ -249,8 +249,11 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261204-ar-rtl-v5',
-                'scripts/articles-v27.js?v=20261204-ar-rtl-v2',
+                'scripts/05-social.js?v=20261204-admin-edit-v1',
+                'scripts/articles-v27.js?v=20261204-admin-edit-v1',
+                'scripts/gallery-pinterest-v1.js?v=20261204-admin-edit-v1',
+                'scripts/study-v42.js?v=20261204-admin-edit-v1',
+                'scripts/opportunities-v22.js?v=20261204-admin-edit-v1',
                 'scripts/language-quality-v1.js?v=20261204-quality-v5'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
