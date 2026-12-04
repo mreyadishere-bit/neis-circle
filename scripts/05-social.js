@@ -2351,12 +2351,40 @@ async function saveCircleBannerFromCroppedFile(file,targetCircleId=''){
     circleBannerUploadBusy=false;
   }
 }
-if(!window.__neisCircleBannerCropBound){
-  window.__neisCircleBannerCropBound=true;
-  document.addEventListener('neis:image-cropped',event=>{
-    const detail=event.detail||{};
-    if(detail.inputId==='circleBannerInput')void saveCircleBannerFromCroppedFile(detail.file,detail.circleId);
-  });
+let circleBannerCropPending=false;
+async function handleCircleBannerFileSelection(input,file){
+  if(circleBannerCropPending||circleBannerUploadBusy||!file)return;
+  const circleId=String(input?.dataset?.circleId||state.activeCircleId||'').trim();
+  circleBannerCropPending=true;
+  try{
+    const editor=window.NEISImageEditor;
+    if(typeof editor?.editFile!=='function'){
+      throw new Error(t('The image editor is not ready. Refresh the page and try again.','محرر الصور غير جاهز. حدّث الصفحة وحاول مرة أخرى.'));
+    }
+    const result=await editor.editFile(file,'natural',null);
+    if(!result?.file)return;
+    await saveCircleBannerFromCroppedFile(result.file,circleId);
+  }catch(error){
+    console.error('[NEIS Circle banner crop]',error);
+    toast(safeError(error,'prepare this Circle banner'));
+  }finally{
+    if(input)input.value='';
+    circleBannerCropPending=false;
+  }
+}
+if(!window.__neisCircleBannerSelectBound){
+  window.__neisCircleBannerSelectBound=true;
+  // This runs before the image editor's generic change listener because
+  // scripts/05-social.js is loaded first. Circle banners use the cropper's
+  // File-returning API directly, never the generic input.files/DataTransfer path.
+  document.addEventListener('change',event=>{
+    const input=event.target;
+    if(input?.id!=='circleBannerInput')return;
+    const file=input.files?.[0];
+    if(!file)return;
+    event.stopImmediatePropagation();
+    void handleCircleBannerFileSelection(input,file);
+  },true);
 }
 
 function circleView(){
