@@ -97,7 +97,8 @@ jobs:
               and exists(select 1 from information_schema.columns where table_schema='public' and table_name='gallery_items' and column_name='upload_batch_size')
               and exists(select 1 from pg_trigger where tgrelid='public.gallery_items'::regclass and tgname='gallery_broadcast_new_content' and not tgisinternal)
               and position('gallery_batch' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
-              and (to_regclass('public.notification_broadcast_settings') is null or exists(select 1 from public.notification_broadcast_settings where event_key='new_gallery' and site_enabled is true))
+              and position('site_on:=true' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
+              and position('to_regclass' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
             )::text
           ")
           test "\$verified" = "true"
