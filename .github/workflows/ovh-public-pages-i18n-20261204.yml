@@ -226,8 +226,8 @@ jobs:
                   assert 'circle-card-owner-avatar' in app_css and 'mobile-keyboard-open' in app_css
                   mobile_css=get('/styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1')[2].decode('utf-8','replace')
                   assert '.circle-hero.circle-header-card .circle-header-actions' in mobile_css and 'white-space:normal!important' in mobile_css
-                  professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261204-3')[2].decode('utf-8','replace')
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261204-2')[2].decode('utf-8','replace')
+                  professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1')[2].decode('utf-8','replace')
                   core_js=get('/scripts/01-core.js?v=159.19-avatar-profile-photos-v1')[2].decode('utf-8','replace')
                   assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
