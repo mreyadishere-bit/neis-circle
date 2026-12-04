@@ -22,6 +22,7 @@ try{
    '<div class="tabs"><button>Open</button><button>Save</button></div>',
    '<label class="field multi-school-choice-field">School / University<select id="obSchool" data-multi-school-choice="obSchool"><option data-user-content="true" value="Mansoura National University">Mansoura National University</option><option data-user-content="true" value="Faculty of Electronic Engineering">كلية Monufia Faculty of Electronic Engineering</option><option data-user-content="true" value="NEIS">NEIS</option></select></label>',
    '<div class="account-row"><div><b>Eyad Ahmed</b><small>Grade 11 · El-Sadat</small></div><button>Settings</button></div>',
+    '<span class="badge-admin">Admin</span><span class="role-pill">Moderator</span>',
    '<input id="globalSearch" placeholder="Search people, posts, circles…">',
    '<section class="post"><h3>My student title</h3><p>This is a student-written post.</p><div class="post-actions"><button>Share</button></div></section>',
    '<div class="message-text">Student message remains untouched.</div>',
@@ -43,6 +44,8 @@ try{
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
   await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  assert.equal(await page.locator('.badge-admin').innerText(),'واجهة عربية: Admin','admin badges are localized');
+  assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name is never translated');
   assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'كلية Monufia Faculty of Electronic Engineering','mixed custom institution name is preserved exactly');
   assert.equal(await page.locator('#obSchool option').nth(2).innerText(),'NEIS','brand name remains unchanged');
