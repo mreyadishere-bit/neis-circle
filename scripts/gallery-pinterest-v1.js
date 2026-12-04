@@ -14,7 +14,7 @@
   const categoryLabel=id=>{const item=categories.find(x=>x.id===id)||categories[0];return t(item.en,item.ar)};
   let closeGalleryLightbox=null;
   const t=(en,ar)=>state.lang==='ar'?ar:en;
-  const canSee=item=>!!(item.approved||isMine(item)||state.isAdmin);
+  const canSee=item=>!!(item&&(item.approved||isMine(item)||state.isAdmin));
 
   function formatGalleryDate(value){
     if(!value)return '';
@@ -32,7 +32,7 @@
   const MAIN_ADMIN_ID='25b556a3-ec6f-49e7-ac6c-1b09720e3bfd';
 
   function galleryVisibleItems(category){
-    let items=(state.gallery||[]).filter(canSee).filter(item=>(item.category||'photograph')===category);
+    let items=(Array.isArray(state.gallery)?state.gallery:[]).filter(canSee).filter(item=>(item.category||'photograph')===category);
     if(state.galleryUploaderFilter==='mine')items=items.filter(isMine);
     const direction=state.gallerySortOrder==='oldest'?1:-1;
     return items.slice().sort((a,b)=>{
