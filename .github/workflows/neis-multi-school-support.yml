@@ -48,7 +48,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-multi-school-release
+  group: neis-public-frontend-release
   cancel-in-progress: false
 jobs:
   verify:
