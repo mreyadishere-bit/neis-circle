@@ -1,4 +1,5 @@
 name: NEIS Circle Public Pages and Arabic RTL Audit
+# Keep the public app shell and its referenced runtime assets in one verified immutable release.
 on:
   pull_request:
     branches: [main]
