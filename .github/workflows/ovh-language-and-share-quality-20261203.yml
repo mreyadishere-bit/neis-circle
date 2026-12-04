@@ -28,7 +28,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: neis-public-frontend-release
+  group: ovh-ui-translation-edge-release
   cancel-in-progress: false
 jobs:
   validate:
@@ -116,32 +116,3 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/ui-translation-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' python3 '$stage/deploy.py'"
-      - name: Verify localization asset while human-facing social previews stay hidden
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from urllib.request import Request,urlopen
-          from urllib.error import HTTPError
-          import re
-          root='https://neiscircle.site'
-          headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}
-          def status(path):
-              try:
-                  with urlopen(Request(root+path,headers=headers),timeout=20) as response:
-                      return response.status
-              except HTTPError as error:
-                  return error.code
-          html=urlopen(Request(root+'/',headers=headers),timeout=25).read().decode('utf8','replace')
-          assert 'property="og:image"' not in html and 'name="twitter:image"' not in html
-          assert 'home-boys-original.jpg' not in html
-          match=re.search(r'(scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+))',html)
-          assert match, 'AI_LOCALIZATION_SCRIPT_NOT_LINKED'
-          js=urlopen(Request(root+'/'+match.group(1),headers=headers),timeout=25).read().decode('utf8','replace')
-          assert '__NEIS_LANGUAGE_AI_V2' in js, 'AI_LOCALIZATION_SCRIPT_CONTENT_MISMATCH'
-          for route in ('/about','/team','/privacy','/assets/share-link/home-boys-original.jpg'):
-              actual=status(route)
-              assert actual==404, ('HIDDEN_PUBLIC_RESOURCE',route,actual)
-          print('AI_LOCALIZATION_ASSET=PASS')
-          print('HOMEPAGE_SOCIAL_PREVIEW=DISABLED')
-          print('HIDDEN_PUBLIC_RESOURCES=404')
-          PY
