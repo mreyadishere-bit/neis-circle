@@ -2344,7 +2344,7 @@ function circleCard(c){
   c=c||{};
   const members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active').length,mine=membership(c.id);
   const route='#/circles/'+encodeURIComponent(c.id)+'/home',owner=profileData(c.owner_id);
-  const initials=(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+  const initials=String(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
   const banner=c.banner_url
     ?`<img class="circle-card-banner-image" src="${esc(c.banner_url)}" alt="" loading="lazy" decoding="async">`
     :`<div class="circle-card-banner-placeholder"><span>${esc(initials||'NC')}</span></div>`;
@@ -4032,9 +4032,9 @@ render=function(){
   lastMediaRenderRoute=currentRoute;
   if(!authUser||state.onboardingComplete!==true){baseRender();return}
   const custom={connections:connectionsView,search:searchView,notifications:notificationsView,'profile-detail':profileView,'circle-detail':circleView};
-  if(typeof gallery==='function')custom.gallery=gallery;
-  if(typeof articles==='function')custom.articles=articles;
-  if(typeof admin==='function')custom.admin=admin;
+  if(typeof window.gallery==='function')custom.gallery=window.gallery;
+  if(typeof window.articles==='function')custom.articles=window.articles;
+  if(typeof window.admin==='function')custom.admin=window.admin;
   if(custom[state.view]){document.body.classList.add('app-ready');$('#view').innerHTML=custom[state.view]();$$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));bindV6()}
   else{baseRender();bindV6()}
   updateBadges();requestAnimationFrame(()=>{fitMobileConversationList();const chat=$('#chatFlow')||$('#circleChatFlow');if(chat)chat.scrollTop=chat.scrollHeight});
