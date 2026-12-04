@@ -24,7 +24,7 @@ STAGE = Path("/home/ubuntu/neis-backups") / f"professional-circle-ux-{RUN_ID}-{A
 DEST = RELEASES / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
 CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261204-2'>
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261204-2">
 JS_TAG = '<script src="' + JS_PATH + '?v=20261204-3" defer></script>'
 DOCKER = ["sudo", "-n", "/usr/bin/docker"]
 COMPOSE = DOCKER + ["compose"] + [
