@@ -54,6 +54,7 @@ try{
   assert.equal(result.inputId,'circleBannerInput');
   assert.equal(result.circleId,'circle-test-1');
   assert.equal(result.fileType,'image/png');
+  assert.match(result.fileName,/-cropped\\.png$/,'the event must carry the actual cropped output file');
   assert.ok(result.fileSize>0,'cropper must emit a non-empty cropped file');
   assert.ok(result.previewVisible&&result.previewIsBlob,'cropped preview must be shown');
   console.log('CIRCLE_BANNER_CROP_UPLOAD_HANDOFF=PASS');
