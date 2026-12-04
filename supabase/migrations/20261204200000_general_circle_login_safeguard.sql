@@ -8,6 +8,9 @@ declare
   target_circle uuid;
   migration_owner uuid;
 begin
+  -- Coordinate the backfill with concurrent login RPC calls.
+  perform pg_advisory_xact_lock(hashtext('neis.general-circle.ensure'));
+
   select p.id into migration_owner
   from public.profiles p
   where public.account_is_allowed(p.id)
