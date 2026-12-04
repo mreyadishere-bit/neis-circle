@@ -180,7 +180,8 @@
     if (/^New Circle$/i.test(rawTitle) || /^(new_circle|circle_created)$/.test(type)) {
       title = 'مجتمع جديد';
     } else if (/^New like on your article$/i.test(rawTitle) ||
-               /article[_ -]?like|like[_ -]?article/.test(type)) {
+               /article[_ -]?like|like[_ -]?article|content_like/.test(type) ||
+               type === 'reaction' && /article/i.test(rawTitle + ' ' + rawBody)) {
       title = 'إعجاب جديد على مقالك';
     } else if (circleTitle || type === 'circle_message') {
       const name = circleName || (circleTitle && circleTitle[1]) || 'المجتمع';
