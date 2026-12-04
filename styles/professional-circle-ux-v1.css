@@ -48,6 +48,8 @@ html[data-theme="dark"][data-style-theme="custom"] {
   --on-accent: var(--custom-accent-contrast, #ffffff);
 }
 
+.study-restricted-hidden { display: none !important; }
+
 /* Consistent interactive surfaces and keyboard visibility across all presets. */
 :where(button, input, textarea, select, a, [tabindex]):focus-visible {
   outline: 2px solid var(--accent) !important;
