@@ -32,7 +32,10 @@ assert.ok(robots.includes('Allow: /llms.txt') && robots.includes('Allow: /public
 assert.doesNotMatch(robots, /^Allow: \/(?:about|team|privacy)\/?$/m);
 const robotGroups = robots.split(/\n\n/).filter(group => group.startsWith('User-agent:'));
 for (const group of robotGroups) for (const route of ['/login','/signin','/auth','/api']) assert.ok(group.includes('Disallow: ' + route));
-assert.ok(deploy.includes("for hidden_path in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*')") && deploy.includes('respond 404'));
+assert.ok(deploy.includes("@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*"));
+assert.ok(deploy.includes("respond @neis_hidden_public 404"));
+assert.ok(deploy.includes("route_block=[") && deploy.includes("try_files {path} /index.html") && deploy.includes("file_server"));
+assert.ok(deploy.includes("LIVE_CADDY_HIDE_ROUTE_ORDER_INVALID"));
 assert.ok(deploy.includes("'assets/share-link/home-boys-original.jpg'"));
 assert.ok(deploy.includes('REMOVED_FILES') && deploy.includes('public/llms.txt'));
 assert.ok(rtl.includes('.reply-body,.article-comment-body'));
