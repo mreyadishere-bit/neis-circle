@@ -78,35 +78,3 @@
  .circle-message .avatar.neis-illustrated-avatar,
  .chat-head .avatar.neis-illustrated-avatar {flex-shrink:0}
 }
-
-/* Image avatars must never inherit the theme-filled initials background. */
-.avatar.neis-illustrated-avatar,
-.neis-illustrated-avatar {
-  background:transparent!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-}
-.avatar.neis-illustrated-avatar>img,
-.neis-illustrated-avatar>img {
-  background:transparent!important;
-  object-fit:contain;
-}
-
-/* Image avatars stay transparent even inside high-specificity avatar layouts. */
-.avatar.neis-illustrated-avatar,
-.profile-hero .avatar.neis-illustrated-avatar,
-.chat-head .avatar.neis-illustrated-avatar,
-.circle-message .avatar.neis-illustrated-avatar,
-.search-result-avatar>.avatar.neis-illustrated-avatar {
-  background:transparent!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-}
-.avatar.neis-illustrated-avatar>img,
-.profile-hero .avatar.neis-illustrated-avatar>img,
-.chat-head .avatar.neis-illustrated-avatar>img,
-.circle-message .avatar.neis-illustrated-avatar>img,
-.search-result-avatar>.avatar.neis-illustrated-avatar>img {
-  background:transparent!important;
-  object-fit:contain!important;
-}
