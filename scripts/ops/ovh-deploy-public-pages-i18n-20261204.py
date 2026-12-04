@@ -164,15 +164,15 @@ def _deploy():
       'HOMEPAGE_AI_PROFILE_LINK_MISSING')
  need('<link rel="alternate" type="text/html" href="https://neiscircle.site/ai.html"' in home,
       'HOMEPAGE_AI_HTML_PROFILE_LINK_MISSING')
-  need('styles/professional-circle-ux-v1.css?v=20261204-2' in home and
-       'scripts/professional-circle-ux-v1.js?v=20261204-3' in home,
-       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
-  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
-       'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
-       'PROFESSIONAL_CIRCLE_UX_SCRIPT_CONTRACT_MISSING')
-  need('circle-chat-fullscreen-shell' in staged['styles/professional-circle-ux-v1.css'].read_text() and
-       'border-radius: 50% !important' in staged['styles/professional-circle-ux-v1.css'].read_text(),
-       'PROFESSIONAL_CIRCLE_UX_CSS_CONTRACT_MISSING')
+ need('styles/professional-circle-ux-v1.css?v=20261204-2' in home and
+      'scripts/professional-circle-ux-v1.js?v=20261204-3' in home,
+      'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
+ need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
+      'safeAvatarUrl' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
+      'PROFESSIONAL_CIRCLE_UX_SCRIPT_CONTRACT_MISSING')
+ need('circle-chat-fullscreen-shell' in staged['styles/professional-circle-ux-v1.css'].read_text() and
+      'border-radius: 50% !important' in staged['styles/professional-circle-ux-v1.css'].read_text(),
+      'PROFESSIONAL_CIRCLE_UX_CSS_CONTRACT_MISSING')
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
                 'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"',
                 'property="og:image"','name="twitter:image"'):
