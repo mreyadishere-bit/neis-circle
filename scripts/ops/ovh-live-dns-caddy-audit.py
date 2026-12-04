@@ -44,6 +44,37 @@ def audit_host_firewall():
   print('HOST_UFW_WEB_RULE_ACTIONS='+(','.join(sorted(set(
       (re.search(r'\b(ALLOW|DENY|REJECT|LIMIT)\b',line,re.I).group(1).upper())
       for line in rules if re.search(r'\b(ALLOW|DENY|REJECT|LIMIT)\b',line,re.I)))) or 'NONE'))
+  anywhere_count=sum(1 for line in rules if 'anywhere' in line.lower())
+  restricted_lines=[line for line in rules if 'anywhere' not in line.lower()]
+  print('HOST_UFW_WEB_ALLOW_ANYWHERE_RULE_COUNT='+str(sum(1 for line in rules if
+        re.search(r'\bALLOW\b',line,re.I) and 'anywhere' in line.lower())))
+  print('HOST_UFW_WEB_RESTRICTED_RULE_COUNT='+str(len(restricted_lines)))
+  restricted_nets=[]
+  for line in restricted_lines:
+   if not re.search(r'\bALLOW\b',line,re.I):continue
+   tokens=line.split()
+   try:
+    action_index=next(i for i,t in enumerate(tokens) if t.upper()=='ALLOW')
+    source=' '.join(tokens[action_index+2:]).replace('(v6)','').strip()
+    restricted_nets.append(ipaddress.ip_network(source,strict=False))
+   except Exception:pass
+  if ranges:
+   covered=sum(1 for network in ranges if any(
+       rule.version==network.version and rule.supernet_of(network) or rule==network
+       for rule in restricted_nets))
+   print('HOST_UFW_OAI_PREFIXES_COVERED_BY_SOURCE_ALLOW='+str(covered)+'/'+str(len(ranges)))
+   blocked=sum(1 for network in ranges if any(
+       rule.version==network.version and rule.overlaps(network)
+       for rule in restricted_nets))
+   print('HOST_UFW_OAI_PREFIXES_MATCHING_RESTRICTED_ALLOW='+str(blocked)+'/'+str(len(ranges)))
+  else:
+   print('HOST_UFW_OAI_PREFIXES_COVERED_BY_SOURCE_ALLOW=UNVERIFIED')
+  if rules and anywhere_count==len(rules):
+   print('HOST_UFW_WEB_RULE_SCOPE=ANYWHERE')
+  elif restricted_lines:
+   print('HOST_UFW_WEB_RULE_SCOPE=HAS_SOURCE_RESTRICTIONS')
+  else:
+   print('HOST_UFW_WEB_RULE_SCOPE=NO_WEB_RULES')
  else:
   print('HOST_UFW_STATUS=UNAVAILABLE')
 
