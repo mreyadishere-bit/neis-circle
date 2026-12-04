@@ -118,7 +118,7 @@ def main():
  overlay_before=OVERLAY.read_text()
  need(overlay_before.count(str(old))==1,'FRONTEND_OVERLAY_BIND_MISMATCH')
  current_index=(old/'index.html').read_text()
- for marker in ('scripts/01-core.js','scripts/user-activity-v1.js','original-tab-20261119'):
+ for marker in ('scripts/03-auth-i18n.js','scripts/user-activity-v1.js','original-tab-20261119'):
   need(marker in current_index,'LIVE_APP_MARKER_MISSING_'+marker)
  count=sum(p.is_file() for p in old.rglob('*'))
  need(count>150,'LIVE_RELEASE_INCOMPLETE')
