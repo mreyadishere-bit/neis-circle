@@ -257,9 +257,16 @@ def _deploy():
   for name in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled','home-boys-original.jpg'):
    need(name not in live_root,'LIVE_HOMEPAGE_HIDDEN_COPY_REMAINS')
   live_caddy=run(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
-  for route in ('/about*','/team*','/privacy*','/assets/share-link/home-boys-original.jpg*'):
-   need('handle '+route+' {' in live_caddy and 'respond 404' in live_caddy,
-        'LIVE_CADDY_HIDE_ROUTE_MISSING_'+route)
+  site_start=live_caddy.find('neiscircle.site, www.neiscircle.site {')
+  need(site_start>=0,'LIVE_CADDY_PUBLIC_SITE_MISSING')
+  marker='@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*'
+  marker_at=live_caddy.find(marker,site_start)
+  need(marker_at>=0,'LIVE_CADDY_HIDE_ROUTE_MARKER_MISSING')
+  response_at=live_caddy.find('respond @neis_hidden_public 404',marker_at)
+  fallback_at=live_caddy.find('try_files {path} /index.html',marker_at)
+  server_at=live_caddy.find('file_server',fallback_at)
+  need(marker_at<response_at<fallback_at<server_at,
+       'LIVE_CADDY_HIDE_ROUTE_ORDER_INVALID')
   need('property="og:image"' not in live_root and 'name="twitter:image"' not in live_root,
        'LIVE_SOCIAL_PREVIEW_METADATA_REMAINS')
   run(DOCKER+['exec',cid,'sh','-c',
