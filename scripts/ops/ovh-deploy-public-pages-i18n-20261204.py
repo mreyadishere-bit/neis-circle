@@ -94,7 +94,7 @@ def main():
  need('<h1>' in home and '<nav' in home and '<footer' in home,'HOMEPAGE_NOT_SEMANTIC')
  for name in ('about.html','team.html','privacy.html'):
   page=staged[name].read_text()
-  for marker in ('<title>','<meta name="description"','<h1>','<nav','<footer>','rel="canonical"'):
+  for marker in ('<title>','<meta name="description"','<h1>','<nav','<footer','rel="canonical"'):
    need(marker in page,'PUBLIC_PAGE_SEMANTIC_MISSING_'+name+'_'+marker)
  robots=staged['robots.txt'].read_text()
  for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'):
