@@ -130,7 +130,7 @@
     },{passive:true});
   }
 
-  gallery=function(){
+  window.gallery=function(){
     const category=state.galleryCategory==='art'?'art':'photograph';
     const items=galleryVisibleItems(category);
     const tabs=categories.map(item=>'<button type="button" class="gallery-category-tab '+(category===item.id?'active':'')+'" data-gallery-category="'+item.id+'"><b>'+t(item.en,item.ar)+'</b><span>'+t(item.desc,item.id==='art'?'رسومات ولوحات وأعمال إبداعية.':'صور فوتوغرافية وأماكن ولحظات.')+'</span></button>').join('');
@@ -469,7 +469,7 @@
   bindDynamic=function(){
     previousBind();
     document.querySelectorAll('[data-action="new-gallery"]').forEach(button=>{button.onclick=newGallery;});
-    document.querySelectorAll('[data-gallery-category]').forEach(button=>{button.onclick=()=>{state.galleryCategory=button.dataset.galleryCategory==='art'?'art':'photograph';render()}});
+    document.querySelectorAll('[data-gallery-category]').forEach(button=>{button.onclick=()=>{const category=button.dataset.galleryCategory==='art'?'art':'photograph';state.galleryCategory=category;if(typeof routeTo==='function')routeTo('gallery/'+category);else render()}});
     document.querySelectorAll('[data-gallery-uploader-filter]').forEach(select=>{
       select.onchange=()=>{state.galleryUploaderFilter=select.value==='mine'?'mine':'everyone';render()};
     });
