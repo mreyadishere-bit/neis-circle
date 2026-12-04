@@ -9,6 +9,7 @@ on:
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
       - 'styles/app.css'
+      - 'styles/mobile-v30.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
@@ -33,6 +34,7 @@ on:
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
       - 'styles/app.css'
+      - 'styles/mobile-v30.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
@@ -120,6 +122,7 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
       - name: Deploy isolated app-only frontend release
@@ -188,14 +191,16 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261204-admin-edit-circle-v6')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261204-circle-header-owner-v2')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   cropper=get('/scripts/06-image-editor.js?v=18.5-circle-banner-crop')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper
                   gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-gallery-batch-v4')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
-                  app_css=get('/styles/app.css?v=20261204-circle-cards-kbd-v1')[2].decode('utf-8','replace')
+                  app_css=get('/styles/app.css?v=20261204-circle-header-owner-v2')[2].decode('utf-8','replace')
                   assert 'circle-card-owner-avatar' in app_css and 'mobile-keyboard-open' in app_css
+                  mobile_css=get('/styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1')[2].decode('utf-8','replace')
+                  assert '.circle-hero.circle-header-card .circle-header-actions' in mobile_css and 'white-space:normal!important' in mobile_css
                   print('CIRCLE_CHAT_GALLERY_ASSETS=PASS')
                   print('APP_ONLY_HOMEPAGE=PASS')
                   print('ABOUT_TEAM_PRIVACY_AND_HOME_IMAGE=404')
