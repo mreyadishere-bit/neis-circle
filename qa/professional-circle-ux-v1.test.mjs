@@ -47,6 +47,9 @@ assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatar
 assert.match(social, /async function ensureGeneralCircleMembershipOnLoad\(\)/, 'Loading an authenticated session must run the General Circle safeguard.');
 assert.match(social, /await ensureGeneralCircleMembershipOnLoad\(\)/, 'The General Circle safeguard must run before the membership list is loaded.');
 assert.match(social, /ensure_general_circle_membership/, 'The session safeguard must call the database membership RPC.');
+assert.match(social, /sb\.auth\.onAuthStateChange\(\(event,session\)/, 'The session safeguard must listen for sign-out and account switches.');
+assert.match(social, /event==='SIGNED_OUT'/, 'A new login after signing out must re-run the General Circle membership check.');
+assert.match(social, /generalCircleAuthGeneration/, 'An older in-flight session check must not mark a newly changed session as enrolled.');
 assert.match(social, /creatorInitials=.*initials\(name\)/, 'Circle creator fallback initials must use the same shared initials helper as profile avatars.');
 assert.match(js, /circle-chat-fullscreen-shell/, 'Fullscreen Circle Chat must use a dedicated fixed overlay shell.');
 assert.match(js, /installRenderStabilityGuard/, 'Fullscreen Circle Chat must survive realtime or focus-triggered render calls.');
