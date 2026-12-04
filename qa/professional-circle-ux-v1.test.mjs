@@ -32,6 +32,11 @@ assert.match(js, /function protectStudyRoute/, 'Direct Study URL access must be 
 assert.match(js, /\['neis', 'nile egyptian international schools', 'nile egyptian international school'\]\.includes\(normalized\)/, 'Study navigation must use the same exact NEIS school aliases as multi-school onboarding.');
 assert.match(js, /syncStudyNavigation/, 'Study navigation visibility must be synchronized.');
 assert.match(js, /general-circle-card/, 'The official General Circle must receive featured styling.');
+assert.match(js, /heading\.appendChild\(badge\)/, 'The Official badge must sit inline with the General Circle title.');
+assert.match(css, /\.circle-discovery-card\[href\][\s\S]*?display: flex !important/, 'Circle cards must stretch as equal-height flex columns.');
+assert.match(css, /\.circle-discovery-card \.circle-card-content\s*\{[^}]*flex: 1 1 auto !important/, 'Circle card content must fill the available height.');
+assert.match(css, /line-clamp: 2/, 'Circle card descriptions must have a two-line clamp.');
+assert.match(css, /margin-top: auto !important/, 'Circle card metadata must align to the bottom.');
 assert.match(js, /circle-member-controls/, 'Circle owner controls must be rendered as an inline control group.');
 assert.match(js, /data-circle-chat-fullscreen/, 'Circle Chat must expose its fullscreen control.');
 assert.match(js, /event\.key === 'Escape'/, 'Fullscreen must be dismissible with Escape.');
@@ -63,12 +68,14 @@ for (const [name, source] of [
 assert.doesNotMatch(social, /color:sameBranch\?/, 'Circle chat initials must not switch colors by branch.');
 assert.doesNotMatch(runtimeCore, /color:previous\.color/, 'Realtime post avatars must not preserve a prior per-user color.');
 assert.match(authStudio, /background:var\(--primary,var\(--accent\)\)/, 'Admin Studio initials must use the active theme primary.');
-assert.match(css, /:has\(img\)[\s\S]*?background: transparent !important/, 'Image-containing avatar wrappers must remain transparent.');
+assert.match(css, /--avatar-image-surface:\s*#eef1f3/, 'Image avatars must use a neutral light-grey surface in light mode.');
+assert.match(css, /html\[data-theme="dark"\][\s\S]*?--avatar-image-surface:\s*#303943/, 'Image avatars must use a neutral adaptive surface in dark mode.');
+assert.match(css, /:has\(img\)[\s\S]*?background: var\(--avatar-image-surface\) !important/, 'Image wrappers must reveal the neutral surface behind transparent PNGs.');
 assert.match(css, /#neisAuthStudio \.st-avatar/, 'Admin Studio initials must use the same theme primary token.');
 assert.match(css, /#view \.amd-avatar/, 'Admin directory initials must use the same theme primary token.');
 assert.match(css, /#topAvatar:has\(img\)/, 'The navbar image wrapper must stay transparent.');
-assert.match(css, /\.neis-avatar-preview img\s*\{\s*background: transparent !important/, 'Transparent illustrations must not get a chooser-preview backing color.');
-assert.match(css, /user-avatar\.has-profile-image[\s\S]*?background:transparent!important/, 'Image avatars must not receive the theme-colored initials background.');
+assert.match(css, /#neisIllustrationPicker \.neis-avatar-preview img[\s\S]*?background: var\(--avatar-image-surface\) !important/, 'Illustration chooser previews must use the neutral avatar surface.');
+assert.match(css, /user-avatar\.has-profile-image[\s\S]*?background: var\(--avatar-image-surface\) !important/, 'Image avatars use the neutral surface while initials retain theme primary.');
 assert.match(js, /\['topAvatar','railAvatar'\]/, 'Both navbar avatar slots must use the logged-in profile photo.');
 assert.match(core, /profiles!posts_author_id_fkey\(full_name,grade,campus,avatar_url\)/, 'Feed rows must carry each author’s uploaded profile photo.');
 assert.match(core, /author_id:p\.author_id,avatar_url:p\.profiles\?\.avatar_url/, 'The initial feed model must retain author identity and photo URL.');
@@ -97,7 +104,7 @@ assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards mu
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
-assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261204-theme-primary-avatars-v3/, 'The production deploy helper must validate the current transparent-avatar stylesheet version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-image-avatar-surfaces-v1/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
 assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatars must be rendered from the social module.');
@@ -110,6 +117,12 @@ assert.match(social, /generalCircleAuthGeneration/, 'An older in-flight session 
 assert.match(social, /creatorInitials=.*initials\(name\)/, 'Circle creator fallback initials must use the same shared initials helper as profile avatars.');
 assert.match(js, /circle-chat-fullscreen-shell/, 'Fullscreen Circle Chat must use a dedicated fixed overlay shell.');
 assert.match(js, /installRenderStabilityGuard/, 'Fullscreen Circle Chat must survive realtime or focus-triggered render calls.');
+assert.match(js, /return '<button type="button" class="circle-fullscreen-member" data-member-id=/, 'Fullscreen Circle members must be real keyboard-accessible buttons.');
+assert.match(js, /window\.routeTo\(destination\)/, 'Selecting a Circle member must navigate to that profile.');
+assert.match(css, /\.circle-fullscreen-member\s*\{[^}]*cursor: pointer !important/, 'Fullscreen member buttons must show an interactive cursor.');
+assert.match(css, /\.circle-fullscreen-member:focus-visible/, 'Fullscreen member buttons need a visible focus state.');
+assert.match(css, /#neisIllustrationPicker \.neis-avatar-dialog[\s\S]*?background: var\(--card\) !important/, 'The illustration chooser must retain a solid modal surface.');
+assert.match(css, /#neisIllustrationPicker \.neis-avatar-footer[\s\S]*?background: var\(--card\) !important/, 'The illustration chooser footer must remain neutral.');
 assert.match(css, /grid-template-columns: minmax\(270px, 320px\) minmax\(0, 1fr\)/, 'Fullscreen Circle Chat must use a two-column layout.');
 assert.match(css, /border-radius: 50% !important/, 'User avatar elements must be circular.');
 assert.match(enrollmentSql, /ensure_general_circle_membership/, 'The login RPC must ensure current users are enrolled.');
@@ -124,7 +137,7 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261204-theme-primary-avatars-v3/, 'The secondary workflow must use the current avatar stylesheet version.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-image-avatar-surfaces-v1/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');

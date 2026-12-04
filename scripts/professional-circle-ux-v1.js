@@ -142,10 +142,11 @@
       const picture = typeof window.avatar === 'function'
         ? window.avatar({name:name, initials:initialsForName(name), avatar_url:image}, true)
         : '<span class="avatar">' + escapeHtml(initialsForName(name)) + '</span>';
-      return '<div class="circle-fullscreen-member" data-member-id="' + escapeHtml(member.id || '') + '">' +
+      const profileLabel = text('Open profile for ' + name, 'افتح الملف الشخصي لـ ' + name);
+      return '<button type="button" class="circle-fullscreen-member" data-member-id="' + escapeHtml(member.id || '') + '" aria-label="' + escapeHtml(profileLabel) + '">' +
         picture + '<span class="circle-fullscreen-member-copy"><b>' + escapeHtml(name) + '</b>' +
         (member.username ? '<small>@' + escapeHtml(member.username) + '</small>' : '') +
-        '</span></div>';
+        '</span></button>';
     }).join('') || '<div class="circle-fullscreen-members-empty">' +
       escapeHtml(text('No matching members','لا يوجد أعضاء مطابقون')) + '</div>';
   }
@@ -297,15 +298,17 @@
       let generalCard = null;
       cards.forEach(function (card) {
         const heading = card.querySelector('.circle-card-content h3, h3');
-        if (!heading || !isGeneralCircle(heading.textContent)) return;
+        if (!heading) return;
+        const headingLabel = heading.cloneNode(true);
+        headingLabel.querySelectorAll('.circle-official-badge').forEach(function (badge) { badge.remove(); });
+        if (!isGeneralCircle(headingLabel.textContent)) return;
         generalCard = card;
         card.classList.add('general-circle-card');
-        const content = card.querySelector('.circle-card-content');
-        if (content && !content.querySelector('.circle-official-badge')) {
+        if (!heading.querySelector('.circle-official-badge')) {
           const badge = document.createElement('span');
           badge.className = 'circle-official-badge';
           badge.textContent = text('Official', 'رسمي');
-          content.insertBefore(badge, content.firstChild);
+          heading.appendChild(badge);
         }
       });
       const grid = document.querySelector('#view .circle-discovery-grid');
@@ -447,6 +450,20 @@
     event.stopPropagation();
     toggleFullscreen();
   });
+  document.addEventListener('click', function (event) {
+    if (!fullscreenShell) return;
+    const memberButton = event.target && event.target.closest &&
+      event.target.closest('.circle-fullscreen-member[data-member-id]');
+    if (!memberButton || !fullscreenShell.contains(memberButton)) return;
+    const id = String(memberButton.getAttribute('data-member-id') || '').trim();
+    if (!id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    exitFullscreen();
+    const destination = 'profile/' + encodeURIComponent(id);
+    if (typeof window.routeTo === 'function') window.routeTo(destination);
+    else if (typeof window.nav === 'function') window.nav(destination);
+  });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && root.classList.contains('circle-chat-fullscreen-active')) {
       event.preventDefault();
@@ -467,7 +484,7 @@
   decorateCircleUi();
 
   window.NEISProfessionalCircleUX = {
-    version: '1.1.0',
+    version: '1.2.0',
     isNeisSchool: isNeisSchool,
     mayUseStudy: mayUseStudy,
     syncStudyNavigation: syncStudyNavigation,

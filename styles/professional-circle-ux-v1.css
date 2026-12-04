@@ -775,3 +775,106 @@ html[dir="rtl"] .circle-chat-fullscreen-main {
   background: transparent !important;
   background-color: transparent !important;
 }
+
+
+/* Targeted Circle discovery card alignment: equal-height rows and a shared bottom baseline. */
+.circle-discovery-grid { align-items: stretch !important; }
+.circle-discovery-card[href] {
+  display: flex !important; flex-direction: column !important;
+  align-self: stretch !important; height: 100% !important; min-height: 100% !important;
+}
+.circle-discovery-card .circle-card-content {
+  display: flex !important; flex: 1 1 auto !important; flex-direction: column !important;
+  min-width: 0 !important; min-height: 0 !important;
+}
+.circle-discovery-card .circle-card-content h3 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.circle-discovery-card .circle-card-content > p {
+  display: -webkit-box !important;
+  height: calc(2 * 1.55em) !important; min-height: calc(2 * 1.55em) !important;
+  max-height: calc(2 * 1.55em) !important; margin: 0 0 13px !important;
+  overflow: hidden !important; -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important; line-clamp: 2;
+}
+.circle-discovery-card .circle-card-content > .module-meta {
+  display: flex !important; flex-wrap: nowrap !important; align-items: center !important;
+  justify-content: space-between !important; gap: 8px !important;
+  min-height: 18px; margin-top: auto !important;
+}
+.circle-discovery-card .circle-card-content > .module-meta > span:first-child {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.circle-discovery-card .circle-card-content > .module-meta > span:last-child {
+  flex: 0 0 auto; white-space: nowrap;
+}
+.circle-discovery-card[href] .circle-open-link {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  align-self: stretch !important; width: 100% !important; min-height: 40px !important;
+  margin-top: 12px !important; pointer-events: none;
+}
+.circle-discovery-card .circle-official-badge {
+  flex: 0 0 auto; min-height: 20px; margin: 0 !important; padding: 3px 8px; line-height: 1.1;
+}
+
+/* Neutral image-avatar surface; primary accent remains for initials-only fallbacks. */
+:root { --avatar-image-surface: #eef1f3; }
+html[data-theme="dark"] { --avatar-image-surface: #303943; }
+.user-avatar.has-profile-image,
+.mini-avatar.user-avatar.has-profile-image,
+.avatar.neis-uploaded-avatar,
+.avatar.neis-illustrated-avatar,
+.profile-hero .avatar.neis-illustrated-avatar,
+.chat-head .avatar.neis-illustrated-avatar,
+.circle-message .avatar.neis-illustrated-avatar,
+.profile-hero .avatar.neis-uploaded-avatar,
+.chat-head .avatar.neis-uploaded-avatar,
+.circle-message .avatar.neis-uploaded-avatar,
+:is(.avatar,.mini-avatar,.neis-illustrated-avatar,.neis-uploaded-avatar,
+    .amd-avatar,.search-result-avatar,.circle-card-owner-avatar,
+    .profile-avatar-circular,.user-avatar,.main-admin-avatar,
+    .article-share-avatar,.livekit-person-avatar,.livekit-preview-avatar,
+    .livekit-floating-placeholder,.neis-connect-avatar,.neis-invite-avatar,
+    .st-avatar):has(img),
+#topAvatar:has(img), #railAvatar:has(img) {
+  background: var(--avatar-image-surface) !important;
+  background-color: var(--avatar-image-surface) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 0 0 2px var(--card), 0 2px 8px rgba(0,0,0,.06) !important;
+}
+#neisIllustrationPicker .neis-avatar-preview img,
+#neisIllustrationPicker .neis-illustration-choice img { background: var(--avatar-image-surface) !important; }
+
+/* The illustration chooser has an opaque neutral surface from header to footer. */
+#neisIllustrationPicker .neis-avatar-dialog,
+#neisIllustrationPicker .neis-avatar-head,
+#neisIllustrationPicker .neis-avatar-preview,
+#neisIllustrationPicker .neis-avatar-filters,
+#neisIllustrationPicker .neis-avatar-scroll,
+#neisIllustrationPicker .neis-avatar-footer {
+  background: var(--card) !important; background-color: var(--card) !important;
+  background-image: none !important; color: var(--ink) !important;
+}
+#neisIllustrationPicker .neis-avatar-dialog {
+  display: flex !important; flex-direction: column !important; border-color: var(--line) !important;
+}
+#neisIllustrationPicker .neis-avatar-head small,
+#neisIllustrationPicker .neis-avatar-footer small { color: var(--muted) !important; }
+#neisIllustrationPicker .neis-avatar-filters input {
+  background: var(--soft) !important; background-color: var(--soft) !important;
+  color: var(--ink) !important; border-color: var(--line) !important;
+}
+#neisIllustrationPicker .neis-avatar-categories button:not(.active) {
+  background: var(--soft) !important; color: var(--muted) !important; border-color: var(--line) !important;
+}
+
+/* Fullscreen Circle Chat member rows are accessible profile-navigation buttons. */
+.circle-fullscreen-member {
+  appearance: none !important; -webkit-appearance: none !important; width: 100% !important;
+  border: 0 !important; font: inherit !important; color: inherit !important;
+  text-align: start !important; cursor: pointer !important;
+}
+.circle-fullscreen-member:focus-visible {
+  outline: 2px solid var(--accent) !important; outline-offset: 2px !important;
+}

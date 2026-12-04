@@ -237,7 +237,7 @@ jobs:
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
                   gallery=get('/scripts/gallery-pinterest-v1.js?v=20261204-route-render-recovery-v6')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1')[2].decode('utf-8','replace')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   app_css=get('/styles/app.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
@@ -246,13 +246,17 @@ jobs:
                   assert 'top-actions #topAvatar' in ui_css and 'var(--primary,var(--accent))' in ui_css
                   assert 'avatar-purple' not in ui_css and '#7357e8' not in ui_css
                   assert '--primary: var(--accent)' in professional_css
-                  assert 'background: transparent !important' in professional_css
-                  assert ':where([class*="avatar"],[id*="Avatar"]):has(img)' in professional_css
+                  assert '--avatar-image-surface: #eef1f3' in professional_css
+                  assert 'background: var(--avatar-image-surface) !important' in professional_css
+                  assert ':has(img)' in professional_css
+                  assert 'circle-discovery-card[href]' in professional_css and 'margin-top: auto !important' in professional_css
+                  assert '#neisIllustrationPicker .neis-avatar-dialog' in professional_css
+                  assert '#neisIllustrationPicker .neis-avatar-footer' in professional_css
                   assert 'function avatar(p,large=false){p=p||{};' in core_js
                   assert 'style="--avatar:' not in core_js
                   mobile_css=get('/styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1')[2].decode('utf-8','replace')
                   assert '.circle-hero.circle-header-card .circle-header-actions' in mobile_css and 'white-space:normal!important' in mobile_css
-                  professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2')[2].decode('utf-8','replace')
+                  professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1')[2].decode('utf-8','replace')
                   assert 'profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in core_js
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
                   admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
@@ -268,6 +272,9 @@ jobs:
                   assert 'background:var(--primary,var(--accent))' in auth_studio_js
                   print('NO_PER_PERSON_AVATAR_PALETTE=PASS')
                   assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
+                  assert 'heading.appendChild(badge)' in professional_js
+                  assert 'class="circle-fullscreen-member" data-member-id=' in professional_js
+                  assert 'window.routeTo(destination)' in professional_js
                   assert 'grid-template-columns: minmax(270px, 320px) minmax(0, 1fr)' in professional_css
                   assert 'border-radius: 50% !important' in professional_css
                   assert 'background:var(--primary,var(--accent))' in app_css

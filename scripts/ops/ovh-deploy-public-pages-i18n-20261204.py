@@ -178,8 +178,8 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v3' in home and
-      'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2' in home,
+      'styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1' in home and
+      'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
  ui_css=staged['styles/ui-v14.css'].read_text()
@@ -190,9 +190,21 @@ def _deploy():
       'var(--primary,var(--accent))' in ui_css and 'avatar-purple' not in ui_css,
       'NAVBAR_AVATAR_PRIMARY_COLOR_MISSING')
  need('--primary: var(--accent)' in professional_css and
-      'background: transparent !important' in professional_css and
-      ':where([class*="avatar"],[id*="Avatar"]):has(img)' in professional_css,
-      'IMAGE_AVATAR_TRANSPARENCY_MISSING')
+      '--avatar-image-surface: #eef1f3' in professional_css and
+      'background: var(--avatar-image-surface) !important' in professional_css and
+      ':has(img)' in professional_css,
+      'IMAGE_AVATAR_NEUTRAL_SURFACE_MISSING')
+ need('circle-discovery-card[href]' in professional_css and
+      'margin-top: auto !important' in professional_css and 'line-clamp: 2' in professional_css,
+      'CIRCLE_CARD_ALIGNMENT_MISSING')
+ need('#neisIllustrationPicker .neis-avatar-dialog' in professional_css and
+      '#neisIllustrationPicker .neis-avatar-footer' in professional_css,
+      'ILLUSTRATION_MODAL_SURFACE_MISSING')
+ need('heading.appendChild(badge)' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
+      'GENERAL_CIRCLE_BADGE_ALIGNMENT_MISSING')
+ need('circle-fullscreen-member' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
+      'window.routeTo(destination)' in staged['scripts/professional-circle-ux-v1.js'].read_text(),
+      'FULLSCREEN_MEMBER_PROFILE_NAVIGATION_MISSING')
  need('style="--avatar:' not in staged['scripts/01-core.js'].read_text(),
       'PER_PERSON_AVATAR_COLOR_REMAINS')
  need('circle-chat-fullscreen-shell' in staged['scripts/professional-circle-ux-v1.js'].read_text() and
@@ -298,8 +310,8 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261204-theme-primary-avatars-v3',
-                'scripts/professional-circle-ux-v1.js?v=20261204-route-render-recovery-v2'):
+                'styles/professional-circle-ux-v1.css?v=20261205-image-avatar-surfaces-v1',
+                'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
  caddy_before=caddy_file.read_text()
