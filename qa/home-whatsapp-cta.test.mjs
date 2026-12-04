@@ -6,8 +6,8 @@ const deploy = fs.readFileSync('scripts/ops/ovh-deploy-home-whatsapp-cta.py', 'u
 
 assert.ok(social.includes('hero-whatsapp-cta'), 'The active Home renderer must include the WhatsApp CTA.');
 assert.ok(social.includes('href="https://chat.whatsapp.com/D1ElFXDnNebKCjVu640DTb"'), 'The CTA must use the supplied Community invite link.');
-assert.ok(social.includes('aria-label="Join our WhatsApp Community"'), 'The CTA must have an accessible name.');
-assert.ok(social.includes('>Join our WhatsApp Community</span>'), 'The CTA must show only the requested primary label.');
+assert.match(social,/aria-label="\$\{t\('Join our WhatsApp Community','انضم لمجتمع واتساب'\)\}"/, 'The CTA must have a localized accessible name.');
+assert.match(social,/<span>\$\{t\('Join our WhatsApp Community','انضم لمجتمع واتساب'\)\}<\/span>/, 'The CTA must show the localized primary label.');
 assert.ok(social.includes('src="/assets/whatsapp-mark.png"'), 'The WhatsApp CTA must use the self-hosted PNG logo asset.');
 assert.ok(social.includes('https://appy.neiscircle.site/') && social.includes('class="primary neis-home-appy-link"'), 'APPY must remain a visible Home action.');
 assert.ok(!social.includes('<svg width="20" height="20" viewBox="0 0 24 24"'), 'The handmade WhatsApp SVG must be removed.');
