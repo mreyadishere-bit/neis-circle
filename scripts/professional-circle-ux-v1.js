@@ -378,6 +378,7 @@
     const shell = fullscreenShell;
     const chat = fullscreenChat;
     const placeholder = fullscreenPlaceholder;
+    updateFullscreenButton(false);
     fullscreenShell = null;
     fullscreenChat = null;
     fullscreenPlaceholder = null;
