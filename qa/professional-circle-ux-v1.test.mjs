@@ -108,7 +108,7 @@ assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'Th
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
 assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-flagship-focus-discover-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
-assert.match(css,/outline: none !important;[\\s\\S]*?border: 0 !important;[\\s\\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
+assert.match(css,/outline: none !important;[\s\S]*?border: 0 !important;[\s\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
 assert.match(social, /function circleCreatorAvatar\(p\)/, 'Circle creator avatars must be rendered from the social module.');
 assert.match(social, /async function ensureGeneralCircleMembershipOnLoad\(\)/, 'Loading an authenticated session must run the General Circle safeguard.');
