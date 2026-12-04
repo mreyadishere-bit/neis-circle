@@ -110,7 +110,7 @@ as $$
     where p.id=(select auth.uid())
       and btrim(regexp_replace(
         lower(regexp_replace(coalesce(p.school_name,'NEIS'), '[^[:alnum:]]+', ' ', 'g')),
-        '\\s+', ' ', 'g'
+        ' +', ' ', 'g'
       )) in ('neis','nile egyptian international school','nile egyptian international schools')
       and coalesce(p.account_status,'active')='active'
   );
