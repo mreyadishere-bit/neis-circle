@@ -82,8 +82,10 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
             "flock -w 600 /home/ubuntu/neis-backups/locks/frontend-release.lock bash -se" <<REMOTE
           set -euo pipefail
-          sudo -n /usr/bin/docker exec -i supabase-db psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres -q < '$stage/migration.sql'
-          verified=$(sudo -n /usr/bin/docker exec supabase-db psql -X -U postgres -d postgres -Atqc "
+          cd /home/ubuntu/neis-supabase
+          COMPOSE=(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml)
+          "${COMPOSE[@]}" exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/migration.sql'
+          verified=$("${COMPOSE[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
               and exists(select 1 from pg_policies where schemaname='public' and tablename='article_comments' and policyname='article_comments_update_owner_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
