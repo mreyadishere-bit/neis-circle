@@ -2436,7 +2436,7 @@ if(!window.__neisCircleBannerSelectBound){
 function circleView(){
   const c=byId(state.circleRows,state.activeCircleId);
   if(!c)return blank(t('Circle not found','المجتمع غير موجود'),t('It may have been removed or is private.','ربما تمت إزالته أو أصبح خاصًا.'));
-  const mine=membership(c.id),members=state.circleMembers.filter(m=>same(m.circle_id,c.id)&&m.status==='active'),
+  const mine=membership(c.id),members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active'),
     role=mine?.role||'visitor',
     roleLabel={owner:t('Owner','المالك'),admin:t('Admin','مشرف'),moderator:t('Moderator','منسق'),member:t('Member','عضو'),visitor:t('Visitor','زائر')}[role]||role,
     memberWord=members.length===1?t('member','عضو'):t('members','أعضاء');
