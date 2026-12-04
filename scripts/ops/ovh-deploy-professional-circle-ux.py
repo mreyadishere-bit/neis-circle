@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Atomic frontend-only release for NEIS Circle's professional Circle UX layer.
+
+No SQL, auth, storage, Edge Function, or other service is touched.
+"""
+from pathlib import Path
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path("/home/ubuntu/neis-supabase")
+RELEASES = Path("/home/ubuntu/neis-frontend/releases")
+OVERLAY = ROOT / "docker-compose.frontend-public.yml"
+LOCK = Path("/home/ubuntu/neis-backups/locks/frontend-release.lock")
+RUN_ID = re.sub(r"[^0-9A-Za-z_-]", "", os.environ.get("GITHUB_RUN_ID", "manual"))
+ATTEMPT = re.sub(r"[^0-9A-Za-z_-]", "", os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+SHA = os.environ.get("GITHUB_SHA", "")[:12]
+STAGE = Path("/home/ubuntu/neis-backups") / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
+DEST = RELEASES / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
+CSS_PATH = "styles/professional-circle-ux-v1.css"
+JS_PATH = "scripts/professional-circle-ux-v1.js"
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261204-1">'
+JS_TAG = '<script src="' + JS_PATH + '?v=20261204-2" defer></script>'
+DOCKER = ["sudo", "-n", "/usr/bin/docker"]
+COMPOSE = DOCKER + ["compose"] + [
+    part
+    for filename in (
+        "docker-compose.yml",
+        "docker-compose.security.yml",
+        "docker-compose.caddy.yml",
+        "docker-compose.frontend-public.yml",
+        "docker-compose.auth-public-direct.yml",
+    )
+    for part in ("-f", filename)
+]
+
+
+def need(condition, code):
+    if not condition:
+        raise RuntimeError(code)
+
+
+def run(args, timeout=100, check=True):
+    result = subprocess.run(
+        args, cwd=ROOT, capture_output=True, text=True, timeout=timeout
+    )
+    if check and result.returncode:
+        raise RuntimeError("COMMAND_FAILED_" + (result.stderr or "")[-260:])
+    return result.stdout
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def frontend_mount():
+    info = json.loads(run(DOCKER + ["inspect", "supabase-caddy"], timeout=30))[0]
+    need(info.get("State", {}).get("Running"), "CADDY_NOT_RUNNING")
+    mounts = [
+        Path(item["Source"])
+        for item in info.get("Mounts", [])
+        if item.get("Type") == "bind" and item.get("Destination") == "/srv/neis-circle"
+    ]
+    need(len(mounts) == 1, "FRONTEND_MOUNT_NOT_UNIQUE")
+    live = mounts[0]
+    need(live.is_dir() and live.parent == RELEASES, "ACTIVE_RELEASE_NOT_IMMUTABLE")
+    need((live / "index.html").is_file(), "ACTIVE_INDEX_MISSING")
+    return live
+
+
+def replace_or_insert(html, asset_path, new_tag, anchor_pattern, error_code):
+    tag_pattern = re.compile(
+        r"<(?:link|script)\\b(?=[^>]*(?:href|src)=['\"]"
+        + re.escape(asset_path)
+        + r"(?:\\?[^'\"]*)?['\"])[^>]*>(?:\\s*</script>)?",
+        re.I,
+    )
+    found = list(tag_pattern.finditer(html))
+    if len(found) > 1:
+        raise RuntimeError(error_code + "_DUPLICATE")
+    if found:
+        html = html[:found[0].start()] + new_tag + html[found[0].end():]
+    else:
+        anchor = re.compile(anchor_pattern, re.I)
+        matches = list(anchor.finditer(html))
+        need(len(matches) == 1, error_code + "_ANCHOR_MISSING_OR_AMBIGUOUS")
+        match = matches[0]
+        html = html[:match.end()] + "\\n  " + new_tag + html[match.end():]
+    need(html.count(new_tag) == 1, error_code + "_REFERENCE_INVALID")
+    return html
+
+
+def deploy():
+    need(bool(re.fullmatch(r"[0-9a-f]{12}", SHA)), "INVALID_GITHUB_SHA")
+    need(STAGE.is_dir() and RELEASES.is_dir() and OVERLAY.is_file(), "DEPLOY_PATHS_MISSING")
+    staged_css = STAGE / "professional-circle-ux-v1.css"
+    staged_js = STAGE / "professional-circle-ux-v1.js"
+    need(staged_css.is_file() and staged_css.stat().st_size > 0, "STAGED_CSS_MISSING")
+    need(staged_js.is_file() and staged_js.stat().st_size > 0, "STAGED_JS_MISSING")
+    need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
+    need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
+
+    run(COMPOSE + ["config", "--quiet"], timeout=60)
+    old = frontend_mount()
+    overlay_original = OVERLAY.read_text()
+    need(overlay_original.count(str(old)) == 1, "FRONTEND_OVERLAY_MISMATCH")
+    need(not DEST.exists() and not Path(str(DEST) + ".building").exists(), "RELEASE_ALREADY_EXISTS")
+
+    original_index = (old / "index.html").read_text()
+    css_anchor = (
+        r"<link\\b(?=[^>]*href=['\"]styles/neis-circle-voice-recorder-20261201-v4"
+        r"\\.css(?:\\?[^'\"]*)?['\"])[^>]*>"
+    )
+    js_anchor = (
+        r"<script\\b(?=[^>]*src=['\"]scripts/language-quality-v1\\.js"
+        r"(?:\\?[^'\"]*)?['\"])[^>]*>\\s*</script>"
+    )
+    updated_index = replace_or_insert(
+        original_index, CSS_PATH, CSS_TAG, css_anchor, "PROFESSIONAL_CSS"
+    )
+    updated_index = replace_or_insert(
+        updated_index, JS_PATH, JS_TAG, js_anchor, "PROFESSIONAL_JS"
+    )
+
+    temporary = Path(str(DEST) + ".building")
+    shutil.copytree(old, temporary)
+    shutil.copy2(staged_css, temporary / CSS_PATH)
+    shutil.copy2(staged_js, temporary / JS_PATH)
+    (temporary / "index.html").write_text(updated_index)
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file(),
+         "RELEASE_ASSETS_MISSING")
+    need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
+         "RELEASE_CSS_REFERENCE_INVALID")
+    need((temporary / "index.html").read_text().count(JS_TAG) == 1,
+         "RELEASE_JS_REFERENCE_INVALID")
+
+    # Confirm every pre-existing asset remains byte-identical, apart from index.html.
+    for old_file in old.rglob("*"):
+        if not old_file.is_file():
+            continue
+        relative = old_file.relative_to(old)
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH):
+            continue
+        new_file = temporary / relative
+        need(new_file.is_file() and digest(old_file) == digest(new_file),
+             "UNRELATED_ASSET_CHANGED_" + str(relative))
+
+    temporary.rename(DEST)
+    rollback_overlay = overlay_original
+    switched = False
+    try:
+        OVERLAY.write_text(overlay_original.replace(str(old), str(DEST), 1))
+        switched = True
+        run(COMPOSE + ["config", "--quiet"], timeout=60)
+        run(COMPOSE + ["up", "-d", "--no-deps", "caddy"], timeout=150)
+        active = frontend_mount()
+        need(active == DEST, "NEW_RELEASE_NOT_ACTIVE")
+        container_id = run(COMPOSE + ["ps", "-q", "caddy"], timeout=30).strip()
+        need(bool(container_id), "CADDY_CONTAINER_ID_MISSING")
+
+        live_index = run(
+            DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
+            timeout=30,
+        )
+        need(CSS_TAG in live_index and JS_TAG in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+
+        live_css_hash = run(
+            DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
+            timeout=30,
+        ).split()[0]
+        live_js_hash = run(
+            DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + JS_PATH],
+            timeout=30,
+        ).split()[0]
+        need(live_css_hash == digest(staged_css), "LIVE_CSS_HASH_MISMATCH")
+        need(live_js_hash == digest(staged_js), "LIVE_JS_HASH_MISMATCH")
+
+        caddyfile = run(
+            DOCKER + ["exec", container_id, "cat", "/etc/caddy/Caddyfile"],
+            timeout=30,
+        )
+        need("reverse_proxy rest:3000" in caddyfile and "reverse_proxy auth:9999" in caddyfile,
+             "CADDY_AUTH_OR_REST_PROXY_CHANGED")
+    except Exception:
+        if switched:
+            OVERLAY.write_text(rollback_overlay)
+            run(COMPOSE + ["up", "-d", "--no-deps", "caddy"], timeout=150, check=False)
+            print("PROFESSIONAL_CIRCLE_UX=ROLLED_BACK")
+        raise
+
+    print("PROFESSIONAL_CIRCLE_UX=DEPLOYED_AND_VERIFIED")
+    print("PROFESSIONAL_CIRCLE_UX_RELEASE=" + str(DEST))
+    print("DATABASE_AUTH_EDGE_FUNCTIONS_OTHER_SERVICES=UNCHANGED")
+
+
+def main():
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        deploy()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print("PROFESSIONAL_CIRCLE_UX_DEPLOY=FAILED_" + str(error)[:220], file=sys.stderr)
+        sys.exit(1)
