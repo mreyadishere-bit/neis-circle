@@ -147,7 +147,7 @@ assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-circle-header-owner-v2/);
-assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-banner-upload-fix-v2/);
+assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-avatar-general-join-v1/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-admin-comment-edit-v3/);
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-gallery-batch-v4/);
