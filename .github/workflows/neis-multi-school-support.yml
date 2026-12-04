@@ -156,7 +156,17 @@ jobs:
           assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
           assert 'id="publicSeoFallback"' not in html and 'home-boys-original.jpg' not in html
           assert all(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"])
-          assert not any(marker in head for marker in ['name="author"','name="description"','og:description','og:image','twitter:image','rel="about"','application/ld+json'])
+          assert 'name="description"' in head and 'og:description' in head, "Homepage discovery descriptions are required."
+          assert 'application/ld+json' in head, "Homepage structured identity data is required."
+          schema=json.loads(head.split('<script type="application/ld+json">',1)[1].split('</script>',1)[0])
+          graph=schema.get("@graph",[])
+          software=next((item for item in graph if item.get("@type")=="SoftwareApplication"),None)
+          student_team=next((item for item in graph if item.get("@id")=="https://neiscircle.site/#student-team"),None)
+          website=next((item for item in graph if item.get("@type")=="WebSite"),None)
+          assert software and software.get("name")=="NEIS Circle" and software.get("creator",{}).get("@id")=="https://neiscircle.site/#student-team"
+          assert student_team and student_team.get("name")=="NEIS Circle Student Team"
+          assert website and website.get("url")=="https://neiscircle.site/"
+          assert not any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"'])
           for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html","/assets/share-link/home-boys-original.jpg"]:
               actual=status(path)
               assert actual==404,("public page must return 404",path,actual)
