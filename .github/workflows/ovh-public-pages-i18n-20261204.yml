@@ -8,11 +8,15 @@ on:
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
+      - 'scripts/professional-circle-ux-v1.js'
       - 'styles/app.css'
       - 'styles/mobile-v30.css'
+      - 'styles/professional-circle-ux-v1.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-banner-upload.browser.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
+      - 'qa/professional-circle-ux-v1.test.mjs'
+      - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
   push:
     branches: [main]
@@ -34,11 +38,15 @@ on:
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
+      - 'scripts/professional-circle-ux-v1.js'
       - 'styles/app.css'
       - 'styles/mobile-v30.css'
+      - 'styles/professional-circle-ux-v1.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-banner-upload.browser.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
+      - 'qa/professional-circle-ux-v1.test.mjs'
+      - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
       - 'qa/i18n-formatters.test.mjs'
       - 'qa/public-pages-ssr.test.mjs'
       - 'qa/language-quality-v1.test.mjs'
@@ -49,7 +57,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: neis-public-frontend-release
+  group: ovh-frontend-caddy-release
   cancel-in-progress: false
 jobs:
   validate:
@@ -70,6 +78,8 @@ jobs:
           node --check scripts/articles-v27.js
           node --check scripts/06-image-editor.js
           node --check scripts/gallery-pinterest-v1.js
+          node --check scripts/professional-circle-ux-v1.js
+          node qa/professional-circle-ux-v1.test.mjs
           node --check qa/admin-comment-gallery-batch-circle.test.mjs
           node --check qa/circle-banner-upload.browser.test.mjs
           node qa/admin-comment-gallery-batch-circle.test.mjs
@@ -80,6 +90,7 @@ jobs:
           node qa/public-pages-ssr.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
           python3 -m py_compile scripts/ops/ovh-rollback-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
       - name: Test Arabic UI localization on mobile, tablet and desktop
         run: |
           set -euo pipefail
@@ -122,11 +133,12 @@ jobs:
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js; do
+          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/styles/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
       - name: Deploy isolated app-only frontend release
@@ -207,6 +219,11 @@ jobs:
                   assert 'circle-card-owner-avatar' in app_css and 'mobile-keyboard-open' in app_css
                   mobile_css=get('/styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1')[2].decode('utf-8','replace')
                   assert '.circle-hero.circle-header-card .circle-header-actions' in mobile_css and 'white-space:normal!important' in mobile_css
+                  professional_js=get('/scripts/professional-circle-ux-v1.js?v=20261204-3')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261204-2')[2].decode('utf-8','replace')
+                  assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
+                  assert 'grid-template-columns: minmax(270px, 320px) minmax(0, 1fr)' in professional_css
+                  assert 'border-radius: 50% !important' in professional_css
                   print('CIRCLE_CHAT_GALLERY_ASSETS=PASS')
                   print('APP_ONLY_HOMEPAGE=PASS')
                   print('ABOUT_TEAM_PRIVACY_AND_HOME_IMAGE=404')
