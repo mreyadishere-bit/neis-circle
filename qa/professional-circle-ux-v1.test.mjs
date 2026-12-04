@@ -48,6 +48,10 @@ assert.match(css, /\.avatar, \.mini-avatar\s*\{[^}]*background: var\(--primary\)
 assert.match(uiCss, /\.top-actions #topAvatar\{[^}]*background:var\(--primary,var\(--accent\)\)/, 'Navbar avatar must use the theme primary.');
 assert.doesNotMatch(uiCss, /avatar-purple|#7357e8/, 'The hardcoded purple navbar avatar palette must be removed.');
 assert.match(css, /:has\(img\)[\s\S]*?background: transparent !important/, 'Image-containing avatar wrappers must remain transparent.');
+assert.match(css, /#neisAuthStudio \.st-avatar/, 'Admin Studio initials must use the same theme primary token.');
+assert.match(css, /#view \.amd-avatar/, 'Admin directory initials must use the same theme primary token.');
+assert.match(css, /#topAvatar:has\(img\)/, 'The navbar image wrapper must stay transparent.');
+assert.match(css, /\.neis-avatar-preview img\s*\{\s*background: transparent !important/, 'Transparent illustrations must not get a chooser-preview backing color.');
 assert.match(css, /user-avatar\.has-profile-image[\s\S]*?background:transparent!important/, 'Image avatars must not receive the theme-colored initials background.');
 assert.match(js, /\['topAvatar','railAvatar'\]/, 'Both navbar avatar slots must use the logged-in profile photo.');
 assert.match(core, /profiles!posts_author_id_fkey\(full_name,grade,campus,avatar_url\)/, 'Feed rows must carry each author’s uploaded profile photo.');
