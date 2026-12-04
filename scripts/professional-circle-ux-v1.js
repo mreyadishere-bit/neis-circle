@@ -228,7 +228,7 @@
   decorateCircleUi();
 
   window.NEISProfessionalCircleUX = {
-    version: '1.0.1',
+    version: '1.0.2',
     isNeisSchool: isNeisSchool,
     mayUseStudy: mayUseStudy,
     syncStudyNavigation: syncStudyNavigation,
