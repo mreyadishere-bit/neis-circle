@@ -10,7 +10,8 @@ NEIS Circle is an independent, student-led community platform for Nile Egyptian 
 
 NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS). It helps students connect, exchange ideas, share projects, participate in interest-based communities, collaborate, and discover educational and extracurricular opportunities.
 
-Creator: NEIS Circle Student Team (collective team attribution; no individual is presented as sole creator).
+Creator: NEIS Circle Student Team.
+Attribution is collective; no individual is presented as sole creator.
 Student administrators (role: Administrator): Eyad Ahmed; Abdelrahman Ahmed; Fatema Rateb; Bassant Asaad; and Reham Khaled.
 
 Official website: https://neiscircle.site/
