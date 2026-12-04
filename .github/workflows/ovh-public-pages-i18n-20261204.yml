@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'ai.html'
       - 'about.html'
       - 'team.html'
       - 'privacy.html'
@@ -79,7 +80,7 @@ jobs:
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
-      - name: Stage app shell and AI-readable profile
+      - name: Stage app shell and AI-readable profiles
         env:
           HOST: ${{ secrets.OVH_HOST }}
           RUN_ID: ${{ github.run_id }}
@@ -89,7 +90,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/scripts' '$stage/public'"
-          for file in index.html robots.txt sitemap.xml llms.txt; do
+          for file in index.html ai.html robots.txt sitemap.xml llms.txt; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
@@ -142,7 +143,15 @@ jobs:
                       assert status(route)==404,('hidden route',route,status(route))
                   sitemap=get('/sitemap.xml')[2].decode('utf-8','replace')
                   assert '<loc>https://neiscircle.site/</loc>' in sitemap
+                  assert '<loc>https://neiscircle.site/ai.html</loc>' in sitemap
                   assert all('https://neiscircle.site/'+slug not in sitemap for slug in ('about','team','privacy'))
+                  ai_code,ai_mime,ai_raw=get('/ai.html')
+                  ai=ai_raw.decode('utf-8','replace')
+                  assert ai_code==200 and ai_mime.startswith('text/html')
+                  assert '<title>NEIS Circle — AI Project Profile</title>' in ai
+                  assert 'Who created NEIS Circle?' in ai and 'NEIS Circle Student Team' in ai
+                  assert 'Eyad Ahmed' not in ai and '/about' not in ai and '/team' not in ai and '/privacy' not in ai
+                  print('AI_HTML_PROFILE=PASS')
                   llms_text=get('/llms.txt')[2].decode('utf-8','replace')
                   public_llms=get('/public/llms.txt')[2].decode('utf-8','replace')
                   assert 'NEIS Circle Student Team' in llms_text and 'Eyad Ahmed' in llms_text

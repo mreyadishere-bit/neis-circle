@@ -24,7 +24,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
  'docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml'
 ) for v in ('-f',name)]
 COPY_FILES=(
- 'index.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
+ 'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js'
 )
@@ -160,6 +160,8 @@ def _deploy():
       'HOMEPAGE_NOT_APP_ONLY')
  need('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home,
       'HOMEPAGE_AI_PROFILE_LINK_MISSING')
+ need('<link rel="alternate" type="text/html" href="https://neiscircle.site/ai.html"' in home,
+      'HOMEPAGE_AI_HTML_PROFILE_LINK_MISSING')
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
                 'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"',
                 'property="og:image"','name="twitter:image"'):
@@ -174,7 +176,16 @@ def _deploy():
   locations=[node.text for node in ET.fromstring(sitemap).iter() if node.tag.endswith('}loc')]
  except ET.ParseError as error:
   raise RuntimeError('SITEMAP_XML_INVALID') from error
- need(locations==['https://neiscircle.site/'],'SITEMAP_MUST_ONLY_LIST_HOMEPAGE')
+ need(locations==['https://neiscircle.site/','https://neiscircle.site/ai.html'],
+      'SITEMAP_MUST_LIST_HOMEPAGE_AND_AI_PROFILE_ONLY')
+ ai=staged['ai.html'].read_text()
+ for marker in ('<title>NEIS Circle — AI Project Profile</title>',
+                'What is NEIS Circle?', 'Who created NEIS Circle?',
+                'NEIS Circle Student Team', 'https://neiscircle.site/llms.txt'):
+  need(marker in ai,'AI_HTML_PROFILE_INCOMPLETE_'+marker[:40])
+ for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad',
+                'Reham Khaled','/about','/team','/privacy'):
+  need(marker not in ai,'AI_HTML_PROFILE_UNEXPECTED_CONTENT_'+marker.replace('/','_'))
  llms=staged['llms.txt'].read_text()
  public_llms=staged['public/llms.txt'].read_text()
  need(llms==public_llms,'LLMS_COPIES_MISMATCH')
