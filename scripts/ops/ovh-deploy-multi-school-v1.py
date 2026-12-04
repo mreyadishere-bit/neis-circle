@@ -38,8 +38,27 @@ def validate_public_metadata(document):
         'property="og:image"','name="twitter:image"']
     if any(marker in document for marker in hidden_markers):
         raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
-    if any(marker in head for marker in ['name="author"','name="description"','og:description','og:image','twitter:image','rel="about"','application/ld+json']):
-        raise RuntimeError("HOMEPAGE_PUBLIC_SEO_METADATA_REMAINS")
+    if any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"']):
+        raise RuntimeError("HOMEPAGE_UNWANTED_SOCIAL_OR_AUTHOR_METADATA_REMAINS")
+    description=re.search(r'<meta name="description" content="([^"]+)">',head)
+    if not description or not description.group(1).startswith("NEIS Circle is an independent, student-led online community platform"):
+        raise RuntimeError("HOMEPAGE_DESCRIPTION_METADATA_MISSING")
+    if 'og:description' not in head:
+        raise RuntimeError("HOMEPAGE_OG_DESCRIPTION_MISSING")
+    marker='<script type="application/ld+json">'
+    if head.count(marker)!=1:
+        raise RuntimeError("HOMEPAGE_STRUCTURED_DATA_MISSING")
+    schema=json.loads(head.split(marker,1)[1].split("</script>",1)[0])
+    graph=schema.get("@graph",[])
+    software=next((item for item in graph if item.get("@type")=="SoftwareApplication"),None)
+    team=next((item for item in graph if item.get("@id")=="https://neiscircle.site/#student-team"),None)
+    website=next((item for item in graph if item.get("@type")=="WebSite"),None)
+    if not software or software.get("name")!="NEIS Circle" or software.get("creator",{}).get("@id")!="https://neiscircle.site/#student-team":
+        raise RuntimeError("HOMEPAGE_SOFTWARE_IDENTITY_SCHEMA_INVALID")
+    if not team or team.get("name")!="NEIS Circle Student Team":
+        raise RuntimeError("HOMEPAGE_COLLECTIVE_CREATOR_SCHEMA_INVALID")
+    if not website or website.get("url")!="https://neiscircle.site/":
+        raise RuntimeError("HOMEPAGE_WEBSITE_SCHEMA_INVALID")
 
 
 def validate_llms_document(content):
