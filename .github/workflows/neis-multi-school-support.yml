@@ -59,11 +59,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
+      - name: Run multi-school and public-page QA
+        run: |
           node --check scripts/multi-school-v1.js
           node qa/multi-school-support.test.mjs
+          node qa/public-pages-ssr.test.mjs
           node --check scripts/admin-members-directory-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: verify
