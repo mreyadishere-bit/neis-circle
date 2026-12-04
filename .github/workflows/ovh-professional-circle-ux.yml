@@ -57,35 +57,39 @@ jobs:
           printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts > ~/.ssh/pinned_host_match
+          test -s ~/.ssh/pinned_host_match
           host_key_algorithms="$(python3 - <<'PY'
           import pathlib
           allowed = []
+          raw_entries = pathlib.Path.home().joinpath(".ssh/pinned_host_match").read_text().splitlines()
           mapping = {
-              "ssh-ed25519": ["ssh-ed25519"],
-              "ecdsa-sha2-nistp256": ["ecdsa-sha2-nistp256"],
+              "ssh-ed25519": ["ssh-ed25519", "ssh-ed25519-cert-v01@openssh.com"],
+              "ecdsa-sha2-nistp256": ["ecdsa-sha2-nistp256", "ecdsa-sha2-nistp256-cert-v01@openssh.com"],
               "ecdsa-sha2-nistp384": ["ecdsa-sha2-nistp384"],
               "ecdsa-sha2-nistp521": ["ecdsa-sha2-nistp521"],
               "sk-ssh-ed25519@openssh.com": ["sk-ssh-ed25519@openssh.com"],
               "sk-ecdsa-sha2-nistp256@openssh.com": ["sk-ecdsa-sha2-nistp256@openssh.com"],
               "ssh-rsa": ["rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"],
-              "ssh-ed25519-cert-v01@openssh.com": ["ssh-ed25519-cert-v01@openssh.com"],
-              "ecdsa-sha2-nistp256-cert-v01@openssh.com": ["ecdsa-sha2-nistp256-cert-v01@openssh.com"],
           }
-          for raw in pathlib.Path.home().joinpath(".ssh/known_hosts").read_text().splitlines():
+          for raw in raw_entries:
               fields = raw.split()
               if not fields or fields[0].startswith("#"):
                   continue
-              key_type = fields[2] if fields[0].startswith("@") and len(fields) > 2 else (fields[1] if len(fields) > 1 else "")
+              marker = fields[0] if fields[0].startswith("@") else ""
+              if marker == "@revoked":
+                  continue
+              key_type = fields[2] if marker and len(fields) > 2 else (fields[1] if len(fields) > 1 else "")
               for algorithm in mapping.get(key_type, []):
                   if algorithm not in allowed:
                       allowed.append(algorithm)
           if not allowed:
-              raise SystemExit("No supported pinned host-key algorithm was found")
+              raise SystemExit("No supported pinned host-key algorithm was found for the OVH host")
           print(",".join(allowed))
           PY
           )"
           echo "OVH_HOST_KEY_ALGORITHMS=$host_key_algorithms" >> "$GITHUB_ENV"
+          echo "OVH_HOST_KEY_ALGORITHMS=$host_key_algorithms"
           echo "OVH_HOST_KEY_ALGORITHMS=$host_key_algorithms"
 
       - name: Stage only the two frontend assets and deploy helper
