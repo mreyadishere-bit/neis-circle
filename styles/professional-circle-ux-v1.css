@@ -664,3 +664,10 @@ html.circle-chat-fullscreen-active body {
     height: 34px !important;
   }
 }
+
+
+/* Preserve Arabic text direction inside both panes while keeping the sidebar physically left. */
+html[dir="rtl"] .circle-chat-fullscreen-sidebar,
+html[dir="rtl"] .circle-chat-fullscreen-main {
+  direction: rtl !important;
+}
