@@ -146,10 +146,10 @@ assert.match(sql,/to_regclass\('public\.notification_broadcast_settings'\)/);
 assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
-assert.match(html,/styles\/app\.css\?v=20261204-circle-header-owner-v2/);
+assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
 assert.match(html,/scripts\/05-social\.js\?v=20261204-route-render-recovery-v6/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
-assert.match(html,/scripts\/articles-v27\.js\?v=20261204-admin-comment-edit-v3/);
+assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-route-render-recovery-v6/);
 
 
