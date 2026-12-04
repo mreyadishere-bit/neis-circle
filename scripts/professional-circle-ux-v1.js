@@ -51,24 +51,27 @@
   }
 
   function syncTopAvatar() {
-    const button = document.getElementById('topAvatar');
-    if (!button) return;
     const own = Array.isArray(state.members) && authUser
       ? state.members.find(function (member) { return String(member.id) === String(authUser.id); })
       : null;
-    const profile = Object.assign({}, state.profile || {}, own || {});
+    const profile = Object.assign({}, own || {}, state.profile || {});
     const metadata = authUser && authUser.user_metadata || {};
     const name = profile.full_name || profile.name || profile.username || metadata.full_name || metadata.name || 'Student';
-    const photo = safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url) ||
-      profile.avatar_url || metadata.avatar_url || metadata.picture);
-    button.classList.add('mini-avatar', 'user-avatar', 'top-profile-avatar');
-    button.setAttribute('aria-label', name);
-    button.setAttribute('title', name);
-    if (photo) {
-      button.innerHTML = '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" decoding="async">';
-    } else {
-      button.textContent = initialsForName(name);
-    }
+    const photo = authUser ? safeAvatarUrl((own && own.avatar_url) || (state.profile && state.profile.avatar_url) ||
+      (own && own.avatar_url) || metadata.avatar_url || metadata.picture) : '';
+    ['topAvatar','railAvatar'].forEach(function (id) {
+      const button = document.getElementById(id);
+      if (!button) return;
+      button.classList.add('mini-avatar', 'user-avatar', 'profile-avatar-circular');
+      if (id === 'topAvatar') button.classList.add('top-profile-avatar');
+      button.setAttribute('aria-label', name);
+      button.setAttribute('title', name);
+      if (photo) {
+        button.innerHTML = '<img class="neis-user-avatar-image" src="' + escapeHtml(photo) + '" alt="" decoding="async">';
+      } else {
+        button.textContent = initialsForName(name);
+      }
+    });
   }
 
   function installAvatarPhotoBridge() {
