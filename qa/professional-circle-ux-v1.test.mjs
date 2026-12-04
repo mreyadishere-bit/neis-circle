@@ -41,6 +41,7 @@ assert.match(js, /installRenderStabilityGuard/, 'Fullscreen Circle Chat must sur
 assert.match(css, /grid-template-columns: minmax\(270px, 320px\) minmax\(0, 1fr\)/, 'Fullscreen Circle Chat must use a two-column layout.');
 assert.match(css, /border-radius: 50% !important/, 'User avatar elements must be circular.');
 assert.match(enrollmentSql, /ensure_general_circle_membership/, 'The login RPC must ensure current users are enrolled.');
+assert.match(enrollmentSql, /pg_advisory_xact_lock\(hashtext\('neis\.general-circle\.ensure'\)\)/, 'Concurrent first logins must serialize General Circle creation.');
 assert.match(enrollmentSql, /on conflict\(circle_id,user_id\) do nothing/i, 'The General Circle backfill and triggers must be idempotent.');
 assert.match(enrollmentSql, /after insert on public\.profiles/, 'New profile creation must auto-enroll new users.');
 assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill must preserve account eligibility restrictions.');
