@@ -4,7 +4,8 @@
     postImage:{preview:'postImagePreview',aspect:'natural'},
     galleryFile:{preview:'galleryPreview',aspect:'natural'},
     articleCover:{preview:'articleCoverPreview',aspect:'natural'},
-    cpImage:{preview:'cpImagePreview',aspect:'natural'}
+    cpImage:{preview:'cpImagePreview',aspect:'natural'},
+    circleBanner:{preview:'circleBannerPreview',aspect:'natural'}
   };
   var records=new WeakMap();
   var fileStates=new WeakMap();
@@ -198,6 +199,7 @@
     record.preview.classList.add('neis-edited-preview');
     record.preview.style.aspectRatio=String(result.state.aspect);
     ensureAdjust(record);
+    document.dispatchEvent(new CustomEvent('neis:image-cropped',{detail:{inputId:record.input?.id||'',file:result.file}}));
     return true;
   }
   window.NEISImageEditor={
