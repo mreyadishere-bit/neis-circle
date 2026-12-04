@@ -77,6 +77,8 @@ assert.match(sql,/add column if not exists upload_batch_size integer/);
 assert.match(sql,/v_total<>v_expected or v_approved<>v_expected/);
 assert.match(sql,/uploaded an image to the gallery/);
 assert.match(sql,/uploaded '\|\|v_expected::text\|\|' images to the gallery/);
+assert.match(sql,/values\('new_gallery',true,false\)/);
+assert.match(sql,/set site_enabled=true/);
 assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
