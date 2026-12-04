@@ -10,9 +10,6 @@
   let fullscreenPlaceholder = null;
   let fullscreenChat = null;
   let fullscreenRenderDeferred = false;
-  let lastGeneralJoinUser = '';
-  let lastGeneralJoinAttemptAt = 0;
-  let generalJoinCompleteUser = '';
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -90,19 +87,7 @@
       photoAvatar.previousAvatar = previousAvatar;
       window.avatar = photoAvatar;
     }
-    if (typeof window.circleCreatorAvatar === 'function' && !window.circleCreatorAvatar.__neisInitialsBridge) {
-      const creatorAvatar = function (person) {
-        const profile = avatarProfileFor(person);
-        const name = profile.full_name || profile.name || 'NEIS Student';
-        const image = safeAvatarUrl(profile.avatar_url || profile.photo_url || profile.picture);
-        const markup = typeof window.avatar === 'function'
-          ? window.avatar({name:name, initials:initialsForName(name), avatar_url:image}, true)
-          : '<span class="avatar">' + escapeHtml(initialsForName(name)) + '</span>';
-        return '<span class="circle-card-owner-avatar" aria-label="' + escapeHtml(name) + '">' + markup + '</span>';
-      };
-      creatorAvatar.__neisInitialsBridge = true;
-      window.circleCreatorAvatar = creatorAvatar;
-    }
+
   }
 
   function circleChatMembers() {
@@ -112,8 +97,10 @@
         return String(member.circle_id) === String(circleId) && member.status === 'active';
       })
       .map(function (member) {
-        const profile = member.profile || (typeof profileData === 'function' ? profileData(member.user_id) : {});
-        return Object.assign({id:member.user_id, full_name:'Student'}, profile || {});
+        const profile = member.profile || (Array.isArray(state.members)
+          ? state.members.find(function (row) { return String(row.id) === String(member.user_id); })
+          : null) || {};
+        return Object.assign({id:member.user_id, full_name:'Student'}, profile);
       });
   }
 
@@ -144,31 +131,6 @@
       escapeHtml(text('No matching members','لا يوجد أعضاء مطابقون')) + '</div>';
   }
 
-  function installGeneralCircleSessionGuard() {
-    if (typeof window.loadLiveData !== 'function' || window.loadLiveData.__neisGeneralCircleGuard) return;
-    const previousLoad = window.loadLiveData;
-    const guardedLoad = async function () {
-      const userId = authUser && authUser.id;
-      if (sb && userId && generalJoinCompleteUser !== String(userId) &&
-          (lastGeneralJoinUser !== String(userId) || Date.now() - lastGeneralJoinAttemptAt > 30000)) {
-        lastGeneralJoinUser = String(userId);
-        lastGeneralJoinAttemptAt = Date.now();
-        try {
-          const result = await sb.rpc('ensure_general_circle_membership');
-          if (result && result.error) throw result.error;
-          generalJoinCompleteUser = String(userId);
-        } catch (error) {
-          console.warn('[NEIS General Circle enrollment] Session safeguard unavailable; the database migration must be applied to the active database.', error && error.message || error);
-        }
-      }
-      const result = await previousLoad.apply(this, arguments);
-      syncTopAvatar();
-      renderFullscreenMembers();
-      return result;
-    };
-    guardedLoad.__neisGeneralCircleGuard = true;
-    window.loadLiveData = guardedLoad;
-  }
 
   function installRenderStabilityGuard() {
     if (typeof window.render !== 'function' || window.render.__neisFullscreenStable) return;
@@ -189,7 +151,6 @@
   }
 
   installAvatarPhotoBridge();
-  installGeneralCircleSessionGuard();
   installRenderStabilityGuard();
   syncTopAvatar();
   const isNeisSchool = function (value) {
