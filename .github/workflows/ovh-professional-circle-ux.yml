@@ -34,8 +34,8 @@ jobs:
           node --check scripts/professional-circle-ux-v1.js
           node qa/professional-circle-ux-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
-          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261204-2' index.html
-          grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261204-3' index.html
+          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1' index.html
+          grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
 
   deploy:
@@ -95,8 +95,8 @@ jobs:
           import time
 
           root = "https://neiscircle.site"
-          css = "styles/professional-circle-ux-v1.css?v=20261204-2"
-          js = "scripts/professional-circle-ux-v1.js?v=20261204-3"
+          css = "styles/professional-circle-ux-v1.css?v=20261204-avatar-source-fix-1"
+          js = "scripts/professional-circle-ux-v1.js?v=20261204-avatar-source-fix-1"
 
           def get(path):
               req = Request(root + path, headers={
