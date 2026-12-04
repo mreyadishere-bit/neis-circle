@@ -133,6 +133,13 @@
     return '<bdi class="username-isolate" dir="ltr">@' + escapeHtml(raw.replace(/^@/, '')) + '</bdi>';
   }
 
+  function isolateMentions(value) {
+    const escaped = escapeHtml(value);
+    return escaped.replace(/(^|[\\s([{])@([A-Za-z0-9_]{3,30})\\b/g, function (_, prefix, username) {
+      return prefix + usernameMarkup(username);
+    });
+  }
+
   function notificationIcon(row) {
     const type = String(row && (row.type || row.entity_type) || '').toLowerCase();
     const title = String(row && row.title || '').toLowerCase();
@@ -228,6 +235,7 @@
     formatPostTag,
     formatIdentityMeta,
     usernameMarkup,
+    isolateMentions,
     formatNotification,
     notificationIconMarkup
   });
