@@ -7,7 +7,19 @@ do $$
 declare
   target_circle uuid;
   initial_owner uuid;
+  migration_actor uuid;
 begin
+  select p.id into migration_actor
+  from public.profiles p
+  where public.account_is_allowed(p.id)
+  order by case when p.role='admin' then 0 else 1 end, p.created_at nulls last
+  limit 1;
+
+  if migration_actor is not null then
+    perform set_config('request.jwt.claim.sub',migration_actor::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',migration_actor::text,'role','authenticated')::text,true);
+  end if;
+
   select c.id into target_circle
   from public.circles c
   where lower(btrim(c.name)) in ('general circle','general')
@@ -15,10 +27,7 @@ begin
   limit 1;
 
   if target_circle is null then
-    select p.id into initial_owner
-    from public.profiles p
-    order by case when p.role='admin' then 0 else 1 end, p.created_at nulls last
-    limit 1;
+    initial_owner:=migration_actor;
 
     if initial_owner is not null then
       insert into public.circles(owner_id,name,description,category,privacy)
@@ -31,7 +40,7 @@ begin
       )
       returning id into target_circle;
     end if;
-  else
+  elsif migration_actor is not null then
     update public.circles
     set name='General Circle',
         description=coalesce(nullif(btrim(description),''),'The official community hub for everyone on NEIS Circle.'),
@@ -45,7 +54,7 @@ begin
            case when p.id=(select owner_id from public.circles where id=target_circle) then 'owner' else 'member' end,
            'active'
     from public.profiles p
-    where coalesce(p.account_status,'active')='active'
+    where public.account_is_allowed(p.id)
     on conflict(circle_id,user_id) do nothing;
   end if;
 end;
@@ -61,7 +70,7 @@ declare
   target_circle uuid;
   target_owner uuid;
 begin
-  if coalesce(new.account_status,'active') <> 'active' then
+  if not public.account_is_allowed(new.id) then
     return new;
   end if;
 
