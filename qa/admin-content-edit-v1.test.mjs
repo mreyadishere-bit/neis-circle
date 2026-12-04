@@ -58,7 +58,7 @@ assert.ok(gallery.includes('data-admin-edit-gallery'));
 assert.ok(gallery.includes("open('gallery',button.dataset.adminEditGallery)"));
 assert.ok(study.includes("open('study resource',resource.id)"));
 assert.ok(opportunities.includes("open('opportunity',o.id)"));
-assert.ok(home.includes('scripts/05-social.js?v=20261204-admin-edit-v2'));
+assert.ok(home.includes('scripts/05-social.js?v=20261204-admin-edit-v3'));
 assert.match(social,/post:\[\{key:'title'[^}]*max:140\}/);
 assert.ok(home.includes('scripts/articles-v27.js?v=20261204-admin-edit-v1'));
 assert.ok(home.includes('scripts/gallery-pinterest-v1.js?v=20261204-admin-edit-v1'));
