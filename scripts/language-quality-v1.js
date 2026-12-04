@@ -16,7 +16,8 @@ const needsTranslation=(s,target)=>{
 };
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 const key=x=>hash(['2',x.from,x.to,x.context,x.text].join('\u241f'));
-const excluded=el=>!!el?.closest?.(PROTECTED);
+const UI_ENUM='.badge,.badge-admin,.role-pill,.filter-chip,.post-kind,.status-pill';
+const excluded=el=>!!el?.closest?.(PROTECTED)&&!el?.closest?.(UI_ENUM);
 function boxFor(el){let n=el;while(n&&n!==document.body){if(n.matches?.(UI))return n;n=n.parentElement}return null}
 function context(el,kind){
  const b=boxFor(el)||el,t=String(b.tagName||'').toLowerCase();
