@@ -60,7 +60,7 @@ const cardEnd=social.indexOf('\nfunction circleView()',cardStart);
 assert.match(social.slice(cardStart,cardEnd),/circle-card-banner/);
 assert.match(social.slice(cardStart,cardEnd),/profileData\(c\.owner_id\)/);
 assert.match(social,/data-circle-banner-edit/);
-assert.match(social,/uploadMedia\(file,'circle-banners'\)/);
+assert.match(social,/uploader\.call\(window,file,'circle-banners'\)/);
 assert.match(social,/sb\.rpc\('update_circle_banner'/);
 assert.match(cropper,/circleBanner:\{preview:'circleBannerPreview'/);
 assert.match(cropper,/neis:image-cropped/);
