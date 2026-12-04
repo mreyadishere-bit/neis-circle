@@ -15,6 +15,7 @@ on:
       - 'scripts/i18n-formatters-v1.js'
       - 'scripts/05-social.js'
       - 'scripts/03-auth-i18n.js'
+      - 'scripts/language-quality-v1.js'
       - 'qa/i18n-formatters.test.mjs'
       - 'qa/public-pages-ssr.test.mjs'
       - 'qa/language-quality-v1.test.mjs'
@@ -42,6 +43,7 @@ jobs:
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
           node --check scripts/03-auth-i18n.js
+          node --check scripts/language-quality-v1.js
           node --check qa/i18n-formatters.test.mjs
           node --check qa/public-pages-ssr.test.mjs
           node qa/i18n-formatters.test.mjs
@@ -88,7 +90,7 @@ jobs:
           for file in index.html about.html team.html privacy.html robots.txt sitemap.xml llms.txt; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
-          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js; do
+          for file in i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes assets/share-link/home-boys-original.jpg "$target:$stage/assets/share-link/"
