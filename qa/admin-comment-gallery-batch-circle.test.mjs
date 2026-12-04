@@ -147,9 +147,30 @@ assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-circle-header-owner-v2/);
-assert.match(html,/scripts\/05-social\.js\?v=20261204-circle-avatar-general-join-v2/);
+assert.match(html,/scripts\/05-social\.js\?v=20261204-route-render-recovery-v4/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-admin-comment-edit-v3/);
-assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-gallery-batch-v4/);
+assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261204-route-render-recovery-v5/);
+
+
+/* Route/render regression coverage: Circle cards, Gallery categories, guards and fullscreen cleanup. */
+const circleCardStart=social.indexOf('function circleCard(c)');
+const circleCardEnd=social.indexOf('\nfunction circleView()',circleCardStart);
+assert.ok(circleCardStart>=0&&circleCardEnd>circleCardStart,'Circle card renderer must exist');
+const circleCardSource=social.slice(circleCardStart,circleCardEnd);
+assert.match(circleCardSource,/const initials=/);
+assert.match(circleCardSource,/circle-card-banner-placeholder[\s\S]*?initials/);
+assert.doesNotMatch(circleCardSource,/creatorInitials/,'Circle cards must not reference an undefined creatorInitials variable.');
+assert.match(social,/Array\.isArray\(state\.circleRows\)/,'Circles must tolerate missing row arrays.');
+assert.match(social,/Array\.isArray\(state\.circleMembers\)/,'Circle cards must tolerate missing member arrays.');
+assert.match(social,/if\(typeof gallery==='function'\)custom\.gallery=gallery/,'The active renderer must mount the Gallery view.');
+assert.match(social,/if\(typeof articles==='function'\)custom\.articles=articles/,'The active renderer must mount Articles.');
+assert.match(social,/if\(typeof admin==='function'\)custom\.admin=admin/,'The active renderer must mount Admin.');
+assert.match(social,/head==='gallery'&&parts\[1\]\)state\.galleryCategory=parts\[1\]==='art'\?'art':'photograph'/,'Gallery deep links must sync the selected category.');
+assert.match(gallery,/window\.gallery=function\(\)/,'Gallery renderer must be exposed safely from its strict IIFE.');
+assert.match(gallery,/routeTo\('gallery\/'\+category\)/,'Photograph and Art tabs must navigate through the shared route parser.');
+assert.match(pro,/if \(!authUser \|\| mayUseStudy\(\) \|\| !routeIsStudy\(\)\) return false/,'Study guard must only block entry to Study, never navigation away.');
+assert.match(pro,/function exitFullscreen\(\)/);
+assert.match(pro,/shell\.remove\(\)/,'Fullscreen shell must be removed during route cleanup.');
 
 console.log('NEIS admin comments, Circle cards, mobile keyboard, and Gallery batch checks passed.');
