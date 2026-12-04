@@ -17,17 +17,28 @@
     });
   }
 
-  function safeAvatarUrl(value) {
+  function isApprovedAvatarUrl(value) {
     try {
       const parsed = new URL(String(value || ''), location.href);
-      if (parsed.protocol !== 'https:') return '';
-      // Only accept artwork generated/selected through NEIS Circle or an
-      // image stored in the account's own profile-avatar folder.
-      if (window.NEISIllustrations?.isApprovedAvatar?.(parsed.href)) return parsed.href;
-      return '';
+      if (parsed.protocol !== 'https:') return false;
+      const href = parsed.href;
+      if (/^https:\/\/api\.dicebear\.com\/(?:10\.x\/(?:line-face|lorelei|notionists-neutral|patchwork|sprouts|adventurer-neutral|open-peeps|notionists|critters|adventurer|big-ears|blobs|marbles|moods)|11\.x\/cats)\/svg\?seed=neis-[a-z0-9-]{3,40}$/.test(href)) return true;
+      if (/^https:\/\/cdn\.jsdelivr\.net\/gh\/twitter\/twemoji@14\.0\.2\/assets\/svg\/[a-f0-9-]+\.svg$/.test(href)) return true;
+      return parsed.hostname === 'supabase.neiscircle.site' &&
+        /^\/storage\/v1\/object\/public\/community-media\/[0-9a-f-]{36}\/(?:avatar|avatars|profile|profile-avatar|profile-avatars|profile-photo|profile-photos)\/.+$/i.test(parsed.pathname);
     } catch (_) {
-      return '';
+      return false;
     }
+  }
+
+  // Share the same validator with the Circles creator renderer, which has
+  // a dedicated markup path instead of calling window.avatar().
+  window.NEISIllustrations = Object.assign(window.NEISIllustrations || {}, {
+    isApprovedAvatar: isApprovedAvatarUrl
+  });
+
+  function safeAvatarUrl(value) {
+    return isApprovedAvatarUrl(value) ? new URL(String(value), location.href).href : '';
   }
 
   function initialsForName(name) {
