@@ -5351,3 +5351,138 @@ window.neisDeleteFromActionElement=(element,event)=>{
   }
   return false;
 };
+
+
+/* v176 — unclipped, viewport-aware emoji picker for post discussions. */
+(function () {
+  'use strict';
+  var portalClass = 'neis-discussion-emoji-popover';
+
+  function parts() {
+    return {
+      toggle: document.getElementById('replyEmojiToggle'),
+      popover: document.getElementById('replyEmojiPopover'),
+      input: document.getElementById('replyInput')
+    };
+  }
+  function isOpen(popover) {
+    return !!popover && popover.classList.contains(portalClass) &&
+      !popover.classList.contains('hidden');
+  }
+  function closeDiscussionEmojiPicker(popover, form) {
+    if (!popover) return;
+    popover.classList.add('hidden');
+    popover.classList.remove(portalClass);
+    popover.removeAttribute('style');
+    if (form && popover.parentElement !== form) form.appendChild(popover);
+  }
+  function positionDiscussionEmojiPicker(toggle, popover) {
+    if (!toggle || !popover || !isOpen(popover)) return;
+    var rect = toggle.getBoundingClientRect();
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = window.innerHeight;
+    var width = Math.min(320, Math.max(220, vw - 24));
+    var left = document.documentElement.dir === 'rtl' ? rect.right - width : rect.left;
+    left = Math.max(12, Math.min(left, vw - width - 12));
+
+    var above = Math.max(0, rect.top - 18);
+    var below = Math.max(0, vh - rect.bottom - 18);
+    var placeAbove = above >= Math.min(190, below) || above >= below;
+    var available = placeAbove ? above : below;
+    var maxHeight = Math.max(120, Math.min(360, available));
+
+    popover.style.position = 'fixed';
+    popover.style.left = Math.round(left) + 'px';
+    popover.style.right = 'auto';
+    popover.style.top = '0px';
+    popover.style.bottom = 'auto';
+    popover.style.width = Math.round(width) + 'px';
+    popover.style.maxHeight = Math.round(maxHeight) + 'px';
+
+    var actualHeight = popover.getBoundingClientRect().height;
+    var top = placeAbove ? rect.top - actualHeight - 9 : rect.bottom + 9;
+    top = Math.max(12, Math.min(top, vh - actualHeight - 12));
+    popover.style.top = Math.round(top) + 'px';
+  }
+  function openDiscussionEmojiPicker(toggle, popover) {
+    var form = toggle && toggle.closest('#replyForm');
+    if (!toggle || !popover || !form) return;
+    document.body.appendChild(popover);
+    popover.classList.add(portalClass);
+    popover.classList.remove('hidden');
+    positionDiscussionEmojiPicker(toggle, popover);
+  }
+
+  // Capture only the discussion picker's own controls; the rest of the app is untouched.
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+
+    var toggle = target.closest('#replyEmojiToggle');
+    if (toggle) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      var current = parts();
+      if (!current.popover) return;
+      if (isOpen(current.popover)) {
+        closeDiscussionEmojiPicker(current.popover, toggle.closest('#replyForm'));
+      } else {
+        openDiscussionEmojiPicker(toggle, current.popover);
+      }
+      return;
+    }
+
+    var choice = target.closest('#replyEmojiPopover [data-comment-emoji-choice]');
+    if (!choice) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    var input = parts().input;
+    if (!input) return;
+    var emoji = choice.getAttribute('data-comment-emoji-choice') || '';
+    var start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+    var end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : start;
+    try {
+      input.setRangeText(emoji, start, end, 'end');
+    } catch (_) {
+      input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+    }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
+  }, true);
+
+  document.addEventListener('pointerdown', function (event) {
+    var current = parts();
+    if (!isOpen(current.popover)) return;
+    if (current.popover.contains(event.target) || current.toggle?.contains(event.target)) return;
+    closeDiscussionEmojiPicker(current.popover, current.toggle?.closest('#replyForm'));
+  }, true);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var current = parts();
+    if (isOpen(current.popover)) {
+      closeDiscussionEmojiPicker(current.popover, current.toggle?.closest('#replyForm'));
+    }
+  });
+
+  function repositionDiscussionEmojiPicker() {
+    var current = parts();
+    if (isOpen(current.popover)) {
+      positionDiscussionEmojiPicker(current.toggle, current.popover);
+    }
+  }
+  window.addEventListener('resize', repositionDiscussionEmojiPicker, { passive: true });
+  window.addEventListener('scroll', repositionDiscussionEmojiPicker, { passive: true, capture: true });
+
+  // Remove a picker that was portaled if its discussion modal is dismissed.
+  var cleanupObserver = new MutationObserver(function () {
+    var popover = document.getElementById('replyEmojiPopover');
+    if (!popover || !popover.classList.contains(portalClass)) return;
+    if (!document.getElementById('replyEmojiToggle') || !document.getElementById('replyForm')) {
+      popover.remove();
+    }
+  });
+  cleanupObserver.observe(document.documentElement, { childList: true, subtree: true });
+})();
