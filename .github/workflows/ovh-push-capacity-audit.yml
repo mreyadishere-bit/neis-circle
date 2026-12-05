@@ -1,3 +1,4 @@
+# Read-only capacity snapshot requested 2026-12-05.
 name: OVH Push and Capacity Audit
 on:
   workflow_dispatch:
