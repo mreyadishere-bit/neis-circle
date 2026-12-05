@@ -171,7 +171,7 @@ assert.doesNotMatch(rail, /localStorage\.getItem\(KEY\)|localStorage\.setItem\(K
 assert.match(rail, /releaseTransientExpansion/, 'Transient sidebar expansion must reset when the tab loses focus.');
 assert.match(index, /scripts\/desktop-hover-rail-v1\.js\?v=20261129-nav-stability/, 'The deployed sidebar script must use a fresh asset version.');
 assert.match(index, /scripts\/multi-school-v1\.js\?v=20261205-discover-paginated-v5/, 'The updated observer must have a fresh cache key while retaining the deployment contract.');
-assert.match(index, /scripts\/05-social\.js\?v=20261205-circle-banner-lifecycle-v11/, 'Connections card markup must load from the updated social asset.');
+assert.match(index, /scripts\/05-social\.js\?v=20261205-circle-cover-16x9-v1/, 'Connections card markup must load from the updated social asset.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include a school filter.');
 assert.match(multi, /connectionSchoolFilter/, 'Connections must include an institution filter.');
 const responsiveCardMarker=multi.indexOf('/* RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY */');
