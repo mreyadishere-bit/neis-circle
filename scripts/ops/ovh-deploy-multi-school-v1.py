@@ -245,7 +245,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","06-image-editor.js","image-compression-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -253,7 +253,11 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in html or "scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in html or "scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10" not in html or "scripts/06-image-editor.js?v=20261205-image-editor-timeouts-v1" not in html or "scripts/image-compression-v1.js?v=20261205-site-image-compression-v1" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    compression_source=(STAGE/"image-compression-v1.js").read_text()
+    cropper_source=(STAGE/"06-image-editor.js").read_text()
+    if "window.compressImage=compressImage" not in compression_source or "installUploadBridge('uploadMedia','')" not in compression_source or "installUploadBridge('uploadRecord',null)" not in compression_source: raise RuntimeError("IMAGE_COMPRESSION_STAGE_CONTRACT_FAILED")
+    if "image_decode_timeout" not in cropper_source or "encodeTimer" not in cropper_source: raise RuntimeError("CROPPER_TIMEOUT_STAGE_CONTRACT_FAILED")
     staged_about=(STAGE/"about.html").read_text()
     validate_about_document(staged_about)
     staged_sitemap=(STAGE/"sitemap.xml").read_text()
@@ -358,6 +362,8 @@ def main():
     shutil.copy2(STAGE/"public/indexnow-key.txt",tmp/"indexnow-key.txt")
     shutil.copy2(STAGE/"multi-school-v1.js",tmp/"scripts/multi-school-v1.js")
     shutil.copy2(STAGE/"05-social.js",tmp/"scripts/05-social.js")
+    shutil.copy2(STAGE/"06-image-editor.js",tmp/"scripts/06-image-editor.js")
+    shutil.copy2(STAGE/"image-compression-v1.js",tmp/"scripts/image-compression-v1.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
     shutil.copy2(STAGE/"neis-circle-voice-recorder-20261201-v4.css",tmp/"styles/neis-circle-voice-recorder-20261201-v4.css")
     shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
@@ -407,6 +413,8 @@ def main():
         live_public_indexnow_key=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/public/indexnow-key.txt"]).strip()
         live_js=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/multi-school-v1.js"])
         live_social=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/05-social.js"])
+        live_cropper=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/06-image-editor.js"])
+        live_compression=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/image-compression-v1.js"])
         live_admin_members=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/admin-members-directory-v1.js"])
         live_rail=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/desktop-hover-rail-v1.js"])
         live_auth=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/scripts/03-auth-i18n.js"])
@@ -428,7 +436,7 @@ def main():
         validate_robots_document(live_robots)
         live_manifest=json.loads(live_android_manifest)
         if not isinstance(live_manifest.get("tag_name"),str) or not isinstance(live_manifest.get("assets"),list): raise RuntimeError("LIVE_ANDROID_MANIFEST_VERIFY_FAILED")
-        if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in live_html or "scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10" not in live_html or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
+        if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in live_html or "scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10" not in live_html or "scripts/06-image-editor.js?v=20261205-image-editor-timeouts-v1" not in live_html or "scripts/image-compression-v1.js?v=20261205-site-image-compression-v1" not in live_html or "window.compressImage=compressImage" not in live_compression or "image_decode_timeout" not in live_cropper or "profile-message-icon" not in live_social or "person-card-copy" not in live_social or "person-card-copy" not in live_js or "person-tags-mobile" not in live_js or "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" not in live_html or "releaseTransientExpansion" not in live_rail or "localStorage.removeItem(KEY)" not in live_rail or "All schools" not in live_js or "window.NEISAuthHooks" not in live_auth or "school_name:p.school_name||'NEIS'" not in live_auth or "state.profile?.school_name?.trim()" not in live_auth or "translateY(-6px)" not in live_voice_css or "Grade / university status" not in live_admin_members: raise RuntimeError("LIVE_ASSET_VERIFY_FAILED")
         print("MULTI_SCHOOL_FRONTEND=ACTIVE")
     except Exception:
         OVERLAY.write_text(old_overlay)
