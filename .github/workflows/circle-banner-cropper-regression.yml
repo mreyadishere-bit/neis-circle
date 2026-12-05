@@ -15,6 +15,7 @@ on:
       - 'scripts/05-social.js'
       - 'scripts/06-image-editor.js'
       - 'qa/circle-banner-upload.browser.test.mjs'
+      - 'qa/image-compression-v1.test.mjs'
       - '.github/workflows/circle-banner-cropper-regression.yml'
 permissions:
   contents: read
