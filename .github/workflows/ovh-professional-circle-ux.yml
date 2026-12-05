@@ -1,6 +1,18 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/06-image-editor.js'
+      - 'styles/professional-circle-ux-v1.css'
+      - 'scripts/professional-circle-ux-v1.js'
+      - 'scripts/01-core.js'
+      - 'styles/app.css'
+      - 'styles/ui-v14.css'
+      - 'scripts/ops/ovh-deploy-professional-circle-ux.py'
+      - 'qa/professional-circle-ux-v1.test.mjs'
+      - '.github/workflows/ovh-professional-circle-ux.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +36,7 @@ jobs:
           set -euo pipefail
           node --check scripts/01-core.js
           node --check scripts/professional-circle-ux-v1.js
+          node --check scripts/06-image-editor.js
           node qa/professional-circle-ux-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
@@ -31,6 +44,7 @@ jobs:
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
+          grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
 
   deploy:
@@ -67,6 +81,7 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage' '$stage/scripts' '$stage/styles'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/06-image-editor.js "$target:$stage/06-image-editor.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/01-core.js "$target:$stage/01-core.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/ui-v14.css"
@@ -99,6 +114,7 @@ jobs:
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
+              "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
           )
 
           def get(path):
@@ -128,6 +144,12 @@ jobs:
                   assert b'grid-template-columns: minmax(0, 1fr) 330px' in css_body
                   assert b'grid-auto-rows: 1fr' in css_body
                   assert b'flex: 0 0 136px' in css_body
+                  assert b"#view .circle-card-banner" in css_body
+                  assert b"aspect-ratio:16 / 9!important" in css_body
+                  assert b"object-fit:cover" in css_body
+                  editor_status, editor_body = get("/" + assets[5])
+                  assert editor_status == 200 and b"image_decode_timeout" in editor_body
+                  assert b"encodeTimer" in editor_body and b"if(circleBanner)dispatchCropEvent()" in editor_body
                   assert b"protectStudyRoute" in get("/" + assets[4])[1]
                   print("PROFESSIONAL_CIRCLE_UX_PUBLIC_ASSETS=PASS")
                   break

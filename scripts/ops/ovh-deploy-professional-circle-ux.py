@@ -24,6 +24,8 @@ STAGE = Path("/home/ubuntu/neis-backups") / f"professional-circle-ux-{RUN_ID}-{A
 DEST = RELEASES / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
 CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
+IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
+IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261205-circle-profile-pins-v1">'
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
@@ -106,13 +108,18 @@ def deploy():
     need(STAGE.is_dir() and RELEASES.is_dir() and OVERLAY.is_file(), "DEPLOY_PATHS_MISSING")
     staged_css = STAGE / "professional-circle-ux-v1.css"
     staged_js = STAGE / "professional-circle-ux-v1.js"
+    staged_editor = STAGE / "06-image-editor.js"
     staged_core = STAGE / "01-core.js"
     staged_app = STAGE / "app.css"
     staged_ui = STAGE / "ui-v14.css"
-    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
+    need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
+    editor_source = staged_editor.read_text()
+    need("circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}" in editor_source, "STAGED_CIRCLE_EDITOR_RATIO_CONTRACT_MISSING")
+    need("image_decode_timeout" in editor_source and "encodeTimer" in editor_source and "if(circleBanner)dispatchCropEvent()" in editor_source, "STAGED_CIRCLE_EDITOR_LIFECYCLE_CONTRACT_MISSING")
 
     run(COMPOSE + ["config", "--quiet"], timeout=60)
     old = frontend_mount()
@@ -121,6 +128,7 @@ def deploy():
     need(not DEST.exists() and not Path(str(DEST) + ".building").exists(), "RELEASE_ALREADY_EXISTS")
 
     original_index = (old / "index.html").read_text()
+    need(IMAGE_EDITOR_REF in original_index, "CIRCLE_EDITOR_REFERENCE_MISSING_FROM_ACTIVE_INDEX")
     css_anchor = (
         r"<link\b(?=[^>]*href=['\"]styles/neis-circle-voice-recorder-20261201-v4"
         r"\.css(?:\?[^'\"]*)?['\"])[^>]*>"
@@ -155,11 +163,12 @@ def deploy():
     shutil.copytree(old, temporary)
     shutil.copy2(staged_css, temporary / CSS_PATH)
     shutil.copy2(staged_js, temporary / JS_PATH)
+    shutil.copy2(staged_editor, temporary / IMAGE_EDITOR_PATH)
     shutil.copy2(staged_core, temporary / CORE_PATH)
     shutil.copy2(staged_app, temporary / APP_PATH)
     shutil.copy2(staged_ui, temporary / UI_PATH)
     (temporary / "index.html").write_text(updated_index)
-    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file(),
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
     need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
          "RELEASE_CSS_REFERENCE_INVALID")
@@ -173,7 +182,7 @@ def deploy():
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH, CORE_PATH, APP_PATH, UI_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -196,7 +205,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,CORE_TAG,APP_TAG,UI_TAG)), "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,CORE_TAG,APP_TAG,UI_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -206,8 +215,13 @@ def deploy():
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + JS_PATH],
             timeout=30,
         ).split()[0]
+        live_editor_hash = run(
+            DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + IMAGE_EDITOR_PATH],
+            timeout=30,
+        ).split()[0]
         need(live_css_hash == digest(staged_css), "LIVE_CSS_HASH_MISMATCH")
         need(live_js_hash == digest(staged_js), "LIVE_JS_HASH_MISMATCH")
+        need(live_editor_hash == digest(staged_editor), "LIVE_IMAGE_EDITOR_HASH_MISMATCH")
         for rel, staged in ((CORE_PATH,staged_core),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
             live_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + rel],timeout=30).split()[0]
             need(live_hash == digest(staged), "LIVE_ASSET_HASH_MISMATCH_" + rel)

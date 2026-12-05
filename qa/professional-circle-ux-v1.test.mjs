@@ -25,6 +25,7 @@ const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.ym
 const circleWorkflow = read('.github/workflows/ovh-professional-circle-ux.yml');
 const circleDeploy = read('scripts/ops/ovh-deploy-professional-circle-ux.py');
 const css = read('styles/professional-circle-ux-v1.css');
+const circleImageEditor = read('scripts/06-image-editor.js');
 const voiceCss = read('styles/neis-circle-voice-recorder-20261201-v4.css');
 const appCss = read('styles/app.css');
 const uiCss = read('styles/ui-v14.css');
@@ -33,6 +34,7 @@ const enrollmentSql = read('supabase/migrations/20261204200000_general_circle_lo
 
 assert.match(html, /professional-circle-ux-v1\.css/, 'The professional theme stylesheet must be loaded.');
 assert.match(html, /professional-circle-ux-v1\.js/, 'The Circle UX layer must be loaded.');
+assert.match(html, /scripts\/06-image-editor\.js\?v=20261205-circle-cover-16x9-v1/, 'The 16:9 Circle image editor must be referenced by the app shell.');
 assert.ok(html.indexOf('professional-circle-ux-v1.css') > html.indexOf('neis-circle-voice-recorder-20261201-v4.css'), 'The final theme layer must load after the other feature styles.');
 assert.match(js, /function protectStudyRoute/, 'Direct Study URL access must be guarded.');
 assert.match(js, /\['neis', 'nile egyptian international schools', 'nile egyptian international school'\]\.includes\(normalized\)/, 'Study navigation must use the same exact NEIS school aliases as multi-school onboarding.');
@@ -185,6 +187,11 @@ assert.match(social, /<div class="grid-3 circle-discovery-grid"/, 'Circles must 
 assert.match(social, /<article class="module-card profile-card circle-discovery-card" data-circle-id=/, 'Circle cards must keep a semantic wrapper for separate controls.');
 assert.match(social, /<a class="circle-card-main" href=/, 'The Circle card body must retain native anchor navigation.');
 assert.match(social, /\$\{joined\?circlePinControl\(c\.id\):''\}/, 'Pin control must be a sibling of the navigation link.');
+assert.match(css, /#view \.circle-card-banner[\s\S]*?aspect-ratio:16 \/ 9!important/, 'Circle cover containers must have a real 16:9 display box.');
+assert.match(css, /#view \.circle-card-banner-image[\s\S]*?object-fit:cover/, 'Circle cover images must fill the 16:9 box without distortion.');
+assert.match(circleImageEditor, /circleBanner:\{preview:'circleBannerPreview',aspect:16\/9,locked:true,outputFormat:'webp'\}/, 'Circle banner cropping must lock to a 16:9 output.');
+assert.match(circleImageEditor, /image_decode_timeout/, 'Circle banner image decoding must have a timeout guard.');
+assert.match(circleImageEditor, /encodeTimer/, 'Circle banner encoding must have a timeout guard.');
 assert.match(css, /\.circle-discovery-grid\s*\{[^}]*grid-auto-rows: 1fr;/, 'Every Circle row must use equal-height grid tracks.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-banner\s*\{\s*flex: 0 0 136px;\s*height: 136px !important;/, 'Desktop Circle banners must have a uniform fixed height.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-owner-avatar[\s\S]*?border-radius: 50% !important/, 'Circle creator avatars must overlap banners as perfect circles.');
@@ -195,6 +202,9 @@ assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must ex
 assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
 assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261205-circle-profile-pins-v1/, 'The public deploy helper must verify the flagship theme stylesheet version.');
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261205-circle-profile-pins-v1/, 'The focused release must publish the flagship theme stylesheet.');
+assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
+assert.match(circleDeploy, /LIVE_IMAGE_EDITOR_HASH_MISMATCH/, 'The focused release must verify the live image editor hash.');
+assert.match(circleWorkflow, /scripts\/06-image-editor\.js/, 'The focused workflow must stage and verify the Circle image editor.');
 assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-circle-profile-pins-v1/, 'The focused workflow must verify the flagship theme stylesheet.');
 
 
