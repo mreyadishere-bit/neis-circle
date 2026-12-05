@@ -16,27 +16,43 @@
   function loadImage(file){
     return new Promise(function(resolve,reject){
       if(!file||!file.size){reject(new Error('image_file_empty'));return}
-      var image=new Image(),url='',finished=false;
-      function cleanup(){if(url){URL.revokeObjectURL(url);url=''}}
-      function fallback(){
-        if(finished)return;
-        cleanup();
-        var reader=new FileReader();
-        reader.onload=function(){
-          image.onload=function(){
-            if(!image.naturalWidth||!image.naturalHeight){finished=true;reject(new Error('image_decode_failed'));return}
-            finished=true;resolve(image);
-          };
-          image.onerror=function(){if(!finished){finished=true;reject(new Error('image_decode_failed'))}};
-          image.src=String(reader.result||'');
-        };
-        reader.onerror=function(){if(!finished){finished=true;reject(new Error('image_read_failed'))}};
-        try{reader.readAsDataURL(file)}catch(error){finished=true;reject(error)}
+      var image=new Image(),url='',reader=null,finished=false,fallbackStarted=false;
+      var timer=setTimeout(function(){finish(new Error('image_decode_timeout'))},25000);
+      function cleanup(){
+        clearTimeout(timer);
+        image.onload=null;image.onerror=null;
+        if(url){URL.revokeObjectURL(url);url=''}
+        if(reader){
+          reader.onload=null;reader.onerror=null;
+          try{if(reader.readyState===1)reader.abort()}catch(_){}
+        }
       }
+      function finish(error,value){
+        if(finished)return;
+        finished=true;cleanup();
+        if(error)reject(error);else resolve(value);
+      }
+      function fallback(){
+        if(finished||fallbackStarted)return;
+        fallbackStarted=true;
+        if(url){URL.revokeObjectURL(url);url=''}
+        reader=new FileReader();
+        reader.onload=function(){
+          if(finished)return;
+          image.onload=function(){
+            if(!image.naturalWidth||!image.naturalHeight){finish(new Error('image_decode_failed'));return}
+            finish(null,image);
+          };
+          image.onerror=function(){finish(new Error('image_decode_failed'))};
+          try{image.src=String(reader.result||'')}catch(error){finish(error)}
+        };
+        reader.onerror=function(){finish(new Error('image_read_failed'))};
+        try{reader.readAsDataURL(file)}catch(error){finish(error)}
+      }
+      image.decoding='async';
       image.onload=function(){
         if(!image.naturalWidth||!image.naturalHeight){fallback();return}
-        if(finished)return;
-        finished=true;cleanup();resolve(image);
+        finish(null,image);
       };
       image.onerror=fallback;
       try{url=URL.createObjectURL(file);image.src=url}catch(error){fallback()}
@@ -142,15 +158,29 @@
         var apply=layer.querySelector('[data-neis-apply]');
         apply.disabled=true;apply.textContent=tr('Preparing…','جارٍ التجهيز…');
         var outputType=file.type==='image/png'?'image/png':'image/jpeg';
-        canvas.toBlob(function(blob){
-          if(!blob){apply.disabled=false;apply.textContent=tr('Apply crop','تطبيق القص');tell(tr('Could not prepare this image.','تعذر تجهيز الصورة.'));return}
-          var base=(file.name||'image').replace(/\.[^.]+$/,'');
-          var extension=outputType==='image/png'?'.png':'.jpg';
-          var edited=new File([blob],base+'-cropped'+extension,{type:outputType,lastModified:Date.now()});
-          var state={aspect:crop.aspect,aspectMode:crop.aspectMode,zoom:crop.zoom,rotation:crop.rotation,x:crop.x,y:crop.y};
-          fileStates.set(edited,state);
-          finish({file:edited,state:state});
-        },outputType,outputType==='image/jpeg'?.9:undefined);
+        var encodeTimer=setTimeout(function(){
+          if(finished)return;
+          tell(tr('Image preparation timed out. Choose the image again.','انتهت مهلة تجهيز الصورة. اختر الصورة مرة أخرى.'));
+          finish(null);
+        },25000);
+        try{
+          canvas.toBlob(function(blob){
+            clearTimeout(encodeTimer);
+            if(finished)return;
+            if(!blob){apply.disabled=false;apply.textContent=tr('Apply crop','تطبيق القص');tell(tr('Could not prepare this image.','تعذر تجهيز الصورة.'));return}
+            var base=(file.name||'image').replace(/\.[^.]+$/,'');
+            var extension=outputType==='image/png'?'.png':'.jpg';
+            var edited=new File([blob],base+'-cropped'+extension,{type:outputType,lastModified:Date.now()});
+            var state={aspect:crop.aspect,aspectMode:crop.aspectMode,zoom:crop.zoom,rotation:crop.rotation,x:crop.x,y:crop.y};
+            fileStates.set(edited,state);
+            finish({file:edited,state:state});
+          },outputType,outputType==='image/jpeg'?.9:undefined);
+        }catch(error){
+          clearTimeout(encodeTimer);
+          console.error('[NEIS image editor] Crop encoding failed',error);
+          apply.disabled=false;apply.textContent=tr('Apply crop','تطبيق القص');
+          tell(tr('Could not prepare this image.','تعذر تجهيز الصورة.'));
+        }
       });
       document.addEventListener('keydown',onKey);
       requestAnimationFrame(function(){layer.querySelector('.neis-crop-close').focus()});
