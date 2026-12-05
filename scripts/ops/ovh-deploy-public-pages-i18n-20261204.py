@@ -31,7 +31,9 @@ COPY_FILES=(
  'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
  'styles/gallery-pinterest-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css',
- 'styles/theme-refinements-v1.css'
+ 'styles/theme-refinements-v1.css','styles/admin-control-room-v1.css',
+ 'scripts/main-admin-roles-v1.js','scripts/server-usage-admin-v1.js',
+ 'scripts/main-admin-db-storage-v1.js','scripts/admin-control-room-v1.js'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
