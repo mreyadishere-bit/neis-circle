@@ -327,6 +327,7 @@ jobs:
                   assert "installUploadBridge('uploadRecord',null)" in compression
                   assert "mime==='image/gif'" in compression
                   gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-gallery-autoload-timeout-v1')[2].decode('utf-8','replace')
+                  secondary=get('/scripts/secondary-data-v173.js?v=173.2-gallery-load-timeout')[2].decode('utf-8','replace')
                   gallery_css=get('/styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v2')[2].decode('utf-8','replace')
                   featured_articles=get('/scripts/featured-articles-v160.js?v=20261104-home-best-removed')[2].decode('utf-8','replace')
                   assert 'data-article-feature-filter' in featured_articles and 'data-article-language-filter' in featured_articles
@@ -335,7 +336,6 @@ jobs:
                   assert "if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();" in social
                   messages_dom=get('/scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1')[2].decode('utf-8','replace')
                   voice_css=get('/styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1')[2].decode('utf-8','replace')
-                  secondary=get('/scripts/secondary-data-v173.js?v=173.2-gallery-load-timeout')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
                   assert 'bindControls:bindGalleryControls' in gallery
                   assert 'bindGalleryControls(document)' in gallery
