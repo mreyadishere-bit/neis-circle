@@ -85,6 +85,11 @@ assert.match(indexnowKey, /^[a-f0-9]{32}$/, 'IndexNow key must use a valid publi
 assert.ok(deploy.includes('STAGE/"public/indexnow-key.txt"') && deploy.includes('tmp/"indexnow-key.txt"'), 'The deployer must publish the IndexNow key at the website root.');
 assert.ok(wf.includes('api.indexnow.org/indexnow') && wf.includes('https://neiscircle.site/indexnow-key.txt'), 'The release must notify participating search engines of canonical URLs.');
 assert.ok(deploy.includes('STAGE/"robots.txt"') && deploy.includes('mobile/android/latest.json'), 'The deployer must stage and publish crawler rules and the Android update manifest.');
+assert.ok(deploy.includes('STAGE/"06-image-editor.js"') && deploy.includes('tmp/"scripts/06-image-editor.js"'), 'The multi-school release must preserve the current image cropper.');
+assert.ok(deploy.includes('STAGE/"image-compression-v1.js"') && deploy.includes('tmp/"scripts/image-compression-v1.js"'), 'The multi-school release must publish the shared image compressor.');
+assert.ok(deploy.includes('window.compressImage=compressImage') && deploy.includes('image_decode_timeout'), 'Multi-school release validation must verify image compression and crop timeouts.');
+assert.ok(wf.includes('scripts/06-image-editor.js') && wf.includes('scripts/image-compression-v1.js'), 'The multi-school workflow must stage and validate the shared image assets.');
+
 assert.ok(wf.includes('public/llms.txt') && wf.includes('$stage/public/llms.txt') && wf.includes('robots.txt') && wf.includes('mobile/android/latest.json'), 'The workflow must stage llms.txt, robots.txt and the Android manifest.');
 assert.ok(liveVerifier.includes('get("/llms.txt")') && liveVerifier.includes('AI_READABLE_PROFILE=PASS') && liveVerifier.includes('ROBOTS_AND_SITEMAP=PASS') && liveVerifier.includes('ANDROID_UPDATE_MANIFEST=PASS'), 'The post-deploy verifier must test public machine-readable resources.');assert.match(voiceCss, /transform:translateY\(-6px\)!important/, 'Sent voice waveform must sit clearly above the playback timeline.');
 assert.match(multi, /const DEFAULT_SCHOOL='NEIS'/, 'NEIS remains the default institution.');
