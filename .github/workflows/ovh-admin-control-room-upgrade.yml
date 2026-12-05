@@ -74,8 +74,8 @@ jobs:
           if [[ "$matched" == *ssh-rsa* ]]; then
             matched="rsa-sha2-512,rsa-sha2-256,$matched"
           fi
-          printf 'SSH_HOST_KEY_ALGORITHMS=%s\\n' "$matched" >> "$GITHUB_ENV"
-          printf 'Pinned host-key algorithms: %s\\n' "$matched"
+          echo "SSH_HOST_KEY_ALGORITHMS=$matched" >> "$GITHUB_ENV"
+          echo "Pinned host-key algorithms: $matched"
       - name: Stage SQL and run rollback-only live OVH validation
         env:
           HOST: ${{ secrets.OVH_HOST }}
