@@ -67,7 +67,7 @@ assert.ok(renderBlock.includes("if(state.view==='articles'){")&&
           renderBlock.includes("try{bindEssentialArticleControls(document)}"),
   'Articles must receive an independent essential-control binding pass.');
 const essentialStart=social.indexOf('function bindEssentialArticleControls(root=document){');
-const essentialEnd=social.indexOf('\nfunction ',essentialStart+20);
+const essentialEnd=social.indexOf('\nrender=function(){',essentialStart+20);
 assert.ok(essentialStart>=0&&essentialEnd>essentialStart,'essential Articles binder must exist');
 const essential=social.slice(essentialStart,essentialEnd);
 const state={articleLanguageFilter:'All',articleFilter:'All',articleAuthor:'writer'};
