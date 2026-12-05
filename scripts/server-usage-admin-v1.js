@@ -68,9 +68,14 @@
   admin=function(){
     const html=oldAdmin.apply(this,arguments);
     if(!isOwner())return html;
-    queueMicrotask(()=>{if(state.view==='admin')void loadUsage()});
+    queueMicrotask(()=>{const root=document.getElementById('neisServerUsage'),details=root?.closest('details.acr-disclosure');if(state.view==='admin'&&(!details||details.open))void loadUsage()});
     return html+panel();
   };
+  document.addEventListener('toggle',event=>{
+    const details=event.target;
+    if(!isOwner()||details?.matches?.('details.acr-disclosure')!==true||!details.open||!details.querySelector('#neisServerUsage'))return;
+    void loadUsage(true);
+  },true);
   const fill=(id,value,detail,percentage)=>{
     const target=get(id);if(!target)return;
     target.textContent=value;
