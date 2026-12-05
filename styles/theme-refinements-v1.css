@@ -306,3 +306,5 @@ html[data-theme="light"][data-style-theme="minimal"] :is(
     min-height: 68px !important;
   }
 }
+
+/* v1.1 release verification marker: discussion emoji portal and circular profile fallback. */
