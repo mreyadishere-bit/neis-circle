@@ -91,7 +91,7 @@ assert.match(core, /profiles!posts_author_id_fkey\(full_name,grade,campus,avatar
 assert.match(core, /author_id:p\.author_id,avatar_url:p\.profiles\?\.avatar_url/, 'The initial feed model must retain author identity and photo URL.');
 assert.match(publicDeploy, /'scripts\/01-core\.js'/, 'The production frontend release must copy the updated core script.');
 assert.match(publicDeploy, /CORE_POST_AVATAR_SOURCE_MISSING/, 'The frontend release must verify the post-avatar data contract.');
-assert.match(publicWorkflow, /tar -czf -[\\s\\S]*scripts\\/01-core\\.js/, 'The frontend workflow archive must stage the refreshed core script.');
+assert.match(publicWorkflow, /tar -czf -[\s\S]*scripts\/01-core\.js/, 'The frontend workflow archive must stage the refreshed core script.');
 assert.match(publicWorkflow, /core_js=get\('\/scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1'\)/, 'Public verification must fetch the refreshed core asset.');
 assert.match(publicDeploy, /'styles\/ui-v14\.css'/, 'The deployment release must copy the navbar stylesheet.');
 assert.match(publicWorkflow, /styles\/ui-v14\.css/, 'The deployment workflow must stage the navbar stylesheet.');
