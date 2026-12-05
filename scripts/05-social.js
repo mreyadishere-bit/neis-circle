@@ -4592,6 +4592,27 @@ opportunities=function(){return `${pageTitle(t('Opportunities','الفرص'),t('
 
 const baseRender=render;
 let lastMediaRenderRoute=null;
+function bindEssentialArticleControls(root=document){
+  root.querySelectorAll('[data-article-language-filter]').forEach(button=>{
+    button.onclick=()=>{
+      state.articleLanguageFilter=button.dataset.articleLanguageFilter||'All';
+      render();
+    };
+  });
+  root.querySelectorAll('[data-article-feature-filter]').forEach(button=>{
+    button.onclick=()=>{
+      state.articleFilter=button.dataset.articleFeatureFilter||'All';
+      state.articleAuthor='';
+      render();
+    };
+  });
+  root.querySelectorAll('[data-read-article]').forEach(button=>{
+    button.onclick=()=>{
+      if(typeof readArticle==='function')readArticle(button.dataset.readArticle);
+    };
+  });
+}
+
 render=function(){
   const currentRoute=location.hash;
   // Keep the live Circle composer mounted while recording or previewing.
@@ -4616,10 +4637,23 @@ render=function(){
   if(typeof window.gallery==='function')custom.gallery=window.gallery;
   if(typeof window.articles==='function')custom.articles=window.articles;
   if(typeof window.admin==='function')custom.admin=window.admin;
-  if(custom[state.view]){document.body.classList.add('app-ready');$('#view').innerHTML=custom[state.view]();$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));bindV6()}
-  else{baseRender();bindV6()}
-  // The custom route renderer skips the page binder; Articles still depends on it.
-  if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();
+  if(custom[state.view]){
+    document.body.classList.add('app-ready');
+    $('#view').innerHTML=custom[state.view]();
+    $('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));
+    try{bindV6()}catch(error){console.error('[NEIS shared interaction binding]',error)}
+  }else{
+    baseRender();
+    try{bindV6()}catch(error){console.error('[NEIS shared interaction binding]',error)}
+  }
+  // Articles use a separate page binder. Optional shared setup must not
+  // prevent the journal's primary controls from receiving their handlers.
+  if(state.view==='articles'){
+    try{if(typeof bindDynamic==='function')bindDynamic()}
+    catch(error){console.error('[NEIS articles dynamic binding]',error)}
+    try{bindEssentialArticleControls(document)}
+    catch(error){console.error('[NEIS articles essential binding]',error)}
+  }
   updateBadges();requestAnimationFrame(()=>{fitMobileConversationList();const chat=$('#chatFlow')||$('#circleChatFlow');if(chat)chat.scrollTop=chat.scrollHeight});
 };
 window.__NEISFlushCircleVoiceRender=()=>{
@@ -4698,9 +4732,15 @@ function openPostImageGallery(postId,startIndex=0){
 }
 
 function bindV6(root=document){
+  // Bind essential navigation before optional integrations or admin setup can fail.
+  root.querySelectorAll('[data-connection-tab]').forEach(el=>el.onclick=()=>routeTo(`connections/${el.dataset.connectionTab}`));
+  root.querySelectorAll('[data-circle-tab]').forEach(el=>el.onclick=()=>routeTo(`circles/${state.activeCircleId}/${el.dataset.circleTab}`));
+  root.querySelectorAll('[data-circle-compose]').forEach(el=>el.onclick=openCirclePost);
+
   try{if(typeof bindMobileKeyboardNavigation==='function')bindMobileKeyboardNavigation()}catch(error){console.warn('[NEIS optional mobile keyboard navigation]',error)}
-  window.NEISMagnus?.bind(root,{sb,user:authUser,routeTo,lang:state.lang});
-  if(canControlAuthorLikeEmails()&&!window.__neisAdminSettingsLoading&&(authorLikeEmailSetting===null||adminDmEmailSetting===null||adminPostEmailSetting===null)){
+  try{window.NEISMagnus?.bind(root,{sb,user:authUser,routeTo,lang:state.lang})}
+  catch(error){console.warn('[NEIS optional Magnus binding]',error)}
+  if(canControlAuthorLikeEmails()&&sb&&typeof sb.rpc==='function'&&!window.__neisAdminSettingsLoading&&(authorLikeEmailSetting===null||adminDmEmailSetting===null||adminPostEmailSetting===null)){
     window.__neisAdminSettingsLoading=true;
     Promise.allSettled([
       sb.rpc('get_author_like_email_setting'),
