@@ -181,6 +181,14 @@ def _deploy():
  need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
+ need('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v1' in home and
+      'scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v1' in home,
+      'ADMIN_CONTROL_ROOM_REFERENCE_MISSING')
+ need('scripts/main-admin-roles-v1.js?v=20261205-main-owner-only' in home and
+      'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only' in home and
+      'scripts/server-usage-admin-v1.js?v=20261205-main-owner-only' in home and
+      'scripts/main-admin-db-storage-v1.js?v=20261205-main-owner-counts' in home,
+      'MAIN_ADMIN_ONLY_REFERENCES_MISSING')
  need('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1' in home,
       'THEME_REFINEMENTS_REFERENCE_MISSING')
  theme_css=staged['styles/theme-refinements-v1.css'].read_text()
