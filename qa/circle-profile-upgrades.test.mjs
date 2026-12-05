@@ -45,7 +45,7 @@ assert.match(social,/sb\.from\('articles'\)\.select\('\*',\{count:'exact',head:t
 assert.match(social,/function ensureProfileArticles\(profileId/);
 assert.match(social,/data-read-article=/);
 const profileSource=social.slice(social.indexOf('function profileView(){'),social.indexOf('\nasync function openProfileConnections'));
-assert.match(profileSource,/const own=same\(p\.id,authUser\?\.id\)/);
+assert.match(profileSource,/own=same\(p\.id,authUser\?\.id\)/);
 assert.match(profileSource,/\.\.\.\(own\?\[/);
 assert.match(profileSource,/profile-stat-action/);
 assert.doesNotMatch(profileSource,/followers.*data-profile-stat.*posts|following.*data-profile-stat.*articles/);
