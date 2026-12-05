@@ -4386,8 +4386,11 @@ function bindV6(root=document){
     el.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){jump(event)}};
   });
   const circleChat=root.querySelector('#circleChatForm');if(circleChat){bindChatSendFocus(circleChat);circleChat.onsubmit=async e=>{e.preventDefault();if(circleChat.dataset.sending==='1')return;const input=$('#circleChatInput'),button=circleChat.querySelector('[data-chat-send]'),circleId=state.activeCircleId,body=input.value.trim();if(!body)return;circleChat.dataset.sending='1';button.disabled=true;setCircleDraft(circleId,input.value);const replyTo=activeCircleReply();const {data,error}=await sb.from('circle_messages').insert({circle_id:circleId,sender_id:authUser.id,body,reply_to_id:replyTo?.id||null}).select(chatFields.circleMessage).single();if(error){toast(safeError(error,'send this message'));circleChat.dataset.sending='';button.disabled=false;keepChatComposerFocused(input);return}setCircleDraft(circleId,'');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));clearCircleReplyTarget();if(data){data.profile=profileData(authUser.id);if(!state.circleMessages.some(m=>same(m.id,data.id)))state.circleMessages.push(data);const flow=$('#circleChatFlow');if(flow){const previous=state.circleMessages.filter(m=>same(m.circle_id,circleId)&&!m.deleted_at&&!same(m.id,data.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).at(-1);flow.insertAdjacentHTML('beforeend',circleMessageBubble(data,previous));flow.scrollTop=flow.scrollHeight;bindV6(flow)}}circleChat.dataset.sending='';button.disabled=false;keepChatComposerFocused(input);scrollActiveCircleChatToBottom()};}
-  // Gallery binds its own controls inside a separate IIFE.
-  window.NEISGalleryPinterest?.bindControls?.(root);
+  // Gallery binds only when its controls are inside the rendered scope.
+  const hasGalleryControls=root===document||root.querySelector?.(
+    '[data-gallery-category], [data-action="new-gallery"], [data-gallery-uploader-filter], [data-gallery-sort]'
+  );
+  if(hasGalleryControls)window.NEISGalleryPinterest?.bindControls?.(root);
 }
 
 function fitMobileConversationList(){
