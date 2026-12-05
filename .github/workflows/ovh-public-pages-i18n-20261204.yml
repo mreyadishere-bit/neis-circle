@@ -332,7 +332,7 @@ jobs:
                   assert 'Notifications use one capture-phase click path' in social and 'routeTo(route)' in social
                   assert ".eq('user_id',authUser.id)" in social
                   assert "if(typeof bindMobileKeyboardNavigation==='function')bindMobileKeyboardNavigation()" in social
-                  assert "$('[data-nav]').forEach" in social and "$('[data-nav]').forEach" not in social
+                  assert "$$('[data-nav]').forEach" in social and "$('[data-nav]').forEach" not in social.replace("$$('[data-nav]').forEach", "")
                   assert "catch(error){console.warn('[NEIS optional mobile keyboard navigation]',error)}" in social
                   assert "'[data-circle-tab]'" in social and "'[data-connection-tab]'" in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
