@@ -99,11 +99,11 @@ assert.equal(context.notificationTargetRoute({
   entity_type:'study_resource',entity_id:'resource-3',route:''
 }),'study?resource=resource-3','Study notifications need a direct fallback target.');
 
-assert.match(css,/#view \\.notification-row\\s*\\{/);
+assert.match(css,/#view \.notification-row\s*\{/);
 assert.match(css,/cursor: pointer !important/);
 assert.match(css,/pointer-events: auto !important/);
-assert.match(css,/#view \\.notification-row > \\*\\s*\\{\\s*pointer-events: none !important/s);
-assert.match(html,/scripts\\/05-social\\.js\\?v=20261205-notification-click-routing-v1/);
-assert.match(html,/styles\\/theme-refinements-v1\\.css\\?v=20261205-notifications-clickability-v1/);
+assert.match(css,/#view \.notification-row > \*\s*\{\s*pointer-events: none !important/s);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-notification-click-routing-v1/);
+assert.match(html,/styles\/theme-refinements-v1\.css\?v=20261205-notifications-clickability-v1/);
 
 console.log('Notification click, immediate navigation, target fallback, and affordance tests passed.');
