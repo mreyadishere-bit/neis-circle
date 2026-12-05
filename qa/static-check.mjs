@@ -910,7 +910,7 @@ for (const token of [
   if (!profileStatsSource.includes(token)) failures.push('Accurate profile stats contract is missing: ' + token);
 }
 const profileViewStart = profileStatsSource.indexOf('function profileView(){');
-const profileViewEnd = profileViewStart >= 0 ? profileStatsSource.indexOf('\n}\n\nfunction connectionsView', profileViewStart) : -1;
+const profileViewEnd = profileViewStart >= 0 ? profileStatsSource.indexOf('\n}\nasync function openProfileConnections', profileViewStart) : -1;
 const profileViewSection = profileViewStart >= 0 && profileViewEnd > profileViewStart ? profileStatsSource.slice(profileViewStart, profileViewEnd) : '';
 if (!profileViewSection) failures.push('Profile view section could not be located.');
 else if (profileViewSection.includes("state.follows.filter(f=>same(f.following_id,p.id)")) failures.push('Profile follower counts must not come from the current-user follows cache.');
