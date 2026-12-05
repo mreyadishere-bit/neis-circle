@@ -114,6 +114,6 @@ assert.match(themeRefinements,/touch-action: pan-y/);
 assert.match(themeRefinements,/#view \.luxury-profile-hero \.profile-showcase-avatar > \.avatar/);
 assert.match(themeRefinements,/aspect-ratio: 1 \/ 1 !important/);
 assert.match(themeRefinements,/border-radius: 50% !important/);
-assert.ok(html.includes('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1'));
+assert.ok(html.includes('styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1'));
 assert.ok(!html.includes('discussion-emoji-avatar-fix-v1'),'Fixes must use the existing production-loaded assets.');
 console.log('Discussion emoji picker and profile avatar regression checks passed.');
