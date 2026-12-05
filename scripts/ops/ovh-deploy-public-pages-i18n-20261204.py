@@ -239,6 +239,8 @@ def _deploy():
       'CIRCLE_CARD_16X9_GEOMETRY_MISSING')
  featured_articles_js=staged['scripts/featured-articles-v160.js'].read_text()
  need('data-article-feature-filter' in featured_articles_js and 'data-article-language-filter' in featured_articles_js and 'baseBindDynamic()' in featured_articles_js, 'ARTICLES_FILTER_BINDING_SOURCE_MISSING')
+ need('function ensureGalleryLoaded()' in gallery_js and 'if(state.galleryLoaded!==true)ensureGalleryLoaded()' in gallery_js and 'data-gallery-retry' in gallery_js, 'GALLERY_AUTOLOAD_AND_RETRY_CONTRACT_MISSING')
+ need('gallery_load_timeout' in secondary_js and 'state.galleryLoadError=true' in secondary_js and 'state.galleryLoading=false' in secondary_js, 'GALLERY_LOAD_TIMEOUT_CONTRACT_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
@@ -401,11 +403,11 @@ def _deploy():
                 'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2',
                 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1',
                 'scripts/image-compression-v1.js?v=20261205-site-image-compression-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2',
+                'scripts/gallery-pinterest-v1.js?v=20261205-gallery-autoload-timeout-v1',
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
                 'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v2',
                 'styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1',
-                'scripts/secondary-data-v173.js?v=173.1-swr-cache',
+                'scripts/secondary-data-v173.js?v=173.2-gallery-load-timeout',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
                  'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
                 'styles/mobile-v30.css?v=20261204-circle-header-mobile-override-v1',
