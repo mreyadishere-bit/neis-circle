@@ -201,7 +201,7 @@ jobs:
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/secondary-data-v173.js "$target:$stage/scripts/secondary-data-v173.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js main-admin-roles-v1.js server-usage-admin-v1.js main-admin-db-storage-v1.js admin-control-room-v1.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
+          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js main-admin-roles-v1.js server-usage-admin-v1.js main-admin-db-storage-v1.js admin-control-room-v1.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js image-compression-v1.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/messages-dom-v178.js "$target:$stage/scripts/social/messages-dom-v178.js"
