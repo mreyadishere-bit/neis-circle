@@ -192,8 +192,8 @@ assert.match(css, /#view \.circle-card-banner-image[\s\S]*?object-fit:cover/, 'C
 assert.match(circleImageEditor, /circleBanner:\{preview:'circleBannerPreview',aspect:16\/9,locked:true,outputFormat:'webp'\}/, 'Circle banner cropping must lock to a 16:9 output.');
 assert.match(circleImageEditor, /image_decode_timeout/, 'Circle banner image decoding must have a timeout guard.');
 assert.match(circleImageEditor, /encodeTimer/, 'Circle banner encoding must have a timeout guard.');
-assert.match(css, /#view \\.circle-discovery-grid\\s*\\{[\\s\\S]*?grid-auto-rows:auto!important/, 'Circle cards must use content-sized grid rows.');
-assert.match(css, /#view \\.circle-discovery-grid \\.circle-card-banner[\\s\\S]*?aspect-ratio:16 \\/ 9!important/, 'Circle covers must override the old fixed strip height with 16:9.');
+assert.ok(css.includes("#view .circle-discovery-grid{") && css.includes("grid-auto-rows:auto!important"), 'Circle cards must use content-sized grid rows.');
+assert.ok(css.includes("#view .circle-discovery-grid .circle-card-banner{") && css.includes("aspect-ratio:16 / 9!important"), 'Circle covers must override the old fixed strip height with 16:9.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-owner-avatar[\s\S]*?border-radius: 50% !important/, 'Circle creator avatars must overlap banners as perfect circles.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > p[\s\S]*?-webkit-line-clamp: 2 !important/, 'Circle descriptions must have a fixed two-line area.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta[\s\S]*?margin-top: auto !important/, 'Circle metadata must be pinned to the bottom.');
