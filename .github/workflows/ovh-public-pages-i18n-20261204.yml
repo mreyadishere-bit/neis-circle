@@ -21,6 +21,7 @@ on:
       - 'scripts/runtime-core-v166.js'
       - 'scripts/main-admin-auth-studio-v5.js'
       - 'scripts/05-social.js'
+      - 'scripts/03-auth-i18n.js'
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/image-compression-v1.js'
@@ -42,7 +43,7 @@ on:
       - 'qa/professional-circle-ux-v1.test.mjs'
       - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
-  push:
+  push:  push:
     branches: [main]
     paths:
       - 'index.html'
@@ -76,6 +77,7 @@ on:
       - 'scripts/language-quality-v1.js'
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
+      - 'scripts/image-compression-v1.js'
       - 'scripts/gallery-pinterest-v1.js'
       - 'scripts/social/messages-dom-v178.js'
       - 'styles/gallery-pinterest-v1.css'
@@ -89,6 +91,7 @@ on:
       - 'styles/theme-refinements-v1.css'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-banner-upload.browser.test.mjs'
+      - 'qa/image-compression-v1.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - 'qa/professional-circle-ux-v1.test.mjs'
       - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
@@ -132,6 +135,8 @@ jobs:
           node --check scripts/language-quality-v1.js
           node --check scripts/articles-v27.js
           node --check scripts/06-image-editor.js
+          node --check scripts/image-compression-v1.js
+          node --check qa/image-compression-v1.test.mjs
           node --check scripts/gallery-pinterest-v1.js
           node --check scripts/social/messages-dom-v178.js
           node --check scripts/professional-circle-ux-v1.js
@@ -155,6 +160,7 @@ jobs:
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
           node qa/circle-banner-upload.browser.test.mjs
+          node qa/image-compression-v1.test.mjs
           node qa/admin-control-room.test.mjs
   deploy:
     if: github.ref == 'refs/heads/main'
