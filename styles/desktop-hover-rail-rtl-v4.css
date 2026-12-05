@@ -67,3 +67,20 @@
 /* Added search categories wrap rather than clipping on smaller laptops. */
 #view .search-page-tools .tabs{display:flex;flex-wrap:wrap;gap:7px;max-width:100%}
 #view .search-page-tools .tabs button{white-space:nowrap}
+
+
+/* v5 — reserve the expanded rail width so it never covers headings or cards. */
+@media (min-width: 761px) {
+  html body:has(.rail.neis-hover-rail.is-expanded) .top,
+  html body:has(.rail.neis-hover-rail.is-expanded) .stage {
+    margin-left: 248px !important;
+    margin-right: 0 !important;
+    transition: margin-left 245ms cubic-bezier(.22,1,.36,1),
+                margin-right 245ms cubic-bezier(.22,1,.36,1);
+  }
+  html body.rtl:has(.rail.neis-hover-rail.is-expanded) .top,
+  html body.rtl:has(.rail.neis-hover-rail.is-expanded) .stage {
+    margin-left: 0 !important;
+    margin-right: 248px !important;
+  }
+}
