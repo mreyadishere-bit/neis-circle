@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Full-site regression audit: notifications, sidebar layout and shared route checks.
 """Atomic frontend-only release: app-only homepage with an AI-readable profile."""
 from pathlib import Path
 import fcntl
