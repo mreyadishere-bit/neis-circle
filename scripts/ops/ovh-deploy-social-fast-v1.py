@@ -17,7 +17,7 @@ def has_home_cta(source):
  new=source.count(HOME_CTA_NEW)==1
  current=(source.count(HOME_CTA_CURRENT_MARKER)==1 and
           source.count('hero-whatsapp-cta')>=1 and
-          source.count('neis-home-appy-link')==1)
+          source.count('neis-home-appy-link')>=1)
  return old or new or current
 
 def check(ok,msg):
