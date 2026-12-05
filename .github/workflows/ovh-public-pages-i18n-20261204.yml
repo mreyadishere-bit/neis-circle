@@ -334,10 +334,22 @@ jobs:
                   assert 'Promise.all([' in multi_school_js
                   search_avatar_js=get('/scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
                   runtime_core_js=get('/scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3')[2].decode('utf-8','replace')
-                  auth_studio_js=get('/scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2')[2].decode('utf-8','replace')
+                  auth_studio_js=get('/scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2')[2].decode('utf-8','replace')
                   for source in (social,admin_js,article_js,multi_school_js,search_avatar_js,runtime_core_js):
                       assert "color:'#7056d8'" not in source and 'color:"#7056d8"' not in source
                       assert "color:'#006f5b'" not in source and 'color:"#006f5b"' not in source
+                  roles_js=get('/scripts/main-admin-roles-v1.js?v=20261205-main-owner-only-lazy-v2')[2].decode('utf-8','replace')
+                  server_js=get('/scripts/server-usage-admin-v1.js?v=20261205-main-owner-only-lazy-v2')[2].decode('utf-8','replace')
+                  db_js=get('/scripts/main-admin-db-storage-v1.js?v=20261205-main-owner-counts-lazy-v2')[2].decode('utf-8','replace')
+                  acr_js=get('/scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v2')[2].decode('utf-8','replace')
+                  acr_css=get('/styles/admin-control-room-v1.css?v=20261205-admin-control-room-v2')[2].decode('utf-8','replace')
+                  assert 'authUser?.id===MAIN_ADMIN' in auth_studio_js
+                  assert 'if(!active()||!main())return page' in roles_js
+                  assert 'authUser?.id===OWNER_ID' in server_js
+                  assert 'neisDbCountRows' in db_js
+                  assert "sb.rpc('main_admin_control_room_metrics')" in acr_js
+                  assert 'acr-disclosure-title' in acr_css
+                  print('ADMIN_CONTROL_ROOM_ASSETS=PASS')
                   assert 'background:var(--primary,var(--accent))' in auth_studio_js
                   print('NO_PER_PERSON_AVATAR_PALETTE=PASS')
                   assert 'circle-chat-fullscreen-shell' in professional_js and 'safeAvatarUrl' in professional_js
