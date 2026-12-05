@@ -16,11 +16,11 @@ const runtimeCore=fs.readFileSync(root+'/scripts/runtime-core-v166.js','utf8');
 const migration=fs.readFileSync(root+'/supabase/migrations/20261128120000_gallery_categories.sql','utf8');
 
 new vm.Script(script,{filename:'gallery-pinterest-v1.js'});
-assert.match(script,/function ensureGalleryLoaded\\(\\)/,'Opening Gallery must initiate its own data load.');
-assert.match(script,/if\\(state\\.galleryLoaded!==true\\)ensureGalleryLoaded\\(\\)/,'The Gallery route must trigger its first load rather than wait for another feature.');
-assert.match(script,/window\\.NEISSecondaryData\\?\\.loadGallery/,'Gallery entry must use the centralized secondary-data loader.');
+assert.match(script,/function ensureGalleryLoaded\(\)/,'Opening Gallery must initiate its own data load.');
+assert.match(script,/if\(state\.galleryLoaded!==true\)ensureGalleryLoaded\(\)/,'The Gallery route must trigger its first load rather than wait for another feature.');
+assert.match(script,/window\.NEISSecondaryData\?\.loadGallery/,'Gallery entry must use the centralized secondary-data loader.');
 assert.match(script,/data-gallery-retry/,'Failed Gallery loads must expose a retry control.');
-assert.match(script,/t\\('Loading…','جارٍ التحميل…'\\)/,'The image count must not misleadingly show zero while Gallery is loading.');
+assert.match(script,/t\('Loading…','جارٍ التحميل…'\)/,'The image count must not misleadingly show zero while Gallery is loading.');
 assert.match(html,/styles\/gallery-pinterest-v1\.css\?v=/,'Gallery CSS must be loaded');
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=/,'Gallery script must be loaded');
 assert.match(script,/id:'photograph'/,'Photograph category must exist');
