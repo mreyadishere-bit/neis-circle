@@ -30,53 +30,62 @@
     text-align: start;
   }
 }
-/* Desktop rail: never expose truncated labels or pin while collapsed.
-   The original hover/pin mechanism controls is-expanded. */
-@media(min-width:761px){
- html body .rail.neis-hover-rail:not(.is-expanded){
-   overflow:hidden!important;min-width:0;max-width:var(--neis-rail-closed,84px)
- }
- html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-brand-name,
- html body .rail.neis-hover-rail:not(.is-expanded) .nav-btn .neis-rail-label,
- html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-pin-label{
-   visibility:hidden!important;opacity:0!important;pointer-events:none!important
- }
- html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-brand-name{
-   width:0!important;max-width:0!important;flex:0 0 0!important;
-   white-space:nowrap!important;overflow:hidden!important
- }
- html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-pin{
-   visibility:hidden!important;opacity:0!important;pointer-events:none!important
- }
- html body .rail.neis-hover-rail:not(.is-expanded) .rail-nav .nav-btn{
-   justify-self:center!important;max-width:48px!important;
-   overflow:hidden!important
- }
- html body .rail.neis-hover-rail.is-expanded{
-   min-width:var(--neis-rail-open,248px);overflow:hidden!important
- }
- html body .rail.neis-hover-rail.is-expanded .neis-rail-brand-name,
- html body .rail.neis-hover-rail.is-expanded .nav-btn .neis-rail-label,
- html body .rail.neis-hover-rail.is-expanded .neis-rail-pin-label{
-   visibility:visible!important;opacity:1!important
- }
- html body .rail.neis-hover-rail.is-expanded .neis-rail-pin{
-   visibility:visible!important;opacity:1!important
- }
+/* Desktop rail: keep the base width/opacity transitions reversible.
+   Visibility and max-width clamps snap the rail closed before transitions finish. */
+@media (min-width: 761px) {
+  html body .rail.neis-hover-rail:not(.is-expanded) {
+    overflow: hidden !important;
+  }
+  html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-brand-name,
+  html body .rail.neis-hover-rail:not(.is-expanded) .nav-btn .neis-rail-label,
+  html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-pin-label {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  html body .rail.neis-hover-rail:not(.is-expanded) .neis-rail-pin {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    max-width: 36px;
+  }
+  html body .rail.neis-hover-rail .neis-rail-pin {
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity 170ms ease, max-width 170ms ease,
+                padding-inline 170ms ease, color 150ms ease,
+                background-color 150ms ease;
+  }
+  html body .rail.neis-hover-rail.is-expanded {
+    min-width: var(--neis-rail-open, 248px);
+    overflow: hidden !important;
+  }
+  html body .rail.neis-hover-rail.is-expanded .neis-rail-brand-name,
+  html body .rail.neis-hover-rail.is-expanded .nav-btn .neis-rail-label,
+  html body .rail.neis-hover-rail.is-expanded .neis-rail-pin-label {
+    opacity: 1 !important;
+  }
+  html body .rail.neis-hover-rail.is-expanded .neis-rail-pin {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    max-width: 160px;
+  }
+  /* This rule must remain active after is-expanded has been removed. */
+  html body .top,
+  html body .stage {
+    transition: margin-left 245ms cubic-bezier(.22,1,.36,1),
+                margin-right 245ms cubic-bezier(.22,1,.36,1);
+  }
 }
 /* Added search categories wrap rather than clipping on smaller laptops. */
 #view .search-page-tools .tabs{display:flex;flex-wrap:wrap;gap:7px;max-width:100%}
 #view .search-page-tools .tabs button{white-space:nowrap}
 
 
-/* v5 — reserve the expanded rail width so it never covers headings or cards. */
+/* v6 — reserve the expanded rail width with a reversible layout transition. */
 @media (min-width: 761px) {
   html body:has(.rail.neis-hover-rail.is-expanded) .top,
   html body:has(.rail.neis-hover-rail.is-expanded) .stage {
     margin-left: 248px !important;
     margin-right: 0 !important;
-    transition: margin-left 245ms cubic-bezier(.22,1,.36,1),
-                margin-right 245ms cubic-bezier(.22,1,.36,1);
   }
   html body.rtl:has(.rail.neis-hover-rail.is-expanded) .top,
   html body.rtl:has(.rail.neis-hover-rail.is-expanded) .stage {

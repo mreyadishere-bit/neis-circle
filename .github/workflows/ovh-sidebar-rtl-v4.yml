@@ -31,10 +31,13 @@ jobs:
           css=Path('styles/desktop-hover-rail-rtl-v4.css').read_text()
           deploy=Path('scripts/ops/ovh-deploy-sidebar-rtl-v4.py').read_text()
           for token in ('العلاقات','Connections','MutationObserver',
-                        'data-nav','dataset.action','aria-pressed','rtl'):
+                        'data-nav','dataset.action','aria-pressed','rtl',
+                        'function activeNavigation()','gallery-category-switch',
+                        'circle-home-dashboard','aria-current'):
             assert token in js,token
           for token in ('@media (min-width: 761px)','justify-content: flex-start',
-                        'scrollbar-width: none','body.rtl'):
+                        'scrollbar-width: none','body.rtl',
+                        'transition: margin-left 245ms','opacity: 0 !important'):
             assert token in css,token
           for token in (':has(.rail.neis-hover-rail.is-expanded) .top',
                         ':has(.rail.neis-hover-rail.is-expanded) .stage',
@@ -42,6 +45,8 @@ jobs:
                         'margin-right: 248px !important'):
             assert token in css,token
           assert 'SIDEBAR_RTL_FRONTEND=ROLLED_BACK' in deploy
+          assert 'visibility:hidden!important' not in css
+          assert 'max-width:var(--neis-rail-closed,84px)' not in css
           assert 'scripts/timetable-export-png-v1.js' in deploy
           assert 'main-admin-auth-studio-v5.js' in deploy
           print('SIDEBAR_RTL_STATIC=PASS')
@@ -86,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
-          stage=/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v5
+          stage=/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v6
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 $stage"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/desktop-hover-rail-rtl-v4.js "$target:$stage/rtl.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/desktop-hover-rail-rtl-v4.css "$target:$stage/rtl.css"

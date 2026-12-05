@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Guarded additive OVH release: RTL sidebar labels, footer and scrollbar only."""
+"""Guarded additive OVH release: reversible desktop rail transitions and route-active state."""
 import json,shutil,subprocess,sys
 from pathlib import Path
 ROOT=Path('/home/ubuntu/neis-supabase')
-STAGE=Path('/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v5')
-RELEASE=Path('/home/ubuntu/neis-frontend/releases/sidebar-rtl-polish-20261205-v5')
+STAGE=Path('/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v6')
+RELEASE=Path('/home/ubuntu/neis-frontend/releases/sidebar-rtl-polish-20261205-v6')
 OVERLAY=ROOT/'docker-compose.frontend-public.yml'
 JS='scripts/desktop-hover-rail-rtl-v4.js'
 CSS='styles/desktop-hover-rail-rtl-v4.css'
-JS_REF=JS+'?v=20261205-sidebar-content-offset-v5'
-CSS_REF=CSS+'?v=20261205-sidebar-content-offset-v5'
+JS_REF=JS+'?v=20261205-sidebar-exit-transition-v6'
+CSS_REF=CSS+'?v=20261205-sidebar-exit-transition-v6'
 DOCKER=['sudo','-n','/usr/bin/docker']
 COMPOSE=DOCKER+['compose']+[piece for f in (
  'docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml',
@@ -32,10 +32,12 @@ def main():
     js=(STAGE/'rtl.js').read_text()
     css=(STAGE/'rtl.css').read_text()
     for item in ('data-action','neis-rail-label','Connections','العلاقات',
-                 'MutationObserver','aria-pressed'):
+                 'MutationObserver','aria-pressed','function activeNavigation()',
+                 'gallery-category-switch','circle-home-dashboard','aria-current'):
         require(item in js,'INCOMPLETE_JS')
     for item in ('@media (min-width: 761px)','body.rtl','justify-content: flex-start',
-                 'scrollbar-width: none','rail-nav',
+                 'scrollbar-width: none','rail-nav','transition: margin-left 245ms',
+                 'opacity: 0 !important',
                  ':has(.rail.neis-hover-rail.is-expanded) .top',
                  ':has(.rail.neis-hover-rail.is-expanded) .stage',
                  'margin-left: 248px !important','margin-right: 248px !important'):
@@ -106,7 +108,11 @@ def main():
            'main-admin-auth-studio-v5.js' in served and
            'main-admin-db-storage-v1.js' in served and
            'العلاقات' in live_js and
-           'justify-content: flex-start' in live_css,'LIVE_VERIFICATION_FAILED')
+           'function activeNavigation()' in live_js and
+           'aria-current' in live_js and
+           'justify-content: flex-start' in live_css and
+           'visibility:hidden!important' not in live_css and
+           'max-width:var(--neis-rail-closed,84px)' not in live_css,'LIVE_VERIFICATION_FAILED')
         require(':has(.rail.neis-hover-rail.is-expanded) .stage' in live_css and
                 'margin-left: 248px !important' in live_css and
                 'margin-right: 248px !important' in live_css,'LIVE_SIDEBAR_CONTENT_OFFSET_MISSING')

@@ -82,6 +82,58 @@ try{
    console.log('RTL_POLISH_SIDEBAR_'+height+'PX=PASS');
  }
  for(const height of [1080,900,768,700,600,540,500]) await check(height);
+
+ await page.setViewportSize({width:1366,height:900});
+ await page.mouse.move(680,160);
+ await page.mouse.move(40,160);
+ await page.waitForTimeout(370);
+ await page.mouse.move(680,160);
+ await page.waitForTimeout(190);
+ const closing=await page.evaluate(()=>{
+   const rail=document.querySelector('.rail');
+   const stage=document.querySelector('.stage');
+   const label=document.querySelector('.nav-btn[data-nav="gallery"] .neis-rail-label');
+   return {rail:rail.getBoundingClientRect().width,stage:stage.getBoundingClientRect().left,
+     opacity:Number.parseFloat(getComputedStyle(label).opacity)};
+ });
+ assert.ok(closing.rail>84&&closing.rail<248,'rail must animate through an intermediate closing width: '+JSON.stringify(closing));
+ assert.ok(closing.stage>84&&closing.stage<248,'content offset must animate back with the rail: '+JSON.stringify(closing));
+ assert.ok(closing.opacity>0&&closing.opacity<1,'labels must fade out rather than disappear: '+JSON.stringify(closing));
+ await page.waitForTimeout(300);
+ const closed=await page.evaluate(()=>({rail:document.querySelector('.rail').getBoundingClientRect().width,
+   stage:document.querySelector('.stage').getBoundingClientRect().left}));
+ assert.ok(Math.abs(closed.rail-84)<1,'rail must reach 84px: '+JSON.stringify(closed));
+ assert.ok(Math.abs(closed.stage-84)<1,'content must return to 84px: '+JSON.stringify(closed));
+ console.log('SIDEBAR_REVERSE_ANIMATION=PASS');
+
+ await page.evaluate(()=>{
+   const view=document.createElement('div');view.id='view';document.querySelector('.stage').append(view);
+   window.state={view:'study',lang:'en'};
+   view.innerHTML='<div class="gallery-category-switch"></div>';
+   history.replaceState(null,'','#/gallery');
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-nav="gallery"]')?.classList.contains('active'));
+ assert.equal(await page.locator('[data-nav="gallery"]').getAttribute('aria-current'),'page');
+ assert.equal(await page.locator('[data-nav="study"]').getAttribute('aria-current'),null);
+ await page.evaluate(()=>{
+   window.state.view='circle-detail';
+   document.querySelector('#view').innerHTML='<div class="circle-home-dashboard"><div class="circle-tabs"></div></div>';
+   history.replaceState(null,'','#/circles/circle-1/home');
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-nav="circles"]')?.classList.contains('active'));
+ assert.equal(await page.locator('[data-nav="study"]').getAttribute('aria-current'),null);
+ await page.evaluate(()=>{
+   window.state.view='search';document.querySelector('#view').innerHTML='<div class="search-page"></div>';
+   history.replaceState(null,'','#/search?q=physics');
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-nav="discover"]')?.classList.contains('active'));
+ await page.evaluate(()=>{
+   window.state.view='study';document.querySelector('#view').innerHTML='<div class="study-dashboard"></div>';
+   history.replaceState(null,'','#/study');
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-nav="study"]')?.classList.contains('active'));
+ assert.equal(await page.locator('[data-nav="gallery"]').getAttribute('aria-current'),null);
+ console.log('SIDEBAR_ROUTE_ACTIVE_STATE=PASS');
  await page.setViewportSize({width:1366,height:900});
  await page.evaluate(()=>{
    document.body.classList.add('rtl');

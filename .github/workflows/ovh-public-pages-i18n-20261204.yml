@@ -22,6 +22,11 @@ on:
       - 'scripts/runtime-core-v166.js'
       - 'scripts/main-admin-auth-studio-v5.js'
       - 'scripts/05-social.js'
+      - 'scripts/social/post-actions-v183.js'
+      - 'scripts/desktop-hover-rail-rtl-v4.js'
+      - 'styles/desktop-hover-rail-rtl-v4.css'
+      - 'qa/post-actions-v183.test.mjs'
+      - 'qa/desktop-hover-rail-rtl-v4.test.mjs'
       - 'scripts/03-auth-i18n.js'
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
@@ -78,6 +83,11 @@ on:
       - 'assets/share-link/home-boys-original.jpg'
       - 'scripts/i18n-formatters-v1.js'
       - 'scripts/05-social.js'
+      - 'scripts/social/post-actions-v183.js'
+      - 'scripts/desktop-hover-rail-rtl-v4.js'
+      - 'styles/desktop-hover-rail-rtl-v4.css'
+      - 'qa/post-actions-v183.test.mjs'
+      - 'qa/desktop-hover-rail-rtl-v4.test.mjs'
       - 'scripts/03-auth-i18n.js'
       - 'scripts/language-quality-v1.js'
       - 'scripts/articles-v27.js'
@@ -138,6 +148,10 @@ jobs:
           node --check scripts/admin-control-room-v1.js
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
+          node --check scripts/social/post-actions-v183.js
+          node --check scripts/desktop-hover-rail-rtl-v4.js
+          node --check qa/post-actions-v183.test.mjs
+          node --check qa/desktop-hover-rail-rtl-v4.test.mjs
           node --check qa/notification-click-targets.test.mjs
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
@@ -162,6 +176,7 @@ jobs:
           node qa/gallery-pinterest.test.mjs
           node qa/secondary-data.test.mjs
           node qa/notification-click-targets.test.mjs
+          node qa/post-actions-v183.test.mjs
           node qa/multi-school-support.test.mjs
           node qa/data-coordinator.test.mjs
           node qa/profile-cache.test.mjs
@@ -230,7 +245,8 @@ jobs:
             scripts/main-admin-auth-studio-v5.js scripts/main-admin-roles-v1.js \
             scripts/server-usage-admin-v1.js scripts/main-admin-db-storage-v1.js \
             scripts/admin-control-room-v1.js scripts/i18n-formatters-v1.js \
-            scripts/05-social.js scripts/03-auth-i18n.js scripts/language-quality-v1.js \
+            scripts/05-social.js scripts/social/post-actions-v183.js scripts/desktop-hover-rail-rtl-v4.js \
+            scripts/03-auth-i18n.js scripts/language-quality-v1.js \
             scripts/articles-v27.js scripts/featured-articles-v160.js scripts/06-image-editor.js \
             scripts/image-compression-v1.js scripts/gallery-pinterest-v1.js \
             scripts/professional-circle-ux-v1.js scripts/social/messages-dom-v178.js \
@@ -362,8 +378,14 @@ jobs:
                   assert '#view .notification-row' in theme_refinements and 'cursor: pointer !important' in theme_refinements
                   assert 'pointer-events: auto !important' in theme_refinements
                   sidebar_css=get('/styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-content-offset-v5')[2].decode('utf-8','replace')
+                  sidebar_js=get('/scripts/desktop-hover-rail-rtl-v4.js?v=20261205-sidebar-exit-transition-v6')[2].decode('utf-8','replace')
+                  post_actions=get('/scripts/social/post-actions-v183.js?v=183.0-circle-feed-actions-v1')[2].decode('utf-8','replace')
                   assert ':has(.rail.neis-hover-rail.is-expanded) .stage' in sidebar_css and ':has(.rail.neis-hover-rail.is-expanded) .top' in sidebar_css
                   assert 'margin-left: 248px !important' in sidebar_css and 'margin-right: 248px !important' in sidebar_css
+                  assert 'activeNavigation' in sidebar_js and 'aria-current' in sidebar_js
+                  assert 'NEISPostActionDelegate' in post_actions and 'home?post=' in post_actions
+                  assert 'visibility:hidden!important' not in sidebar_css
+                  assert 'max-width:var(--neis-rail-closed,84px)' not in sidebar_css
                   print('THEME_REFINEMENTS=PASS')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')

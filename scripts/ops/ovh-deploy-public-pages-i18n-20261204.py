@@ -27,7 +27,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
- 'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/featured-articles-v160.js',
+ 'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/social/post-actions-v183.js','scripts/desktop-hover-rail-rtl-v4.js','scripts/03-auth-i18n.js','scripts/featured-articles-v160.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
  'scripts/06-image-editor.js','scripts/image-compression-v1.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
@@ -244,6 +244,8 @@ def _deploy():
  featured_articles_js=staged['scripts/featured-articles-v160.js'].read_text()
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
+ post_actions_js=staged['scripts/social/post-actions-v183.js'].read_text()
+ sidebar_route_js=staged['scripts/desktop-hover-rail-rtl-v4.js'].read_text()
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
  compression_js=staged['scripts/image-compression-v1.js'].read_text()
  secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
@@ -251,6 +253,19 @@ def _deploy():
  need('function ensureGalleryLoaded()' in gallery_js and 'if(state.galleryLoaded!==true)ensureGalleryLoaded()' in gallery_js and 'data-gallery-retry' in gallery_js, 'GALLERY_AUTOLOAD_AND_RETRY_CONTRACT_MISSING')
  need('gallery_load_timeout' in secondary_js and 'state.galleryLoadError=true' in secondary_js and 'state.galleryLoading=false' in secondary_js, 'GALLERY_LOAD_TIMEOUT_CONTRACT_MISSING')
  need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
+ need('NEISPostActionDelegate' in post_actions_js and
+      'circleId' in post_actions_js and 'home?post=' in post_actions_js,
+      'FEED_POST_ACTION_DELEGATE_MISSING')
+ need('function activeNavigation()' in sidebar_route_js and
+      'gallery-category-switch' in sidebar_route_js and
+      'circle-home-dashboard' in sidebar_route_js and 'aria-current' in sidebar_route_js,
+      'SIDEBAR_ROUTE_ACTIVE_STATE_MISSING')
+ sidebar_css=staged['styles/desktop-hover-rail-rtl-v4.css'].read_text()
+ need('transition: margin-left 245ms' in sidebar_css and
+      'opacity: 0 !important' in sidebar_css and
+      'visibility:hidden!important' not in sidebar_css and
+      'max-width:var(--neis-rail-closed,84px)' not in sidebar_css,
+      'SIDEBAR_REVERSE_TRANSITION_CONTRACT_MISSING')
  need('window.compressImage=compressImage' in compression_js and
       "installUploadBridge('uploadMedia','')" in compression_js and
       'maxDimension:Math.max' in compression_js and
@@ -411,7 +426,9 @@ def _deploy():
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
                 'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v2',
                 'styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1',
-                'styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-content-offset-v5',
+                'styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-exit-transition-v6',
+                'scripts/desktop-hover-rail-rtl-v4.js?v=20261205-sidebar-exit-transition-v6',
+                'scripts/social/post-actions-v183.js?v=183.0-circle-feed-actions-v1',
                 'scripts/secondary-data-v173.js?v=173.2-gallery-load-timeout',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
                  'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
