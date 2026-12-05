@@ -3,13 +3,13 @@
 import json,shutil,subprocess,sys
 from pathlib import Path
 ROOT=Path('/home/ubuntu/neis-supabase')
-STAGE=Path('/home/ubuntu/neis-backups/sidebar-rtl-polish-20261013-v4')
-RELEASE=Path('/home/ubuntu/neis-frontend/releases/sidebar-rtl-polish-20261013-v4')
+STAGE=Path('/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v5')
+RELEASE=Path('/home/ubuntu/neis-frontend/releases/sidebar-rtl-polish-20261205-v5')
 OVERLAY=ROOT/'docker-compose.frontend-public.yml'
 JS='scripts/desktop-hover-rail-rtl-v4.js'
 CSS='styles/desktop-hover-rail-rtl-v4.css'
-JS_TAG='<script defer src="'+JS+'?sidebar=20261013v4"></script>'
-CSS_TAG='<link rel="stylesheet" href="'+CSS+'?sidebar=20261013v4">'
+JS_REF=JS+'?sidebar=20261205v5'
+CSS_REF=CSS+'?sidebar=20261205v5'
 DOCKER=['sudo','-n','/usr/bin/docker']
 COMPOSE=DOCKER+['compose']+[piece for f in (
  'docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml',
@@ -34,8 +34,11 @@ def main():
     for item in ('data-action','neis-rail-label','Connections','العلاقات',
                  'MutationObserver','aria-pressed'):
         require(item in js,'INCOMPLETE_JS')
-    for item in ('@media (min-width: 1024px)','body.rtl','justify-content: flex-start',
-                 'scrollbar-width: none','rail-nav'):
+    for item in ('@media (min-width: 761px)','body.rtl','justify-content: flex-start',
+                 'scrollbar-width: none','rail-nav',
+                 ':has(.rail.neis-hover-rail.is-expanded) .top',
+                 ':has(.rail.neis-hover-rail.is-expanded) .stage',
+                 'margin-left: 248px !important','margin-right: 248px !important'):
         require(item in css,'INCOMPLETE_CSS')
     call(['node','--check',str(STAGE/'rtl.js')],timeout=15)
     call(COMPOSE+['config','--quiet'],timeout=35)
@@ -54,7 +57,7 @@ def main():
       'scripts/timetable-export-png-v1.js',
       'main-admin-auth-studio-v5.js',
       'main-admin-db-storage-v1.js')) and
-      JS not in html and CSS not in html and
+      html.count(JS)==1 and html.count(CSS)==1 and
       html.count('</head>')==1 and html.count('</body>')==1,
       'CURRENT_RELEASE_CHANGED')
     original=OVERLAY.read_text()
@@ -69,11 +72,16 @@ def main():
     shutil.copytree(previous,tmp)
     shutil.copy2(STAGE/'rtl.js',tmp/JS)
     shutil.copy2(STAGE/'rtl.css',tmp/CSS)
-    updated=html.replace('</head>',CSS_TAG+'\n</head>').replace(
-       '</body>',JS_TAG+'\n</body>')
+    import re
+    css_pattern=re.compile(r'(<link\b[^>]*\bhref=["\'])'+re.escape(CSS)+r'(?:\?[^"\']*)?(["\'][^>]*>)',re.I)
+    js_pattern=re.compile(r'(<script\b[^>]*\bsrc=["\'])'+re.escape(JS)+r'(?:\?[^"\']*)?(["\'][^>]*></script>)',re.I)
+    require(len(list(css_pattern.finditer(html)))==1 and
+            len(list(js_pattern.finditer(html)))==1,'ASSET_REFERENCE_NOT_UNIQUE')
+    updated=css_pattern.sub(lambda m:m.group(1)+CSS_REF+m.group(2),html,count=1)
+    updated=js_pattern.sub(lambda m:m.group(1)+JS_REF+m.group(2),updated,count=1)
     (tmp/'index.html').write_text(updated)
     require(sum(p.is_file() for p in tmp.rglob('*'))==previous_count+2 and
-       updated.count(CSS_TAG)==1 and updated.count(JS_TAG)==1,'BAD_RELEASE_COPY')
+       updated.count(CSS_REF)==1 and updated.count(JS_REF)==1,'BAD_RELEASE_COPY')
     tmp.rename(RELEASE)
     (STAGE/'frontend-overlay-before-rtl-v4.yml').write_text(original)
 
@@ -89,13 +97,13 @@ def main():
         served=call(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
         live_js=call(DOCKER+['exec',cid,'cat','/srv/neis-circle/'+JS],timeout=25)
         live_css=call(DOCKER+['exec',cid,'cat','/srv/neis-circle/'+CSS],timeout=25)
-        require(JS_TAG in served and CSS_TAG in served and
+        require(JS_REF in served and CSS_REF in served and
            'scripts/timetable-export-png-v1.js' in served and
            'main-admin-auth-studio-v5.js' in served and
            'main-admin-db-storage-v1.js' in served and
            'العلاقات' in live_js and
            'justify-content: flex-start' in live_css,'LIVE_VERIFICATION_FAILED')
-        caddy=call(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
+        require(':has(.rail.neis-hover-rail.is-expanded) .stage' in live_css and\n                'margin-left: 248px !important' in live_css and\n                'margin-right: 248px !important' in live_css,'LIVE_SIDEBAR_CONTENT_OFFSET_MISSING')\n        caddy=call(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
         require(all(t in caddy for t in
           ('reverse_proxy rest:3000','reverse_proxy auth:9999','basic_auth')),
           'AUTH_PROXY_CHANGED')
