@@ -196,7 +196,7 @@ begin
   end if;
 
   -- Admin-visit fallback: today's row is always refreshed from live database counts.
-  perform public.neis_record_admin_daily_metrics(public.neis_admin_is_owner());
+  perform public.neis_record_admin_daily_metrics(false);
 
   select * into today_row
   from public.neis_admin_daily_metrics
@@ -214,10 +214,12 @@ begin
     'total_articles',h.total_articles,
     'pending_gallery',h.pending_gallery,
     'pending_reports',h.pending_reports
-  ) || case when public.neis_admin_is_owner() then jsonb_build_object(
+  ) || case when public.neis_admin_is_owner() and h.database_bytes>0
+                 and h.per_table_counts<>'{}'::jsonb then jsonb_build_object(
+    'technical_ready',true,
     'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes,
     'storage_unmeasured_objects',h.storage_unmeasured_objects
-  ) else '{}'::jsonb end order by h.snapshot_date),'[]'::jsonb)
+  ) else jsonb_build_object('technical_ready',false) end order by h.snapshot_date),'[]'::jsonb)
   into history
   from (
     select * from public.neis_admin_daily_metrics
@@ -226,11 +228,15 @@ begin
   ) h;
 
   if public.neis_admin_is_owner() then
-    technical := jsonb_build_object(
-      'database_bytes',today_row.database_bytes,
-      'storage_bytes',today_row.storage_bytes,
-      'per_table_counts',today_row.per_table_counts
-    );
+    technical := jsonb_build_object('technical_ready',
+      today_row.database_bytes>0 and today_row.per_table_counts<>'{}'::jsonb);
+    if today_row.database_bytes>0 and today_row.per_table_counts<>'{}'::jsonb then
+      technical := technical || jsonb_build_object(
+        'database_bytes',today_row.database_bytes,
+        'storage_bytes',today_row.storage_bytes,
+        'per_table_counts',today_row.per_table_counts
+      );
+    end if;
   end if;
 
   return jsonb_build_object(
@@ -344,6 +350,7 @@ begin
   return result || jsonb_build_object(
     'database_bytes',current_snapshot.database_bytes,
     'storage_bytes',current_snapshot.storage_bytes,
+    'storage_unmeasured_objects',current_snapshot.storage_unmeasured_objects,
     'per_table_counts',current_snapshot.per_table_counts,
     'history',history,
     'snapshot_date',current_snapshot.snapshot_date,
