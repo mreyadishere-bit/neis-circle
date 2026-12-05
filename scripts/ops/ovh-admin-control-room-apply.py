@@ -66,6 +66,9 @@ begin
     raise exception 'OWNER_LIVE_METRICS_FAILED';
   end if;
   d:=public.main_admin_database_storage();
+  if (m->'today'->>'total_users')::bigint<>(public.main_admin_auth_overview()->>'total')::bigint then
+    raise exception 'USERS_KPI_AUTH_OVERVIEW_MISMATCH';
+  end if;
   if (d->>'database_bytes')::bigint<=0
      or (d->>'storage_bytes')::bigint<0
      or jsonb_typeof(d->'per_table_counts')<>'object' then
