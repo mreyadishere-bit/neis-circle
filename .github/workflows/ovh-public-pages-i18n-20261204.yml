@@ -3,6 +3,7 @@ name: NEIS Circle Public Pages and Arabic RTL Audit
 # Explicit follow-up release for the focused Gallery, Circle pin, and Articles interaction fixes.
 # Admin Control Room v4: owner-only technical DOM and actual-day fallback baselines.
 # Regression gate: preserve querySelectorAll navigation and isolated Articles bindings before deployment.
+# Keep the Articles VM fixture scoped to its standalone helper, not the following render wrapper.
 on:
   pull_request:
     branches: [main]
