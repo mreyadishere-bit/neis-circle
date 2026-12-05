@@ -386,7 +386,7 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-upload-record-bridge-v1',
-                'scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10',
+                'scripts/05-social.js?v=20261205-circle-banner-lifecycle-v11',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/multi-school-v1.js?v=20261205-discover-paginated-v5',
