@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const OWNER='25b556a3-ec6f-49e7-ac6c-1b09720e3bfd';
-const owner=()=>typeof authUser!=='undefined'&&(authUser?.id===OWNER || (window.neisSuperAdminGranted===true&&window.neisSuperAdminUser===authUser?.id))&&
+const owner=()=>typeof authUser!=='undefined'&&authUser?.id===OWNER&&
  typeof state!=='undefined'&&state?.isAdmin===true;
 if(typeof admin!=='function')return;
 const previous=admin;
@@ -50,6 +50,7 @@ const shell='<style>'+css+'</style>'+
 '<div class="nd-grid">'+
 '<div class="nd-card"><span class="nd-sub">Database total</span><div id="neisDbTotal" class="nd-value">—</div>'+
 '<div class="nd-sub">Includes system overhead, indexes, TOAST</div></div>'+
+'<div class="nd-card"><span class="nd-sub">Storage objects</span><div id="neisDbStorage" class="nd-value">—</div><div class="nd-sub">Exact object metadata sizes</div></div>'+'
 '<div class="nd-card"><span class="nd-sub">Tables &amp; indexes</span>'+
 '<div id="neisDbRelations" class="nd-value">—</div><div class="nd-sub">public + auth + storage</div></div>'+
 '<div class="nd-card"><span class="nd-sub">Growth vs last recorded day</span>'+
@@ -60,6 +61,8 @@ const shell='<style>'+css+'</style>'+
 '<div class="nd-table-wrap"><table><thead><tr><th>Table</th><th>Total size</th><th>Data</th>'+
 '<th>Indexes</th><th>% of database</th></tr></thead>'+
 '<tbody id="neisDbRows"><tr><td colspan="5" class="nd-empty">Loading storage details…</td></tr></tbody></table></div>'+
+'<div class="nd-table-wrap"><table><thead><tr><th>Table row counts</th><th>Exact rows</th></tr></thead><tbody id="neisDbCountRows"><tr><td colspan="2" class="nd-empty">Loading exact row counts…</td></tr></tbody></table></div>'+
+'<p id="neisDbUpdated" class="nd-sub">Last updated: —</p>'+
 '<p id="neisDbRetention" class="nd-sub" style="margin-top:13px">24h detailed metrics · 90d daily summaries · completed email receipts retained 30–90 days. Student records are never included in this cleanup.</p>'+
 '<p class="nd-sub">Size of individual tables is not the whole PostgreSQL database: other schemas, internal structures and free pages also take space. Deleted records may not immediately reduce the displayed database size.</p></section>';
 let loading=false,lastRoot=null,queued=false,requestId=0;
@@ -73,7 +76,9 @@ function set(id,value){const e=$(id);if(e)e.textContent=String(value)}
 function render(data){
  if(!owner()||!$('Panel'))return;
  const db=num(data?.database_bytes),rows=Array.isArray(data?.tables)?data.tables:[];
- set('Total',mib(db));set('Relations',mib(data?.relations_bytes));
+ set('Total',mib(db));set('Relations',mib(data?.relations_bytes));set('Storage',mib(data?.storage_bytes));
+ const updated=$('Updated');if(updated)updated.textContent='Last updated: '+new Date(data?.snapshot_recorded_at||Date.now()).toLocaleString()+' · UTC snapshot';
+ const countBody=$('CountRows');if(countBody){countBody.replaceChildren();const entries=Object.entries(data?.per_table_counts||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));for(const [name,value] of entries){const tr=countBody.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=num(value).toLocaleString()}if(!entries.length){const tr=countBody.insertRow(),td=tr.insertCell();td.colSpan=2;td.className='nd-empty';td.textContent='No table row counts returned.'}}
  const delta=data?.daily_change_bytes;
  set('Growth',delta===null||delta===undefined?'Collecting':signed(num(delta)));
  set('Compared',data?.previous_day?'Compared with '+data.previous_day+' (UTC)':'Waiting for a previous-day baseline');
