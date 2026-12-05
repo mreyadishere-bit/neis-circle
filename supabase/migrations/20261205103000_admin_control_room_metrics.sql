@@ -164,6 +164,7 @@ as $metrics$
 declare
   today_row public.neis_admin_daily_metrics%rowtype;
   history jsonb;
+  technical jsonb := '{}'::jsonb;
 begin
   if auth.uid() is null or auth.role()<>'authenticated' or not public.is_admin() then
     raise exception 'administrator_required' using errcode='42501';
@@ -196,6 +197,14 @@ begin
     order by snapshot_date desc limit 90
   ) h;
 
+  if public.neis_admin_is_owner() then
+    technical := jsonb_build_object(
+      'database_bytes',today_row.database_bytes,
+      'storage_bytes',today_row.storage_bytes,
+      'per_table_counts',today_row.per_table_counts
+    );
+  end if;
+
   return jsonb_build_object(
     'today',jsonb_build_object(
       'date',today_row.snapshot_date,
@@ -209,7 +218,7 @@ begin
       'total_articles',today_row.total_articles,
       'pending_gallery',today_row.pending_gallery,
       'pending_reports',today_row.pending_reports
-    ),
+    ) || technical,
     'history',history,
     'timezone','UTC',
     'last_updated',today_row.recorded_at
