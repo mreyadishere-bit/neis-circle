@@ -6,6 +6,7 @@ on:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
       - 'supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql'
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
+      - 'supabase/migrations/20261205170000_circle_directory_snapshot.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
+      - 'supabase/migrations/20261205170000_circle_directory_snapshot.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
@@ -79,9 +81,12 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql \
             "$target:$stage/banner-permissions.sql"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \\
-            supabase/migrations/20261205132000_circle_member_personal_pins.sql \\
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            supabase/migrations/20261205132000_circle_member_personal_pins.sql \
             "$target:$stage/circle-pins.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            supabase/migrations/20261205170000_circle_directory_snapshot.sql \
+            "$target:$stage/circle-directory-snapshot.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -98,6 +103,7 @@ jobs:
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/migration.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/banner-permissions.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-pins.sql'
+          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-directory-snapshot.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -125,6 +131,11 @@ jobs:
               and position('auth.uid()' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
               and position('cm.user_id = v_actor' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
               and position('cm.status = ''active''' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
+              and to_regprocedure('public.get_circle_directory_snapshot(uuid[],uuid)') is not null
+              and has_function_privilege('authenticated','public.get_circle_directory_snapshot(uuid[],uuid)','EXECUTE')
+              and not has_function_privilege('anon','public.get_circle_directory_snapshot(uuid[],uuid)','EXECUTE')
+              and position('SECURITY DEFINER' in upper(pg_get_functiondef('public.get_circle_directory_snapshot(uuid[],uuid)'::regprocedure)))>0
+              and position('target_user_id = auth.uid()' in pg_get_functiondef('public.get_circle_directory_snapshot(uuid[],uuid)'::regprocedure))>0
             )::text
           ")
           test "\$verified" = "true"
@@ -132,5 +143,6 @@ jobs:
           echo CIRCLE_BANNER_RPC_AND_PERMISSION=VERIFIED
           echo GALLERY_BATCH_APPROVAL_NOTIFICATION=VERIFIED
           echo CIRCLE_MEMBER_PERSONAL_PINS_AND_AUTHORIZATION=VERIFIED
+          echo CIRCLE_DIRECTORY_SNAPSHOT_AND_PRIVACY=VERIFIED
           echo DATABASE_SERVICES_RESTARTED=NO
           REMOTE

@@ -13,6 +13,8 @@ const circleCoverCss=read('styles/professional-circle-ux-v1.css');
 const html=read('index.html');
 const sql=read('supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql');
 const bannerPermissions=read('supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql');
+const directorySnapshot=read('supabase/migrations/20261205170000_circle_directory_snapshot.sql');
+const schemaWorkflow=read('.github/workflows/ovh-admin-comment-gallery-batch.yml');
 
 // Any signed-in admin sees Edit on all discussion comments; only non-admin saves
 // are constrained client-side to their own author_id. RLS remains authoritative.
@@ -173,9 +175,9 @@ assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
-assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-profile-pins-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-profile-rebuild-v1/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=20261205-circle-cover-16x9-v1/);
-assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261205-circle-profile-pins-v1/);
+assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261205-circle-profile-rebuild-v1/);
 assert.match(html,/scripts\/03-auth-i18n\.js\?v=20261205-upload-record-bridge-v1/);
 assert.match(html,/scripts\/image-compression-v1\.js\?v=20261205-site-image-compression-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
@@ -211,3 +213,11 @@ assert.match(gallery,/Array\.isArray\(state\.gallery\)\?state\.gallery:\[\]/,'Ga
 
 
 console.log('NEIS admin comments, Circle cards, mobile keyboard, and Gallery batch checks passed.');
+
+
+// The aggregate schema must be staged and applied after the personal-pin schema dependency.
+assert.match(directorySnapshot,/get_circle_directory_snapshot/);
+assert.match(schemaWorkflow,/20261205170000_circle_directory_snapshot\.sql/);
+assert.match(schemaWorkflow,/circle-directory-snapshot\.sql/);
+assert.match(schemaWorkflow,/get_circle_directory_snapshot\(uuid\[\],uuid\)/);
+assert.match(schemaWorkflow,/CIRCLE_DIRECTORY_SNAPSHOT_AND_PRIVACY=VERIFIED/);
