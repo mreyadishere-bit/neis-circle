@@ -189,7 +189,8 @@ assert.match(css, /\.circle-discovery-grid \.circle-card-owner-avatar[\s\S]*?bor
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > p[\s\S]*?-webkit-line-clamp: 2 !important/, 'Circle descriptions must have a fixed two-line area.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta[\s\S]*?margin-top: auto !important/, 'Circle metadata must be pinned to the bottom.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open-link[\s\S]*?min-height: 40px/, 'Open and View Circle actions must share a common bottom-button height.');
-assert.match(galleryScript, /bindGalleryControls\(root\)/, 'Gallery controls must work in the custom route renderer.');
+assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must expose a scoped control binder.');
+assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
 assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261205-filter-transparent-bright-buttons-v1/, 'The public deploy helper must verify the flagship theme stylesheet version.');
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261205-filter-transparent-bright-buttons-v1/, 'The focused release must publish the flagship theme stylesheet.');
 assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-filter-transparent-bright-buttons-v1/, 'The focused workflow must verify the flagship theme stylesheet.');
