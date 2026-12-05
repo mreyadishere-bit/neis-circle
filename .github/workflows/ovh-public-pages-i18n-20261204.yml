@@ -252,7 +252,7 @@ jobs:
           set -euo pipefail
           stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
-            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '$stage/deploy.py'"
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '$stage/scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'"
       - name: Verify app-only homepage, hidden public pages, and AI profile
         run: |
           set -euo pipefail
@@ -483,4 +483,4 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" \
-            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT/rollback.py'"
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$SHA' python3 '/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT/scripts/ops/ovh-rollback-public-pages-i18n-20261204.py'"
