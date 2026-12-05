@@ -288,7 +288,10 @@ def _deploy():
  need('image_decode_timeout' in image_editor_js and
       'encodeTimer' in image_editor_js,
       'CIRCLE_BANNER_CROPPER_TIMEOUT_GUARDS_MISSING')
- need("if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();" in social_js, 'ARTICLES_PAGE_BINDER_MISSING')
+ need("if(state.view==='articles'){" in social_js and
+      "try{if(typeof bindDynamic==='function')bindDynamic()}" in social_js and
+      "try{bindEssentialArticleControls(document)}" in social_js,
+      'ARTICLES_PAGE_BINDER_MISSING')
  need('bindControls:bindGalleryControls' in gallery_js and
       'bindGalleryControls(document)' in gallery_js and
       'window.NEISGalleryPinterest?.bindControls?.(root)' in social_js and
