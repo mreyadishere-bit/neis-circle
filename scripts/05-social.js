@@ -4698,7 +4698,7 @@ function openPostImageGallery(postId,startIndex=0){
 }
 
 function bindV6(root=document){
-  bindMobileKeyboardNavigation();
+  try{if(typeof bindMobileKeyboardNavigation==='function')bindMobileKeyboardNavigation()}catch(error){console.warn('[NEIS optional mobile keyboard navigation]',error)}
   window.NEISMagnus?.bind(root,{sb,user:authUser,routeTo,lang:state.lang});
   if(canControlAuthorLikeEmails()&&!window.__neisAdminSettingsLoading&&(authorLikeEmailSetting===null||adminDmEmailSetting===null||adminPostEmailSetting===null)){
     window.__neisAdminSettingsLoading=true;

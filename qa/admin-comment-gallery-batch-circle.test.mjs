@@ -173,7 +173,7 @@ assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
-assert.match(html,/scripts\/05-social\.js\?v=20261205-notification-click-routing-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-shared-interaction-bind-guard-v1/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=20261205-circle-cover-16x9-v1/);
 assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/);
 assert.match(html,/scripts\/03-auth-i18n\.js\?v=20261205-general-circle-enrollment-v6/);
