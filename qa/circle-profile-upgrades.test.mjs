@@ -33,11 +33,11 @@ assert.match(social,/byId\(state\.circleRows,member\.circle_id\)/,'Profile Circl
 assert.match(social,/function ensureProfileArticles\(profileId/);
 assert.match(social,/eq\('status','published'\)/);
 assert.match(social,/profile-activity-tabs/);
-assert.match(social,/data-profile-tab="posts"/);
-assert.match(social,/data-profile-tab="articles"/);
-assert.match(social,/data-profile-tab="circles"/);
-assert.match(social,/data-profile-stat="followers"/);
-assert.match(social,/data-profile-stat="following"/);
+assert.match(social,/const tabs=\['posts','articles','circles'\]/);
+assert.match(social,/data-profile-tab="'\+key\+'"/,'All three activity tabs are bound to their selected key.');
+assert.match(social,/\['followers',followers,t\('Followers'/);
+assert.match(social,/\['following',following,t\('Following'/);
+assert.match(social,/data-profile-stat="'\+item\[0\]\+'"/,'Followers and Following stat actions are dynamically bound.');
 assert.match(social,/openProfileConnections/);
 assert.match(social,/data-read-article=/);
 
