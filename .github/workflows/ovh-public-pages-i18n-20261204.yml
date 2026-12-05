@@ -221,27 +221,27 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/scripts/social' '$stage/public' '$stage/styles'"
-          for file in index.html ai.html robots.txt sitemap.xml llms.txt; do
-            scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
-          done
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/secondary-data-v173.js "$target:$stage/scripts/secondary-data-v173.js"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js main-admin-roles-v1.js server-usage-admin-v1.js main-admin-db-storage-v1.js admin-control-room-v1.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js featured-articles-v160.js 06-image-editor.js image-compression-v1.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
-            scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
-          done
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/messages-dom-v178.js "$target:$stage/scripts/social/messages-dom-v178.js"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/gallery-pinterest-v1.css "$target:$stage/styles/gallery-pinterest-v1.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$target:$stage/styles/neis-circle-voice-recorder-20261201-v4.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/desktop-hover-rail-rtl-v4.css "$target:$stage/styles/desktop-hover-rail-rtl-v4.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/styles/ui-v14.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/styles/professional-circle-ux-v1.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/theme-refinements-v1.css "$target:$stage/styles/theme-refinements-v1.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/admin-control-room-v1.css "$target:$stage/styles/admin-control-room-v1.css"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          tar -czf - \
+            index.html ai.html robots.txt sitemap.xml llms.txt \
+            scripts/secondary-data-v173.js public/llms.txt \
+            scripts/01-core.js scripts/02-content-admin.js scripts/multi-school-v1.js \
+            scripts/search-result-avatars-v1.js scripts/runtime-core-v166.js \
+            scripts/main-admin-auth-studio-v5.js scripts/main-admin-roles-v1.js \
+            scripts/server-usage-admin-v1.js scripts/main-admin-db-storage-v1.js \
+            scripts/admin-control-room-v1.js scripts/i18n-formatters-v1.js \
+            scripts/05-social.js scripts/03-auth-i18n.js scripts/language-quality-v1.js \
+            scripts/articles-v27.js scripts/featured-articles-v160.js scripts/06-image-editor.js \
+            scripts/image-compression-v1.js scripts/gallery-pinterest-v1.js \
+            scripts/professional-circle-ux-v1.js scripts/social/messages-dom-v178.js \
+            styles/gallery-pinterest-v1.css styles/neis-circle-voice-recorder-20261201-v4.css \
+            styles/desktop-hover-rail-rtl-v4.css styles/app.css styles/ui-v14.css \
+            styles/mobile-v30.css styles/professional-circle-ux-v1.css \
+            styles/theme-refinements-v1.css styles/admin-control-room-v1.css \
+            scripts/ops/ovh-deploy-public-pages-i18n-20261204.py \
+            scripts/ops/ovh-rollback-public-pages-i18n-20261204.py \
+            | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 "$target" \
+                "tar -xzf - -C '$stage'"
       - name: Deploy isolated app-only frontend release
         env:
           HOST: ${{ secrets.OVH_HOST }}
