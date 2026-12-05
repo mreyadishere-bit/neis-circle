@@ -121,6 +121,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install declared runtime dependencies for full-site regression tests
+        run: npm install --no-save --no-package-lock --ignore-scripts
       - name: Validate source, schema, routes and Arabic formatters
         run: |
           set -euo pipefail
