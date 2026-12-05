@@ -4337,9 +4337,9 @@ html[data-style-theme="custom"] :is(.primary,.secondary,.field input,.field text
 }
 
 /* Circle cards are a single native navigation link, including their visible action. */
-.circle-discovery-card .circle-card-main[href]{display:block;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
-.circle-discovery-card .circle-card-main[href] .circle-open-link{display:inline-flex;align-items:center;justify-content:center;margin-top:15px;pointer-events:none}
-.circle-discovery-card .circle-card-main[href]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.circle-discovery-card[href]{display:block;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.circle-discovery-card[href] .circle-open-link{display:inline-flex;align-items:center;justify-content:center;margin-top:15px;pointer-events:none}
+.circle-discovery-card[href]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 /* Main administrator workspace: compact, responsive permissions table */
 #mainAdminRoles.main-admin-panel{margin-top:20px;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--card)}
