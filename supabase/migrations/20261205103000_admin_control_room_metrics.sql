@@ -215,7 +215,8 @@ begin
     'pending_gallery',h.pending_gallery,
     'pending_reports',h.pending_reports
   ) || case when public.neis_admin_is_owner() then jsonb_build_object(
-    'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes,\n    'storage_unmeasured_objects',h.storage_unmeasured_objects
+    'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes,
+    'storage_unmeasured_objects',h.storage_unmeasured_objects
   ) else '{}'::jsonb end order by h.snapshot_date),'[]'::jsonb)
   into history
   from (
