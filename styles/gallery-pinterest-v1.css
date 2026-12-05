@@ -146,3 +146,12 @@
 .gallery-image-fallback>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:14px;font-size:25px}
 .gallery-image-fallback small{font-size:10px;font-weight:650}
 .gallery-pin.gallery-image-unavailable .gallery-pin-meta{border-top:1px solid var(--line)}
+
+
+/* Selected Gallery category labels keep readable contrast in every theme. */
+#view .gallery-category-tab.active,
+#view .gallery-category-tab[aria-selected="true"] { color: var(--ink) !important; }
+#view .gallery-category-tab.active > b,
+#view .gallery-category-tab[aria-selected="true"] > b { color: var(--ink) !important; }
+#view .gallery-category-tab.active > span,
+#view .gallery-category-tab[aria-selected="true"] > span { color: var(--muted) !important; }

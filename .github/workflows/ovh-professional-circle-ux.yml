@@ -42,7 +42,7 @@ jobs:
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
-          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v2' index.html
+          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
@@ -112,7 +112,7 @@ jobs:
               "scripts/01-core.js?v=159.20-theme-primary-avatars-v1",
               "styles/app.css?v=20261204-theme-primary-avatars-v1",
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
-              "styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v2",
+              "styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
           )
@@ -139,6 +139,7 @@ jobs:
                   assert b'--primary: var(--accent)' in css_body
                   assert b'--avatar-image-surface: #eef1f3' in css_body
                   assert b'--surface-border: rgba(' in css_body
+                  assert b'.circle-pin-button .circle-pin-icon' in css_body
                   assert b'--primary-button-surface: var(--accent)' in css_body
                   assert b'@media (min-width: 1101px)' in css_body
                   assert b'grid-template-columns: minmax(0, 1fr) 330px' in css_body

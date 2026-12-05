@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const html = read('index.html');
-assert.match(html, /gallery-pinterest-v1\.css\?v=20261205-gallery-lightbox-mobile-v1/, 'Gallery CSS cache tag must be current.');
+assert.match(html, /gallery-pinterest-v1\.css\?v=20261205-gallery-lightbox-mobile-v2/, 'Gallery CSS cache tag must be current.');
+assert.match(galleryCss, /#view \.gallery-category-tab\.active[\s\S]*?color: var\(--ink\) !important/, 'The selected Gallery category label must use readable theme ink.');
 assert.match(html, /neis-circle-voice-recorder-20261201-v4\.css\?v=20261205-fullscreen-voice-same-layout-v1/, 'Circle voice CSS cache tag must be current.');
 assert.match(html, /messages-dom-v178\.js\?v=178\.0-empty-state-remove-v1/, 'Messages DOM cache tag must be current.');
 const js = read('scripts/professional-circle-ux-v1.js');
@@ -25,6 +26,7 @@ const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.ym
 const circleWorkflow = read('.github/workflows/ovh-professional-circle-ux.yml');
 const circleDeploy = read('scripts/ops/ovh-deploy-professional-circle-ux.py');
 const css = read('styles/professional-circle-ux-v1.css');
+const galleryCss = read('styles/gallery-pinterest-v1.css');
 const circleImageEditor = read('scripts/06-image-editor.js');
 const voiceCss = read('styles/neis-circle-voice-recorder-20261201-v4.css');
 const appCss = read('styles/app.css');
@@ -112,7 +114,7 @@ assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards mu
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
-assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(css,/outline: none !important;[\s\S]*?border: 0 !important;[\s\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
@@ -146,7 +148,7 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
@@ -187,6 +189,8 @@ assert.match(social, /<div class="grid-3 circle-discovery-grid"/, 'Circles must 
 assert.match(social, /<article class="module-card profile-card circle-discovery-card" data-circle-id=/, 'Circle cards must keep a semantic wrapper for separate controls.');
 assert.match(social, /<a class="circle-card-main" href=/, 'The Circle card body must retain native anchor navigation.');
 assert.match(social, /\$\{joined\?circlePinControl\(c\.id\):''\}/, 'Pin control must be a sibling of the navigation link.');
+assert.match(social, /function circlePinIconMarkup\(\)[\s\S]*?circle-pin-head[\s\S]*?circle-pin-needle/);
+assert.match(css, /\.circle-pin-button\.is-pinned \.circle-pin-icon \.circle-pin-head[\s\S]*?fill: currentColor !important/);
 assert.match(css, /#view \.circle-card-banner[\s\S]*?aspect-ratio:16 \/ 9!important/, 'Circle cover containers must have a real 16:9 display box.');
 assert.match(css, /#view \.circle-card-banner-image[\s\S]*?object-fit:cover/, 'Circle cover images must fill the 16:9 box without distortion.');
 assert.match(circleImageEditor, /circleBanner:\{preview:'circleBannerPreview',aspect:16\/9,locked:true,outputFormat:'webp'\}/, 'Circle banner cropping must lock to a 16:9 output.');
@@ -200,12 +204,12 @@ assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open-link[\s\S]*?min-height: 40px/, 'Open and View Circle actions must share a common bottom-button height.');
 assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must expose a scoped control binder.');
 assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
-assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/, 'The public deploy helper must verify the flagship theme stylesheet version.');
-assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261205-profile-editorial-private-circle-v2/, 'The focused release must publish the flagship theme stylesheet.');
+assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/, 'The public deploy helper must verify the flagship theme stylesheet version.');
+assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261205-profile-editorial-private-circle-v3/, 'The focused release must publish the flagship theme stylesheet.');
 assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
 assert.match(circleDeploy, /LIVE_IMAGE_EDITOR_HASH_MISMATCH/, 'The focused release must verify the live image editor hash.');
 assert.match(circleWorkflow, /scripts\/06-image-editor\.js/, 'The focused workflow must stage and verify the Circle image editor.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/, 'The focused workflow must verify the flagship theme stylesheet.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/, 'The focused workflow must verify the flagship theme stylesheet.');
 
 
 console.log('Professional Circle UX contract passed.');

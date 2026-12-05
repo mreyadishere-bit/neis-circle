@@ -25,7 +25,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
 ) for v in ('-f',name)]
 COPY_FILES=(
  'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
- 'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
+ 'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js','scripts/featured-articles-v160.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
  'scripts/06-image-editor.js','scripts/image-compression-v1.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
@@ -189,6 +189,7 @@ def _deploy():
       'scripts/server-usage-admin-v1.js?v=20261205-main-owner-only-lazy-v2' in home and
       'scripts/main-admin-db-storage-v1.js?v=20261205-main-owner-counts-lazy-v2' in home,
       'MAIN_ADMIN_ONLY_REFERENCES_MISSING')
+ need('scripts/featured-articles-v160.js?v=20261104-home-best-removed' in home, 'FEATURED_ARTICLES_SCRIPT_REFERENCE_MISSING')
  need('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1' in home,
       'THEME_REFINEMENTS_REFERENCE_MISSING')
  theme_css=staged['styles/theme-refinements-v1.css'].read_text()
@@ -197,7 +198,7 @@ def _deploy():
       'html[data-theme="dark"] .tt-event' in theme_css,
       'THEME_REFINEMENTS_CONTRACT_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v2' in home and
+      'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -236,6 +237,8 @@ def _deploy():
       'object-fit:cover' in professional_css and
       'border-radius: 50% !important' in professional_css,
       'CIRCLE_CARD_16X9_GEOMETRY_MISSING')
+ featured_articles_js=staged['scripts/featured-articles-v160.js'].read_text()
+ need('data-article-feature-filter' in featured_articles_js and 'data-article-language-filter' in featured_articles_js and 'baseBindDynamic()' in featured_articles_js, 'ARTICLES_FILTER_BINDING_SOURCE_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
@@ -258,6 +261,7 @@ def _deploy():
  need('image_decode_timeout' in image_editor_js and
       'encodeTimer' in image_editor_js,
       'CIRCLE_BANNER_CROPPER_TIMEOUT_GUARDS_MISSING')
+ need("if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();" in social_js, 'ARTICLES_PAGE_BINDER_MISSING')
  need('bindControls:bindGalleryControls' in gallery_js and
       'bindGalleryControls(document)' in gallery_js and
       'window.NEISGalleryPinterest?.bindControls?.(root)' in social_js and
@@ -387,8 +391,9 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-general-circle-enrollment-v6',
-                'scripts/05-social.js?v=20261205-profile-editorial-private-circle-v2',
+                'scripts/05-social.js?v=20261205-profile-editorial-private-circle-v3',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
+                'scripts/featured-articles-v160.js?v=20261104-home-best-removed',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6',
                 'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
@@ -398,7 +403,7 @@ def _deploy():
                 'scripts/image-compression-v1.js?v=20261205-site-image-compression-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2',
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
-                'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1',
+                'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v2',
                 'styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1',
                 'scripts/secondary-data-v173.js?v=173.1-swr-cache',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
@@ -407,7 +412,7 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v2',
+                'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)

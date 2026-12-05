@@ -22,6 +22,8 @@ assert.match(migration,/revoke all on function public\.set_circle_pinned\(uuid, 
 assert.match(migration,/grant execute on function public\.set_circle_pinned\(uuid, boolean\) to authenticated/);
 assert.match(migration,/circle_members_user_pin_sort_idx/);
 
+assert.match(social,/function circlePinIconMarkup\(\)[\s\S]*?circle-pin-head[\s\S]*?circle-pin-needle/,'Circle pins must use the refined angled thumbtack SVG.');
+assert.match(css,/\.circle-pin-button\.is-pinned \.circle-pin-icon \.circle-pin-head[\s\S]*?fill:\s*currentColor !important/,'Pinned state must fill only the minimal pin head.');
 assert.match(social,/function circleIsPinned\(circleId\)/);
 assert.match(social,/function sortCirclesWithViewerPins\(items\)/);
 assert.match(social,/data-pin-circle=/);
@@ -55,8 +57,9 @@ assert.match(css,/\.profile-circles-grid/);
 assert.match(css,/\.luxury-profile-hero[\s\S]*?@media\(max-width:760px\)/);
 assert.match(css,/box-shadow:none!important;[\s\S]*?outline:0!important;[\s\S]*?border-color:transparent!important/);
 
-assert.match(html,/scripts\/05-social\.js\?v=20261205-profile-editorial-private-circle-v2/);
-assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-profile-editorial-private-circle-v3/);
+assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/);
+assert.match(html,/gallery-pinterest-v1\.css\?v=20261205-gallery-lightbox-mobile-v2/);
 assert.ok(pkg.scripts['qa:unit'].includes('qa/circle-profile-upgrades.test.mjs'));
 console.log('Circle personal pins, compact cards, clean avatars, and luxury profile checks passed.');
 

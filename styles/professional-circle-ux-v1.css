@@ -1732,3 +1732,20 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
  box-shadow:0 5px 15px color-mix(in srgb,var(--primary) 32%,transparent)!important;
 }
 .circle-discovery-card>.circle-pin-button.is-pinned .circle-pin-icon{fill:currentColor!important;stroke:currentColor!important}
+
+
+/* Minimal WhatsApp-style Circle pin: elegant angled head and fine needle. */
+.circle-pin-button .circle-pin-icon {
+  width: 18px !important; height: 18px !important; overflow: visible !important;
+  fill: none !important; stroke: currentColor !important; stroke-width: 1.8 !important;
+  stroke-linecap: round !important; stroke-linejoin: round !important;
+}
+.circle-pin-button.is-pinned .circle-pin-icon,
+.circle-discovery-card>.circle-pin-button.is-pinned .circle-pin-icon {
+  fill: none !important; stroke: currentColor !important;
+}
+.circle-pin-button.is-pinned .circle-pin-icon .circle-pin-head,
+.circle-discovery-card>.circle-pin-button.is-pinned .circle-pin-icon .circle-pin-head {
+  fill: currentColor !important;
+}
+.circle-pin-button.is-pinned .circle-pin-icon .circle-pin-needle { fill: none !important; }

@@ -65,12 +65,12 @@ jobs:
           assert "width:44px!important" in js and "height:44px!important" in js
           assert "person-card-copy" in js and "person-tags-mobile" in js
           assert "position:static!important" in js and "line-height:1.5!important" in js
-          social_url=base+"/scripts/05-social.js?v=20261205-profile-editorial-private-circle-v2"
+          social_url=base+"/scripts/05-social.js?v=20261205-profile-editorial-private-circle-v3"
           with urllib.request.urlopen(social_url,timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           assert "profile-message-icon" in social_js and "profile-message-icon" in js
-          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v2"
+          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3"
           with urllib.request.urlopen(circle_css_url,timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200

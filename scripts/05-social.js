@@ -2633,7 +2633,7 @@ function sortCirclesWithViewerPins(items){
   ).map(item=>item.circle);
 }
 function circlePinIconMarkup(){
-  return '<svg viewBox="0 0 24 24" class="circle-pin-icon" aria-hidden="true"><path d="m16 3 5 5-4 1-3 5-1 4-2-2-4 4-2-2 4-4-2-2 4-1 5-3z"/></svg>';
+  return '<svg viewBox="0 0 24 24" class="circle-pin-icon" aria-hidden="true" focusable="false"><g transform="rotate(42 12 12)"><path class="circle-pin-head" d="M9 4.25h6a1 1 0 0 1 1 1v3.35l2.15 2.15v1.2H5.85v-1.2L8 8.6V5.25a1 1 0 0 1 1-1Z"/><path class="circle-pin-needle" d="M12 11.95v7.8"/></g></svg>';
 }
 function circlePinControl(circleId){
   const pinned=circleIsPinned(circleId);
@@ -4566,8 +4566,10 @@ render=function(){
   if(typeof window.gallery==='function')custom.gallery=window.gallery;
   if(typeof window.articles==='function')custom.articles=window.articles;
   if(typeof window.admin==='function')custom.admin=window.admin;
-  if(custom[state.view]){document.body.classList.add('app-ready');$('#view').innerHTML=custom[state.view]();$$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));bindV6()}
+  if(custom[state.view]){document.body.classList.add('app-ready');$('#view').innerHTML=custom[state.view]();$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));bindV6()}
   else{baseRender();bindV6()}
+  // The custom route renderer skips the page binder; Articles still depends on it.
+  if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();
   updateBadges();requestAnimationFrame(()=>{fitMobileConversationList();const chat=$('#chatFlow')||$('#circleChatFlow');if(chat)chat.scrollTop=chat.scrollHeight});
 };
 window.__NEISFlushCircleVoiceRender=()=>{

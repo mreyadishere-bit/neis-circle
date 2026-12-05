@@ -45,6 +45,8 @@ def main():
  check('list.scrollTop=0' in (STAGE/'navigation-v14.js').read_text(),'MOBILE_NAV_SCROLL_FIX_MISSING')
  check('overflow-anchor:none' in (STAGE/'ui-v14.css').read_text(),'MOBILE_NAV_CSS_FIX_MISSING')
  chat_js=(STAGE/'05-social.js').read_text()
+ check("if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();" in chat_js,
+       'ARTICLES_PAGE_BINDER_MISSING')
  magnus_js=(STAGE/'magnus-neis-v1.js').read_text()
  timetable_js=(STAGE/'timetable-ai-v1.js').read_text()
  check('dismissSoftKeyboardOnSend()' in chat_js and 'if(dismissSoftKeyboardOnSend())input.blur()' in chat_js,'CHAT_KEYBOARD_FIX_MISSING')
