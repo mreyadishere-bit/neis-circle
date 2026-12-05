@@ -9,6 +9,21 @@ df -B1 / | awk 'NR==2 {printf "SERVER_DISK_TOTAL_GIB=%.2f\nSERVER_DISK_USED_GIB=
 echo "SERVER_LOAD_AVG=$(cut -d ' ' -f1-3 /proc/loadavg)"
 echo "=== Docker resource summary without environment or secrets ==="
 sudo -n /usr/bin/docker stats --no-stream --format '{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}' | grep -E '^supabase-|^neis-' | head -25
+echo "=== Container lifecycle and Docker disk accounting (read-only) ==="
+sudo -n /usr/bin/docker ps -a --format 'DOCKER_CONTAINER={{.Names}}|STATE={{.Status}}|AGE={{.RunningFor}}'
+sudo -n /usr/bin/docker system df --format 'DOCKER_DISK={{.Type}}|TOTAL={{.TotalCount}}|SIZE={{.Size}}|RECLAIMABLE={{.Reclaimable}}'
+echo "=== Private usage monitor and sampler ==="
+echo "PRIVATE_MONITOR_SERVICE=$(systemctl is-active neis-private-monitor.service 2>/dev/null || true)"
+echo "SERVER_USAGE_TIMER=$(systemctl is-active neis-server-usage-sample.timer 2>/dev/null || true)"
+systemctl show neis-server-usage-sample.timer -p LastTriggerUSec -p NextElapseUSecMonotonic --no-pager 2>/dev/null | tr '\n' ';' | sed 's/^/SERVER_USAGE_TIMER_SCHEDULE=/'
+echo
+echo "=== Runtime file access metadata (no contents) ==="
+for file in docker-compose.yml docker-compose.security.yml docker-compose.caddy.yml .env; do
+  if test -r "$file"; then echo "RUNTIME_FILE_${file//[^A-Za-z0-9]/_}=READABLE_AS_UBUNTU"
+  elif sudo -n test -r "$file"; then echo "RUNTIME_FILE_${file//[^A-Za-z0-9]/_}=ROOT_READABLE_ONLY"
+  else echo "RUNTIME_FILE_${file//[^A-Za-z0-9]/_}=MISSING_OR_UNREADABLE"
+  fi
+done
 echo "=== Database size and push health ==="
 "${DC[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
 SELECT 'DB_SIZE_BYTES='||pg_database_size(current_database())
