@@ -1685,3 +1685,50 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
 .luxury-profile-hero .profile-showcase-main .profile-showcase-stats span{color:var(--muted)!important;font-size:11px!important}
 @media(max-width:760px){.luxury-profile-hero{grid-template-areas:"avatar main" "actions actions"!important;grid-template-rows:auto auto!important}.luxury-profile-hero .profile-showcase-main .profile-showcase-stats{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:1.25rem!important;width:100%!important;margin-top:8px!important}}
 .profile-circles-grid>.empty,.profile-articles-grid>.empty,.profile-post-feed>.empty{grid-column:1 / -1!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+
+
+/* Profile Articles — a single full-card link with a calmer editorial layout. */
+.profile-articles-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+.profile-article-card{
+ display:grid!important;grid-template-columns:minmax(138px,38%) minmax(0,1fr)!important;
+ align-items:stretch!important;gap:16px!important;min-width:0!important;min-height:164px!important;
+ padding:14px!important;border:1px solid var(--line)!important;border-radius:18px!important;
+ background:var(--card)!important;color:var(--ink)!important;text-decoration:none!important;cursor:pointer!important;
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease!important;
+}
+.profile-article-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--primary) 34%,var(--line))!important;box-shadow:0 12px 28px color-mix(in srgb,var(--ink) 8%,transparent)!important;text-decoration:none!important}
+.profile-article-card:focus-visible{outline:2px solid var(--primary)!important;outline-offset:3px!important}
+.profile-article-cover{display:block!important;width:100%!important;height:100%!important;min-height:132px!important;max-height:188px!important;aspect-ratio:16 / 10!important;object-fit:cover!important;border-radius:13px!important;background:var(--soft)!important}
+.profile-article-cover-placeholder{display:grid!important;place-items:center!important;color:var(--muted)!important;font-size:25px!important}
+.profile-article-copy{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-width:0!important;min-height:132px!important;gap:7px!important}
+.profile-article-meta{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;min-width:0!important;color:var(--muted)!important;font-size:10px!important}
+.profile-article-category{display:inline-flex!important;align-items:center!important;min-height:22px!important;padding:3px 9px!important;border:1px solid color-mix(in srgb,var(--primary) 16%,var(--line))!important;border-radius:999px!important;background:color-mix(in srgb,var(--primary) 7%,var(--card))!important;color:var(--primary)!important;font-size:9px!important;font-weight:750!important;letter-spacing:.02em!important}
+.profile-article-meta time{font-size:10px!important;color:var(--muted)!important}
+.profile-article-copy h3{display:-webkit-box!important;margin:1px 0 0!important;color:var(--ink)!important;font-size:16px!important;font-weight:780!important;line-height:1.32!important;text-align:start!important;unicode-bidi:plaintext;overflow:hidden!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2}
+.profile-article-copy p{display:-webkit-box!important;margin:0!important;color:var(--muted)!important;font-size:11px!important;line-height:1.55!important;text-align:start!important;unicode-bidi:plaintext;overflow:hidden!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2}
+.profile-article-read{display:inline-flex!important;align-items:center!important;align-self:flex-start!important;gap:7px!important;margin-top:auto!important;padding:5px 0 0!important;border:0!important;background:transparent!important;color:var(--primary)!important;font-size:11px!important;font-weight:750!important;text-decoration:none!important}
+.profile-article-card:hover .profile-article-read{gap:10px!important}
+@media(max-width:760px){
+ .profile-articles-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .profile-article-card{grid-template-columns:minmax(112px,34%) minmax(0,1fr)!important;gap:12px!important;min-height:144px!important;padding:11px!important}
+ .profile-article-cover{min-height:120px!important;max-height:160px!important}
+ .profile-article-copy{min-height:120px!important}
+ .profile-article-copy h3{font-size:14px!important}
+}
+@media(max-width:420px){.profile-article-card{grid-template-columns:112px minmax(0,1fr)!important}}
+
+/* Pin state lives only in the cover overlay; it never inserts a card-body row. */
+.circle-discovery-card>.circle-pin-button{
+ width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:11px!important;
+ border:1px solid color-mix(in srgb,var(--line) 76%,transparent)!important;
+ background:color-mix(in srgb,var(--card) 76%,transparent)!important;color:var(--ink)!important;
+ box-shadow:0 4px 14px rgba(0,0,0,.10)!important;backdrop-filter:blur(12px) saturate(135%)!important;
+ -webkit-backdrop-filter:blur(12px) saturate(135%)!important;
+}
+.circle-discovery-card>.circle-pin-button:hover{border-color:color-mix(in srgb,var(--primary) 36%,var(--line))!important;background:color-mix(in srgb,var(--card) 90%,transparent)!important;color:var(--primary)!important;transform:translateY(-1px)}
+.circle-discovery-card>.circle-pin-button.is-pinned{
+ border-color:var(--primary)!important;background:var(--primary)!important;
+ color:var(--primary-foreground,var(--on-accent,#fff))!important;
+ box-shadow:0 5px 15px color-mix(in srgb,var(--primary) 32%,transparent)!important;
+}
+.circle-discovery-card>.circle-pin-button.is-pinned .circle-pin-icon{fill:currentColor!important;stroke:currentColor!important}

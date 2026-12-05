@@ -53,8 +53,8 @@ assert.match(css,/\.profile-circles-grid/);
 assert.match(css,/\.luxury-profile-hero[\s\S]*?@media\(max-width:760px\)/);
 assert.match(css,/box-shadow:none!important;[\s\S]*?outline:0!important;[\s\S]*?border-color:transparent!important/);
 
-assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-membership-recovery-v1/);
-assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-circle-membership-recovery-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-profile-editorial-private-circle-v2/);
+assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v2/);
 assert.ok(pkg.scripts['qa:unit'].includes('qa/circle-profile-upgrades.test.mjs'));
 console.log('Circle personal pins, compact cards, clean avatars, and luxury profile checks passed.');
 

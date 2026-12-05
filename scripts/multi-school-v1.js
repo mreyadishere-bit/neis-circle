@@ -576,6 +576,15 @@
       };
       updateOwnState(saved);
 
+      // The profile-insert trigger normally enrolls this account. This RPC is
+      // an idempotent fallback for pre-existing profiles and trigger timing.
+      try{
+        const enrollment=await sb.rpc('ensure_general_circle_membership');
+        if(enrollment?.error)throw enrollment.error;
+      }catch(enrollmentError){
+        console.warn('[NEIS onboarding] General Circle enrollment fallback failed; login safeguard will retry.',enrollmentError);
+      }
+
       // Resolve the mandatory mobile gate directly. Full feed hydration is
       // intentionally deferred until the phone step succeeds.
       let identityResult=null;

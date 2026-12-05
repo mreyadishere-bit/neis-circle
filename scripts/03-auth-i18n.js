@@ -66,6 +66,14 @@ async function saveOnboarding(e){
     errorBox.textContent=error.code==='23505'?bi('This username is already taken.','اسم المستخدم مستخدم بالفعل.'):window.neisFriendlyError?.(error,'complete your profile')||bi('We could not complete your profile. Please try again.','تعذر إكمال ملفك. حاول مرة أخرى.');
     errorBox.classList.remove('hidden');btn.classList.remove('button-loading');btn.textContent=bi('Enter NEIS Circle','دخول NEIS Circle');return;
   }
+  // The profile trigger is authoritative; this is a safe idempotent fallback
+  // for onboarding paths that update an existing profile row.
+  try{
+    const enrollment=await sb.rpc('ensure_general_circle_membership');
+    if(enrollment?.error)throw enrollment.error;
+  }catch(enrollmentError){
+    console.warn('[NEIS legacy onboarding] General Circle enrollment fallback failed; login safeguard will retry.',enrollmentError);
+  }
   state.onboardingComplete=true;
   await loadLiveData();
   render();

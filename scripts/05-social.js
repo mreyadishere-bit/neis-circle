@@ -13,7 +13,7 @@ const normalizeSearch=normalize,matchesSearch=match,emptyState=blank;
 const when=value=>new Intl.DateTimeFormat(state.lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value||Date.now()));
 const relative=value=>{const sec=Math.max(0,(Date.now()-new Date(value).getTime())/1000);if(sec<60)return t('now','الآن');if(sec<3600)return `${Math.floor(sec/60)}${t('m','د')}`;if(sec<86400)return `${Math.floor(sec/3600)}${t('h','س')}`;return new Intl.DateTimeFormat(state.lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short'}).format(new Date(value))};
 const safeError=(error,fallback)=>{console.error('[NEIS]',error);return window.neisFriendlyError?.(error,fallback)||t('Something went wrong. Please try again.','حدث خطأ. حاول مرة أخرى.')};
-Object.assign(state,{follows:[],conversations:[],conversationMembers:[],liveMessages:[],circleRows:[],circlesLoading:true,circleMembers:[],circleMessages:[],messageReactions:[],circleMeetings:[],notifications:[],reports:[],allComments:[],profileBadges:[],profileStats:{},connectionTab:'following',searchTab:'all',searchResults:[],searchLoading:false,activeProfileId:'',activeConversationId:'',activeCircleId:'',circleTab:'home',meetingInviteId:'',circleFilter:'all',circleQuery:'',connectionsQuery:'',conversationQuery:'',discoverGrade:'all',discoverBranch:'all',dataErrors:{},dmDrafts:{},dmReplyTo:null,circleDrafts:{},circleReplyTo:null});
+Object.assign(state,{follows:[],conversations:[],conversationMembers:[],liveMessages:[],circleRows:[],circlesLoading:true,circleMembers:[],circleMessages:[],messageReactions:[],circleMeetings:[],notifications:[],reports:[],allComments:[],profileBadges:[],profileStats:{},profileCircles:{},connectionTab:'following',searchTab:'all',searchResults:[],searchLoading:false,activeProfileId:'',activeConversationId:'',activeCircleId:'',circleTab:'home',meetingInviteId:'',circleFilter:'all',circleQuery:'',connectionsQuery:'',conversationQuery:'',discoverGrade:'all',discoverBranch:'all',dataErrors:{},dmDrafts:{},dmReplyTo:null,circleDrafts:{},circleReplyTo:null});
 let searchTimer=null,circleSearchTimer=null,searchIndex=-1,searchRequestId=0;
 let notificationVisibilityBound=false;
 let socialRealtimeSubscribedOnce=false;
@@ -1996,23 +1996,64 @@ async function refreshProfileStats(profileId,{force=false}={}){
   profileStatsRequests.set(id,request);
   return request;
 }
+function canViewerSeePrivateCircle(circle,profileId){
+  const viewerId=authUser?.id;
+  if(!viewerId)return false;
+  if(same(profileId,viewerId)||same(circleOwnerId(circle),viewerId))return true;
+  return (Array.isArray(state.circleMembers)?state.circleMembers:[]).some(member=>
+    same(member?.circle_id,circle?.id)&&same(member?.user_id,viewerId)&&['active','muted'].includes(member?.status)
+  );
+}
 function profileCircleRows(profileId){
-  const memberships=(Array.isArray(state.circleMembers)?state.circleMembers:[])
-    .filter(item=>same(item.user_id,profileId)&&item.status==='active')
-    .sort((a,b)=>new Date(b.joined_at||0)-new Date(a.joined_at||0));
+  const viewerId=String(authUser?.id||'');
+  const cached=state.profileCircles?.[String(profileId)]||null;
+  const source=cached&&same(cached.viewerId,viewerId)&&Array.isArray(cached.rows)?cached.rows:null;
   const seen=new Set(),rows=[];
-  memberships.forEach(member=>{
-    const circle=byId(state.circleRows,member.circle_id);
+  const add=circle=>{
     if(!circle||seen.has(String(circle.id)))return;
+    if(String(circle.privacy||'public').toLowerCase()==='private'&&!canViewerSeePrivateCircle(circle,profileId))return;
     seen.add(String(circle.id));rows.push(circle);
-  });
-  // Public Circles created by this profile remain visible even if their
-  // original owner membership row was missing.
-  (Array.isArray(state.circleRows)?state.circleRows:[]).forEach(circle=>{
-    if(!same(circleOwnerId(circle),profileId)||String(circle.privacy||'public').toLowerCase()!=='public')return;
-    if(seen.has(String(circle.id)))return;seen.add(String(circle.id));rows.push(circle);
-  });
+  };
+  if(source){
+    source.forEach(add);
+  }else{
+    const memberships=(Array.isArray(state.circleMembers)?state.circleMembers:[])
+      .filter(item=>same(item.user_id,profileId)&&['active','muted'].includes(item.status))
+      .sort((a,b)=>new Date(b.joined_at||0)-new Date(a.joined_at||0));
+    memberships.forEach(member=>add(byId(state.circleRows,member.circle_id)));
+    (Array.isArray(state.circleRows)?state.circleRows:[]).forEach(circle=>{
+      if(same(circleOwnerId(circle),profileId))add(circle);
+    });
+  }
   return same(profileId,authUser?.id)?sortCirclesWithViewerPins(rows):rows;
+}
+const profileCircleRequests=new Map();
+async function ensureProfileCircles(profileId){
+  const id=String(profileId||''),viewerId=String(authUser?.id||'');
+  if(!id||!viewerId||!sb)return [];
+  const cached=state.profileCircles?.[id];
+  if(cached&&same(cached.viewerId,viewerId)){
+    if(Array.isArray(cached.rows))return cached.rows;
+    if(cached.error&&Date.now()-cached.loadedAt<15000)return profileCircleRows(id);
+  }
+  const key=viewerId+'|'+id;
+  if(profileCircleRequests.has(key))return profileCircleRequests.get(key);
+  const request=(async()=>{
+    try{
+      const {data,error}=await sb.rpc('profile_visible_circles',{target_profile_id:id});
+      if(error)throw error;
+      const rows=(Array.isArray(data)?data:[]).map(circle=>({...circle}));
+      state.profileCircles={...(state.profileCircles||{}),[id]:{viewerId,rows,loadedAt:Date.now()}};
+      if(state.view==='profile-detail'&&same(state.activeProfileId,id))render();
+      return rows;
+    }catch(error){
+      console.error('[NEIS profile visible Circles]',error);
+      state.profileCircles={...(state.profileCircles||{}),[id]:{viewerId,rows:null,error:true,loadedAt:Date.now()}};
+      return profileCircleRows(id);
+    }
+  })().finally(()=>profileCircleRequests.delete(key));
+  profileCircleRequests.set(key,request);
+  return request;
 }
 const profileArticlesRequests=new Map();
 async function ensureProfileArticles(profileId){
@@ -2039,15 +2080,15 @@ function profileArticleCard(article){
   const title=(ar?article.title_ar:article.title_en)||article.title_en||article.title_ar||t('Article','مقال');
   const excerpt=(ar?article.excerpt_ar:article.excerpt_en)||article.excerpt_en||article.excerpt_ar||'';
   const date=article.published_at||article.created_at;
+  const href='#/articles/'+encodeURIComponent(String(article.id));
   const cover=article.cover_url
     ?'<img class="profile-article-cover" src="'+esc(article.cover_url)+'" alt="" loading="lazy" decoding="async">'
     :'<div class="profile-article-cover profile-article-cover-placeholder" aria-hidden="true">✦</div>';
-  return '<article class="profile-article-card">'+cover+
-    '<div class="profile-article-copy"><div class="profile-article-meta"><span>'+esc(article.category||t('Article','مقال'))+
-    '</span><time>'+esc(date?formatDate(date):'')+'</time></div><h3 dir="auto">'+esc(title)+'</h3>'+
+  return '<a class="profile-article-card" href="'+esc(href)+'" data-read-article="'+esc(article.id)+'" aria-label="'+esc(t('Read article','قراءة المقال')+': '+title)+'">'+cover+
+    '<div class="profile-article-copy"><div class="profile-article-meta"><span class="profile-article-category">'+esc(article.category||t('Article','مقال'))+
+    '</span><time datetime="'+esc(date||'')+'">'+esc(date?formatDate(date):'')+'</time></div><h3 dir="auto">'+esc(title)+'</h3>'+
     (excerpt?'<p dir="auto">'+esc(excerpt)+'</p>':'')+
-    '<button type="button" class="profile-article-read" data-read-article="'+esc(article.id)+'">'+
-    t('Read article','قراءة المقال')+' ↗</button></div></article>';
+    '<span class="profile-article-read">'+t('Read article','قراءة المقال')+' ↗</span></div></a>';
 }
 function ensureProfileStats(profileId){
   const id=String(profileId||'');
@@ -2061,6 +2102,7 @@ function profileView(){
   const own=same(p.id,authUser.id);
   const posts=state.posts.filter(item=>same(item.author_id,p.id)&&!item.circle_id);
   const circles=profileCircleRows(p.id);
+  void ensureProfileCircles(p.id);
   const interests=Array.isArray(p.interests)?p.interests:String(p.interests||'').split(/[·,]/).map(x=>x.trim()).filter(Boolean);
   const activeTab=['posts','articles','circles'].includes(state.profileTab)?state.profileTab:'posts';
   state.profileTab=activeTab;
@@ -2653,7 +2695,6 @@ function circleCard(c){
     <a class="circle-card-main" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}">
       <div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}
       <div class="circle-card-content">
-        ${pinned?`<span class="circle-pinned-indicator">${circlePinIconMarkup()}${t('Pinned','مثبّت')}</span>`:''}
         <h3>${esc(c.name)}</h3>
         <p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p>
         <div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div>
