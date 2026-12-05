@@ -8,8 +8,8 @@ RELEASE=Path('/home/ubuntu/neis-frontend/releases/sidebar-rtl-polish-20261205-v5
 OVERLAY=ROOT/'docker-compose.frontend-public.yml'
 JS='scripts/desktop-hover-rail-rtl-v4.js'
 CSS='styles/desktop-hover-rail-rtl-v4.css'
-JS_REF=JS+'?sidebar=20261205v5'
-CSS_REF=CSS+'?sidebar=20261205v5'
+JS_REF=JS+'?v=20261205-sidebar-content-offset-v5'
+CSS_REF=CSS+'?v=20261205-sidebar-content-offset-v5'
 DOCKER=['sudo','-n','/usr/bin/docker']
 COMPOSE=DOCKER+['compose']+[piece for f in (
  'docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml',
