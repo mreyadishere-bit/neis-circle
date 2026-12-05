@@ -112,7 +112,7 @@ const bannerSelectEnd=social.indexOf('\nif(!window.__neisCircleBannerSelectBound
 assert.ok(bannerSelectStart>=0&&bannerSelectEnd>bannerSelectStart);
 const bannerSelect=social.slice(bannerSelectStart,bannerSelectEnd);
 assert.match(bannerSelect,/window\.NEISImageEditor/);
-assert.match(bannerSelect,/editor\.editFile\(file,16\/9,null\)/);
+assert.match(bannerSelect,/editor\.editFile\(file,16\/9,null,\{outputFormat:'webp'\}\)/);
 assert.match(cropper,/var lockedAspect=Number\(preferredAspect\)>0\?Number\(preferredAspect\):0/);
 assert.match(cropper,/aspectMode:lockedAspect\?'locked'/);
 assert.match(cropper,/canvas\.width=1600;canvas\.height=900/);
@@ -125,7 +125,7 @@ const createEnd=social.indexOf('\n\nfunction additionalSearchFallback',createSta
 assert.ok(createStart>=0&&createEnd>createStart);
 const createCircleSource=social.slice(createStart,createEnd);
 assert.match(createCircleSource,/circleCreateBannerInput/);
-assert.match(createCircleSource,/imageEditor\.editFile\(file,16\/9,null\)/);
+assert.match(createCircleSource,/imageEditor\.editFile\(file,16\/9,null,\{outputFormat:'webp'\}\)/);
 assert.match(createCircleSource,/saveCircleBannerFromCroppedFile\(croppedCoverFile,String\(data\),null,\{quiet:true\}\)/);
 assert.match(circleCoverCss,/#view \.circle-card-banner\{[\s\S]*?aspect-ratio:16 \/ 9!important/);
 assert.match(circleCoverCss,/#view \.circle-card-banner-image\{[\s\S]*?object-fit:cover/);
