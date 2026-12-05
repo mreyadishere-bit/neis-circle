@@ -1,0 +1,175 @@
+/* NEIS Circle — scoped monochrome theme refinements and contrast fixes. */
+
+/* Minimal Light: neutral editorial surfaces and ink-black accents. */
+html[data-theme="light"][data-style-theme="minimal"] {
+  --paper: #F9F9FB !important;
+  --card: #FFFFFF !important;
+  --soft: #F4F4F5 !important;
+  --line: rgba(0, 0, 0, 0.07) !important;
+  --surface-border: rgba(0, 0, 0, 0.07) !important;
+  --surface-shadow: 0 10px 30px rgba(9, 9, 11, 0.035) !important;
+  --ink: #09090B !important;
+  --muted: #71717A !important;
+  --accent: #111113 !important;
+  --accent2: #F4F4F5 !important;
+  --violet: #111113 !important;
+  --accent-contrast: #FFFFFF !important;
+  --on-accent: #FFFFFF !important;
+  --avatar-contrast: #FFFFFF !important;
+  --primary: #111113 !important;
+  --primary-button-surface: #111113 !important;
+  --primary-button-ink: #FFFFFF !important;
+  --primary-foreground: #FFFFFF !important;
+  --btn-primary-text: #FFFFFF !important;
+  --focus-ring: rgba(17, 17, 19, 0.22) !important;
+}
+
+/* Minimal Dark: true obsidian with neutral zinc elevation. */
+html[data-theme="dark"][data-style-theme="minimal"] {
+  --paper: #09090B !important;
+  --card: #111113 !important;
+  --soft: #1A1A1D !important;
+  --line: rgba(255, 255, 255, 0.08) !important;
+  --surface-border: rgba(255, 255, 255, 0.08) !important;
+  --surface-shadow: 0 10px 28px rgba(0, 0, 0, 0.20) !important;
+  --ink: #FAFAFA !important;
+  --muted: #8E8E93 !important;
+  --accent: #FFFFFF !important;
+  --accent2: #1F1F23 !important;
+  --violet: #FFFFFF !important;
+  --accent-contrast: #09090B !important;
+  --on-accent: #09090B !important;
+  --avatar-contrast: #09090B !important;
+  --primary: #FFFFFF !important;
+  --primary-button-surface: #FFFFFF !important;
+  --primary-button-ink: #09090B !important;
+  --primary-foreground: #09090B !important;
+  --btn-primary-text: #09090B !important;
+  --focus-ring: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Minimal hero: matte carbon in both modes, with no colored decorative shapes. */
+html[data-theme="light"][data-style-theme="minimal"] #view > .hero .hero-main,
+html[data-theme="light"][data-style-theme="minimal"] .hero-main {
+  color: #FAFAFA !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: linear-gradient(135deg, #111113 0%, #1C1C1F 100%) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] #view > .hero .hero-main,
+html[data-theme="dark"][data-style-theme="minimal"] .hero-main {
+  color: #FAFAFA !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: linear-gradient(135deg, #111113 0%, #18181B 100%) !important;
+  box-shadow: none !important;
+}
+html[data-style-theme="minimal"] #view > .hero .hero-main::before,
+html[data-style-theme="minimal"] #view > .hero .hero-main::after,
+html[data-style-theme="minimal"] .hero-main::before,
+html[data-style-theme="minimal"] .hero-main::after {
+  display: none !important;
+}
+
+/* The hero sits on carbon, so its main actions use bright, crisp contrast. */
+html[data-style-theme="minimal"] #view > .hero .hero-main :is(.primary, button.primary, a.primary) {
+  color: #09090B !important;
+  background: #FFFFFF !important;
+  border: 1px solid #FFFFFF !important;
+  box-shadow: none !important;
+}
+html[data-style-theme="minimal"] #view > .hero .hero-main :is(.secondary, button.secondary, a.secondary) {
+  color: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: none !important;
+}
+html[data-style-theme="minimal"] #view > .hero .hero-main :is(.primary, .secondary) svg {
+  color: currentColor !important;
+}
+
+/* Minimal Dark: monochrome primary actions, active pills, search and chat controls. */
+html[data-theme="dark"][data-style-theme="minimal"] :is(
+  .primary, button.primary, a.primary,
+  .composer-bar .compose, .tabs button.active, .chip.active,
+  .nav-btn.active, .logo, .search-submit, .round-btn.active,
+  .status-pill.live, .post-kind.active,
+  .gallery-category-tab.active, .filter-pill.active, .filter-chip.active,
+  .tab-btn.active, .segmented-control button.active,
+  .chat-form button:not(.chat-emoji-toggle)
+) {
+  color: #09090B !important;
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] :is(
+  .avatar, .mini-avatar, .circle-card-owner-avatar .circle-card-owner-initials,
+  .main-admin-avatar, .article-share-avatar, .amd-avatar,
+  .livekit-person-avatar, .livekit-preview-avatar,
+  .neis-connect-avatar, .neis-invite-avatar, .st-avatar
+):not(:has(img)) {
+  color: #09090B !important;
+  background: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] .chat-message.mine .bubble,
+html[data-theme="dark"][data-style-theme="minimal"] .bubble.mine {
+  color: #09090B !important;
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] :is(.secondary:not(.danger), button.secondary:not(.danger), a.secondary:not(.danger)) {
+  color: #FAFAFA !important;
+  background: #1C1C1F !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] :is(.secondary:not(.danger), button.secondary:not(.danger), a.secondary:not(.danger)) svg {
+  color: #FAFAFA !important;
+}
+
+/* In every Light theme, theme-filled actions always have white foregrounds. */
+html[data-theme="light"] {
+  --accent-contrast: #FFFFFF !important;
+  --on-accent: #FFFFFF !important;
+  --avatar-contrast: #FFFFFF !important;
+  --primary-button-ink: #FFFFFF !important;
+  --primary-foreground: #FFFFFF !important;
+  --btn-primary-text: #FFFFFF !important;
+}
+html[data-theme="light"] :is(
+  .primary, button.primary, a.primary, [class~="btn-primary"],
+  [class~="button-primary"], [class~="primary-button"],
+  .composer-bar .compose, .tabs button.active, .chip.active,
+  .nav-btn.active, .logo, .search-submit, .round-btn.active,
+  .status-pill.live, .post-kind.active,
+  .gallery-category-tab.active, .filter-pill.active, .filter-chip.active,
+  .tab-btn.active, .segmented-control button.active,
+  .chat-form button:not(.chat-emoji-toggle)
+) {
+  color: #FFFFFF !important;
+}
+html[data-theme="light"] :is(
+  .primary, button.primary, a.primary, [class~="btn-primary"],
+  [class~="button-primary"], [class~="primary-button"],
+  .composer-bar .compose, .tabs button.active, .chip.active,
+  .nav-btn.active, .logo, .search-submit, .round-btn.active,
+  .status-pill.live, .post-kind.active,
+  .gallery-category-tab.active, .filter-pill.active, .filter-chip.active,
+  .tab-btn.active, .segmented-control button.active,
+  .chat-form button:not(.chat-emoji-toggle)
+) svg {
+  color: #FFFFFF !important;
+}
+
+/* All Dark themes: timetable class cards stay matte, without colored glow. */
+html[data-theme="dark"] .tt-event,
+html[data-theme="dark"] .tt-event:hover,
+html[data-theme="dark"] .tt-event.is-now {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .tt-event::before {
+  background: none !important;
+  opacity: 0 !important;
+}
