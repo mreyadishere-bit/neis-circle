@@ -375,7 +375,7 @@ def _deploy():
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261205-gallery-lightbox-click-v1',
+                'scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2',
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
                 'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1',
                 'styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1',
