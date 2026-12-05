@@ -30,8 +30,8 @@ assert.match(directoryMigration,/viewer_member\.status IN \('active', 'muted'\)/
 assert.match(directoryMigration,/c\.owner_id = auth\.uid\(\)/);
 assert.match(directoryMigration,/public\.is_admin\(\)/);
 assert.match(directoryMigration,/target_user_id = auth\.uid\(\)/);
-assert.match(directoryMigration,/revoke all on function public\.get_circle_directory_snapshot\(uuid\[\], uuid\) from anon/);
-assert.match(directoryMigration,/grant execute on function public\.get_circle_directory_snapshot\(uuid\[\], uuid\) to authenticated/);
+assert.match(directoryMigration,/revoke all on function public\.get_circle_directory_snapshot\(uuid\[\], uuid\) from anon/i);
+assert.match(directoryMigration,/grant execute on function public\.get_circle_directory_snapshot\(uuid\[\], uuid\) to authenticated/i);
 assert.match(social,/sb\.rpc\('get_circle_directory_snapshot'/);
 assert.match(social,/function circleMemberCount\(circleId\)/);
 assert.match(social,/memberCount===null/);
