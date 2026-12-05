@@ -94,10 +94,16 @@ assert.doesNotMatch(bannerSave,/myRole|circle_members|\['owner','admin'\]/);
 // Banner upload must be keyed to the originating Circle and must not silently
 // depend on current route state, pre-optimization, or DataTransfer support.
 assert.match(circleView,/data-circle-id="\$\{esc\(c\.id\)\}"/);
-assert.match(bannerSave,/targetCircleId\|\|picker\?\.dataset\.circleId\|\|state\.activeCircleId/);
+assert.match(bannerSave,/targetCircleId\|\|input\?\.dataset\.circleId\|\|state\.activeCircleId/);
 assert.doesNotMatch(bannerSave,/state\.view!==['"]circle-detail/);
 assert.match(bannerSave,/window\.uploadMedia/);
 assert.match(bannerSave,/if\(!imageUrl\)throw new Error/);
+assert.match(bannerSave,/CIRCLE_BANNER_UPLOAD_TIMEOUT/);
+assert.match(bannerSave,/CIRCLE_BANNER_SAVE_TIMEOUT/);
+assert.match(bannerSave,/applyCircleBannerState\(circleId,imageUrl\)/);
+assert.match(bannerSave,/neis_banner_revision/);
+assert.match(bannerSave,/finally\{/);
+
 assert.match(bannerSave,/catch\(error\)/);
 assert.match(bannerSave,/savedUrl=check\.data\?\.banner_url/);
 const bannerSelectStart=social.indexOf('async function handleCircleBannerFileSelection(');
@@ -106,7 +112,7 @@ assert.ok(bannerSelectStart>=0&&bannerSelectEnd>bannerSelectStart);
 const bannerSelect=social.slice(bannerSelectStart,bannerSelectEnd);
 assert.match(bannerSelect,/window\.NEISImageEditor/);
 assert.match(bannerSelect,/editor\.editFile\(file,'natural',null\)/);
-assert.match(bannerSelect,/saveCircleBannerFromCroppedFile\(result\.file,circleId\)/);
+assert.match(bannerSelect,/saveCircleBannerFromCroppedFile\(result\.file,circleId,input\)/);
 assert.match(social,/event\.stopImmediatePropagation\(\)/);
 assert.match(social,/document\.addEventListener\('change',event=>/);
 assert.doesNotMatch(social,/document\.addEventListener\('neis:image-cropped'/);
