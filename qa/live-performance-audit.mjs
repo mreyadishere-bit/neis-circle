@@ -20,7 +20,13 @@ for (const device of devices) {
   const page = await context.newPage();
   const pageErrors = [];
   const failedRequests = [];
-  page.on('pageerror', error => pageErrors.push(String(error?.name || 'Error')));
+  page.on('pageerror', error => pageErrors.push({
+    name: String(error?.name || 'Error').slice(0, 50),
+    message: String(error?.message || '')
+      .replace(/https?:\/\/\S+/g, '[url]')
+      .replace(/\s+/g, ' ')
+      .slice(0, 180)
+  }));
   page.on('requestfailed', request => {
     const failure = request.failure()?.errorText || 'request_failed';
     failedRequests.push(failure.split(':')[0].slice(0, 70));
@@ -111,6 +117,7 @@ for (const device of devices) {
     loadEventReached: loadReached,
     wallTimeMs: Date.now() - start,
     pageErrorCount: pageErrors.length,
+    pageErrors: pageErrors.slice(0, 3),
     failedRequestCount: failedRequests.length,
     failureKinds: [...new Set(failedRequests)].slice(0, 5),
     ...result
