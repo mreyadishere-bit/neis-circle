@@ -66,8 +66,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           matched="$(ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts | awk '$1 !~ /^#/ && $1 !~ /^@/ && NF>=3 {print $2}' | sort -u | paste -sd, -)"
           test -n "$matched"
@@ -104,8 +104,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
       - name: Apply additive daily metrics migration and verify owner permissions
