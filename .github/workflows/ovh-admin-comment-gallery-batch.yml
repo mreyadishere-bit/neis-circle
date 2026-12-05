@@ -8,6 +8,7 @@ on:
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/circle-profile-upgrades.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   workflow_dispatch:
