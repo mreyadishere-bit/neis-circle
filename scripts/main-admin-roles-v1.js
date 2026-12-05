@@ -100,7 +100,7 @@
   admin=function(){
     const page=baseAdmin.apply(this,arguments);
     if(!active()||!main())return page;
-    queueMicrotask(()=>{if(state.view==='admin')void loadRoles()});
+    queueMicrotask(()=>{const root=document.getElementById('mainAdminRoles'),details=root?.closest('details.acr-disclosure');if(state.view==='admin'&&(!details||details.open))void loadRoles()});
     return page+`<style>
       #mainAdminRoles[hidden]{display:none!important}
       #mainAdminRoles .main-admin-role-pill.is-super{background:#eee7ff;color:#6945a2}
@@ -124,6 +124,11 @@
       <div class="main-admin-role-list" data-role-results aria-live="polite">Loading…</div>
     </section>`;
   };
+  document.addEventListener('toggle',event=>{
+    const details=event.target;
+    if(!active()||!main()||details?.matches?.('details.acr-disclosure')!==true||!details.open||!details.querySelector('#mainAdminRoles'))return;
+    void loadRoles();
+  },true);
   document.addEventListener('input',event=>{
     if(!event.target?.matches?.('#mainAdminRoles [data-role-search]'))return;
     clearTimeout(searchTimer);searchTimer=setTimeout(()=>void loadRoles(),270);
