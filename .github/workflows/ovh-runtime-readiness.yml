@@ -1,3 +1,4 @@
+# Read-only runtime health snapshot requested 2026-12-05.
 name: OVH Runtime Service Readiness
 on:
   workflow_dispatch:
