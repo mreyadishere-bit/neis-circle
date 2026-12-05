@@ -19,16 +19,17 @@ assert.match(migration,/revoke all on function public\.set_circle_pinned\(uuid, 
 assert.match(migration,/grant execute on function public\.set_circle_pinned\(uuid, boolean\) to authenticated/);
 assert.match(migration,/circle_members_user_pin_sort_idx/);
 
-assert.match(social,/function circlePinState\(circleId\)/);
-assert.match(social,/function sortCircleItemsByViewerPins\(items\)/);
+assert.match(social,/function circleIsPinned\(circleId\)/);
+assert.match(social,/function sortCirclesWithViewerPins\(items\)/);
 assert.match(social,/data-pin-circle=/);
 assert.match(social,/set_circle_pinned/);
-assert.match(social,/mine\.is_pinned=next/,'Pin state must update optimistically before the RPC resolves.');
-assert.match(social,/mine\.is_pinned=before\.is_pinned/,'Failed pin writes must restore the previous membership state.');
+assert.match(social,/item\.is_pinned=next/,'Pin state must update optimistically before the RPC resolves.');
+assert.match(social,/item\.is_pinned=previous\.is_pinned/,'Failed pin writes must restore the previous membership state.');
 assert.match(social,/circle_id,user_id,role,status,joined_at,is_pinned,pinned_at/);
 assert.match(social,/data-circle-href/,'Circle card banner previews must remain addressable after the card becomes an article.');
+assert.match(social,/circle-header-actions[^\\n]*circlePinControl\\(c\\.id\\)/,'Circle header includes the personal Pin control.');
 assert.match(social,/function profileCircleRows\(profileId\)/);
-assert.match(social,/byId\(rows,item\.circle_id\)/,'Profile Circles must only use Circle rows visible to the viewer.');
+assert.match(social,/byId\(state\.circleRows,member\.circle_id\)/,'Profile Circles must only use Circle rows visible to the viewer.');
 assert.match(social,/function ensureProfileArticles\(profileId/);
 assert.match(social,/eq\('status','published'\)/);
 assert.match(social,/profile-activity-tabs/);
