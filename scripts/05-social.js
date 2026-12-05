@@ -2467,7 +2467,8 @@ function removeLateCircleBannerUpload(publicUrl){
     }).catch(error=>console.warn('[NEIS Circle banner late upload cleanup]',error));
   }catch(error){console.warn('[NEIS Circle banner cleanup URL]',error)}
 }
-async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null){
+async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null,options={}){
+  const quiet=!!options.quiet;
   if(!file)throw new Error(t('Choose a banner image first.','اختر صورة للغلاف أولًا.'));
   if(circleBannerUploadBusy)throw new Error(t('A Circle banner upload is already in progress.','يوجد رفع غلاف مجتمع جارٍ بالفعل.'));
   const circleId=String(targetCircleId||input?.dataset.circleId||state.activeCircleId||'').trim();
@@ -2488,7 +2489,7 @@ async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null
     if(typeof uploader!=='function')
       throw new Error(t('The image uploader is not ready. Please try again.','أداة رفع الصور غير جاهزة. حاول مرة أخرى.'));
     circleBannerInputState(input,circleId,'uploading');
-    toast(t('Uploading Circle banner…','جارٍ رفع غلاف المجتمع…'));
+    if(!quiet)toast(t('Uploading Circle banner…','جارٍ رفع غلاف المجتمع…'));
 
     const uploadTask=Promise.resolve().then(()=>uploader.call(window,file,'circle-banners')).then(url=>{
       completedUploadUrl=url||'';
@@ -2530,12 +2531,12 @@ async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null
     if(!savedUrl)
       throw new Error(t('The image was uploaded, but the Circle did not confirm the banner update. Please retry.','تم رفع الصورة، لكن تعذر تأكيد حفظ الغلاف على المجتمع. حاول مرة أخرى.'));
     applyCircleBannerState(circleId,savedUrl);
-    toast(t('Circle banner updated successfully.','تم تحديث غلاف المجتمع بنجاح.'));
+    if(!quiet)toast(t('Circle banner updated successfully.','تم تحديث غلاف المجتمع بنجاح.'));
     return true;
   }catch(error){
     if(optimistic)applyCircleBannerState(circleId,previousUrl);
     console.error('[NEIS Circle banner upload]',error);
-    toast(error?.message||safeError(error,'save this Circle banner'));
+    if(!quiet)toast(error?.message||safeError(error,'save this Circle banner'));
     return false;
   }finally{
     circleBannerUploadBusy=false;
@@ -2564,7 +2565,7 @@ async function handleCircleBannerFileSelection(input,file){
       throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
     // The cropper stays open while the user adjusts the image; its own
     // decode/encode operations have bounded timeouts without timing out the user.
-    const result=await editor.editFile(file,'natural',null);
+    const result=await editor.editFile(file,16/9,null);
     if(!result?.file)return;
     await saveCircleBannerFromCroppedFile(result.file,circleId,input);
   }catch(error){
@@ -2937,7 +2938,34 @@ window.NEISArticleLanguage={
 };
 articleCard=function(a){const language=articleDisplayLanguage(a),arabic=language==='ar',title=articleFieldForLanguage(a,'title',language)||t('Untitled','بدون عنوان'),excerpt=articleFieldForLanguage(a,'excerpt',language)||'',direction=arabic?'rtl':'ltr',editable=same(a.author_id,authUser.id)||state.isAdmin,cover=a.cover_url?`<img src="${esc(a.cover_url)}" alt="" loading="lazy" decoding="async">`:'';return `<article class="article-card" lang="${language}"><div class="article-cover"${a.cover_url?'':` style="background-image:${mediaCardPlaceholder(title)}"`}>${cover}</div><div class="article-copy"><div class="article-meta"><span class="post-kind">${a.status==='published'?(arabic?'مقال':'Article'):(arabic?'مسودة':'Draft')}</span><span>${formatDate(a.published_at||a.created_at)}</span></div><h3 dir="${direction}">${esc(title)}</h3><p dir="${direction}">${esc(excerpt)}</p><button class="author-link" data-author="${a.author_id}">${avatar({name:authorName(a.author),initials:initials(authorName(a.author))})}<span class="author-copy"><b>${esc(authorName(a.author))}</b><small>${esc(authorMeta(a.author))}</small></span></button><div class="article-actions"><button class="primary" data-read-article="${a.id}">${t('Read article','قراءة المقال')}</button>${editable?`<button class="secondary" data-edit-article="${a.id}">${t('Edit','تعديل')}</button><button class="secondary danger" data-delete-article="${a.id}">${t('Delete','حذف')}</button>`:''}</div></div></article>`};
 
-newCircle=function(){if(!requireAccount())return;openModal(`<div class="modal-head"><div><h2>${t('Create a Circle','إنشاء مجتمع')}</h2><p>${t('Your Circle opens immediately and you become its owner.','يفتح المجتمع فورًا وتصبح أنت المالك.')}</p></div><button class="close" data-close>×</button></div><form id="createCircleForm"><label class="field">${t('Name','الاسم')}<input id="circleName" required minlength="3" maxlength="80"></label><label class="field">${t('Description','الوصف')}<textarea id="circleDescription" required rows="5" maxlength="1000"></textarea></label><div class="row"><label class="field">${t('Category','التصنيف')}<input id="circleCategory" value="General"></label><label class="field">${t('Privacy','الخصوصية')}<select id="circlePrivacy"><option value="public">${t('Public — anyone can view and join','عام — يمكن للجميع المشاهدة والانضمام')}</option><option value="private">${t('Private — membership requests','خاص — طلبات انضمام')}</option></select></label></div><div class="modal-actions"><button class="secondary" type="button" data-close>${t('Cancel','إلغاء')}</button><button id="createCircleSubmit" class="primary">${t('Create & open','إنشاء وفتح')}</button></div></form>`);$('#createCircleForm').onsubmit=async e=>{e.preventDefault();const button=$('#createCircleSubmit');button.disabled=true;button.textContent=t('Creating…','جارٍ الإنشاء…');const {data,error}=await sb.rpc('create_circle',{circle_name:$('#circleName').value.trim(),circle_description:$('#circleDescription').value.trim(),circle_category:$('#circleCategory').value.trim()||'General',circle_privacy:$('#circlePrivacy').value});if(error){toast(safeError(error,'create this Circle'));button.disabled=false;button.textContent=t('Create & open','إنشاء وفتح');return}const [circleResult,membershipResult]=await Promise.all([sb.from('circles').select('id,owner_id,name,description,category,privacy,banner_url,created_at').eq('id',data).single(),sb.from('circle_members').select('circle_id,user_id,role,status,joined_at').eq('circle_id',data).eq('user_id',authUser.id).maybeSingle()]);const created=circleResult.data,ownerMembership=membershipResult.data,readError=circleResult.error||membershipResult.error;if(readError||!created||!ownerMembership){toast(safeError(readError||new Error('circle_creation_verification_failed'),'open the new Circle'));button.disabled=false;button.textContent=t('Create & open','إنشاء وفتح');return}closeModal();if(!byId(state.circleRows,data))state.circleRows.unshift(created);await handleCircleMemberRealtime({eventType:'INSERT',new:ownerMembership});routeTo(`circles/${data}/home`);toast(t('Circle created. You are the owner.','تم إنشاء المجتمع وأنت المالك.'))}}
+newCircle=function(){if(!requireAccount())return;openModal(`<div class="modal-head"><div><h2>${t('Create a Circle','إنشاء مجتمع')}</h2><p>${t('Your Circle opens immediately and you become its owner.','يفتح المجتمع فورًا وتصبح أنت المالك.')}</p></div><button class="close" data-close>×</button></div><form id="createCircleForm"><label class="field">${t('Name','الاسم')}<input id="circleName" required minlength="3" maxlength="80"></label><label class="field">${t('Description','الوصف')}<textarea id="circleDescription" required rows="5" maxlength="1000"></textarea></label><div class="row"><label class="field">${t('Category','التصنيف')}<input id="circleCategory" value="General"></label><label class="field">${t('Privacy','الخصوصية')}<select id="circlePrivacy"><option value="public">${t('Public — anyone can view and join','عام — يمكن للجميع المشاهدة والانضمام')}</option><option value="private">${t('Private — membership requests','خاص — طلبات انضمام')}</option></select></label></div><label class="field">${t('Optional Circle cover (16:9)','غلاف المجتمع اختياري (16:9)')}<input id="circleCreateBannerInput" type="file" accept="image/*"></label><img id="circleCreateBannerPreview" class="upload-preview hidden" alt=""><p class="muted">${t('Selecting a cover opens the locked 16:9 cropper before upload.','عند اختيار غلاف، سيفتح محرر قص ثابت بنسبة 16:9 قبل الرفع.')}</p><div class="modal-actions"><button class="secondary" type="button" data-close>${t('Cancel','إلغاء')}</button><button id="createCircleSubmit" class="primary">${t('Create & open','إنشاء وفتح')}</button></div></form>`);
+let croppedCoverFile=null,coverPreviewUrl='';
+const coverInput=$('#circleCreateBannerInput'),coverPreview=$('#circleCreateBannerPreview');
+if(coverInput)coverInput.onchange=async()=>{
+  const file=coverInput.files?.[0]||null;
+  coverInput.value='';
+  if(!file)return;
+  if(coverInput.dataset.cropBusy==='1')return;
+  coverInput.dataset.cropBusy='1';coverInput.disabled=true;
+  croppedCoverFile=null;
+  if(coverPreviewUrl){URL.revokeObjectURL(coverPreviewUrl);coverPreviewUrl=''}
+  if(coverPreview){coverPreview.removeAttribute('src');coverPreview.classList.add('hidden')}
+  try{
+    const imageEditor=window.NEISImageEditor;
+    if(typeof imageEditor?.editFile!=='function')throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
+    const result=await imageEditor.editFile(file,16/9,null);
+    if(!result?.file)return;
+    croppedCoverFile=result.file;
+    coverPreviewUrl=URL.createObjectURL(result.file);
+    if(coverPreview){coverPreview.src=coverPreviewUrl;coverPreview.classList.remove('hidden')}
+  }catch(error){
+    console.error('[NEIS Circle creation cover crop]',error);
+    toast(error?.message||safeError(error,'prepare this Circle cover'));
+  }finally{
+    coverInput.value='';coverInput.disabled=false;delete coverInput.dataset.cropBusy;
+  }
+};
+$('#createCircleForm').onsubmit=async e=>{e.preventDefault();if(coverInput?.dataset.cropBusy==='1'){toast(t('Finish cropping the cover first.','أكمل قص الغلاف أولًا.'));return}const button=$('#createCircleSubmit');button.disabled=true;button.textContent=t('Creating…','جارٍ الإنشاء…');const {data,error}=await sb.rpc('create_circle',{circle_name:$('#circleName').value.trim(),circle_description:$('#circleDescription').value.trim(),circle_category:$('#circleCategory').value.trim()||'General',circle_privacy:$('#circlePrivacy').value});if(error){toast(safeError(error,'create this Circle'));button.disabled=false;button.textContent=t('Create & open','إنشاء وفتح');return}const [circleResult,membershipResult]=await Promise.all([sb.from('circles').select('id,owner_id,name,description,category,privacy,banner_url,created_at').eq('id',data).single(),sb.from('circle_members').select('circle_id,user_id,role,status,joined_at').eq('circle_id',data).eq('user_id',authUser.id).maybeSingle()]);const created=circleResult.data,ownerMembership=membershipResult.data,readError=circleResult.error||membershipResult.error;if(readError||!created||!ownerMembership){toast(safeError(readError||new Error('circle_creation_verification_failed'),'open the new Circle'));button.disabled=false;button.textContent=t('Create & open','إنشاء وفتح');return}if(!byId(state.circleRows,data))state.circleRows.unshift(created);await handleCircleMemberRealtime({eventType:'INSERT',new:ownerMembership});let coverSaved=true;if(croppedCoverFile){button.textContent=t('Saving cover…','جارٍ حفظ الغلاف…');coverSaved=await saveCircleBannerFromCroppedFile(croppedCoverFile,String(data),null,{quiet:true})}closeModal();if(coverPreviewUrl)URL.revokeObjectURL(coverPreviewUrl);routeTo(`circles/${data}/home`);toast(coverSaved?t('Circle created. You are the owner.','تم إنشاء المجتمع وأنت المالك.'):t('Circle created, but the cover could not be saved. You can add it from the Circle header.','تم إنشاء المجتمع، لكن تعذر حفظ الغلاف. يمكنك إضافته من رأس المجتمع.'))}}
 
 function additionalSearchFallback(query){
  const q=normalize(query),rows=[];
