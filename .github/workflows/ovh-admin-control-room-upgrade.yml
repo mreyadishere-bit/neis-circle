@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/20261205103000_admin_control_room_metrics.sql'
       - 'scripts/ops/ovh-admin-control-room-dryrun.py'
       - 'scripts/ops/ovh-admin-control-room-apply.py'
+      - 'scripts/ops/ovh-primary-admin-usage-sample.py'
       - 'scripts/admin-control-room-v1.js'
       - 'scripts/main-admin-roles-v1.js'
       - 'scripts/main-admin-auth-studio-v5.js'
@@ -36,14 +37,14 @@ jobs:
           node --check scripts/main-admin-auth-studio-v5.js
           node --check scripts/main-admin-db-storage-v1.js
           node --check scripts/server-usage-admin-v1.js
-          python3 -m py_compile scripts/ops/ovh-admin-control-room-dryrun.py scripts/ops/ovh-admin-control-room-apply.py
+          python3 -m py_compile scripts/ops/ovh-admin-control-room-dryrun.py scripts/ops/ovh-admin-control-room-apply.py scripts/ops/ovh-primary-admin-usage-sample.py
           node qa/admin-control-room.test.mjs
           python3 - <<'PY'
           from pathlib import Path
           sql=Path('supabase/migrations/20261205103000_admin_control_room_metrics.sql').read_text()
           for term in ('snapshot_date date primary key','on conflict(snapshot_date) do update',
                        'count(*)::bigint from %I.%I','pg_database_size(current_database())',
-                       "o.metadata->>'size'","cron.schedule(","'15 0 * * *'",
+                       "o.metadata->>'size'",'public.neis_record_admin_daily_metrics(boolean)',
                        'public.main_admin_control_room_metrics()',
                        'public.neis_admin_is_owner()',
                        'revoke all on public.neis_admin_daily_metrics from public, anon, authenticated'):
@@ -107,7 +108,10 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+          matched="$(ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts | awk '$1 !~ /^#/ && $1 !~ /^@/ && NF>=3 {print $2}' | sort -u | paste -sd, -)"
+          test -n "$matched"
+          if [[ "$matched" == *ssh-rsa* ]]; then matched="rsa-sha2-512,rsa-sha2-256,$matched"; fi
+          echo "SSH_HOST_KEY_ALGORITHMS=$matched" >> "$GITHUB_ENV"
       - name: Apply additive daily metrics migration and verify owner permissions
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -115,6 +119,7 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage=/home/ubuntu/neis-backups/admin-control-room
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-admin-control-room-apply.py "$target:$stage/apply.py"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < scripts/ops/ovh-admin-control-room-apply.py
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" scripts/ops/ovh-admin-control-room-apply.py "$target:$stage/apply.py"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" scripts/ops/ovh-primary-admin-usage-sample.py "$target:$stage/worker.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" "$target" 'python3 -' < scripts/ops/ovh-admin-control-room-apply.py
