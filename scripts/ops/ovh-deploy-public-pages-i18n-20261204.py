@@ -296,7 +296,7 @@ def _deploy():
       'FLAGSHIP_NEUTRAL_DARK_SURFACES_MISSING')
  need('window.NEISAppNavigation=Object.freeze({navigate:(path,replace=false)=>routeTo(path,replace)})' in social_js,
       'GALLERY_ROUTE_BRIDGE_MISSING')
- need("version:'173.1'" in secondary_js and
+ need("version:'173.2'" in secondary_js and
       'function requestRows(name,{background=false}={})' in secondary_js and
       'if(!cached.fresh)void requestRows(name,{background:true})' in secondary_js,
       'SECONDARY_STALE_WHILE_REVALIDATE_MISSING')
