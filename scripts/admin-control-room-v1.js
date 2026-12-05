@@ -56,7 +56,8 @@ function baselineFor(history,days,todayRow){
  const target=dateObj(todayRow?.date);if(!target)return null;
  target.setUTCDate(target.getUTCDate()-days);
  const targetStr=target.toISOString().slice(0,10);
- return history.find(row=>getDate(row.date)===targetStr)||null;
+ const exact=history.find(row=>getDate(row.date)===targetStr);
+ return exact||(history.length>1?history[0]:null);
 }
 function updateDelta(id,history,todayRow,days){
  const value=document.getElementById('acrDelta'+id),meta=document.getElementById('acrDelta'+id+'Meta');

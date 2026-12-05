@@ -72,6 +72,7 @@ assert.ok(sampler.includes('public.neis_record_admin_daily_metrics(true)'));
 assert.ok(sampler.includes('per_table_counts<>'));
 assert.ok(sampler.includes('snapshot_missing'));
 assert.ok(!migration.includes('pg_cron')&&!migration.includes('cron.schedule'));
+assert.match(room,/const exact=history\.find\(row=>getDate\(row\.date\)===targetStr\)/);
 assert.match(room,/return exact\|\|\(history\.length>1\?history\[0\]:null\)/);
 assert.match(room,/\(isOwner\(\)\?'<div id="acrTechnical"/);
 assert.match(usageUi,/authUser\?\.id===OWNER_ID/);
