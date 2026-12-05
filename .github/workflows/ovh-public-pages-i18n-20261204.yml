@@ -1,5 +1,6 @@
 name: NEIS Circle Public Pages and Arabic RTL Audit
 # Keep the public app shell and its referenced runtime assets in one verified immutable release.
+# Admin Control Room v4: owner-only technical DOM and actual-day fallback baselines.
 on:
   pull_request:
     branches: [main]
