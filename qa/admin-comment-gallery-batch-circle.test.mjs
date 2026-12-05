@@ -64,7 +64,7 @@ assert.match(social.slice(cardStart,cardEnd),/profileData\(c\.owner_id\)/);
 assert.match(social,/data-circle-banner-edit/);
 assert.match(social,/uploader\.call\(window,file,'circle-banners'\)/);
 assert.match(social,/sb\.rpc\('update_circle_banner'/);
-assert.match(cropper,/circleBanner:\{preview:'circleBannerPreview'/);
+assert.match(cropper,/circleBanner:\{preview:'circleBannerPreview',aspect:16\/9,locked:true,outputFormat:'webp'/);
 assert.match(cropper,/neis:image-cropped/);
 assert.match(sql,/add column if not exists banner_url text/);
 assert.match(sql,/create or replace function public\.update_circle_banner/);
