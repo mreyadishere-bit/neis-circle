@@ -1,4 +1,6 @@
 /* Admin Control Room: clean accordion rows, compact KPI cards and daily snapshot chart. */
+#view .admin-hero{grid-template-columns:minmax(0,1fr)!important}
+#view .admin-hero .acr-kpi-grid{width:100%;min-width:0}
 #view .acr-organized-card{padding:0!important;overflow:hidden}
 #view .acr-disclosure{width:100%;min-width:0}
 #view .acr-disclosure-title{
