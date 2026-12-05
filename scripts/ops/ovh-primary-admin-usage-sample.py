@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-shot, read-only host metrics collector into locked PostgreSQL snapshots."""
+"""Host metrics sampler and once-daily UTC Admin Control Room snapshot fallback."""
 import json
 import subprocess
 import sys
@@ -78,6 +78,15 @@ def main():
          "ON CONFLICT (collected_at) DO NOTHING; "
          "DELETE FROM public.neis_private_server_usage_samples "
          "WHERE collected_at < now() - interval '30 days'; "
+         "DO $admin_daily_metrics$ "
+         "BEGIN "
+         " IF to_regclass('public.neis_admin_daily_metrics') IS NOT NULL "
+         "    AND to_regprocedure('public.neis_record_admin_daily_metrics(boolean)') IS NOT NULL "
+         "    AND NOT EXISTS (SELECT 1 FROM public.neis_admin_daily_metrics "
+         "                    WHERE snapshot_date=(now() at time zone 'UTC')::date) THEN "
+         "   EXECUTE 'SELECT public.neis_record_admin_daily_metrics(true)'; "
+         " END IF; "
+         "END $admin_daily_metrics$; "
          "SELECT 'SERVER_SAMPLER_OK='||count(*) FROM public.neis_private_server_usage_samples;")
     result=subprocess.run(COMPOSE+["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1",
                                       "-U","postgres","-d","postgres","-Atq"],
@@ -86,6 +95,7 @@ def main():
     if result.returncode!=0 or "SERVER_SAMPLER_OK=" not in result.stdout:
         raise RuntimeError("Metrics database write failed")
     print("SERVER_SAMPLER=SUCCESS")
+    print("ADMIN_DAILY_SNAPSHOT=RECORDED_IF_MISSING")
 
 if __name__=="__main__":
     try:main()
