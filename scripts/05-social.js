@@ -358,7 +358,7 @@ function applyRoute(){
   if(!authUser)return;
   const raw=location.hash.replace(/^#\/?/,'')||'home',[pathPart,queryPart='']=raw.split('?'),parts=pathPart.split('/').map(decodeURIComponent),head=parts[0];
   if(head!=='search'){state.query='';const globalInput=$('#globalSearch');if(globalInput)globalInput.value='';$('[data-global-search-clear]')?.classList.add('hidden');$('#searchSuggestions')?.classList.add('hidden')}
-  if(head==='profile'&&parts[1]){if(!same(state.activeProfileId,parts[1]))state.profileTab='posts';state.view='profile-detail';state.activeProfileId=parts[1]}
+  if(head==='profile'&&parts[1]){state.view='profile-detail';state.activeProfileId=parts[1]}
   else if(head==='messages'){state.view='messages';state.activeConversationId=parts[1]||'';state.notificationMessageTarget=(new URLSearchParams(queryPart).get('message')||'')}
   else if(head==='circles'&&parts[1]){state.view='circle-detail';state.activeCircleId=parts[1];state.circleTab=parts[2]||'home';const routeQuery=new URLSearchParams(queryPart);state.meetingInviteId=state.circleTab==='meetings'?(routeQuery.get('meeting')||''):'';state.circleMessageTarget=state.circleTab==='chat'?(routeQuery.get('message')||''):'';state.circlePostTarget=state.circleTab==='home'?(routeQuery.get('post')||''):''}
   else if(head==='connections'){state.view='connections';state.connectionTab=parts[1]||'following'}
@@ -1333,7 +1333,7 @@ loadLiveData=async function(){
   const directChatPromise=chatBootstrapData.loadDirect({sb,userId:uid,state,profileData});
   const [followRes,circleMemberRes,meetingRes,commentRes]=await Promise.all([
     sb.from('follows').select('follower_id,following_id,status,created_at').or(`follower_id.eq.${uid},following_id.eq.${uid}`).order('created_at',{ascending:false}),
-    sb.from('circle_members').select('circle_id,user_id,role,status,joined_at,is_pinned,pinned_at').order('joined_at'),
+    sb.from('circle_members').select('circle_id,user_id,role,status,joined_at').order('joined_at'),
     sb.from('circle_meetings').select('id,circle_id,creator_id,title,description,starts_at,duration_minutes,room_name,cancelled_at,ended_at,created_at').order('starts_at'),
     sb.from('comments').select('id,post_id,parent_id,author_id,body,created_at,updated_at,deleted_at').is('deleted_at',null).order('created_at')
   ]);
@@ -1958,7 +1958,7 @@ function profileView(){
   return `<section class="profile-hero">${profileAvatar(p,true).replace('large','large xl')}<div><div class="identity-line"><h1>${esc(p.full_name||'Student')}</h1>${p.role==='admin'?'<span class="badge-admin">Admin</span>':''}${hasCommunityBuilder(p.id)?`<span class="badge-community" title="${t('Awarded after 2 successful referrals','تُمنح بعد دعوتين ناجحتين')}">🌟 ${t('Community Builder','باني المجتمع')}</span>`:''}</div><p>${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir=\"ltr\">@'+esc(p.username||'student')+'</bdi>')} · ${esc(window.NEISI18N?.formatGrade(p.grade||'',state.lang)??p.grade??'')} ${p.branch?`· ${esc(window.NEISI18N?.formatBranch(p.branch,state.lang)??p.branch)}`:''}</p><p class="profile-bio" dir="auto">${esc(p.bio||t('No bio yet.','لا توجد نبذة بعد.'))}</p>${interests.length?`<div class="profile-interest-block"><small>${t('Interests','الاهتمامات')}</small><div class="tag-row" data-user-content="true">${interests.map(item=>`<span>${esc(item)}</span>`).join('')}</div></div>`:''}<div class="profile-stats"><span><b>${followers}</b> ${t('followers','متابع')}</span><span><b>${following}</b> ${t('following','يتابع')}</span><span><b>${postCount}</b> ${t('posts','منشور')}</span></div></div><div class="profile-hero-actions">${own?`<button class="primary" data-action="profile">${t('Edit profile','تعديل الملف')}</button>`:`<button class="secondary" data-v6-follow="${p.id}">${isFollowing(p.id)?t('Unfollow','إلغاء المتابعة'):t('Follow','متابعة')}</button><button class="primary" data-message-user="${p.id}">${t('Message','مراسلة')}</button><button class="secondary" data-report-target="profile" data-report-id="${p.id}">${t('Report','إبلاغ')}</button>`}</div></section><div class="page-title profile-posts-title" style="margin-top:24px"><div><h2>${t('Posts','المنشورات')}</h2><p>${t('Public activity from this student.','النشاط العام لهذا الطالب.')}</p></div></div><div class="feed standalone-post-feed">${posts.length?posts.map(postCard).join(''):blank(t('No posts yet','لا توجد منشورات بعد'),t('Published posts will appear here.','ستظهر المنشورات هنا.'))}</div>`
 }
 
-function connectionsView(){function connectionsView(){
+function connectionsView(){
   const uid=authUser.id,tabs=[['following',t('Following','أتابعهم')],['followers',t('Followers','المتابعون')],['mutuals',t('Mutuals','متبادلون')],['requests',t('Requests','الطلبات')],['suggested',t('Suggested','مقترحون')]];
   const followingIds=state.follows.filter(f=>same(f.follower_id,uid)&&f.status==='accepted').map(f=>f.following_id),followerIds=state.follows.filter(f=>same(f.following_id,uid)&&f.status==='accepted').map(f=>f.follower_id),pendingIds=state.follows.filter(f=>same(f.following_id,uid)&&f.status==='pending').map(f=>f.follower_id);
   let ids=state.connectionTab==='following'?followingIds:state.connectionTab==='followers'?followerIds:state.connectionTab==='mutuals'?followingIds.filter(id=>followerIds.some(x=>same(x,id))):state.connectionTab==='requests'?pendingIds:state.members.filter(p=>!same(p.id,uid)&&!followingIds.some(id=>same(id,p.id))).map(p=>p.id);
@@ -2328,77 +2328,19 @@ async function startConversation(userId){const existing=state.conversations.find
 async function markConversationRead(id){await sb.from('conversation_members').update({last_read_at:new Date().toISOString()}).match({conversation_id:id,user_id:authUser.id});const mine=state.conversationMembers.find(m=>same(m.conversation_id,id)&&same(m.user_id,authUser.id));if(mine)mine.last_read_at=new Date().toISOString();updateBadges()}
 
 circles=function(){
-  let items=sortCircleItemsByViewerPins(Array.isArray(state.circleRows)?[...state.circleRows].filter(Boolean):[]),q=normalize(state.query);if(q)items=items.filter(c=>match(q,c.name,c.description,c.category));
+  let items=Array.isArray(state.circleRows)?[...state.circleRows].filter(Boolean):[],q=normalize(state.query);if(q)items=items.filter(c=>match(q,c.name,c.description,c.category));
   if(state.circleFilter==='joined')items=items.filter(c=>membership(c.id)?.status==='active');
   if(state.circleFilter==='created')items=items.filter(c=>same(c.owner_id,authUser.id));
   return `${pageTitle(t('Circles','المجتمعات'),t('Real student communities with posts, chat, meetings and shared purpose.','مجتمعات طلابية حقيقية بها منشورات ودردشة واجتماعات وهدف مشترك.'),`<button class="primary circle-create-button" data-new-circle aria-label="${t('New circle','مجتمع جديد')}">${t('+ New circle','+ مجتمع جديد')}</button>`)}<div class="tabs"><button class="${state.circleFilter==='all'?'active':''}" data-circle-filter="all">${t('Explore','استكشف')}</button><button class="${state.circleFilter==='joined'?'active':''}" data-circle-filter="joined">${t('Joined','منضم إليها')}</button><button class="${state.circleFilter==='created'?'active':''}" data-circle-filter="created">${t('Created','أنشأتها')}</button></div><div class="grid-3 circle-discovery-grid" style="margin-top:18px">${items.length?items.map(circleCard).join(''):state.circlesLoading?circleCardsSkeleton():state.dataErrors?.circles?`<div class="empty neis-circles-retry"><b>${t('Could not load Circles','تعذّر تحميل المجتمعات')}</b><span>${t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.')}</span><button type="button" class="primary" data-circle-retry>${t('Retry','إعادة المحاولة')}</button></div>`:emptyState(state.circleFilter==='all'?t('No Circles available to your account','لا توجد مجتمعات متاحة لحسابك'):t('No Circles match this filter','لا توجد مجتمعات تطابق الفلتر'),state.circleFilter==='all'?t('Only communities visible to your account appear here. You can join private Circles using an invitation.','تظهر هنا فقط المجتمعات المتاحة لحسابك، ويمكنك الانضمام إلى المجتمعات الخاصة باستخدام دعوة.'):t('Change the filter or create a Circle.','غيّر الفلتر أو أنشئ مجتمعًا.'))}</div>`
 };
-const circlePinRequests=new Set();
-function syncCirclePinButtons(circleId){
-  const pinned=circlePinState(circleId);
-  document.querySelectorAll('[data-pin-circle]').forEach(button=>{
-    if(!same(button.dataset.pinCircle,circleId))return;
-    button.classList.toggle('is-pinned',pinned);
-    button.setAttribute('aria-pressed',String(pinned));
-    button.setAttribute('aria-label',t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع'));
-    button.title=t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع');
-  });
-  document.querySelectorAll('.circle-discovery-card').forEach(card=>{
-    if(!same(card.dataset.circleId,circleId))return;
-    const indicator=card.querySelector('.circle-pinned-indicator');
-    if(pinned&&!indicator){
-      const node=document.createElement('span');node.className='circle-pinned-indicator';
-      node.innerHTML=circlePinIcon()+t('Pinned','مثبّت');
-      card.querySelector('.circle-card-content')?.prepend(node);
-    }else if(!pinned)indicator?.remove();
-  });
+function circleCreatorAvatar(p){
+  const name=String(p?.full_name||p?.name||t('NEIS Student','طالب NEIS'));
+  const creatorInitials=(typeof initials==='function'?initials(name):name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase())||'ST';
+  const candidate=String(p?.avatar_url||'').trim();
+  const photo=window.NEISIllustrations?.isApprovedAvatar?.(candidate)?candidate:'';
+  return `<span class="circle-card-owner-avatar" aria-label="${esc(name)}">${photo?`<img class="circle-card-owner-photo" src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:`<span class="circle-card-owner-initials" aria-hidden="true">${esc(creatorInitials)}</span>`}</span>`;
 }
-async function toggleCirclePin(circleId){
-  const id=String(circleId||'').trim(),mine=membership(id);
-  if(!id||!mine||mine.status!=='active'){
-    toast(t('Join this Circle before pinning it.','انضم إلى المجتمع أولًا لتثبيته.'));
-    return;
-  }
-  if(circlePinRequests.has(id))return;
-  circlePinRequests.add(id);
-  const before={is_pinned:!!mine.is_pinned,pinned_at:mine.pinned_at||null};
-  const next=!before.is_pinned;
-  mine.is_pinned=next;
-  mine.pinned_at=next?new Date().toISOString():null;
-  if(state.view==='circles'||(state.view==='profile-detail'&&state.profileTab==='circles'))render();
-  else syncCirclePinButtons(id);
-  try{
-    const {data,error}=await sb.rpc('set_circle_pinned',{target_circle:id,should_pin:next});
-    if(error)throw error;
-    const saved=Array.isArray(data)?data[0]:data;
-    if(saved){
-      mine.is_pinned=!!saved.is_pinned;
-      mine.pinned_at=saved.pinned_at||null;
-    }
-    if(state.view==='circles'||(state.view==='profile-detail'&&state.profileTab==='circles'))render();
-    else syncCirclePinButtons(id);
-    toast(t(next?'Circle pinned.':'Circle unpinned.',next?'تم تثبيت المجتمع.':'تم إلغاء تثبيت المجتمع.'));
-  }catch(error){
-    mine.is_pinned=before.is_pinned;
-    mine.pinned_at=before.pinned_at;
-    if(state.view==='circles'||(state.view==='profile-detail'&&state.profileTab==='circles'))render();
-    else syncCirclePinButtons(id);
-    console.error('[NEIS Circle personal pin]',error);
-    toast(safeError(error,'update this Circle pin'));
-  }finally{circlePinRequests.delete(id)}
-}
-if(!window.__neisCirclePinActionBound){
-  window.__neisCirclePinActionBound=true;
-  document.addEventListener('click',event=>{
-    const button=event.target.closest?.('[data-pin-circle]');
-    if(!button)return;
-    event.preventDefault();event.stopPropagation();
-    if(button.disabled)return;
-    void toggleCirclePin(button.dataset.pinCircle);
-  },true);
-}
-
-function circleCardsSkeleton(){function circleCardsSkeleton(){
+function circleCardsSkeleton(){
   return Array.from({length:6},()=>'<article class="circle-skeleton-card" aria-hidden="true">'+
     '<div class="circle-skeleton-banner"></div><div class="circle-skeleton-avatar"></div>'+
     '<div class="circle-skeleton-content"><span class="circle-skeleton-line short"></span>'+
@@ -2406,29 +2348,15 @@ function circleCardsSkeleton(){function circleCardsSkeleton(){
     '<div class="circle-skeleton-meta"><span></span><span></span></div><span class="circle-skeleton-action"></span></div></article>'
   ).join('');
 }
-function circlePinState(circleId){
-  const mine=membership(circleId);
-  return mine?.status==='active'&&mine.is_pinned===true;
-}
-function sortCircleItemsByViewerPins(items){
-  return (Array.isArray(items)?items:[]).map((circle,index)=>({circle,index,pinned:circlePinState(circle?.id),pinnedAt:Date.parse(membership(circle?.id)?.pinned_at||'')||0}))
-    .sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(b.pinnedAt-a.pinnedAt)||(a.index-b.index))
-    .map(item=>item.circle);
-}
-function circlePinIcon(){return '<svg class="circle-pin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 3 5 5-4 1-3 5-1 4-2-2-4 4-2-2 4-4-2-2 4-1 5-3z"/></svg>'}
-function circlePinButton(circleId,pinned,location='card'){
-  return `<button type="button" class="circle-pin-button ${pinned?'is-pinned':''}" data-pin-circle="${esc(circleId)}" data-pin-location="${location}" aria-pressed="${pinned?'true':'false'}" aria-label="${t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع')}" title="${t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع')}">${circlePinIcon()}<span class="sr-only">${t(pinned?'Unpin':'Pin',pinned?'إلغاء التثبيت':'تثبيت')}</span></button>`;
-}
 function circleCard(c){
   c=c||{};
   const members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active').length,mine=membership(c.id);
-  const joined=mine?.status==='active',pinned=circlePinState(c.id);
   const route='#/circles/'+encodeURIComponent(c.id)+'/home',owner=profileData(c.owner_id);
   const initials=String(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
   const banner=c.banner_url
     ?`<img class="circle-card-banner-image" src="${esc(c.banner_url)}" alt="" loading="lazy" decoding="async">`
     :`<div class="circle-card-banner-placeholder"><span>${esc(initials||'NC')}</span></div>`;
-  return `<article class="module-card profile-card circle-discovery-card" data-circle-id="${esc(c.id)}" data-circle-href="${route}"><a class="circle-card-main" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content">${pinned?`<span class="circle-pinned-indicator">${circlePinIcon()}${t('Pinned','مثبّت')}</span>`:''}<h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${joined?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>${joined?circlePinButton(c.id,pinned,'card'):''}</article>`;
+  return `<a class="module-card profile-card circle-discovery-card" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content"><h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${mine?.status==='active'?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>`;
 }
 let circleBannerUploadBusy=false;
 let circleBannerCropPending=false;
@@ -2510,7 +2438,7 @@ function applyCircleBannerState(circleId,url){
   document.querySelectorAll('.circle-discovery-card').forEach(card=>{
     const href=String(card.getAttribute('href')||'');
     const expected='#/circles/'+encodeURIComponent(String(circleId))+'/home';
-    if(href!==expected&&card.dataset.circleHref!==expected)return;
+    if(href!==expected)return;
     const name=card.querySelector('.circle-card-content h3')?.textContent||'';
     circleBannerImage(card.querySelector('.circle-card-banner'),'circle-card-banner-image',url,name);
   });
@@ -2680,7 +2608,7 @@ function circleView(){
   const bannerControls=canEditBanner
     ?`<button type="button" class="circle-banner-edit" data-circle-banner-edit="${esc(c.id)}" aria-label="${t(c.banner_url?'Change Circle banner':'Add Circle banner',c.banner_url?'تغيير غلاف المجتمع':'إضافة غلاف المجتمع')}" title="${t(c.banner_url?'Change banner':'Add banner',c.banner_url?'تغيير الغلاف':'إضافة غلاف')}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="circleBannerInput" class="hidden" type="file" accept="image/*" data-circle-id="${esc(c.id)}"><img id="circleBannerPreview" class="hidden" alt="">`
     :'';
-  return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${members.length}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${mine?.status==='active'?circlePinButton(c.id,circlePinState(c.id),'header'):''}${mine?.status==='active'?(role==='owner'?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
+  return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${members.length}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${mine?.status==='active'?(role==='owner'?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
 }
 
 function circleTabContent(c,mine,members){
