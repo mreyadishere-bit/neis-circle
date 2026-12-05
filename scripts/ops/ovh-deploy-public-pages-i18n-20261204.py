@@ -245,7 +245,7 @@ def _deploy():
       "installUploadBridge('uploadMedia','')" in compression_js and
       'maxDimension:Math.max' in compression_js and
       'DEFAULT_QUALITY=.84' in compression_js and
-      "file.type==='image/gif'" in compression_js,
+      "mime==='image/gif'" in compression_js,
       'SITE_IMAGE_COMPRESSION_CONTRACT_MISSING')
  need('CIRCLE_BANNER_UPLOAD_TIMEOUT' in social_js and
       'CIRCLE_BANNER_SAVE_TIMEOUT' in social_js and
