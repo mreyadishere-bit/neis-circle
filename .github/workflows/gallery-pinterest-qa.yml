@@ -10,7 +10,7 @@ on:
       - 'qa/gallery-pinterest.test.mjs'
       - '.github/workflows/gallery-pinterest-qa.yml'
   push:
-    branches: [feature/pinterest-gallery-20261128]
+    branches: [main, feature/pinterest-gallery-20261128]
     paths:
       - 'index.html'
       - 'scripts/gallery-pinterest-v1.js'
