@@ -41,7 +41,7 @@ def main():
  check('neis-hub-intro' in js and 'neis-game-grid' in js and 'sendInvitation(kind,id)' in js,'HUB_SOURCE_INCOMPLETE')
  check('.neis-game-card' in css and '.neis-hub-discover-grid' in css and '#view .neis-invite-list{max-height:' in css,'HUB_CSS_INCOMPLETE')
  check('async function loadCirclesFast(force=false)' in social and 'circlesFastLoadedAt' in social,'CIRCLE_FAST_LOADER_MISSING')
- check(social.count(HOME_CTA_NEW)==1 and HOME_CTA_OLD not in social,'HOME_WHATSAPP_CTA_SOURCE_INVALID')
+ check(has_home_cta(social) and HOME_CTA_OLD not in social,'HOME_WHATSAPP_CTA_SOURCE_INVALID')
  check('if(S.open&&!root()){S.open=false' in js,'PLAY_NAVIGATION_GUARD_MISSING')
  call(['node','--check',str(STAGE/'neis-play-v1.js')],timeout=25)
  call(['node','--check',str(STAGE/'05-social.js')],timeout=25)
@@ -70,6 +70,11 @@ def main():
   if missing:print('NEIS_SOCIAL_LIVE_MISSING_ANCHORS='+','.join(missing))
   check(not missing,'LIVE_SOCIAL_PREVIEW_ANCHOR_CHANGED')
   print('NEIS_SOCIAL_FAST_PREFLIGHT=PASS')
+  return
+ # The full public frontend release owns the Circle pin/profile changes.
+ # Do not overlay a partial social bundle after that atomic release.
+ if 'function circleIsPinned(circleId)' in social and 'profile-activity-tabs' in social:
+  print('NEIS_SOCIAL_FAST=SKIPPED_FULL_FRONTEND_FEATURE_DEPLOY')
   return
  rev=os.environ.get('GITHUB_SHA','')[:12]
  check(bool(re.fullmatch('[a-f0-9]{12}',rev)),'REVISION_INVALID')
