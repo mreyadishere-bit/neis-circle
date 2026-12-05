@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily UTC NEIS Circle Admin Control Room database snapshots
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 UTC
+AccuracySec=1min
+Persistent=true
+Unit=neis-admin-daily-metrics.service
+
+[Install]
+WantedBy=timers.target
