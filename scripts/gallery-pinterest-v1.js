@@ -249,6 +249,21 @@
     closeButton.focus({preventScroll:true});
   }
 
+  function handleGalleryImageClick(event){
+    const target=event.target;
+    const button=target?.closest?.('[data-gallery-open]');
+    if(!button||target?.closest?.('.gallery-pin-tools'))return;
+    const id=String(button.dataset?.galleryOpen||'').trim();
+    if(!id)return;
+    event.preventDefault();
+    event.stopPropagation?.();
+    openGalleryImage(id);
+  }
+  if(!window.__neisGalleryImageClickEventsV1){
+    window.__neisGalleryImageClickEventsV1=true;
+    document.addEventListener('click',handleGalleryImageClick,true);
+  }
+
   function newGallery(){
     if(!requireAccount())return;
     openModal('<div class="modal-head"><div><p class="kicker"><i></i>Gallery</p><h2>'+t('Upload images','رفع الصور')+'</h2>'+
@@ -541,22 +556,6 @@
     });
     scope.querySelectorAll('[data-gallery-sort]').forEach(select=>{
       select.onchange=()=>{state.gallerySortOrder=select.value==='oldest'?'oldest':'latest';render();};
-    });
-    scope.querySelectorAll('[data-gallery-open]').forEach(button=>{
-      button.onclick=()=>{
-        const card=button.closest('.gallery-pin');
-        const isMobileTouch=!!window.matchMedia&&window.matchMedia(
-          '(max-width: 760px) and (hover: none), (max-width: 760px) and (pointer: coarse)'
-        ).matches;
-        if(isMobileTouch&&card){
-          const alreadyVisible=card.classList.contains('gallery-actions-visible');
-          document.querySelectorAll('.gallery-pin.gallery-actions-visible').forEach(item=>{
-            item.classList.remove('gallery-actions-visible');
-          });
-          if(!alreadyVisible){card.classList.add('gallery-actions-visible');return;}
-        }
-        openGalleryImage(button.dataset.galleryOpen);
-      };
     });
     scope.querySelectorAll('[data-approve-gallery]').forEach(button=>{
       button.onclick=()=>window.moderateGallery?.(button.dataset.approveGallery,{approved:true});

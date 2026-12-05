@@ -15,6 +15,10 @@ on:
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
+      - 'scripts/social/messages-dom-v178.js'
+      - 'styles/gallery-pinterest-v1.css'
+      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
+      - 'qa/messages-dom.test.mjs'
       - 'scripts/professional-circle-ux-v1.js'
       - 'styles/app.css'
       - 'styles/ui-v14.css'
@@ -52,6 +56,10 @@ on:
       - 'scripts/articles-v27.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/gallery-pinterest-v1.js'
+      - 'scripts/social/messages-dom-v178.js'
+      - 'styles/gallery-pinterest-v1.css'
+      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
+      - 'qa/messages-dom.test.mjs'
       - 'scripts/professional-circle-ux-v1.js'
       - 'styles/app.css'
       - 'styles/ui-v14.css'
@@ -99,12 +107,14 @@ jobs:
           node --check scripts/articles-v27.js
           node --check scripts/06-image-editor.js
           node --check scripts/gallery-pinterest-v1.js
+          node --check scripts/social/messages-dom-v178.js
           node --check scripts/professional-circle-ux-v1.js
           node qa/professional-circle-ux-v1.test.mjs
           node --check qa/admin-comment-gallery-batch-circle.test.mjs
           node --check qa/circle-banner-upload.browser.test.mjs
           node qa/admin-comment-gallery-batch-circle.test.mjs
           node qa/gallery-pinterest.test.mjs
+          node qa/messages-dom.test.mjs
           node --check qa/i18n-formatters.test.mjs
           node --check qa/public-pages-ssr.test.mjs
           node qa/i18n-formatters.test.mjs
@@ -149,7 +159,7 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/public-pages-i18n-$RUN_ID-$ATTEMPT"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/scripts' '$stage/public' '$stage/styles'"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/scripts/social' '$stage/public' '$stage/styles'"
           for file in index.html ai.html robots.txt sitemap.xml llms.txt; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$file" "$target:$stage/"
           done
@@ -158,6 +168,9 @@ jobs:
           for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/messages-dom-v178.js "$target:$stage/scripts/social/messages-dom-v178.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/gallery-pinterest-v1.css "$target:$stage/styles/gallery-pinterest-v1.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$target:$stage/styles/neis-circle-voice-recorder-20261201-v4.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/styles/ui-v14.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
@@ -236,7 +249,10 @@ jobs:
                   cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
-                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-delegated-nav-v2')[2].decode('utf-8','replace')
+                  gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-gallery-lightbox-click-v1')[2].decode('utf-8','replace')
+                  gallery_css=get('/styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1')[2].decode('utf-8','replace')
+                  messages_dom=get('/scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1')[2].decode('utf-8','replace')
+                  voice_css=get('/styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1')[2].decode('utf-8','replace')
                   secondary=get('/scripts/secondary-data-v173.js?v=173.1-swr-cache')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
                   assert 'const previousBindV6=bindV6' in gallery
@@ -244,10 +260,17 @@ jobs:
                   assert 'aria-selected=' in gallery
                   assert "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery
                   assert 'navigateGalleryCategory(category)' in gallery
+                  assert 'function handleGalleryImageClick(event)' in gallery
+                  assert "document.addEventListener('click',handleGalleryImageClick,true)" in gallery
+                  assert '.gallery-pin-tools{opacity:1;pointer-events:auto}' in gallery_css
+                  assert 'function clearConversationEmptyState(flow)' in messages_dom
+                  assert messages_dom.count('clearConversationEmptyState(flow)')>=2
+                  assert ':is(#view,.circle-chat-fullscreen-shell) #circleChatFlow' in voice_css
+                  assert ':is(#view,.circle-chat-fullscreen-shell) .neis-circle-voice-player' in voice_css
                   assert 'window.NEISAppNavigation' in social
                   assert "version:'173.1'" in secondary
                   assert 'function requestRows(name,{background=false}={})' in secondary
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-filter-transparent-bright-buttons-v1')[2].decode('utf-8','replace')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   app_css=get('/styles/app.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
@@ -262,10 +285,13 @@ jobs:
                   assert 'circle-discovery-card[href]' in professional_css and 'margin-top: auto !important' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-dialog' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-footer' in professional_css
+                  assert '#neisIllustrationPicker .neis-avatar-filters' in professional_css
+                  assert 'background: transparent !important' in professional_css
+                  assert '--primary-button-ink: var(--accent-contrast, var(--on-accent, #fff))' in professional_css
                   assert '@media (min-width: 1101px)' in professional_css
                   assert 'grid-template-columns: minmax(0, 1fr) 330px' in professional_css
                   assert '--surface-border: rgba(' in professional_css
-                  assert '--primary-button-surface: color-mix' in professional_css
+                  assert '--primary-button-surface: var(--accent)' in professional_css
                   assert 'radial-gradient(ellipse at 84% 7%' in professional_css
                   assert 'grid-auto-rows: 1fr' in professional_css
                   assert 'flex: 0 0 136px' in professional_css

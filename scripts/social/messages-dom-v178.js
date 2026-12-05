@@ -8,6 +8,11 @@
       conversationIsVisible,dmThreadMarkup,messageBubble,circleMessageBubble,emptyState,t,bindV6,sortConversations
     }=deps||{};
 
+    function clearConversationEmptyState(flow){
+      const empty=flow?.querySelector?.('.empty');
+      empty?.remove?.();
+    }
+
     function activeMessages(){
       return (state?.liveMessages||[])
         .filter(message=>same(message.conversation_id,state?.activeConversationId)&&!message.deleted_at)
@@ -48,6 +53,7 @@
       const flow=document?.querySelector?.('#chatFlow');if(!flow)return false;
       const wasNearBottom=flow.scrollHeight-flow.scrollTop-flow.clientHeight<90;
       const messages=activeMessages();
+      if(messages.length)clearConversationEmptyState(flow);
       const inserted=insertedId?messages.find(item=>same(item.id,insertedId)):null;
       const existing=insertedId?flow.querySelector('[data-message-id="'+CSS.escape(String(insertedId))+'"]'):null;
 
@@ -82,6 +88,7 @@
       const active=(state.circleMessages||[])
         .filter(message=>same(message.circle_id,circleId)&&!message.deleted_at)
         .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      if(active.length)clearConversationEmptyState(flow);
       const inserted=newlyInserted?active.find(item=>same(item.id,id)):null;
       const existing=id!=null?flow.querySelector('[data-message-id="'+CSS.escape(String(id))+'"]'):null;
 

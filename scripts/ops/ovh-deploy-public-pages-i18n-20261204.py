@@ -28,7 +28,8 @@ COPY_FILES=(
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
- 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
+ 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
+ 'styles/gallery-pinterest-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
@@ -178,7 +179,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3' in home and
+      'styles/professional-circle-ux-v1.css?v=20261205-filter-transparent-bright-buttons-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -198,7 +199,9 @@ def _deploy():
       'margin-top: auto !important' in professional_css and 'line-clamp: 2' in professional_css,
       'CIRCLE_CARD_ALIGNMENT_MISSING')
  need('#neisIllustrationPicker .neis-avatar-dialog' in professional_css and
-      '#neisIllustrationPicker .neis-avatar-footer' in professional_css,
+      '#neisIllustrationPicker .neis-avatar-footer' in professional_css and
+      '#neisIllustrationPicker .neis-avatar-filters' in professional_css and
+      'background: transparent !important' in professional_css,
       'ILLUSTRATION_MODAL_SURFACE_MISSING')
  need('@media (min-width: 1101px)' in professional_css and
       'grid-template-columns: minmax(0, 1fr) 330px' in professional_css and
@@ -206,7 +209,8 @@ def _deploy():
       'HOME_DESKTOP_GRID_ALIGNMENT_MISSING')
  need('--surface-border: rgba(' in professional_css and
       '--surface-shadow: 0 10px 32px' in professional_css and
-      '--primary-button-surface: color-mix' in professional_css and
+      '--primary-button-surface: var(--accent)' in professional_css and
+      '--primary-button-ink: var(--accent-contrast, var(--on-accent, #fff))' in professional_css and
       'radial-gradient(ellipse at 84% 7%' in professional_css,
       'FLAGSHIP_THEME_SURFACES_MISSING')
  need('grid-auto-rows: 1fr' in professional_css and
@@ -223,6 +227,19 @@ def _deploy():
       "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery_js and
       'navigateGalleryCategory(category)' in gallery_js,
       'GALLERY_ART_TAB_BEHAVIOR_MISSING')
+ gallery_css=staged['styles/gallery-pinterest-v1.css'].read_text()
+ need('function handleGalleryImageClick(event)' in gallery_js and
+      "document.addEventListener('click',handleGalleryImageClick,true)" in gallery_js and
+      '.gallery-pin-tools{opacity:1;pointer-events:auto}' in gallery_css,
+      'GALLERY_FIRST_TAP_LIGHTBOX_MISSING')
+ message_dom=staged['scripts/social/messages-dom-v178.js'].read_text()
+ need('function clearConversationEmptyState(flow)' in message_dom and
+      message_dom.count('clearConversationEmptyState(flow)')>=2,
+      'CHAT_EMPTY_STATE_APPEND_GUARD_MISSING')
+ voice_css=staged['styles/neis-circle-voice-recorder-20261201-v4.css'].read_text()
+ need(':is(#view,.circle-chat-fullscreen-shell) #circleChatFlow' in voice_css and
+      ':is(#view,.circle-chat-fullscreen-shell) .neis-circle-voice-player' in voice_css,
+      'FULLSCREEN_CIRCLE_VOICE_LAYOUT_SCOPE_MISSING')
  need('const DISCOVER_PAGE_SIZE=24' in multi_school_js and
       'visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE)' in multi_school_js and
       'data-discover-load-more' in multi_school_js and
@@ -340,7 +357,10 @@ def _deploy():
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261204-theme-primary-avatars-v2',
                 'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
-                'scripts/gallery-pinterest-v1.js?v=20261205-art-tabs-delegated-nav-v2',
+                'scripts/gallery-pinterest-v1.js?v=20261205-gallery-lightbox-click-v1',
+                'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
+                'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1',
+                'styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1',
                 'scripts/secondary-data-v173.js?v=173.1-swr-cache',
                 'styles/app.css?v=20261204-theme-primary-avatars-v1',
                  'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1',
@@ -348,7 +368,7 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-flagship-focus-discover-v3',
+                'styles/professional-circle-ux-v1.css?v=20261205-filter-transparent-bright-buttons-v1',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)

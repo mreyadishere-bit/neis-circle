@@ -932,8 +932,8 @@ html[data-theme="dark"] {
   --surface-border: rgba(222, 239, 229, .11);
   --surface-shadow: 0 14px 38px rgba(0, 0, 0, .22);
   --focus-ring: color-mix(in srgb, var(--accent) 42%, transparent);
-  --primary-button-surface: color-mix(in srgb, var(--accent) 30%, var(--card));
-  --primary-button-ink: var(--ink);
+  --primary-button-surface: var(--accent);
+  --primary-button-ink: var(--accent-contrast, var(--on-accent, #fff));
 }
 html[data-theme="dark"][data-style-theme="classic"] {
   --paper: #111714; --card: #1a231f; --soft: #232d28;
@@ -1301,8 +1301,8 @@ html[data-theme="dark"][data-style-theme="custom"] {
   --muted: #aeb8be;
   --focus-ring: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent2: color-mix(in srgb, var(--accent) 12%, var(--card));
-  --primary-button-surface: color-mix(in srgb, var(--accent) 29%, var(--card));
-  --primary-button-ink: #f4f7f6;
+  --primary-button-surface: var(--accent);
+  --primary-button-ink: var(--accent-contrast, var(--on-accent, #fff));
 }
 #view > .hero .hero-main {
   background: radial-gradient(ellipse at 82% 8%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 46%), linear-gradient(136deg, #202725 0%, #18201f 100%);
@@ -1351,3 +1351,12 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
 .student-skeleton-lines { height:70px;border-radius:12px!important; }
 .student-skeleton-actions { width:82%;height:38px; }
 @media(prefers-reduced-motion:reduce){.student-skeleton-card span{animation:none}}
+
+
+/* Illustration filters sit directly on the neutral modal surface. */
+#neisIllustrationPicker .neis-avatar-filters,
+#neisIllustrationPicker .neis-avatar-categories {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}

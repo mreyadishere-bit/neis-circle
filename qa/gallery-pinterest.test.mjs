@@ -92,10 +92,10 @@ assert.match(css,/@media\(max-width:760px\)/,'Tablet layout breakpoint must exis
 assert.match(css,/@media\(max-width:480px\)/,'Mobile layout breakpoint must exist');
 assert.match(css,/\.gallery-pin img\{display:block;width:100%;height:auto/,'Gallery images must preserve intrinsic aspect ratio');
 assert.match(css,/\.gallery-pin-meta/,'Gallery metadata must remain compact beneath the image');
-assert.match(script,/gallery-actions-visible/,'Tapping a mobile Gallery image must reveal its own action buttons');
-assert.match(script,/isMobileTouch/,'Action reveal behavior must be limited to mobile touch devices');
-assert.ok(css.includes('.gallery-pin-tools{opacity:0;pointer-events:none}'),'Gallery action buttons must be hidden on mobile before tapping an image');
-assert.ok(css.includes('.gallery-pin.gallery-actions-visible .gallery-pin-tools{opacity:1;pointer-events:auto}'),'Gallery action buttons must appear only on the tapped mobile image');
+assert.match(script,/function handleGalleryImageClick\(event\)[\s\S]*?openGalleryImage\(id\)/,'Every Gallery image click must open the full preview through the delegated handler');
+assert.match(script,/document\.addEventListener\('click',handleGalleryImageClick,true\)/,'Gallery image clicks must use document-capture delegation');
+assert.doesNotMatch(script,/gallery-actions-visible|isMobileTouch/,'The first image tap must not be consumed by a reveal-first step');
+assert.match(css,/@media\s*\(max-width: 760px\)[\s\S]*?\.gallery-pin-tools\{opacity:1;pointer-events:auto\}/,'Mobile image actions must remain independently accessible');
 assert.match(navigationCss,/\.nav-btn\.active/,'Active desktop navigation must have an explicit theme override');
 assert.match(navigationCss,/background: var\(--accent\)/,'Active navigation must use the currently selected accent');
 assert.match(navigationCss,/fill: none/,'Active navigation icons must preserve outline geometry');
@@ -123,37 +123,97 @@ assert.match(deployScript,/pg_restore/,'Owner deletion migration deployment must
     {dataset:{galleryCategory:'photograph'},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}},
     {dataset:{galleryCategory:'art'},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}}
   ];
-  const documentMock={
-    documentElement:{dir:'ltr'},
-    addEventListener(type,handler,capture){listeners[type]={handler,capture}},
+  let documentMock;
+  const body={
+    children:[],classList:{add(){},remove(){}},
+    appendChild(node){node.parentNode=this;node.isConnected=true;this.children.push(node);return node}
+  };
+  const part=tag=>({
+    tagName:tag,dataset:{},attributes:{},style:{},disabled:false,hidden:false,
+    setAttribute(name,value){this.attributes[name]=String(value)},
+    focus(){documentMock.activeElement=this},addEventListener(){}
+  });
+  function element(tag){
+    const node={
+      tagName:tag,dataset:{},attributes:{},style:{},parts:{},children:[],isConnected:false,
+      setAttribute(name,value){this.attributes[name]=String(value)},
+      addEventListener(){},querySelector(selector){return this.parts[selector]||null},
+      focus(){documentMock.activeElement=this},
+      remove(){this.isConnected=false;if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(x=>x!==this)}
+    };
+    Object.defineProperty(node,'innerHTML',{
+      set(value){
+        this._innerHTML=value;
+        this.parts={
+          '[data-gallery-image]':part('img'),
+          '[data-gallery-counter]':part('div'),
+          '[data-gallery-prev]':part('button'),
+          '[data-gallery-next]':part('button'),
+          '[data-gallery-viewer-close]':part('button'),
+          '[data-delete-gallery-modal]':part('button')
+        };
+      },
+      get(){return this._innerHTML||''}
+    });
+    return node;
+  }
+  documentMock={
+    documentElement:{dir:'ltr'},body,activeElement:null,
+    addEventListener(type,handler,capture){(listeners[type]||(listeners[type]=[])).push({handler,capture})},
+    removeEventListener(){},
+    createElement(tag){return element(tag)},
     querySelectorAll(selector){return selector==='[data-gallery-category]'?tabs:[]},
     querySelector(selector){return selector.includes('"art"')?tabs[1]:tabs[0]}
   };
   const windowMock={
-    __neisPinterestGalleryV1:false,
-    NEISAppNavigation:{navigate(path){routes.push(path)}},
-    requestAnimationFrame(callback){callback()}
+    __neisPinterestGalleryV1:false,__neisGalleryImageClickEventsV1:false,
+    NEISAppNavigation:{navigate(path){routes.push(path)}},requestAnimationFrame(callback){callback()}
+  };
+  const state={
+    galleryCategory:'photograph',galleryUploaderFilter:'everyone',gallerySortOrder:'latest',
+    gallery:[
+      {id:'photo1',category:'photograph',image_url:'https://example.test/photo.jpg',approved:true,created_at:'2026-12-01T10:00:00Z'},
+      {id:'art1',category:'art',image_url:'https://example.test/art.jpg',approved:true,created_at:'2026-12-02T10:00:00Z'}
+    ]
   };
   const context={
-    window:windowMock,document:documentMock,state:{},console,
-    bindDynamic(){},bindV6(){},render(){routes.push('render')},
-    URL,Intl,Date,Array,Math,Number,String,Boolean,Set,Map,Promise
+    window:windowMock,document:documentMock,state,console,authUser:null,
+    bindDynamic(){},bindV6(){},render(){routes.push('render')},t:en=>en,isMine(){return false},
+    Image:function(){this.src=''},URL,Intl,Date,Array,Math,Number,String,Boolean,Set,Map,Promise
   };
   vm.runInNewContext(script,context,{filename:'gallery-pinterest-behavior.js'});
-  assert.equal(listeners.click?.capture,true,'Gallery click handler must be delegated at document capture');
-  const artButton={
-    dataset:{galleryCategory:'art'},
-    closest(selector){return selector==='[data-gallery-category]'?this:null}
-  };
+  const categoryClick=(listeners.click||[]).find(x=>x.handler.name==='handleGalleryCategoryClick');
+  const imageClick=(listeners.click||[]).find(x=>x.handler.name==='handleGalleryImageClick');
+  const keydown=(listeners.keydown||[]).find(x=>x.handler.name==='handleGalleryCategoryKeydown');
+  assert.equal(categoryClick?.capture,true);
+  assert.equal(imageClick?.capture,true);
+  const artTab={dataset:{galleryCategory:'art'},closest(selector){return selector==='[data-gallery-category]'?this:null}};
   let prevented=0;
-  listeners.click.handler({target:artButton,preventDefault(){prevented++}});
-  assert.equal(prevented,1,'The delegated click handler must consume the tab click');
-  assert.equal(context.state.galleryCategory,'art','The click must activate the Art category');
-  assert.deepEqual(routes,['gallery/art'],'The click must navigate through the app router bridge');
+  categoryClick.handler({target:artTab,preventDefault(){prevented++}});
+  assert.equal(prevented,1);
+  assert.equal(state.galleryCategory,'art');
+  assert.deepEqual(routes,['gallery/art']);
+  keydown.handler({target:tabs[0],key:'ArrowRight',preventDefault(){prevented++}});
+  assert.equal(state.galleryCategory,'art');
+  assert.deepEqual(routes,['gallery/art','gallery/art']);
 
-  listeners.keydown.handler({target:tabs[0],key:'ArrowRight',preventDefault(){prevented++}});
-  assert.equal(context.state.galleryCategory,'art','Arrow navigation must select the next category');
-  assert.deepEqual(routes,['gallery/art','gallery/art'],'Keyboard activation must use the same router bridge');
+  const imageButton={dataset:{galleryOpen:'photo1'}};
+  const imageTarget={closest(selector){return selector==='[data-gallery-open]'?imageButton:null}};
+  const clickImage=id=>{
+    imageButton.dataset.galleryOpen=id;
+    let defaultPrevented=0,stopped=0;
+    imageClick.handler({target:imageTarget,preventDefault(){defaultPrevented++},stopPropagation(){stopped++}});
+    assert.equal(defaultPrevented,1);
+    assert.equal(stopped,1);
+  };
+  state.galleryCategory='photograph';
+  clickImage('photo1');
+  assert.equal(body.children.length,1,'Photograph opens its viewer on the first click');
+  assert.equal(body.children[0].querySelector('[data-gallery-image]').src,'https://example.test/photo.jpg');
+  state.galleryCategory='art';
+  clickImage('art1');
+  assert.equal(body.children.length,1,'Art replaces the current viewer');
+  assert.equal(body.children[0].querySelector('[data-gallery-image]').src,'https://example.test/art.jpg');
 }
 
 console.log('Gallery Pinterest checks passed.');

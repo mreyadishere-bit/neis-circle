@@ -12,17 +12,6 @@ on:
       - 'scripts/ops/ovh-deploy-gallery-visual-v2.py'
       - 'supabase/migrations/20261128171000_owner_gallery_delete.sql'
       - '.github/workflows/ovh-gallery-visual-v2.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'scripts/gallery-pinterest-v1.js'
-      - 'styles/gallery-pinterest-v1.css'
-      - 'styles/navigation-accent-v1.css'
-      - 'qa/gallery-pinterest.test.mjs'
-      - 'scripts/ops/ovh-deploy-gallery-visual-v2.py'
-      - 'supabase/migrations/20261128171000_owner_gallery_delete.sql'
-      - '.github/workflows/ovh-gallery-visual-v2.yml'
   workflow_dispatch:
 permissions:
   contents: read
