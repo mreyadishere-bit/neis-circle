@@ -255,6 +255,7 @@ def _deploy():
  need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
  need("function bindV6(root=document){" in social_js and
       "if(typeof bindMobileKeyboardNavigation==='function')bindMobileKeyboardNavigation()" in social_js and
+      "$('[data-nav]').forEach" in social_js and "$('[data-nav]').forEach" not in social_js and
       "catch(error){console.warn('[NEIS optional mobile keyboard navigation]',error)}" in social_js and
       "'[data-circle-tab]'" in social_js and "'[data-connection-tab]'" in social_js,
       'SHARED_INTERACTION_BINDER_GUARD_MISSING')
@@ -417,7 +418,7 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-general-circle-enrollment-v6',
-                'scripts/05-social.js?v=20261205-resilient-page-interaction-bindings-v2',
+                'scripts/05-social.js?v=20261205-resilient-page-interaction-bindings-v3',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/featured-articles-v160.js?v=20261104-home-best-removed',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
