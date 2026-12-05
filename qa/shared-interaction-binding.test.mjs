@@ -57,11 +57,13 @@ assert.ok(renderStart>=0&&renderEnd>renderStart,'custom renderer must remain pre
 const renderBlock=social.slice(renderStart,renderEnd);
 assert.ok(renderBlock.includes('try{bindV6()}catch(error)'),
   'A shared page-binding failure must not interrupt the rest of custom rendering.');
-assert.ok(renderBlock.includes("$('[data-nav]').forEach("),
+assert.ok(renderBlock.includes("$$('[data-nav]').forEach("),
   'Custom pages must iterate all navigation controls with querySelectorAll.');
+assert.doesNotMatch(renderBlock,/(?:^|\n)\s*\$\('\[data-nav\]/m,
+  'A single querySelector result must never be treated as the navigation collection.');
 assert.ok(!renderBlock.includes("$('[data-nav]').forEach("),
   'A single querySelector result must never be treated as a list of navigation controls.');
-assert.ok(renderBlock.indexOf("$('[data-nav]').forEach(")<renderBlock.indexOf('try{bindV6()}catch(error)'),
+assert.ok(renderBlock.indexOf("$$('[data-nav]').forEach(")<renderBlock.indexOf('try{bindV6()}catch(error)'),
   'All navigation controls must update before the shared page binder runs.');
 assert.ok(renderBlock.includes("if(state.view==='articles'){")&&
           renderBlock.includes("try{bindEssentialArticleControls(document)}"),
