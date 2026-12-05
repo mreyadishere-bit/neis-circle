@@ -41,6 +41,8 @@ assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>x[1]), ['htt
 assert.ok(deploy.includes('def patch_about_caddy_routes(config):') && deploy.includes('for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")') && deploy.includes('respond 404'), 'The OVH deployer must return 404 for hidden public pages and the old homepage illustration.');
 assert.ok(deploy.includes('(tmp/"assets/share-link/home-boys-original.jpg").unlink(missing_ok=True)'), 'The Multi-School deployer must remove the old homepage illustration from the published release.');
 assert.ok(deploy.includes('validate_public_sitemap') && deploy.includes('validate_about_document') && deploy.includes('HIDDEN_PUBLIC_FILE_PRESENT'), 'The deployer must validate the private source copy and keep the public page files removed.');
+assert.ok(deploy.includes('styles/professional-circle-ux-v1.css') && deploy.includes('CIRCLE_COVER_CSS_STAGE_CONTRACT_FAILED') && deploy.includes('shutil.copy2(STAGE/"styles/professional-circle-ux-v1.css",tmp/"styles/professional-circle-ux-v1.css")'), 'The atomic release must stage, validate, and publish the Circle 16:9 cover stylesheet.');
+assert.ok(wf.includes("'styles/professional-circle-ux-v1.css'") && wf.includes('circle_css=response.read().decode("utf8","replace")'), 'The deploy workflow must stage and verify the live Circle cover stylesheet.');
 assert.ok(liveVerifier.includes('route must return 404') && liveVerifier.includes('get("/sitemap.xml")'), 'The live verifier must check hidden routes and the reduced sitemap.');
 const htmlHead = index.slice(index.indexOf('<head>'), index.indexOf('</head>'));
 assert.match(htmlHead, /<title>NEIS Circle<\/title>/);

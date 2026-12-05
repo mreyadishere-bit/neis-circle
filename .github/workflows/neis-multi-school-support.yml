@@ -6,6 +6,7 @@ on:
       - 'scripts/multi-school-v1.js'
       - 'scripts/05-social.js'
       - 'scripts/06-image-editor.js'
+      - 'styles/professional-circle-ux-v1.css'
       - 'scripts/image-compression-v1.js'
       - 'scripts/admin-members-directory-v1.js'
       - 'qa/circle-voice-messages.browser.test.mjs'
@@ -112,7 +113,8 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/06-image-editor.js scripts/image-compression-v1.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android' '$stage/styles'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/styles/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/indexnow-key.txt "$target:$stage/public/indexnow-key.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes mobile/android/latest.json "$target:$stage/mobile/android/latest.json"
@@ -179,6 +181,7 @@ jobs:
 
           assert "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" in html
           assert "scripts/05-social.js?v=20261205-circle-profile-pins-v1" in html
+          assert "styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261205-discover-paginated-v5",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
@@ -189,6 +192,10 @@ jobs:
           with urllib.request.urlopen(base+"/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",timeout=15) as response:
               cropper_js=response.read().decode("utf8","replace")
               assert response.status==200 and "image_decode_timeout" in cropper_js and "encodeTimer" in cropper_js
+          with urllib.request.urlopen(base+"/styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1",timeout=15) as response:
+              circle_css=response.read().decode("utf8","replace")
+              assert response.status==200 and "#view .circle-card-banner" in circle_css
+              assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css
           with urllib.request.urlopen(base+"/scripts/image-compression-v1.js?v=20261205-site-image-compression-v1",timeout=15) as response:
               compression_js=response.read().decode("utf8","replace")
               assert response.status==200 and "window.compressImage=compressImage" in compression_js

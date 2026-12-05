@@ -63,7 +63,7 @@ def validate_public_metadata(document):
 
 def validate_llms_document(content):
     required=[
-      "NEIS Circle is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS).",
+      "NEIS Circle Egypt is an independent, student-built online community platform for students of Nile Egyptian International Schools (NEIS) in Egypt.",
       "Creator: NEIS Circle Student Team.",
       "NEIS Circle was created and developed collectively by a student team from the NEIS community as an independent student project.",
       "NEIS Circle is an independent, student-led project built for the student community of Nile Egyptian International Schools (NEIS).",
@@ -245,7 +245,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","admin-members-directory-v1.js","05-social.js","06-image-editor.js","image-compression-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","styles/professional-circle-ux-v1.css","admin-members-directory-v1.js","05-social.js","06-image-editor.js","image-compression-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -253,11 +253,13 @@ def main():
     staged_auth=(STAGE/"03-auth-i18n.js").read_text()
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
-    if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in html or "scripts/05-social.js?v=20261205-circle-profile-pins-v1" not in html or "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1" not in html or "scripts/image-compression-v1.js?v=20261205-site-image-compression-v1" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" not in html or "scripts/05-social.js?v=20261205-circle-profile-pins-v1" not in html or "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1" not in html or "scripts/image-compression-v1.js?v=20261205-site-image-compression-v1" not in html or "styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
     compression_source=(STAGE/"image-compression-v1.js").read_text()
     cropper_source=(STAGE/"06-image-editor.js").read_text()
+    circle_cover_css=(STAGE/"styles/professional-circle-ux-v1.css").read_text()
     if "window.compressImage=compressImage" not in compression_source or "installUploadBridge('uploadMedia','')" not in compression_source or "installUploadBridge('uploadRecord',null)" not in compression_source: raise RuntimeError("IMAGE_COMPRESSION_STAGE_CONTRACT_FAILED")
     if "image_decode_timeout" not in cropper_source or "encodeTimer" not in cropper_source: raise RuntimeError("CROPPER_TIMEOUT_STAGE_CONTRACT_FAILED")
+    if "#view .circle-card-banner" not in circle_cover_css or "aspect-ratio:16 / 9!important" not in circle_cover_css or "object-fit:cover" not in circle_cover_css: raise RuntimeError("CIRCLE_COVER_CSS_STAGE_CONTRACT_FAILED")
     staged_about=(STAGE/"about.html").read_text()
     validate_about_document(staged_about)
     staged_sitemap=(STAGE/"sitemap.xml").read_text()
@@ -366,6 +368,8 @@ def main():
     shutil.copy2(STAGE/"image-compression-v1.js",tmp/"scripts/image-compression-v1.js")
     shutil.copy2(STAGE/"admin-members-directory-v1.js",tmp/"scripts/admin-members-directory-v1.js")
     shutil.copy2(STAGE/"neis-circle-voice-recorder-20261201-v4.css",tmp/"styles/neis-circle-voice-recorder-20261201-v4.css")
+    (tmp/"styles").mkdir(parents=True,exist_ok=True)
+    shutil.copy2(STAGE/"styles/professional-circle-ux-v1.css",tmp/"styles/professional-circle-ux-v1.css")
     shutil.copy2(STAGE/"desktop-hover-rail-v1.js",tmp/"scripts/desktop-hover-rail-v1.js")
     auth_path=tmp/"scripts/03-auth-i18n.js"
     auth_source=auth_path.read_text()
