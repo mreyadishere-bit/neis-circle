@@ -1,0 +1,114 @@
+name: OVH Admin Control Room Upgrade
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261205103000_admin_control_room_metrics.sql'
+      - 'scripts/ops/ovh-admin-control-room-dryrun.py'
+      - 'scripts/ops/ovh-admin-control-room-apply.py'
+      - 'scripts/admin-control-room-v1.js'
+      - 'scripts/main-admin-roles-v1.js'
+      - 'scripts/main-admin-auth-studio-v5.js'
+      - 'scripts/main-admin-db-storage-v1.js'
+      - 'scripts/server-usage-admin-v1.js'
+      - 'qa/admin-control-room.test.mjs'
+      - '.github/workflows/ovh-admin-control-room-upgrade.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ovh-frontend-caddy-release
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Admin Control Room assets and database security contract
+        run: |
+          set -euo pipefail
+          node --check scripts/admin-control-room-v1.js
+          node --check scripts/main-admin-roles-v1.js
+          node --check scripts/main-admin-auth-studio-v5.js
+          node --check scripts/main-admin-db-storage-v1.js
+          node --check scripts/server-usage-admin-v1.js
+          python3 -m py_compile scripts/ops/ovh-admin-control-room-dryrun.py scripts/ops/ovh-admin-control-room-apply.py
+          node qa/admin-control-room.test.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          sql=Path('supabase/migrations/20261205103000_admin_control_room_metrics.sql').read_text()
+          for term in ('snapshot_date date primary key','on conflict(snapshot_date) do update',
+                       'count(*)::bigint from %I.%I','pg_database_size(current_database())',
+                       "o.metadata->>'size'","cron.schedule(","'15 0 * * *'",
+                       'public.main_admin_control_room_metrics()',
+                       'public.neis_admin_is_owner()',
+                       'revoke all on public.neis_admin_daily_metrics from public, anon, authenticated'):
+              assert term in sql,term
+          print('ADMIN_CONTROL_ROOM_WORKFLOW_CONTRACT=PASS')
+          PY
+  dryrun:
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Stage SQL and run rollback-only live OVH validation
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage=/home/ubuntu/neis-backups/admin-control-room
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-admin-control-room-dryrun.py "$target:$stage/dryrun.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < scripts/ops/ovh-admin-control-room-dryrun.py
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: dryrun
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Apply additive daily metrics migration and verify owner permissions
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage=/home/ubuntu/neis-backups/admin-control-room
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-admin-control-room-apply.py "$target:$stage/apply.py"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < scripts/ops/ovh-admin-control-room-apply.py
