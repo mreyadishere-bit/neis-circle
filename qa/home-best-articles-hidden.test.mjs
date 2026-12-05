@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const social=fs.readFileSync('scripts/05-social.js','utf8');
-assert.match(social,/if\(state\.view==='articles'&&typeof bindDynamic==='function'\)bindDynamic\(\)/,
-  'The custom Articles renderer must call the page binder after rendering');
+assert.match(social,/if\(state\.view==='articles'\)\{\s*try\{if\(typeof bindDynamic==='function'\)bindDynamic\(\)\}/,
+  'The custom Articles renderer must isolate its page binder after rendering.');
+assert.match(social,/try\{bindEssentialArticleControls\(document\)\}/,
+  'Articles must have an independent essential-control binding pass if another binder fails.');
 
 // Regression: remove the Home Best Articles showcase ONLY, not the Articles
 // library, featured filters, editor, bookmarking or saved article state.
