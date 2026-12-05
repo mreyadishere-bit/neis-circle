@@ -2565,7 +2565,7 @@ async function handleCircleBannerFileSelection(input,file){
       throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
     // The cropper stays open while the user adjusts the image; its own
     // decode/encode operations have bounded timeouts without timing out the user.
-    const result=await editor.editFile(file,16/9,null);
+    const result=await editor.editFile(file,16/9,null,{outputFormat:'webp'});
     if(!result?.file)return;
     await saveCircleBannerFromCroppedFile(result.file,circleId,input);
   }catch(error){
@@ -2953,7 +2953,7 @@ if(coverInput)coverInput.onchange=async()=>{
   try{
     const imageEditor=window.NEISImageEditor;
     if(typeof imageEditor?.editFile!=='function')throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
-    const result=await imageEditor.editFile(file,16/9,null);
+    const result=await imageEditor.editFile(file,16/9,null,{outputFormat:'webp'});
     if(!result?.file)return;
     croppedCoverFile=result.file;
     coverPreviewUrl=URL.createObjectURL(result.file);
