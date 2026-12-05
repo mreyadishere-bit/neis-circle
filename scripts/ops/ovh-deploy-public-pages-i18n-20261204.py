@@ -239,8 +239,9 @@ def _deploy():
  social_js=staged['scripts/05-social.js'].read_text()
  secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
  multi_school_js=staged['scripts/multi-school-v1.js'].read_text()
- need('const previousBindV6=bindV6' in gallery_js and
-      'bindGalleryControls(root)' in gallery_js and
+ need('bindControls:bindGalleryControls' in gallery_js and
+      'bindGalleryControls(document)' in gallery_js and
+      'window.NEISGalleryPinterest?.bindControls?.(root)' in social_js and
       'aria-selected=' in gallery_js and
       "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery_js and
       'navigateGalleryCategory(category)' in gallery_js,
