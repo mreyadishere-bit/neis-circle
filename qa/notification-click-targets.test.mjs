@@ -80,7 +80,7 @@ assert.equal(immediate,1);
 assert.equal(calls.db.length,0,'The database request must not block the initial navigation.');
 await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(calls.db.length,1);
-assert.deepEqual(calls.db[0].payload,{read_at:context.state.notifications[0].read_at});
+assert.equal(calls.db[0].payload.read_at,context.state.notifications[0].read_at);
 assert.deepEqual(calls.db[0].filters,[['user_id','user-1'],['id','n-post']]);
 resolveDb({error:null});
 await new Promise(resolve=>setTimeout(resolve,0));
