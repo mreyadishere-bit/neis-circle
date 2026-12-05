@@ -904,7 +904,9 @@ for (const token of [
   ".eq('following_id',id).eq('status','accepted')",
   ".eq('follower_id',id).eq('status','accepted')",
   ".eq('author_id',id).is('circle_id',null)",
-  "const followers=stats?stats.followers:'…'",
+  "own?sb.from('follows')",
+  "const followers=own?(stats?stats.followers:'…'):null",
+  "const following=own?(stats?stats.following:'…'):null",
   "refreshProfileStats(state.activeProfileId,{force:true})"
 ]) {
   if (!profileStatsSource.includes(token)) failures.push('Accurate profile stats contract is missing: ' + token);
