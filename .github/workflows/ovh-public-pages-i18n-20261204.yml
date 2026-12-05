@@ -43,6 +43,15 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'scripts/main-admin-roles-v1.js'
+      - 'scripts/main-admin-auth-studio-v5.js'
+      - 'scripts/server-usage-admin-v1.js'
+      - 'scripts/main-admin-db-storage-v1.js'
+      - 'scripts/admin-control-room-v1.js'
+      - 'styles/admin-control-room-v1.css'
+      - 'qa/admin-control-room.test.mjs'
+      - 'qa/auth-studio-block-state.test.mjs'
+      - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
       - 'scripts/multi-school-v1.js'
