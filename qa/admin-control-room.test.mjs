@@ -77,5 +77,5 @@ assert.match(room,/return exact\|\|\(history\.length>1\?history\[0\]:null\)/);
 assert.match(room,/\(isOwner\(\)\?'<div id="acrTechnical"/);
 assert.match(usageUi,/authUser\?\.id===OWNER_ID/);
 assert.ok(index.includes('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v2'));
-assert.ok(index.includes('scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v3'));
+assert.ok(index.includes('scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v4'));
 console.log('ADMIN_CONTROL_ROOM_METRICS_AND_ACCESS=PASS');
