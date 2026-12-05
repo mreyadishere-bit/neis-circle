@@ -8,7 +8,7 @@ html[data-theme="light"][data-style-theme="minimal"] {
   --line: rgba(0, 0, 0, 0.07) !important;
   --surface-border: rgba(0, 0, 0, 0.07) !important;
   --surface-shadow: 0 10px 30px rgba(9, 9, 11, 0.035) !important;
-  --ink: #09090B !important;
+  --ink: #27272A !important;
   --muted: #71717A !important;
   --accent: #111113 !important;
   --accent2: #F4F4F5 !important;
@@ -172,4 +172,37 @@ html[data-theme="dark"] .tt-event.is-now {
 html[data-theme="dark"] .tt-event::before {
   background: none !important;
   opacity: 0 !important;
+}
+
+
+/* Minimal editorial typography and the requested hover/focus border step. */
+html[data-theme="light"][data-style-theme="minimal"] body { color: #27272A !important; }
+html[data-theme="light"][data-style-theme="minimal"] :is(h1, h2, h3, h4, .section-head h2, .page-title h1) {
+  color: #09090B !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] body { color: #D4D4D8 !important; }
+html[data-theme="dark"][data-style-theme="minimal"] :is(h1, h2, h3, h4, .section-head h2, .page-title h1) {
+  color: #FAFAFA !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] :is(
+  .side-card, .module-card, .profile-card, .post, .post-card, .article-card,
+  .composer-bar, .pulse, .profile-meter, .modal, .messages, .circle-header-card,
+  .field input, .field textarea, .field select, .search, .chat-form
+):is(:hover, :focus-within) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] :is(
+  .avatar, .mini-avatar, .circle-card-owner-avatar .circle-card-owner-initials,
+  .main-admin-avatar, .article-share-avatar, .amd-avatar,
+  .livekit-person-avatar, .livekit-preview-avatar,
+  .neis-connect-avatar, .neis-invite-avatar, .st-avatar
+):not(:has(img)) {
+  box-shadow: none !important;
+}
+/* Keep the secondary hero action translucent against the carbon banner. */
+html[data-style-theme="minimal"] #view > .hero .hero-main :is(.secondary, button.secondary, a.secondary) {
+  color: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: none !important;
 }
