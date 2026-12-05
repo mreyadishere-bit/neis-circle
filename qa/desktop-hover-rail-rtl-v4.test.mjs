@@ -30,7 +30,7 @@ const baseCSS=':root{--card:#fff;--ink:#182820;--accent:#08784a;--muted:#6a7470;
  '@media(max-width:760px){.rail{display:none}.top,.stage{margin:0}}';
 const html='<!doctype html><html><head><style>'+baseCSS+'</style></head><body>'+
  '<header class="top">NEIS Circle</header><aside class="rail"><button class="logo" data-nav="home">NC</button><nav class="rail-nav">'+
- seed+'</nav></aside><main class="stage">NEIS Circle</main></body></html>';
+ seed+'</nav></aside><main class="stage"><div id="view">NEIS Circle</div></main></body></html>';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1366,height:900}});
 try{
@@ -107,7 +107,7 @@ try{
  console.log('SIDEBAR_REVERSE_ANIMATION=PASS');
 
  await page.evaluate(()=>{
-   const view=document.createElement('div');view.id='view';document.querySelector('.stage').append(view);
+   const view=document.querySelector('#view');
    window.state={view:'study',lang:'en'};
    view.innerHTML='<div class="gallery-category-switch"></div>';
    history.replaceState(null,'','#/gallery');
