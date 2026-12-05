@@ -1,14 +1,14 @@
 /* Targeted discussion emoji overflow and profile initials avatar repair. */
 #replyEmojiPopover.neis-discussion-emoji-popover {
   position: fixed !important;
-  inset: auto !important;
+  inset: auto;
   display: block !important;
   grid-template-columns: none !important;
   gap: 0 !important;
   box-sizing: border-box !important;
   width: min(320px, calc(100vw - 24px)) !important;
   max-width: calc(100vw - 24px) !important;
-  max-height: min(360px, calc(100dvh - 32px)) !important;
+  max-height: min(360px, calc(100dvh - 32px));
   padding: 10px !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
