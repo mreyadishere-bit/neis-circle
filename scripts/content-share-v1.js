@@ -20,12 +20,19 @@
 
   function circleRows(query){
     query=query||''; const me=authUser&&authUser.id;
-    const joined=new Set((state.circleMembers||[]).filter(m=>eq(m.user_id,me)&&m.status==='active').map(m=>String(m.circle_id)));
+    const memberships=(state.circleMembers||[]).filter(m=>eq(m.user_id,me)&&m.status==='active');
+    const joined=new Set(memberships.map(m=>String(m.circle_id)));
     (state.circleRows||[]).forEach(c=>{if(eq(c.owner_id,me))joined.add(String(c.id));});
     const q=String(query).trim().toLocaleLowerCase(state.lang==='ar'?'ar':'en');
     return (state.circleRows||[]).filter(c=>joined.has(String(c.id)))
       .filter(c=>!q||[c.name,c.description,c.category].some(v=>String(v||'').toLocaleLowerCase(state.lang==='ar'?'ar':'en').includes(q)))
-      .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),state.lang==='ar'?'ar':'en'));
+      .sort((a,b)=>{
+        const am=memberships.find(m=>String(m.circle_id)===String(a.id));
+        const bm=memberships.find(m=>String(m.circle_id)===String(b.id));
+        return Number(!!bm?.is_pinned)-Number(!!am?.is_pinned)||
+          (Date.parse(bm?.pinned_at||bm?.joined_at||0)||0)-(Date.parse(am?.pinned_at||am?.joined_at||0)||0)||
+          String(a.name||'').localeCompare(String(b.name||''),state.lang==='ar'?'ar':'en');
+      });
   }
 
   function personRow(person,selected){

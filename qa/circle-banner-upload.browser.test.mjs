@@ -35,7 +35,7 @@ try{
     context.fillStyle='#f3c96b';context.fillRect(5,5,22,10);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     const file=new File([blob],'circle-banner.png',{type:'image/png'});
-    window.__editPromise=window.NEISImageEditor.editFile(file,'natural',null).then(result=>{
+    window.__editPromise=window.NEISImageEditor.editFile(file,16/9,null,{outputFormat:'webp'}).then(result=>{
       window.__editResult=result;
       return result;
     });
@@ -43,15 +43,25 @@ try{
   await page.locator('.neis-crop-dialog').waitFor({state:'visible',timeout:5000});
   await page.locator('[data-neis-apply]').click();
   await page.waitForFunction(()=>!!window.__editResult?.file,{timeout:5000});
-  const result=await page.evaluate(()=>({
+  const result=await page.evaluate(async()=>({
     optimizerWasMissing:window.__optimizerWasMissing,
     name:window.__editResult.file.name,
     type:window.__editResult.file.type,
-    size:window.__editResult.file.size
+    size:window.__editResult.file.size,
+    aspect:window.__editResult.state.aspect,
+    dimensions:await new Promise(resolve=>{
+      const image=new Image();
+      const url=URL.createObjectURL(window.__editResult.file);
+      image.onload=()=>{URL.revokeObjectURL(url);resolve({width:image.naturalWidth,height:image.naturalHeight})};
+      image.onerror=()=>{URL.revokeObjectURL(url);resolve({width:0,height:0})};
+      image.src=url;
+    })
   }));
   assert.equal(result.optimizerWasMissing,true);
-  assert.match(result.name,/-cropped\.png$/);
-  assert.equal(result.type,'image/png');
+  assert.match(result.name,/-cropped\.(webp|jpg)$/);
+  assert.ok(['image/webp','image/jpeg'].includes(result.type),'cropper must export WebP or JPEG');
+  assert.equal(result.aspect,16/9);
+  assert.deepEqual(result.dimensions,{width:1600,height:900});
   assert.ok(result.size>0,'cropper must return a non-empty edited File');
   console.log('CIRCLE_BANNER_CROPPER_FILE_API=PASS');
   // Cancel must resolve the editor and release its global busy lock so the

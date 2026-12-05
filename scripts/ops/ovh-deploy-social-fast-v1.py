@@ -8,9 +8,18 @@ OVERLAY=ROOT/'docker-compose.frontend-public.yml'
 FILES={'neis-play-v1.js':'scripts/neis-play-v1.js','neis-play-v1.css':'styles/neis-play-v1.css'}
 SOCIAL='scripts/05-social.js'
 HOME_CTA_OLD = """<div style="display:flex;gap:8px;margin-top:20px"><button class="primary" data-nav="circles">${t('Explore Circles','استكشف المجتمعات')}</button><button class="secondary" data-nav="connections">${t('Your connections','علاقاتك')}</button></div>"""
+HOME_CTA_CURRENT_MARKER = 'class="hero-actions home-hero-actions"'
 HOME_CTA_NEW = """<div class="hero-actions" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px"><button class="primary" data-nav="circles">${t('Explore Circles','استكشف المجتمعات')}</button><a class="secondary hero-whatsapp-cta" href="https://chat.whatsapp.com/D1ElFXDnNebKCjVu640DTb" target="_blank" rel="noopener noreferrer" aria-label="Join our WhatsApp Community" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;white-space:nowrap;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="display:block;flex:0 0 20px"><path fill="#25D366" d="M20.52 3.48A11.82 11.82 0 0 0 3.48 20.52L2 22l4.03-1.07a11.82 11.82 0 1 0 14.49-17.45Z"/><path fill="#ffffff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.198-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.273.297-1.04 1.016-1.04 2.479s1.065 2.875 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.693.626.711.226 1.358.194 1.87.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.999-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.002-5.45 4.437-9.884 9.893-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.438 9.884-9.891 9.884"/></svg><span>Join our WhatsApp Community</span></a></div>"""
 DOCKER=['sudo','-n','/usr/bin/docker']
 COMPOSE=DOCKER+['compose']+[x for file in ('docker-compose.yml','docker-compose.security.yml','docker-compose.caddy.yml','docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml') for x in ('-f',file)]
+def has_home_cta(source):
+ old=source.count(HOME_CTA_OLD)==1
+ new=source.count(HOME_CTA_NEW)==1
+ current=(source.count(HOME_CTA_CURRENT_MARKER)==1 and
+          source.count('hero-whatsapp-cta')>=1 and
+          source.count('neis-home-appy-link')>=1)
+ return old or new or current
+
 def check(ok,msg):
  if not ok:raise RuntimeError(msg)
 def call(args,timeout=100,require=True):
@@ -32,13 +41,19 @@ def main():
  check('neis-hub-intro' in js and 'neis-game-grid' in js and 'sendInvitation(kind,id)' in js,'HUB_SOURCE_INCOMPLETE')
  check('.neis-game-card' in css and '.neis-hub-discover-grid' in css and '#view .neis-invite-list{max-height:' in css,'HUB_CSS_INCOMPLETE')
  check('async function loadCirclesFast(force=false)' in social and 'circlesFastLoadedAt' in social,'CIRCLE_FAST_LOADER_MISSING')
- check(social.count(HOME_CTA_NEW)==1 and HOME_CTA_OLD not in social,'HOME_WHATSAPP_CTA_SOURCE_INVALID')
+ check(has_home_cta(social) and HOME_CTA_OLD not in social,'HOME_WHATSAPP_CTA_SOURCE_INVALID')
  check('if(S.open&&!root()){S.open=false' in js,'PLAY_NAVIGATION_GUARD_MISSING')
  call(['node','--check',str(STAGE/'neis-play-v1.js')],timeout=25)
  call(['node','--check',str(STAGE/'05-social.js')],timeout=25)
  call(COMPOSE+['config','--quiet'],timeout=55)
  old=active()
  check(old.parent==REL,'UNEXPECTED_LIVE_RELEASE')
+ # The full public frontend release owns the Circle pin/profile changes.
+ # Return before validating the legacy partial-overlay index contract; never
+ # replace a complete profile/pin bundle with this older social-only release.
+ if 'function circleIsPinned(circleId)' in social and 'profile-activity-tabs' in social:
+  print('NEIS_SOCIAL_FAST=SKIPPED_FULL_FRONTEND_FEATURE_DEPLOY')
+  return
  overlay=OVERLAY.read_text()
  check(overlay.count(str(old))==1,'FRONT_OVERLAY_CHANGED')
  html=(old/'index.html').read_text()
@@ -48,7 +63,7 @@ def main():
  check(count>100,'FRONTEND_INCOMPLETE')
  if '--dry-run' in sys.argv:
   running=(old/SOCIAL).read_text()
-  check(running.count(HOME_CTA_OLD)==1 or running.count(HOME_CTA_NEW)==1,'HOME_WHATSAPP_CTA_LIVE_ANCHOR_MISSING')
+  check(has_home_cta(running),'HOME_WHATSAPP_CTA_LIVE_ANCHOR_MISSING')
   required=[
    'const coreLoad=loadLiveData;',
    'loadLiveData=async function(){',
@@ -73,11 +88,11 @@ def main():
  live_social=(old/SOCIAL).read_text()
  if live_social.count(HOME_CTA_OLD)==1:
   live_social=live_social.replace(HOME_CTA_OLD,HOME_CTA_NEW,1)
- elif live_social.count(HOME_CTA_NEW)==1:
+ elif live_social.count(HOME_CTA_NEW)==1 or has_home_cta(live_social):
   print('NEIS_HOME_WHATSAPP_CTA=ALREADY_PRESENT')
  else:
   raise RuntimeError('HOME_WHATSAPP_CTA_LIVE_ANCHOR_MISSING')
- check(live_social.count(HOME_CTA_NEW)==1,'HOME_WHATSAPP_CTA_PATCH_FAILED')
+ check(has_home_cta(live_social),'HOME_WHATSAPP_CTA_PATCH_FAILED')
  marker='const coreLoad=loadLiveData;'
  loader='loadLiveData=async function(){'
  check(live_social.count(marker)==1 and live_social.count(loader)==1,'SOCIAL_BOOTSTRAP_ANCHOR_MISSING')

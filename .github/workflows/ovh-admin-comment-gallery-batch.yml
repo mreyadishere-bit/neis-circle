@@ -5,13 +5,16 @@ on:
     paths:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
       - 'supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql'
+      - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
+      - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
+      - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   workflow_dispatch:
 permissions:
@@ -36,7 +39,9 @@ jobs:
           node --check scripts/gallery-pinterest-v1.js
           node --check scripts/06-image-editor.js
           node --check qa/admin-comment-gallery-batch-circle.test.mjs
+          node --check qa/circle-profile-upgrades.test.mjs
           node qa/admin-comment-gallery-batch-circle.test.mjs
+          node qa/circle-profile-upgrades.test.mjs
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: validate
@@ -74,6 +79,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql \
             "$target:$stage/banner-permissions.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \\
+            supabase/migrations/20261205132000_circle_member_personal_pins.sql \\
+            "$target:$stage/circle-pins.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -89,6 +97,7 @@ jobs:
           cd /home/ubuntu/neis-supabase
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/migration.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/banner-permissions.sql'
+          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-pins.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -108,11 +117,20 @@ jobs:
               and position('gallery_batch' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
               and position('site_on:=true' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
               and position('to_regclass' in pg_get_functiondef('public.broadcast_gallery_approval()'::regprocedure))>0
+              and exists(select 1 from information_schema.columns where table_schema='public' and table_name='circle_members' and column_name='is_pinned' and data_type='boolean')
+              and exists(select 1 from information_schema.columns where table_schema='public' and table_name='circle_members' and column_name='pinned_at' and data_type='timestamp with time zone')
+              and to_regprocedure('public.set_circle_pinned(uuid,boolean)') is not null
+              and has_function_privilege('authenticated','public.set_circle_pinned(uuid,boolean)','EXECUTE')
+              and not has_function_privilege('anon','public.set_circle_pinned(uuid,boolean)','EXECUTE')
+              and position('auth.uid()' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
+              and position('cm.user_id = v_actor' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
+              and position('cm.status = ''active''' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
             )::text
           ")
           test "\$verified" = "true"
           echo COMMENTS_ADMIN_EDIT_POLICY=VERIFIED
           echo CIRCLE_BANNER_RPC_AND_PERMISSION=VERIFIED
           echo GALLERY_BATCH_APPROVAL_NOTIFICATION=VERIFIED
+          echo CIRCLE_MEMBER_PERSONAL_PINS_AND_AUTHORIZATION=VERIFIED
           echo DATABASE_SERVICES_RESTARTED=NO
           REMOTE
