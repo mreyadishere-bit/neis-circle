@@ -103,7 +103,10 @@ def main():
            'main-admin-db-storage-v1.js' in served and
            'العلاقات' in live_js and
            'justify-content: flex-start' in live_css,'LIVE_VERIFICATION_FAILED')
-        require(':has(.rail.neis-hover-rail.is-expanded) .stage' in live_css and\n                'margin-left: 248px !important' in live_css and\n                'margin-right: 248px !important' in live_css,'LIVE_SIDEBAR_CONTENT_OFFSET_MISSING')\n        caddy=call(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
+        require(':has(.rail.neis-hover-rail.is-expanded) .stage' in live_css and
+                'margin-left: 248px !important' in live_css and
+                'margin-right: 248px !important' in live_css,'LIVE_SIDEBAR_CONTENT_OFFSET_MISSING')
+        caddy=call(DOCKER+['exec',cid,'cat','/etc/caddy/Caddyfile'],timeout=25)
         require(all(t in caddy for t in
           ('reverse_proxy rest:3000','reverse_proxy auth:9999','basic_auth')),
           'AUTH_PROXY_CHANGED')
