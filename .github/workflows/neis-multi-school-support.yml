@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/multi-school-v1.js'
       - 'scripts/05-social.js'
+      - 'scripts/06-image-editor.js'
+      - 'scripts/image-compression-v1.js'
       - 'scripts/admin-members-directory-v1.js'
       - 'qa/circle-voice-messages.browser.test.mjs'
       - 'supabase/migrations/20261202130000_university_status_cleanup.sql'
@@ -35,6 +37,8 @@ on:
     paths:
       - 'scripts/multi-school-v1.js'
       - 'scripts/05-social.js'
+      - 'scripts/06-image-editor.js'
+      - 'scripts/image-compression-v1.js'
       - 'qa/multi-school-support.test.mjs'
       - 'scripts/admin-members-directory-v1.js'
       - 'styles/neis-circle-voice-recorder-20261201-v4.css'
@@ -68,6 +72,8 @@ jobs:
       - name: Run multi-school and public-page QA
         run: |
           node --check scripts/multi-school-v1.js
+          node --check scripts/06-image-editor.js
+          node --check scripts/image-compression-v1.js
           node qa/multi-school-support.test.mjs
           node qa/public-pages-ssr.test.mjs
           node --check scripts/admin-members-directory-v1.js
@@ -104,7 +110,7 @@ jobs:
           target="ubuntu@$HOST"
           stage="/home/ubuntu/neis-backups/multi-school-$RUN_ID"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html about.html sitemap.xml scripts/03-auth-i18n.js scripts/multi-school-v1.js scripts/05-social.js scripts/06-image-editor.js scripts/image-compression-v1.js scripts/desktop-hover-rail-v1.js supabase/migrations/20261129180000_multi_school_support.sql scripts/ops/ovh-deploy-multi-school-v1.py scripts/admin-members-directory-v1.js styles/neis-circle-voice-recorder-20261201-v4.css supabase/migrations/20261202130000_university_status_cleanup.sql "$target:$stage/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes robots.txt "$target:$stage/robots.txt"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/public' '$stage/mobile/android'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
@@ -180,6 +186,12 @@ jobs:
           with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10",timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
+          with urllib.request.urlopen(base+"/scripts/06-image-editor.js?v=20261205-image-editor-timeouts-v1",timeout=15) as response:
+              cropper_js=response.read().decode("utf8","replace")
+              assert response.status==200 and "image_decode_timeout" in cropper_js and "encodeTimer" in cropper_js
+          with urllib.request.urlopen(base+"/scripts/image-compression-v1.js?v=20261205-site-image-compression-v1",timeout=15) as response:
+              compression_js=response.read().decode("utf8","replace")
+              assert response.status==200 and "window.compressImage=compressImage" in compression_js
           assert "RESPONSIVE_STUDENT_CARDS_DISCOVER_CONNECTIONS_ONLY" in multi
           assert "@media(min-width:640px) and (max-width:1023px)" in multi
           assert "width:44px!important" in multi and "height:44px!important" in multi
