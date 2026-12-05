@@ -63,7 +63,7 @@ assert.ok(social.includes("function circleOwnerId(circle)"));
 assert.ok(social.includes("function circleMembersFor(circle)"));
 assert.ok(social.includes("async function loadCircleMembershipRows()"));
 assert.ok(social.includes("Legacy-column fallback succeeded"));
-assert.ok(social.includes("Public Circles created by this profile"));
+assert.ok(social.includes("function canViewerSeePrivateCircle(circle,profileId)"));
 assert.ok(social.includes("const members=circleMembersFor(c)"));
 assert.ok(social.includes("__ownerFallback:true"));
 assert.ok(membershipRecovery.includes("add column if not exists is_pinned boolean not null default false"));
