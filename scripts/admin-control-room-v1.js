@@ -39,12 +39,12 @@ function panelMarkup(){
   '<label>Metric <select id="acrMetricSelect"><option value="total_users">Users</option><option value="total_posts">Posts</option><option value="total_circles">Circles</option><option value="total_messages">Messages</option>'+ (isOwner()?'<option value="database_bytes">Database bytes</option><option value="storage_bytes">Storage bytes</option>':'') +'</select></label></div>'+
   '<div id="acrChart" class="acr-chart" role="img" aria-label="Daily database totals chart"><p>Loading daily history…</p></div>'+
   '<p id="acrUpdated" class="acr-updated">Last updated: —</p>'+
-  '<div id="acrTechnical" class="acr-technical" hidden><div class="acr-tech-grid">'+
+  (isOwner()?'<div id="acrTechnical" class="acr-technical"><div class="acr-tech-grid">'+
   '<article><span>Database size</span><strong id="acrDatabaseBytes">—</strong></article>'+
   '<article><span>Storage objects</span><strong id="acrStorageBytes">—</strong></article></div>'+
   '<div class="acr-count-head"><b>Exact row counts by table</b><small>PostgreSQL COUNT(*) · partition parents only</small></div>'+
   '<div class="acr-count-scroll"><table><thead><tr><th>Table</th><th>Rows</th></tr></thead><tbody id="acrTableCounts"><tr><td colspan="2">Loading…</td></tr></tbody></table></div>'+
-  '</div></section>';
+  '</div>':'')+'</section>';
 }
 function getDate(date){return String(date||'').slice(0,10)}
 function dateObj(date){const [y,m,d]=getDate(date).split('-').map(Number);return y&&m&&d?new Date(Date.UTC(y,m-1,d)):null}

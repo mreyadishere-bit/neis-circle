@@ -182,7 +182,7 @@ def _deploy():
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
  need('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v2' in home and
-      'scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v2' in home,
+      'scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v3' in home,
       'ADMIN_CONTROL_ROOM_REFERENCE_MISSING')
  need('scripts/main-admin-roles-v1.js?v=20261205-main-owner-only-lazy-v2' in home and
       'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2' in home and
