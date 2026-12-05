@@ -112,7 +112,7 @@ assert.match(admin, /select\('id,full_name,username,avatar_url,grade,branch,camp
 assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/, 'Navbar avatars must refresh after profile-directory hydration.');
 assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards must retain the uploaded avatar URL.');
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
-assert.match(publicWorkflow, /for file in 01-core\.js 02-content-admin\.js/, 'The public workflow must stage both core and profile-directory runtime assets.');
+assert.match(publicWorkflow, /tar -czf -[\\s\\S]*scripts\\/01-core\\.js scripts\\/02-content-admin\\.js/, 'The public workflow archive must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
 assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261205-profile-editorial-private-circle-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
