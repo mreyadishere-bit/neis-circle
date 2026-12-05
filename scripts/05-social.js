@@ -2525,7 +2525,7 @@ async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null
       try{input.value='';}catch(_){}
       input.disabled=false;
     }
-    circleBannerInputState(input,circleId,'');
+    if(!circleBannerCropPending)circleBannerInputState(input,circleId,'');
   }
 }
 async function handleCircleBannerFileSelection(input,file){
@@ -2544,11 +2544,9 @@ async function handleCircleBannerFileSelection(input,file){
     const editor=window.NEISImageEditor;
     if(typeof editor?.editFile!=='function')
       throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
-    const result=await circleBannerTimeout(
-      editor.editFile(file,'natural',null),
-      45000,
-      t('Preparing this banner took too long. Please choose the image again.','استغرق تجهيز الغلاف وقتًا طويلًا. اختر الصورة مرة أخرى.')
-    );
+    // The cropper stays open while the user adjusts the image; its own
+    // decode/encode operations have bounded timeouts without timing out the user.
+    const result=await editor.editFile(file,'natural',null);
     if(!result?.file)return;
     await saveCircleBannerFromCroppedFile(result.file,circleId,input);
   }catch(error){
