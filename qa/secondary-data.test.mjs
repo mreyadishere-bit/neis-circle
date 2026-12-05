@@ -13,7 +13,7 @@ class SessionStorageMock {
   removeItem(key){this.map.delete(String(key))}
 }
 
-function makeContext(storage,counts){
+function makeContext(storage,counts,{hangGallery=false,fastTimers=false}={}){
   const rows={
     articles:[{id:1,title_en:'A',status:'published'}],
     gallery_items:[{id:2,caption_en:'G'}],
@@ -23,13 +23,18 @@ function makeContext(storage,counts){
     constructor(table){this.table=table}
     select(){return this}
     order(){return this}
+    abortSignal(signal){this.signal=signal;return this}
     then(resolve,reject){
       counts[this.table]=(counts[this.table]||0)+1;
+      if(this.table==='gallery_items'&&hangGallery)return new Promise(()=>{});
       return Promise.resolve({data:rows[this.table]||[],error:null}).then(resolve,reject);
     }
   }
   const context={
     console,
+    setTimeout:fastTimers?(fn)=>setTimeout(fn,5):setTimeout,
+    clearTimeout,
+    AbortController,
     sessionStorage:storage,
     state:{articles:[],gallery:[],profileBadges:[],reports:[],isAdmin:true,view:'home'},
     authUser:{id:'u1'},
@@ -53,7 +58,7 @@ const storage=new SessionStorageMock();
 const counts={};
 let context=makeContext(storage,counts);
 
-assert.equal(context.NEISSecondaryData.version,'173.1');
+assert.equal(context.NEISSecondaryData.version,'173.2');
 
 await context.NEISSecondaryData.loadArticles();
 await context.NEISSecondaryData.loadArticles();
@@ -104,3 +109,12 @@ context.NEISSecondaryData.clearUser();
 assert.equal(storage.length,0,'clearUser must clear persistent secondary caches');
 
 console.log('Secondary data unit test passed.');
+
+
+// A stalled Gallery request must settle instead of leaving its skeleton indefinitely.
+const timeoutCounts={};
+const timeoutContext=makeContext(new SessionStorageMock(),timeoutCounts,{hangGallery:true,fastTimers:true});
+await assert.rejects(timeoutContext.NEISSecondaryData.loadGallery(),/gallery_load_timeout/);
+assert.equal(timeoutContext.state.galleryLoaded,true,'timed-out Gallery load must finish its loading state');
+assert.equal(timeoutContext.state.galleryLoading,false,'timed-out Gallery load must clear its loading flag');
+assert.equal(timeoutContext.state.galleryLoadError,true,'timed-out Gallery load must expose an error for retry');
