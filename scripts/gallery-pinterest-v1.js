@@ -577,12 +577,13 @@
     bindGalleryControls(document);
     return result;
   };
-  const previousBindV6=bindV6;
-  bindV6=function(root=document){
-    const result=previousBindV6.call(this,root);
-    bindGalleryControls(root);
-    return result;
-  };
   window.newGallery=newGallery;
-  window.NEISGalleryPinterest={version:'1.9.0',openImage:openGalleryImage,deleteImage:deleteGalleryImage,navigateCategory:navigateGalleryCategory};
+  window.NEISGalleryPinterest={
+    version:'1.9.1',
+    openImage:openGalleryImage,
+    deleteImage:deleteGalleryImage,
+    navigateCategory:navigateGalleryCategory,
+    bindControls:bindGalleryControls
+  };
+  bindGalleryControls(document);
 })();
