@@ -230,7 +230,25 @@ async function markVisibleLocationNotificationsRead(){
 function hasCommunityBuilder(id){return state.profileBadges.some(b=>same(b.user_id,id)&&b.badge_key==='community_builder')}
 function isFollowing(id){return state.follows.some(f=>same(f.follower_id,authUser?.id)&&same(f.following_id,id)&&f.status==='accepted')}
 function followsMe(id){return state.follows.some(f=>same(f.follower_id,id)&&same(f.following_id,authUser?.id)&&f.status==='accepted')}
-function membership(circleId,userId=authUser?.id){return (Array.isArray(state.circleMembers)?state.circleMembers:[]).find(m=>same(m?.circle_id,circleId)&&same(m?.user_id,userId))}
+function circleOwnerId(circle){return String(circle?.owner_id||circle?.created_by||'')}
+function isCircleOwner(circleId,userId=authUser?.id){const circle=byId(state.circleRows,circleId);return !!(userId&&same(circleOwnerId(circle),userId))}
+function membership(circleId,userId=authUser?.id){
+ const rows=Array.isArray(state.circleMembers)?state.circleMembers:[];
+ const found=rows.find(m=>same(m?.circle_id,circleId)&&same(m?.user_id,userId));
+ if(same(userId,authUser?.id)&&isCircleOwner(circleId,userId)){
+  if(found){found.role='owner';found.status='active';return found}
+  const circle=byId(state.circleRows,circleId);
+  return {circle_id:circleId,user_id:userId,role:'owner',status:'active',joined_at:circle?.created_at||null,is_pinned:false,pinned_at:null,__ownerFallback:true,profile:profileData(userId)};
+ }
+ return found;
+}
+function circleMembersFor(circle){
+ const circleId=circle?.id;
+ const rows=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(member=>same(member?.circle_id,circleId)&&member?.status==='active');
+ const ownerId=circleOwnerId(circle);
+ if(ownerId&&!rows.some(member=>same(member?.user_id,ownerId)))rows.unshift({circle_id:circleId,user_id:ownerId,role:'owner',status:'active',joined_at:circle?.created_at||null,is_pinned:false,pinned_at:null,__ownerFallback:true,profile:profileData(ownerId)});
+ return rows;
+}
 function canManageCircle(circleId){const m=membership(circleId);return !!(state.isAdmin||(m&&m.status==='active'&&['owner','admin'].includes(m.role)))}
 function canModerateCircle(circleId){const m=membership(circleId);return !!(state.isAdmin||(m&&m.status==='active'&&['owner','admin','moderator'].includes(m.role)))}
 function canPinCircleMessage(circleId){const m=membership(circleId);return !!(isMainAdminUser()||(m&&m.status==='active'&&['owner','admin'].includes(m.role))||same(byId(state.circleRows,circleId)?.owner_id,authUser?.id))}
@@ -1252,6 +1270,15 @@ window.NEISRealtimeRuntime={
   })
 };
 
+async function loadCircleMembershipRows(){
+ const primary=await sb.from('circle_members').select('circle_id,user_id,role,status,joined_at,is_pinned,pinned_at').order('joined_at');
+ if(!primary.error)return primary;
+ console.error('[NEIS circle_members read with pin columns]',primary.error);
+ const fallback=await sb.from('circle_members').select('circle_id,user_id,role,status,joined_at').order('joined_at');
+ if(fallback.error)console.error('[NEIS circle_members SELECT/RLS failure]',fallback.error);
+ else console.warn('[NEIS circle_members] Legacy-column fallback succeeded; personal pin migration is still pending.');
+ return fallback;
+}
 const coreLoad=loadLiveData;
 let circlesFastPromise=null,circlesFastLoadedAt=0;
 async function loadCirclesFast(force=false){
@@ -1345,14 +1372,26 @@ loadLiveData=async function(){
   const directChatPromise=chatBootstrapData.loadDirect({sb,userId:uid,state,profileData});
   const [followRes,circleMemberRes,meetingRes,commentRes]=await Promise.all([
     sb.from('follows').select('follower_id,following_id,status,created_at').or(`follower_id.eq.${uid},following_id.eq.${uid}`).order('created_at',{ascending:false}),
-    sb.from('circle_members').select('circle_id,user_id,role,status,joined_at,is_pinned,pinned_at').order('joined_at'),
+    loadCircleMembershipRows(),
     sb.from('circle_meetings').select('id,circle_id,creator_id,title,description,starts_at,duration_minutes,room_name,cancelled_at,ended_at,created_at').order('starts_at'),
     sb.from('comments').select('id,post_id,parent_id,author_id,body,created_at,updated_at,deleted_at').is('deleted_at',null).order('created_at')
   ]);
   if(!followRes.error)state.follows=followRes.data||[];else state.dataErrors.connections=followRes.error;
   await circlesEarly;
   await directChatPromise;
-  if(!circleMemberRes.error)state.circleMembers=(circleMemberRes.data||[]).map(member=>({...member,profile:profileData(member.user_id)}));
+  if(!circleMemberRes.error){
+    const rows=(circleMemberRes.data||[]).map(member=>({...member,is_pinned:!!member.is_pinned,pinned_at:member.pinned_at||null,profile:profileData(member.user_id)}));
+    const seen=new Set(rows.map(member=>String(member.circle_id)+'|'+String(member.user_id)));
+    (state.circleRows||[]).forEach(circle=>{
+      const ownerId=circleOwnerId(circle),key=String(circle.id)+'|'+String(ownerId||'');
+      if(!ownerId||!same(ownerId,uid)||seen.has(key))return;
+      rows.push({circle_id:circle.id,user_id:ownerId,role:'owner',status:'active',joined_at:circle.created_at||null,is_pinned:false,pinned_at:null,__ownerFallback:true,profile:profileData(ownerId)});
+    });
+    state.circleMembers=rows;state.dataErrors.circleMembers=null;
+  }else{
+    state.circleMembers=[];state.dataErrors.circleMembers=circleMemberRes.error;
+    console.error('[NEIS circle_members load failed]',circleMemberRes.error);
+  }
   if(!meetingRes.error){state.circleMeetings=(meetingRes.data||[]).map(meeting=>({...meeting,creator:profileData(meeting.creator_id)}));state.dataErrors.meetings=null}else{state.dataErrors.meetings=meetingRes.error;console.error('[NEIS meetings load]',meetingRes.error)}
   if(!commentRes.error){state.allComments=(commentRes.data||[]).map(comment=>({...comment,profile:profileData(comment.author_id)}));const commentCounts=new Map();for(const comment of state.allComments){const key=String(comment.post_id||'');if(key)commentCounts.set(key,(commentCounts.get(key)||0)+1)}state.posts.forEach(p=>{p.comments=commentCounts.get(String(p.id))||0})}
   await chatBootstrapData.loadCircle({sb,userId:uid,state,profileData,isAdmin:state.isAdmin});
@@ -1965,8 +2004,13 @@ function profileCircleRows(profileId){
   memberships.forEach(member=>{
     const circle=byId(state.circleRows,member.circle_id);
     if(!circle||seen.has(String(circle.id)))return;
-    seen.add(String(circle.id));
-    rows.push(circle);
+    seen.add(String(circle.id));rows.push(circle);
+  });
+  // Public Circles created by this profile remain visible even if their
+  // original owner membership row was missing.
+  (Array.isArray(state.circleRows)?state.circleRows:[]).forEach(circle=>{
+    if(!same(circleOwnerId(circle),profileId)||String(circle.privacy||'public').toLowerCase()!=='public')return;
+    if(seen.has(String(circle.id)))return;seen.add(String(circle.id));rows.push(circle);
   });
   return same(profileId,authUser?.id)?sortCirclesWithViewerPins(rows):rows;
 }
@@ -2085,8 +2129,8 @@ function profileView(){
     '<div class="profile-showcase-handle">'+username+'</div>'+
     (meta?'<div class="profile-showcase-meta">'+meta+'</div>':'')+
     '<p class="profile-bio profile-showcase-bio" dir="auto">'+esc(p.bio||t('No bio yet.','لا توجد نبذة بعد.'))+'</p>'+
-    interestMarkup+'</div><div class="profile-hero-actions profile-showcase-actions">'+actionButtons+'</div>'+
-    '<div class="profile-stats profile-showcase-stats">'+statsMarkup+'</div></section>'+
+    '<div class="profile-stats profile-showcase-stats">'+statsMarkup+'</div>'+
+    interestMarkup+'</div><div class="profile-hero-actions profile-showcase-actions">'+actionButtons+'</div></section>'+
     '<section class="profile-activity-showcase"><nav class="profile-activity-tabs" aria-label="'+t('Profile activity','نشاط الملف الشخصي')+'">'+tabs+'</nav>'+
     activity+'</section>';
 }
@@ -2598,7 +2642,7 @@ if(!window.__neisCirclePersonalPinBound){
 }
 function circleCard(c){
   c=c||{};
-  const members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active').length,mine=membership(c.id);
+  const members=circleMembersFor(c).length,mine=membership(c.id);
   const route='#/circles/'+encodeURIComponent(c.id)+'/home',owner=profileData(c.owner_id);
   const initials=String(c.name||'NC').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
   const banner=c.banner_url
@@ -2855,12 +2899,12 @@ if(!window.__neisCircleBannerSelectBound){
 function circleView(){
   const c=byId(state.circleRows,state.activeCircleId);
   if(!c)return blank(t('Circle not found','المجتمع غير موجود'),t('It may have been removed or is private.','ربما تمت إزالته أو أصبح خاصًا.'));
-  const mine=membership(c.id),members=(Array.isArray(state.circleMembers)?state.circleMembers:[]).filter(m=>same(m?.circle_id,c.id)&&m?.status==='active'),
+  const mine=membership(c.id),members=circleMembersFor(c),
     role=mine?.role||'visitor',
     roleLabel={owner:t('Owner','المالك'),admin:t('Admin','مشرف'),moderator:t('Moderator','منسق'),member:t('Member','عضو'),visitor:t('Visitor','زائر')}[role]||role,
     memberWord=members.length===1?t('member','عضو'):t('members','أعضاء');
   const tabs=[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]];
-  const isCreator=same(c.owner_id,authUser?.id);
+  const isCreator=isCircleOwner(c.id,authUser?.id);
   const canEditBanner=!!(state.isAdmin||isCreator);
   const circleInitials=(c.name||'NC').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'NC';
   const bannerImage=c.banner_url

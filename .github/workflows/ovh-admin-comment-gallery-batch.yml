@@ -6,6 +6,7 @@ on:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
       - 'supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql'
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
+      - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
   push:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql'
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
+      - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
@@ -79,9 +81,8 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql \
             "$target:$stage/banner-permissions.sql"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \\
-            supabase/migrations/20261205132000_circle_member_personal_pins.sql \\
-            "$target:$stage/circle-pins.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205132000_circle_member_personal_pins.sql "$target:$stage/circle-pins.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205174500_circle_membership_recovery.sql "$target:$stage/circle-membership-recovery.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -98,6 +99,7 @@ jobs:
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/migration.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/banner-permissions.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-pins.sql'
+          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-membership-recovery.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -121,6 +123,11 @@ jobs:
               and exists(select 1 from information_schema.columns where table_schema='public' and table_name='circle_members' and column_name='pinned_at' and data_type='timestamp with time zone')
               and to_regprocedure('public.set_circle_pinned(uuid,boolean)') is not null
               and has_function_privilege('authenticated','public.set_circle_pinned(uuid,boolean)','EXECUTE')
+              and to_regprocedure('public.neis_circle_can_read_members(uuid)') is not null
+              and has_function_privilege('authenticated','public.neis_circle_can_read_members(uuid)','EXECUTE')
+              and exists(select 1 from pg_policies where schemaname='public' and tablename='circle_members' and policyname='circle_members_select_circle_access' and cmd='SELECT' and coalesce(qual,'') ilike '%neis_circle_can_read_members%')
+              and has_table_privilege('authenticated','public.circle_members','SELECT')
+              and not exists(select 1 from public.circles c where c.owner_id is not null and not exists(select 1 from public.circle_members cm where cm.circle_id=c.id and cm.user_id=c.owner_id and cm.role='owner' and cm.status='active'))
               and not has_function_privilege('anon','public.set_circle_pinned(uuid,boolean)','EXECUTE')
               and position('auth.uid()' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
               and position('cm.user_id = v_actor' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
@@ -132,5 +139,6 @@ jobs:
           echo CIRCLE_BANNER_RPC_AND_PERMISSION=VERIFIED
           echo GALLERY_BATCH_APPROVAL_NOTIFICATION=VERIFIED
           echo CIRCLE_MEMBER_PERSONAL_PINS_AND_AUTHORIZATION=VERIFIED
+          echo CIRCLE_MEMBERS_SELECT_AND_OWNER_ACCESS=VERIFIED
           echo DATABASE_SERVICES_RESTARTED=NO
           REMOTE

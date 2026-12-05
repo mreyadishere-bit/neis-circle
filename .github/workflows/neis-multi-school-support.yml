@@ -180,19 +180,19 @@ jobs:
               assert actual==404,("public page must return 404",path,actual)
 
           assert "scripts/multi-school-v1.js?v=20261205-discover-paginated-v5" in html
-          assert "scripts/05-social.js?v=20261205-circle-profile-pins-v1" in html
-          assert "styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1" in html
+          assert "scripts/05-social.js?v=20261205-circle-membership-recovery-v1" in html
+          assert "styles/professional-circle-ux-v1.css?v=20261205-circle-membership-recovery-v1" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261205-discover-paginated-v5",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
               assert response.status==200
-          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261205-circle-profile-pins-v1",timeout=15) as response:
+          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261205-circle-membership-recovery-v1",timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           with urllib.request.urlopen(base+"/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",timeout=15) as response:
               cropper_js=response.read().decode("utf8","replace")
               assert response.status==200 and "image_decode_timeout" in cropper_js and "encodeTimer" in cropper_js
-          with urllib.request.urlopen(base+"/styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1",timeout=15) as response:
+          with urllib.request.urlopen(base+"/styles/professional-circle-ux-v1.css?v=20261205-circle-membership-recovery-v1",timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200 and "#view .circle-card-banner" in circle_css
               assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css

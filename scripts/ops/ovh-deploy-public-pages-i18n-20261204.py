@@ -197,7 +197,7 @@ def _deploy():
       'html[data-theme="dark"] .tt-event' in theme_css,
       'THEME_REFINEMENTS_CONTRACT_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1' in home and
+      'styles/professional-circle-ux-v1.css?v=20261205-circle-membership-recovery-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -231,10 +231,11 @@ def _deploy():
       '--primary-button-ink: var(--accent-contrast, var(--on-accent, #fff))' in professional_css and
       'radial-gradient(ellipse at 84% 7%' in professional_css,
       'FLAGSHIP_THEME_SURFACES_MISSING')
- need('grid-auto-rows: 1fr' in professional_css and
-      'flex: 0 0 136px' in professional_css and
+ need('#view .circle-discovery-grid .circle-card-banner' in professional_css and
+      'aspect-ratio:16 / 9!important' in professional_css and
+      'object-fit:cover' in professional_css and
       'border-radius: 50% !important' in professional_css,
-      'CIRCLE_CARD_FIXED_GEOMETRY_MISSING')
+      'CIRCLE_CARD_16X9_GEOMETRY_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
@@ -386,7 +387,7 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-upload-record-bridge-v1',
-                'scripts/05-social.js?v=20261205-circle-profile-pins-v1',
+                'scripts/05-social.js?v=20261205-circle-membership-recovery-v1',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/multi-school-v1.js?v=20261205-discover-paginated-v5',
@@ -406,7 +407,7 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1',
+                'styles/professional-circle-ux-v1.css?v=20261205-circle-membership-recovery-v1',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)

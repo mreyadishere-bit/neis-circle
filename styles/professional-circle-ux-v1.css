@@ -1662,3 +1662,26 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
   .profile-showcase-stats button{min-height:43px}
   .profile-showcase-stats b{font-size:12px}
 }
+
+
+/* Circle card recovery: 16:9 covers, content-sized cards, compact metadata. */
+#view .circle-discovery-grid{grid-auto-rows:auto!important;align-items:start!important}
+#view .circle-discovery-grid>.circle-discovery-card,#view .circle-discovery-card[data-circle-href]{height:auto!important;min-height:0!important;align-self:start!important}
+#view .circle-discovery-card .circle-card-main{height:auto!important;min-height:0!important;flex:0 0 auto!important}
+#view .circle-discovery-grid .circle-card-banner{box-sizing:border-box;width:100%;height:auto!important;min-height:0!important;flex:0 0 auto!important;aspect-ratio:16 / 9!important;overflow:hidden}
+#view .circle-discovery-grid .circle-card-banner-image,#view .circle-discovery-grid .circle-card-banner-placeholder{display:block;width:100%;height:100%;aspect-ratio:16 / 9;object-fit:cover;object-position:center}
+#view .circle-discovery-grid .circle-card-banner-placeholder{display:grid;place-items:center}
+#view .circle-discovery-grid .circle-card-content{flex:0 0 auto!important}
+#view .circle-discovery-grid .circle-card-content>p{margin-bottom:6px!important}
+#view .circle-discovery-grid .circle-card-content>.module-meta{margin-top:6px!important;padding-top:0!important}
+#view .circle-discovery-grid .circle-card-content>.circle-open-link{margin-top:8px!important}
+
+/* Profile stats: horizontal text metrics directly below the bio, without pills. */
+.luxury-profile-hero{grid-template-areas:"avatar main actions"!important;grid-template-rows:auto!important}
+.luxury-profile-hero .profile-showcase-main .profile-showcase-stats{grid-area:auto!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:1.5rem!important;width:100%!important;margin:9px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+.luxury-profile-hero .profile-showcase-main .profile-showcase-stats button{display:inline-flex!important;flex:0 0 auto!important;align-items:baseline!important;gap:6px!important;width:auto!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--muted)!important;font-size:11px!important;box-shadow:none!important}
+.luxury-profile-hero .profile-showcase-main .profile-showcase-stats button:hover,.luxury-profile-hero .profile-showcase-main .profile-showcase-stats button.active{border:0!important;background:transparent!important;color:var(--ink)!important;box-shadow:none!important}
+.luxury-profile-hero .profile-showcase-main .profile-showcase-stats b{color:var(--ink)!important;font-size:14px!important;line-height:1!important;font-weight:800!important}
+.luxury-profile-hero .profile-showcase-main .profile-showcase-stats span{color:var(--muted)!important;font-size:11px!important}
+@media(max-width:760px){.luxury-profile-hero{grid-template-areas:"avatar main" "actions actions"!important;grid-template-rows:auto auto!important}.luxury-profile-hero .profile-showcase-main .profile-showcase-stats{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:1.25rem!important;width:100%!important;margin-top:8px!important}}
+.profile-circles-grid>.empty,.profile-articles-grid>.empty,.profile-post-feed>.empty{grid-column:1 / -1!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}

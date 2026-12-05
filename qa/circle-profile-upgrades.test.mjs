@@ -6,6 +6,7 @@ const social=read('scripts/05-social.js');
 const css=read('styles/professional-circle-ux-v1.css');
 const html=read('index.html');
 const migration=read('supabase/migrations/20261205132000_circle_member_personal_pins.sql');
+const membershipRecovery=read('supabase/migrations/20261205174500_circle_membership_recovery.sql');
 const pkg=JSON.parse(read('package.json'));
 
 // Pins belong to an individual active membership, not to the Circle itself.
@@ -52,7 +53,25 @@ assert.match(css,/\.profile-circles-grid/);
 assert.match(css,/\.luxury-profile-hero[\s\S]*?@media\(max-width:760px\)/);
 assert.match(css,/box-shadow:none!important;[\s\S]*?outline:0!important;[\s\S]*?border-color:transparent!important/);
 
-assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-profile-pins-v1/);
-assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-circle-profile-pins-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-membership-recovery-v1/);
+assert.match(html,/professional-circle-ux-v1\.css\?v=20261205-circle-membership-recovery-v1/);
 assert.ok(pkg.scripts['qa:unit'].includes('qa/circle-profile-upgrades.test.mjs'));
 console.log('Circle personal pins, compact cards, clean avatars, and luxury profile checks passed.');
+
+assert.match(social,/function circleOwnerId\\(circle\\)/);
+assert.match(social,/function circleMembersFor\\(circle\\)/);
+assert.match(social,/async function loadCircleMembershipRows\\(\\)/);
+assert.match(social,/Legacy-column fallback succeeded/);
+assert.match(social,/Public Circles created by this profile/);
+assert.match(social,/const members=circleMembersFor\\(c\\)/);
+assert.match(social,/__ownerFallback:true/);
+assert.match(membershipRecovery,/add column if not exists is_pinned boolean not null default false/);
+assert.match(membershipRecovery,/add column if not exists pinned_at timestamptz/);
+assert.match(membershipRecovery,/create or replace function public\\.neis_circle_can_read_members/);
+assert.match(membershipRecovery,/security definer/);
+assert.match(membershipRecovery,/create policy circle_members_select_circle_access/);
+assert.match(membershipRecovery,/grant select on public\\.circle_members to authenticated/);
+assert.match(membershipRecovery,/on conflict\\(circle_id,user_id\\) do update/);
+assert.match(css,/#view \\.circle-discovery-grid \\.circle-card-banner[\\s\\S]*?aspect-ratio:16 \\/ 9!important/);
+assert.match(css,/profile-showcase-stats[\\s\\S]*?gap:1\\.5rem/);
+assert.match(css,/profile-circles-grid>\\.empty[\\s\\S]*?grid-column:1 \\/ -1/);
