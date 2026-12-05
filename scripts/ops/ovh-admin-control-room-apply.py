@@ -36,8 +36,9 @@ need(timer_state=="active","ADMIN_CONTROL_ROOM_DEPLOY=EXISTING_DAILY_HOST_SAMPLE
 run(["python3","-m","py_compile",str(WORKER_SOURCE)],timeout=20)
 worker_text=WORKER_SOURCE.read_text()
 need("neis_record_admin_daily_metrics(true)" in worker_text and
-     "per_table_counts<>'{}'::jsonb" in worker_text and
-     "snapshot_date=(now() at time zone 'UTC')::date" in worker_text,
+     "per_table_counts<>" in worker_text and
+     "snapshot_missing" in worker_text and
+     "database_bytes>0" in worker_text,
      "ADMIN_CONTROL_ROOM_DEPLOY=DAILY_SNAPSHOT_WORKER_CONTRACT_FAILED")
 
 command=["sudo","-n","/usr/bin/docker","compose"]
