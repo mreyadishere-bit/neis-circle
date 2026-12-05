@@ -9,6 +9,7 @@ const authStudio=readFileSync('scripts/main-admin-auth-studio-v5.js','utf8');
 const dbUi=readFileSync('scripts/main-admin-db-storage-v1.js','utf8');
 const usageUi=readFileSync('scripts/server-usage-admin-v1.js','utf8');
 const index=readFileSync('index.html','utf8');
+const sampler=readFileSync('scripts/ops/ovh-primary-admin-usage-sample.py','utf8');
 
 for(const token of [
   'create table if not exists public.neis_admin_daily_metrics',
@@ -23,8 +24,9 @@ for(const token of [
   'public.messages',
   'public.circle_messages',
   'public.main_admin_control_room_metrics()',
-  "cron.schedule(",
-  "'15 0 * * *'",
+  'create or replace function public.neis_record_admin_daily_metrics(p_include_technical boolean default false)',
+  'technical_ready',
+  'perform public.neis_record_admin_daily_metrics(false)',
   'auth.uid()',
   "public.neis_admin_is_owner()",
   'main_admin_server_usage_superadmin_legacy',
@@ -64,6 +66,11 @@ assert.match(roles,/const canAccess=Boolean\(perms\?\.owner\)/);
 assert.match(authStudio,/authUser\?\.id===MAIN_ADMIN/);
 assert.match(dbUi,/authUser\?\.id===OWNER/);
 assert.match(dbUi,/neisDbCountRows/);
+assert.match(dbUi,/details\.acr-disclosure/);
+assert.ok(sampler.includes('public.neis_admin_daily_metrics'));
+assert.ok(sampler.includes('public.neis_record_admin_daily_metrics(true)'));
+assert.ok(sampler.includes("per_table_counts<>'{}'::jsonb"));
+assert.ok(!migration.includes('pg_cron')&&!migration.includes('cron.schedule'));
 assert.match(usageUi,/authUser\?\.id===OWNER_ID/);
 assert.ok(index.includes('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v1'));
 assert.ok(index.includes('scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v1'));
