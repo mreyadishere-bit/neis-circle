@@ -35,7 +35,7 @@ try{
     context.fillStyle='#f3c96b';context.fillRect(5,5,22,10);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     const file=new File([blob],'circle-banner.png',{type:'image/png'});
-    window.__editPromise=window.NEISImageEditor.editFile(file,16/9,null).then(result=>{
+    window.__editPromise=window.NEISImageEditor.editFile(file,16/9,null,{outputFormat:'webp'}).then(result=>{
       window.__editResult=result;
       return result;
     });
