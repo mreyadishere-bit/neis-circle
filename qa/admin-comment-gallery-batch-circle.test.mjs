@@ -151,7 +151,7 @@ assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
 assert.match(html,/scripts\/05-social\.js\?v=20261205-gallery-bindv6-bridge-v9/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
-assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261205-gallery-lightbox-click-v1/);
+assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261205-gallery-bindv6-bridge-v2/);
 
 
 /* Route/render regression coverage: Circle cards, Gallery categories, guards and fullscreen cleanup. */
