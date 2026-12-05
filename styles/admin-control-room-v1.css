@@ -18,7 +18,11 @@
 #view .acr-disclosure[open]>.acr-disclosure-title .acr-chevron{
   transform:rotate(225deg) translate(-1px,-1px);opacity:.9
 }
-#view .acr-disclosure-body{min-width:0;padding:18px 22px 22px;overflow:hidden}
+#view .acr-disclosure-body{min-width:0;padding:18px 22px 22px;overflow:hidden;animation:acr-disclosure-in .22s ease both}
+#view .acr-disclosure{interpolate-size:allow-keywords}
+#view .acr-disclosure::details-content{block-size:0;overflow:clip;transition:block-size .24s ease,content-visibility .24s allow-discrete}
+#view .acr-disclosure[open]::details-content{block-size:auto}
+@keyframes acr-disclosure-in{from{opacity:.72;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 #view .acr-disclosure-body>.module-card,
 #view .acr-disclosure-body>.acr-organized-card{margin:0!important}
 #view .acr-disclosure-body>.page-title:first-child{margin-top:0}
