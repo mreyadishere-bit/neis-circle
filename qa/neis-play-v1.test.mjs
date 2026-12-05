@@ -27,6 +27,7 @@ assert.ok(css.includes('.neis-play-root'),'isolated CSS');
 assert.ok(css.includes('@media(max-width:600px)'),'mobile layout');
 assert.ok((html.match(/scripts\/neis-play-v1\.js/g)||[]).length===1 || socialDeploy.includes("html.count('scripts/neis-play-v1.js')==1"),'the active OVH release preserves exactly one Play script');
 assert.ok((html.match(/styles\/neis-play-v1\.css/g)||[]).length===1 || socialDeploy.includes("html.count('styles/neis-play-v1.css')==1"),'the active OVH release preserves exactly one Play stylesheet');
+assert.ok(socialDeploy.includes('has_home_cta(social)') && socialDeploy.includes('NEIS_SOCIAL_FAST=SKIPPED_FULL_FRONTEND_FEATURE_DEPLOY'),'the fast overlay preserves current CTA and defers complete Circle/profile releases to the atomic frontend deploy');
 assert.ok(!ui.includes('window.render='),'must not override app render');
 assert.ok(!/\bstate\.view\s*=(?!=)/.test(ui),'must not assign app routes');
 assert.ok(deploy.includes('rollback;'),'transaction-only dry run');
