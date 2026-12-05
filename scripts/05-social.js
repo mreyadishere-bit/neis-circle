@@ -358,7 +358,7 @@ function applyRoute(){
   if(!authUser)return;
   const raw=location.hash.replace(/^#\/?/,'')||'home',[pathPart,queryPart='']=raw.split('?'),parts=pathPart.split('/').map(decodeURIComponent),head=parts[0];
   if(head!=='search'){state.query='';const globalInput=$('#globalSearch');if(globalInput)globalInput.value='';$('[data-global-search-clear]')?.classList.add('hidden');$('#searchSuggestions')?.classList.add('hidden')}
-  if(head==='profile'&&parts[1]){state.view='profile-detail';state.activeProfileId=parts[1]}
+  if(head==='profile'&&parts[1]){if(!same(state.activeProfileId,parts[1]))state.profileTab='posts';state.view='profile-detail';state.activeProfileId=parts[1]}
   else if(head==='messages'){state.view='messages';state.activeConversationId=parts[1]||'';state.notificationMessageTarget=(new URLSearchParams(queryPart).get('message')||'')}
   else if(head==='circles'&&parts[1]){state.view='circle-detail';state.activeCircleId=parts[1];state.circleTab=parts[2]||'home';const routeQuery=new URLSearchParams(queryPart);state.meetingInviteId=state.circleTab==='meetings'?(routeQuery.get('meeting')||''):'';state.circleMessageTarget=state.circleTab==='chat'?(routeQuery.get('message')||''):'';state.circlePostTarget=state.circleTab==='home'?(routeQuery.get('post')||''):''}
   else if(head==='connections'){state.view='connections';state.connectionTab=parts[1]||'following'}
@@ -768,6 +768,11 @@ async function handleCircleMemberRealtime(payload){
     if(index>=0)list[index]=merged;else list.push(merged);
   }else return;
   state.circleMembers=list;
+  if(state.view==='profile-detail'&&same(state.activeProfileId,userId)){
+    const key=String(userId);
+    if(state.profileStats?.[key])state.profileStats[key].circles=profileCircleRows(userId).length;
+    if(state.profileTab==='circles')render();
+  }
 
   const ownChange=same(userId,authUser?.id);
   if(ownChange&&(event==='DELETE'||!['active','muted'].includes(String(row.status||'')))){
@@ -1071,6 +1076,13 @@ async function handleArticleRealtime(payload){
     if(index>=0)list[index]=merged;else list.unshift(merged);
   }else return;
   state.articles=list;
+  const profileOwner=String(row.author_id||list.find(item=>same(item.id,id))?.author_id||'');
+  if(state.view==='profile-detail'&&same(state.activeProfileId,profileOwner)){
+    delete state.profileArticles?.[profileOwner];
+    void refreshProfileStats(profileOwner,{force:true});
+    if(state.profileTab==='articles')void ensureProfileArticles(profileOwner,true);
+    else render();
+  }
   window.NEISSecondaryData?.invalidate?.('articles');
   window.NEISSecondaryData?.seed?.('articles',list);
   if(state.view==='articles'||state.view==='admin')render();
@@ -2534,9 +2546,11 @@ function circlePinControl(circleId){
   const pinned=circleIsPinned(circleId);
   return '<button type="button" class="circle-pin-button'+(pinned?' is-pinned':'')+'" data-pin-circle="'+esc(circleId)+'" aria-pressed="'+String(pinned)+'" aria-label="'+esc(t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع'))+'" title="'+esc(t(pinned?'Unpin Circle':'Pin Circle',pinned?'إلغاء تثبيت المجتمع':'تثبيت المجتمع'))+'">'+circlePinIconMarkup()+'</button>';
 }
+const circlePinWrites=new Set();
 async function toggleViewerCirclePin(circleId){
   const id=String(circleId||''),item=membership(id);
-  if(!id||!item||item.status!=='active')return;
+  if(!id||!item||item.status!=='active'||circlePinWrites.has(id))return;
+  circlePinWrites.add(id);
   const previous={is_pinned:!!item.is_pinned,pinned_at:item.pinned_at||null};
   const next=!previous.is_pinned;
   item.is_pinned=next;
@@ -2554,7 +2568,7 @@ async function toggleViewerCirclePin(circleId){
     rerender();
     console.error('[NEIS Circle personal pin]',error);
     toast(safeError(error,'update this Circle pin'));
-  }
+  }finally{circlePinWrites.delete(id)}
 }
 function syncCirclePinControl(circleId){
   const pinned=circleIsPinned(circleId);
