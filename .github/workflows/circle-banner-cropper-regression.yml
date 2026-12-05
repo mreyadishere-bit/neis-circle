@@ -4,8 +4,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/05-social.js'
+      - 'scripts/image-compression-v1.js'
       - 'scripts/06-image-editor.js'
       - 'qa/circle-banner-upload.browser.test.mjs'
+      - 'qa/image-compression-v1.test.mjs'
       - '.github/workflows/circle-banner-cropper-regression.yml'
   push:
     branches: [main]
@@ -34,5 +36,8 @@ jobs:
           set -euo pipefail
           node --check scripts/05-social.js
           node --check scripts/06-image-editor.js
+          node --check scripts/image-compression-v1.js
           node --check qa/circle-banner-upload.browser.test.mjs
+          node --check qa/image-compression-v1.test.mjs
           node qa/circle-banner-upload.browser.test.mjs
+          node qa/image-compression-v1.test.mjs
