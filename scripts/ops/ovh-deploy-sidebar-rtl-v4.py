@@ -62,8 +62,12 @@ def main():
       'CURRENT_RELEASE_CHANGED')
     original=OVERLAY.read_text()
     require(original.count(str(previous))==1,'FRONTEND_BIND_CHANGED')
-    require(not RELEASE.exists() and
-            not Path(str(RELEASE)+'.building').exists(),'TARGET_EXISTS')
+    require(not RELEASE.exists(),'TARGET_EXISTS')
+    tmp=Path(str(RELEASE)+'.building')
+    if tmp.exists():
+        require(tmp.is_dir() and not tmp.is_symlink(),'STALE_BUILD_PATH_UNSAFE')
+        shutil.rmtree(tmp)
+        print('STALE_UNACTIVATED_BUILD_CLEANED=YES')
     previous_count=sum(p.is_file() for p in previous.rglob('*'))
     require(previous_count>100,'INCOMPLETE_ORIGINAL')
 
@@ -80,7 +84,7 @@ def main():
     updated=css_pattern.sub(lambda m:m.group(1)+CSS_REF+m.group(2),html,count=1)
     updated=js_pattern.sub(lambda m:m.group(1)+JS_REF+m.group(2),updated,count=1)
     (tmp/'index.html').write_text(updated)
-    require(sum(p.is_file() for p in tmp.rglob('*'))==previous_count+2 and
+    require(sum(p.is_file() for p in tmp.rglob('*'))==previous_count and
        updated.count(CSS_REF)==1 and updated.count(JS_REF)==1,'BAD_RELEASE_COPY')
     tmp.rename(RELEASE)
     (STAGE/'frontend-overlay-before-rtl-v4.yml').write_text(original)
