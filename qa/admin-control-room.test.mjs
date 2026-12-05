@@ -73,6 +73,6 @@ assert.ok(sampler.includes('per_table_counts<>'));
 assert.ok(sampler.includes('snapshot_missing'));
 assert.ok(!migration.includes('pg_cron')&&!migration.includes('cron.schedule'));
 assert.match(usageUi,/authUser\?\.id===OWNER_ID/);
-assert.ok(index.includes('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v1'));
-assert.ok(index.includes('scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v1'));
+assert.ok(index.includes('styles/admin-control-room-v1.css?v=20261205-admin-control-room-v2'));
+assert.ok(index.includes('scripts/admin-control-room-v1.js?v=20261205-admin-control-room-v2'));
 console.log('ADMIN_CONTROL_ROOM_METRICS_AND_ACCESS=PASS');
