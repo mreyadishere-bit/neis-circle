@@ -121,8 +121,8 @@ assert.match(deployScript,/pg_restore/,'Owner deletion migration deployment must
   const listeners={};
   const routes=[];
   const tabs=[
-    {dataset:{galleryCategory:'photograph'},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}},
-    {dataset:{galleryCategory:'art'},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}}
+    {dataset:{galleryCategory:'photograph'},attributes:{},setAttribute(name,value){this.attributes[name]=String(value)},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}},
+    {dataset:{galleryCategory:'art'},attributes:{},setAttribute(name,value){this.attributes[name]=String(value)},focus(){},closest(selector){return selector==='[data-gallery-category]'?this:null}}
   ];
   let documentMock;
   const body={
