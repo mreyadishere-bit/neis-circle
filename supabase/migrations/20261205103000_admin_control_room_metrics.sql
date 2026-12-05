@@ -189,7 +189,9 @@ begin
     'total_articles',h.total_articles,
     'pending_gallery',h.pending_gallery,
     'pending_reports',h.pending_reports
-  ) order by h.snapshot_date),'[]'::jsonb)
+  ) || case when public.neis_admin_is_owner() then jsonb_build_object(
+    'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes
+  ) else '{}'::jsonb end order by h.snapshot_date),'[]'::jsonb)
   into history
   from (
     select * from public.neis_admin_daily_metrics
