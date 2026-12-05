@@ -43,6 +43,7 @@ on:
       - 'qa/image-compression-v1.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - 'qa/secondary-data.test.mjs'
+      - 'qa/notification-click-targets.test.mjs'
       - 'qa/professional-circle-ux-v1.test.mjs'
       - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
@@ -134,6 +135,7 @@ jobs:
           node --check scripts/admin-control-room-v1.js
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
+          node --check qa/notification-click-targets.test.mjs
           node --check scripts/03-auth-i18n.js
           node --check scripts/language-quality-v1.js
           node --check scripts/articles-v27.js
@@ -156,6 +158,7 @@ jobs:
           node qa/home-best-articles-hidden.test.mjs
           node qa/gallery-pinterest.test.mjs
           node qa/secondary-data.test.mjs
+          node qa/notification-click-targets.test.mjs
           node qa/messages-dom.test.mjs
           node --check qa/i18n-formatters.test.mjs
           node --check qa/public-pages-ssr.test.mjs
@@ -292,6 +295,8 @@ jobs:
                   assert 'formatGrade' in script
                   social=get('/scripts/05-social.js?v=20261205-notification-click-routing-v1')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
+                  assert 'Notifications use one capture-phase click path' in social and 'routeTo(route)' in social
+                  assert ".eq('user_id',authUser.id)" in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
                   cropper=get('/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
@@ -339,6 +344,8 @@ jobs:
                   assert 'Minimal Dark: true obsidian' in theme_refinements
                   assert '--primary-foreground: #FFFFFF !important' in theme_refinements
                   assert 'html[data-theme="dark"] .tt-event' in theme_refinements
+                  assert '#view .notification-row' in theme_refinements and 'cursor: pointer !important' in theme_refinements
+                  assert 'pointer-events: auto !important' in theme_refinements
                   print('THEME_REFINEMENTS=PASS')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
