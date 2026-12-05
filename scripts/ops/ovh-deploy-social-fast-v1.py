@@ -48,6 +48,12 @@ def main():
  call(COMPOSE+['config','--quiet'],timeout=55)
  old=active()
  check(old.parent==REL,'UNEXPECTED_LIVE_RELEASE')
+ # The full public frontend release owns the Circle pin/profile changes.
+ # Return before validating the legacy partial-overlay index contract; never
+ # replace a complete profile/pin bundle with this older social-only release.
+ if 'function circleIsPinned(circleId)' in social and 'profile-activity-tabs' in social:
+  print('NEIS_SOCIAL_FAST=SKIPPED_FULL_FRONTEND_FEATURE_DEPLOY')
+  return
  overlay=OVERLAY.read_text()
  check(overlay.count(str(old))==1,'FRONT_OVERLAY_CHANGED')
  html=(old/'index.html').read_text()
@@ -70,11 +76,6 @@ def main():
   if missing:print('NEIS_SOCIAL_LIVE_MISSING_ANCHORS='+','.join(missing))
   check(not missing,'LIVE_SOCIAL_PREVIEW_ANCHOR_CHANGED')
   print('NEIS_SOCIAL_FAST_PREFLIGHT=PASS')
-  return
- # The full public frontend release owns the Circle pin/profile changes.
- # Do not overlay a partial social bundle after that atomic release.
- if 'function circleIsPinned(circleId)' in social and 'profile-activity-tabs' in social:
-  print('NEIS_SOCIAL_FAST=SKIPPED_FULL_FRONTEND_FEATURE_DEPLOY')
   return
  rev=os.environ.get('GITHUB_SHA','')[:12]
  check(bool(re.fullmatch('[a-f0-9]{12}',rev)),'REVISION_INVALID')
