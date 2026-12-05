@@ -393,7 +393,7 @@ def _deploy():
                 'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2',
-                'scripts/06-image-editor.js?v=20261205-circle-profile-pins-v1',
+                'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1',
                 'scripts/image-compression-v1.js?v=20261205-site-image-compression-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2',
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
