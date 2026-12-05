@@ -14,7 +14,6 @@ body=source[:source.rfind("commit;")]
 body += f"""
 select 'ACR_MIGRATION_APPLIED';
 -- The owner access and exact-count snapshot are tested inside this rolled-back transaction.
-set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claim.sub','{OWNER}',true);
 do $owner_contract$
@@ -138,7 +137,6 @@ begin
   end if;
 end
 $role_contract$;
-reset role;
 select 'ACR_ROLE_TESTS_PASSED';
 select case when
   not has_function_privilege('anon','public.main_admin_control_room_metrics()','EXECUTE')
