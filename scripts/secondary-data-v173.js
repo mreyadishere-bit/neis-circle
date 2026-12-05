@@ -56,7 +56,7 @@
   function setRows(name,rows){
     const data=Array.isArray(rows)?rows:[];
     if(name==='articles')state.articles=data;
-    else if(name==='gallery'){state.gallery=data;state.galleryLoaded=true;state.galleryLoading=false;}
+    else if(name==='gallery'){state.gallery=data;state.galleryLoaded=true;state.galleryLoading=false;state.galleryLoadError=false;}
     else if(name==='badges')state.profileBadges=data;
     else if(name==='reports')state.reports=data;
     return data;
@@ -100,10 +100,23 @@
     if(inflight.has(name))return inflight.get(name);
     const requestedUser=userKey();
     const previousRows=rowsFor(name);
-    if(name==='gallery')state.galleryLoading=true;
+    if(name==='gallery'){state.galleryLoading=true;state.galleryLoadError=false;}
+    let galleryTimeout=null;
+    const galleryAbort=name==='gallery'&&typeof AbortController==='function'?new AbortController():null;
     const promise=(async()=>{
       try{
-        const result=await request(name);
+        const pending=request(name);
+        const query=galleryAbort&&typeof pending?.abortSignal==='function'
+          ?pending.abortSignal(galleryAbort.signal):pending;
+        const result=name==='gallery'
+          ?await Promise.race([query,new Promise((_,reject)=>{
+            galleryTimeout=setTimeout(()=>{
+              try{galleryAbort?.abort()}catch(_){}
+              reject(new Error('gallery_load_timeout'));
+            },15000);
+          })])
+          :await query;
+        if(galleryTimeout!==null){clearTimeout(galleryTimeout);galleryTimeout=null;}
         if(requestedUser!==userKey())return rowsFor(name);
         if(result?.error)throw result.error;
         const nextRows=apply(name,result?.data||[]);
@@ -122,9 +135,11 @@
         if(name==='gallery'){
           state.galleryLoading=false;
           state.galleryLoaded=true;
+          state.galleryLoadError=true;
         }
         throw error;
       }finally{
+        if(galleryTimeout!==null)clearTimeout(galleryTimeout);
         if(inflight.get(name)===promise)inflight.delete(name);
       }
     })();
@@ -132,7 +147,14 @@
     return promise;
   }
   async function load(name,{force=false,useCache=true}={}){
-    if(!sb||!authUser)return [];
+    if(!sb||!authUser){
+      if(name==='gallery'){
+        state.galleryLoading=false;
+        state.galleryLoaded=true;
+        state.galleryLoadError=false;
+      }
+      return [];
+    }
     if(!force&&isFresh(name))return rowsFor(name);
     if(!force&&useCache&&cacheable(name)){
       const cached=readCache(name);
@@ -173,13 +195,14 @@
   function clearUser(){
     state.galleryLoading=false;
     state.galleryLoaded=false;
+    state.galleryLoadError=false;
     memory.clear();
     inflight.clear();
     clearCache();
   }
 
   window.NEISSecondaryData={
-    version:'173.1',
+    version:'173.2',
     load,
     loadArticles:options=>load('articles',options),
     loadGallery:options=>load('gallery',options),
