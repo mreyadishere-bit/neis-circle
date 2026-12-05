@@ -193,6 +193,7 @@ def _deploy():
  need('styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1' in home,
       'THEME_REFINEMENTS_REFERENCE_MISSING')
  theme_css=staged['styles/theme-refinements-v1.css'].read_text()
+ need('#view .notification-row' in theme_css and 'cursor: pointer !important' in theme_css and 'pointer-events: auto !important' in theme_css, 'NOTIFICATION_CLICK_AFFORDANCE_MISSING')
  need('Minimal Dark: true obsidian' in theme_css and
       '--primary-foreground: #FFFFFF !important' in theme_css and
       'html[data-theme="dark"] .tt-event' in theme_css,
@@ -243,6 +244,7 @@ def _deploy():
  need('gallery_load_timeout' in secondary_js and 'state.galleryLoadError=true' in secondary_js and 'state.galleryLoading=false' in secondary_js, 'GALLERY_LOAD_TIMEOUT_CONTRACT_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
+ need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
  compression_js=staged['scripts/image-compression-v1.js'].read_text()
  secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
