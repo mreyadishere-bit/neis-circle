@@ -50,7 +50,7 @@ const shell='<style>'+css+'</style>'+
 '<div class="nd-grid">'+
 '<div class="nd-card"><span class="nd-sub">Database total</span><div id="neisDbTotal" class="nd-value">—</div>'+
 '<div class="nd-sub">Includes system overhead, indexes, TOAST</div></div>'+
-'<div class="nd-card"><span class="nd-sub">Storage objects</span><div id="neisDbStorage" class="nd-value">—</div><div class="nd-sub">Exact object metadata sizes</div></div>'+
+'<div class="nd-card"><span class="nd-sub">Storage objects</span><div id="neisDbStorage" class="nd-value">—</div><div class="nd-sub">Exact object metadata sizes</div><div id="neisDbStorageWarning" class="nd-sub"></div></div>'+
 '<div class="nd-card"><span class="nd-sub">Tables &amp; indexes</span>'+
 '<div id="neisDbRelations" class="nd-value">—</div><div class="nd-sub">public + auth + storage</div></div>'+
 '<div class="nd-card"><span class="nd-sub">Growth vs last recorded day</span>'+
@@ -69,7 +69,7 @@ let loading=false,lastRoot=null,queued=false,requestId=0;
 admin=function(){
  const markup=previous.apply(this,arguments);
  if(!owner())return markup;
- queueMicrotask(()=>{if(state?.view==='admin')void load()});
+ queueMicrotask(()=>{const root=$('Panel'),details=root?.closest('details.acr-disclosure');if(state?.view==='admin'&&(!details||details.open))void load()});
  return markup+shell;
 };
 function set(id,value){const e=$(id);if(e)e.textContent=String(value)}
@@ -77,6 +77,8 @@ function render(data){
  if(!owner()||!$('Panel'))return;
  const db=num(data?.database_bytes),rows=Array.isArray(data?.tables)?data.tables:[];
  set('Total',mib(db));set('Relations',mib(data?.relations_bytes));set('Storage',mib(data?.storage_bytes));
+ const unmeasured=num(data?.storage_unmeasured_objects),warning=$('StorageWarning');
+ if(warning)warning.textContent=unmeasured?unmeasured.toLocaleString()+' Storage object(s) have no readable size; excluded from the total.':'All Storage objects have readable size metadata.';
  const updated=$('Updated');if(updated)updated.textContent='Last updated: '+new Date(data?.snapshot_recorded_at||Date.now()).toLocaleString()+' · UTC snapshot';
  const countBody=$('CountRows');if(countBody){countBody.replaceChildren();const entries=Object.entries(data?.per_table_counts||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));for(const [name,value] of entries){const tr=countBody.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=num(value).toLocaleString()}if(!entries.length){const tr=countBody.insertRow(),td=tr.insertCell();td.colSpan=2;td.className='nd-empty';td.textContent='No table row counts returned.'}}
  const delta=data?.daily_change_bytes;
@@ -150,4 +152,9 @@ document.addEventListener('click',event=>{
  if(!owner()||event.target?.id!=='neisDbRefresh')return;
  void load(true);
 });
+document.addEventListener('toggle',event=>{
+ const details=event.target;
+ if(!owner()||details?.matches?.('details.acr-disclosure')!==true||!details.open||!details.querySelector('#neisDbPanel'))return;
+ void load(true);
+},true);
 })();
