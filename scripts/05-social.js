@@ -1320,7 +1320,7 @@ async function ensureCircleDirectorySnapshot(profileId=null,{force=false,renderA
     state.circleDirectoryCache={
       signature,countsLoadedAt:loadedAt,
       profiles:{
-        ...(previousCache.signature===signature?previousCache.profiles||:{}),
+        ...(previousCache.signature===signature?(previousCache.profiles||{}):{}),
         ...(targetUserId?{[targetUserId]:loadedAt}:{})
       }
     };
