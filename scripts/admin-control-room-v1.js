@@ -19,7 +19,7 @@ const metricLabels={
  total_articles:'Articles',total_profiles:'Profiles',pending_gallery:'Pending gallery',pending_reports:'Open reports',
  database_bytes:'Database size',storage_bytes:'Storage size'
 };
-const metricKeys=Object.keys(metricLabels);
+const metricKeys=['total_users','total_profiles','total_posts','total_circles','total_messages','total_articles','pending_gallery','pending_reports'];
 function kpiMarkup(){
  return '<div class="stat-grid acr-kpi-grid">'+metricKeys.map(key=>
   '<div class="stat acr-kpi"><strong data-acr-kpi="'+key+'">—</strong><small>'+metricLabels[key]+'</small></div>'
