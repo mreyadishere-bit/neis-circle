@@ -206,3 +206,13 @@ html[data-style-theme="minimal"] #view > .hero .hero-main :is(.secondary, button
   border: 1px solid rgba(255, 255, 255, 0.20) !important;
   box-shadow: none !important;
 }
+
+/* Compact Follow actions use the same accessible accent treatment in Light Mode. */
+html[data-theme="light"] .person button {
+  color: #FFFFFF !important;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+html[data-theme="light"] .person button svg {
+  color: #FFFFFF !important;
+}
