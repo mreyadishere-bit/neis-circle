@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Run the Admin Control Room migration and authorization contracts, then roll back."""
+from pathlib import Path
+import subprocess
+ROOT=Path("/home/ubuntu/neis-supabase")
+SCHEMA=Path("/home/ubuntu/neis-backups/admin-control-room/migration.sql")
+OWNER="25b556a3-ec6f-49e7-ac6c-1b09720e3bfd"
+if not SCHEMA.is_file():
+    raise SystemExit("ADMIN_CONTROL_ROOM_DRYRUN=NO_SQL_STAGED")
+source=SCHEMA.read_text()
+if not source.strip().endswith("commit;\nnotify pgrst,'reload schema';"):
+    raise SystemExit("ADMIN_CONTROL_ROOM_DRYRUN=UNEXPECTED_SQL_TAIL")
+body=source[:source.rfind("commit;")]
+body += f"""
+-- The owner access and exact-count snapshot are tested inside this rolled-back transaction.
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claim.sub','{OWNER}',true);
+do $owner_contract$
+declare metrics jsonb; storage jsonb; overview jsonb; users jsonb;
+begin
+  if not public.neis_admin_is_owner() or not public.is_admin() then
+    raise exception 'OWNER_TEST_IDENTITY_NOT_ACTIVE';
+  end if;
+  metrics:=public.main_admin_control_room_metrics();
+  if coalesce((metrics->'today'->>'total_users')::bigint,-1)<0
+     or coalesce((metrics->'today'->>'total_profiles')::bigint,-1)<0
+     or jsonb_typeof(metrics->'history')<>'array' then
+    raise exception 'LIVE_METRICS_CONTRACT_FAILED';
+  end if;
+  storage:=public.main_admin_database_storage();
+  if coalesce((storage->>'database_bytes')::bigint,0)<=0
+     or jsonb_typeof(storage->'per_table_counts')<>'object' then
+    raise exception 'DATABASE_SNAPSHOT_CONTRACT_FAILED';
+  end if;
+  overview:=public.main_admin_auth_overview();
+  if coalesce((overview->>'total')::bigint,-1)<0 then
+    raise exception 'AUTH_OVERVIEW_CONTRACT_FAILED';
+  end if;
+  users:=public.main_admin_auth_users('','all','created_desc',1,0,'all','all');
+  if coalesce((users->>'total')::bigint,-1)<0 then
+    raise exception 'AUTH_USERS_TOTAL_CONTRACT_FAILED';
+  end if;
+  perform public.neis_admin_users('');
+  raise notice 'OWNER_RPC_CONTRACT=PASS';
+end
+$owner_contract$;
+-- Every admin can see ordinary Control Room counts, but only the primary owner
+-- may call auth-management and technical-diagnostics RPCs.
+do $role_contract$
+declare regular_admin uuid; elevated_admin uuid;
+begin
+  select p.id into regular_admin
+  from public.profiles p
+  where p.role='admin' and p.id<>'{OWNER}'::uuid
+    and coalesce(p.account_status,'active')='active'
+    and not exists(select 1 from public.neis_super_admins s where s.user_id=p.id)
+  order by p.id limit 1;
+  if regular_admin is not null then
+    perform set_config('request.jwt.claim.sub',regular_admin::text,true);
+    perform public.main_admin_control_room_metrics();
+    begin
+      perform public.main_admin_database_storage();
+      raise exception 'REGULAR_ADMIN_READ_DATABASE_DIAGNOSTICS';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+      perform public.main_admin_auth_overview();
+      raise exception 'REGULAR_ADMIN_READ_AUTH_STUDIO';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+      perform public.neis_admin_users('');
+      raise exception 'REGULAR_ADMIN_READ_MANAGE_ADMINS';
+    exception when insufficient_privilege then null;
+    end;
+    raise notice 'REGULAR_ADMIN_ROLE_CONTRACT=PASS';
+  else
+    raise notice 'REGULAR_ADMIN_ROLE_CONTRACT=SKIPPED_NO_TEST_ACCOUNT';
+  end if;
+
+  select s.user_id into elevated_admin
+  from public.neis_super_admins s
+  where s.user_id<>'{OWNER}'::uuid
+  order by s.user_id limit 1;
+  if elevated_admin is not null then
+    perform set_config('request.jwt.claim.sub',elevated_admin::text,true);
+    begin
+      perform public.main_admin_server_usage();
+      raise exception 'SUPER_ADMIN_READ_SERVER_DIAGNOSTICS';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+      perform public.neis_admin_delete_account('{OWNER}'::uuid,'invalid');
+      raise exception 'SUPER_ADMIN_CALL_DELETE_ACCOUNT';
+    exception when insufficient_privilege then null;
+    end;
+    raise notice 'SUPER_ADMIN_ROLE_CONTRACT=PASS';
+  else
+    raise notice 'SUPER_ADMIN_ROLE_CONTRACT=SKIPPED_NO_TEST_ACCOUNT';
+  end if;
+end
+$role_contract$;
+reset role;
+select case when
+  not has_function_privilege('anon','public.main_admin_control_room_metrics()','EXECUTE')
+  and not has_function_privilege('anon','public.main_admin_database_storage()','EXECUTE')
+  and not has_function_privilege('authenticated','public.neis_record_admin_daily_metrics()','EXECUTE')
+  and not has_table_privilege('authenticated','public.neis_admin_daily_metrics','SELECT')
+  and exists(select 1 from cron.job where jobname='neis-admin-daily-metrics')
+  then 'ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=PASS'
+  else 'ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=FAIL' end;
+rollback;
+"""
+command=["sudo","-n","/usr/bin/docker","compose"]
+for name in ("docker-compose.yml","docker-compose.security.yml","docker-compose.caddy.yml"):
+    command += ["-f",name]
+command += ["exec","-T","db","psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres","-Atq"]
+result=subprocess.run(command,cwd=ROOT,input=body,capture_output=True,text=True,timeout=240)
+required=("OWNER_RPC_CONTRACT=PASS","ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=PASS")
+if result.returncode or any(value not in result.stdout for value in required):
+    print("ADMIN_CONTROL_ROOM_DRYRUN=FAILED_ALL_CHANGES_ROLLED_BACK")
+    raise SystemExit(1)
+print("ADMIN_CONTROL_ROOM_DRYRUN=PASS_ROLLBACK")
+print("ADMIN_CONTROL_ROOM_DRYRUN=OWNER_RPC_CONTRACT_PASS")
+if "REGULAR_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
+    print("ADMIN_CONTROL_ROOM_DRYRUN=REGULAR_ADMIN_DENIED_OWNER_CONTROLS")
+if "SUPER_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
+    print("ADMIN_CONTROL_ROOM_DRYRUN=SUPER_ADMIN_DENIED_OWNER_CONTROLS")
+print("ADMIN_CONTROL_ROOM_DRYRUN=CRON_AND_RLS_PASS")
