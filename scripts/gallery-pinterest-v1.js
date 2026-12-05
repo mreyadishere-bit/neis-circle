@@ -13,6 +13,39 @@
   const categories=[{id:'photograph',en:'Photograph',ar:'تصوير فوتوغرافي',desc:'Photography, places, people and moments.'},{id:'art',en:'Art',ar:'فن',desc:'Illustrations, sketches, paintings and creative work.'}];
   const categoryLabel=id=>{const item=categories.find(x=>x.id===id)||categories[0];return t(item.en,item.ar)};
   let closeGalleryLightbox=null;
+  let galleryLoadPromise=null;
+
+  function ensureGalleryLoaded(){
+    if(state.galleryLoaded===true||galleryLoadPromise)return;
+    if(!authUser||!sb){
+      state.galleryLoading=false;
+      state.galleryLoaded=true;
+      state.galleryLoadError=false;
+      return;
+    }
+    const loader=window.NEISSecondaryData?.loadGallery;
+    if(typeof loader!=='function'){
+      state.galleryLoading=false;
+      state.galleryLoaded=true;
+      state.galleryLoadError=true;
+      return;
+    }
+
+    state.galleryLoading=true;
+    state.galleryLoadError=false;
+    galleryLoadPromise=Promise.resolve()
+      .then(()=>loader())
+      .catch(error=>{
+        state.galleryLoadError=true;
+        console.warn('[NEIS Gallery] initial data load failed',error);
+      })
+      .finally(()=>{
+        state.galleryLoaded=true;
+        state.galleryLoading=false;
+        galleryLoadPromise=null;
+        if(state.view==='gallery'&&typeof render==='function')render();
+      });
+  }
   const t=(en,ar)=>state.lang==='ar'?ar:en;
   const canSee=item=>!!(item&&(item.approved||isMine(item)||state.isAdmin));
 
@@ -138,6 +171,9 @@
   }
 
   window.gallery=function(){
+    if(state.galleryLoaded!==true)ensureGalleryLoaded();
+    const loading=state.galleryLoaded!==true&&!!authUser&&!!sb;
+    const loadFailed=state.galleryLoadError===true;
     const category=state.galleryCategory==='art'?'art':'photograph';
     const items=galleryVisibleItems(category);
     const tabs=categories.map(item=>'<button type="button" role="tab" aria-selected="'+(category===item.id?'true':'false')+'" tabindex="'+(category===item.id?'0':'-1')+'" class="gallery-category-tab '+(category===item.id?'active':'')+'" data-gallery-category="'+item.id+'"><b>'+t(item.en,item.ar)+'</b><span>'+t(item.desc,item.id==='art'?'رسومات ولوحات وأعمال إبداعية.':'صور فوتوغرافية وأماكن ولحظات.')+'</span></button>').join('');
@@ -153,9 +189,12 @@
     return pageTitle('Gallery','A visual collection shared by the NEIS community.',
       '<button class="primary" data-action="new-gallery">＋ '+t('Upload images','رفع الصور')+'</button>')+
       '<div class="gallery-category-switch" role="tablist" aria-label="Gallery category">'+tabs+'</div>'+
-      '<div class="gallery-toolbar">'+controls+'<span class="gallery-count">'+items.length+' '+t('images','صور')+'</span></div>'+
-      (state.galleryLoaded!==true?gallerySkeletonMarkup():(items.length?galleryMasonryMarkup(items):
-      '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>'));
+      '<div class="gallery-toolbar">'+controls+'<span class="gallery-count">'+
+      (loading?t('Loading…','جارٍ التحميل…'):items.length+' '+t('images','صور'))+'</span></div>'+
+      (loading?gallerySkeletonMarkup():(loadFailed?
+      '<div class="gallery-empty gallery-load-error"><div class="gallery-empty-icon">↻</div><b>'+t('Gallery could not be loaded','تعذر تحميل المعرض')+'</b><span>'+t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.')+'</span><button type="button" class="primary" data-gallery-retry>'+t('Retry','إعادة المحاولة')+'</button></div>':
+      (items.length?galleryMasonryMarkup(items):
+      '<div class="gallery-empty"><div class="gallery-empty-icon">＋</div><b>'+t('No images found','لا توجد صور')+'</b><span>'+t('Try another filter or upload the first image.','جرّب فلترًا آخر أو ارفع أول صورة.')+'</span><button class="primary" data-action="new-gallery">'+t('Upload images','رفع الصور')+'</button></div>')));
   };
 
   function openGalleryImage(id){
@@ -556,6 +595,15 @@
     });
     scope.querySelectorAll('[data-gallery-sort]').forEach(select=>{
       select.onchange=()=>{state.gallerySortOrder=select.value==='oldest'?'oldest':'latest';render();};
+    });
+    scope.querySelectorAll('[data-gallery-retry]').forEach(button=>{
+      button.onclick=()=>{
+        state.galleryLoaded=false;
+        state.galleryLoadError=false;
+        galleryLoadPromise=null;
+        ensureGalleryLoaded();
+        render();
+      };
     });
     scope.querySelectorAll('[data-approve-gallery]').forEach(button=>{
       button.onclick=()=>window.moderateGallery?.(button.dataset.approveGallery,{approved:true});
