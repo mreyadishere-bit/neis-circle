@@ -1945,7 +1945,7 @@ async function refreshProfileStats(profileId,{force=false}={}){
   profileStatsRequests.set(id,request);
   return request;
 }
-function ensureProfileStatsfunction profileCircleRows(profileId){
+function profileCircleRows(profileId){
   const memberships=(Array.isArray(state.circleMembers)?state.circleMembers:[])
     .filter(item=>same(item.user_id,profileId)&&item.status==='active')
     .sort((a,b)=>new Date(b.joined_at||0)-new Date(a.joined_at||0));
