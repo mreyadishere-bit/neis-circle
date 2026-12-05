@@ -16,7 +16,8 @@ const time=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d
 const today=()=>document.getElementById('acrDailyGrowth');
 const metricLabels={
  total_users:'Users',total_posts:'Posts',total_circles:'Circles',total_messages:'Messages',
- total_articles:'Articles',total_profiles:'Profiles',pending_gallery:'Pending gallery',pending_reports:'Open reports'
+ total_articles:'Articles',total_profiles:'Profiles',pending_gallery:'Pending gallery',pending_reports:'Open reports',
+ database_bytes:'Database size',storage_bytes:'Storage size'
 };
 const metricKeys=Object.keys(metricLabels);
 function kpiMarkup(){
@@ -34,7 +35,7 @@ function panelMarkup(){
   '<article><span>30 days</span><strong id="acrDelta30d">—</strong><small id="acrDelta30dMeta">Building a 30-day baseline</small></article>'+
   '</div>'+
   '<div class="acr-chart-head"><div><b>Daily totals</b><small id="acrChartCaption">Chronological · UTC</small></div>'+
-  '<label>Metric <select id="acrMetricSelect"><option value="total_users">Users</option><option value="total_posts">Posts</option><option value="total_circles">Circles</option><option value="total_messages">Messages</option></select></label></div>'+
+  '<label>Metric <select id="acrMetricSelect"><option value="total_users">Users</option><option value="total_posts">Posts</option><option value="total_circles">Circles</option><option value="total_messages">Messages</option>'+ (isOwner()?'<option value="database_bytes">Database bytes</option><option value="storage_bytes">Storage bytes</option>':'') +'</select></label></div>'+
   '<div id="acrChart" class="acr-chart" role="img" aria-label="Daily database totals chart"><p>Loading daily history…</p></div>'+
   '<p id="acrUpdated" class="acr-updated">Last updated: —</p>'+
   '<div id="acrTechnical" class="acr-technical" hidden><div class="acr-tech-grid">'+
@@ -69,10 +70,13 @@ function updateDelta(id,history,todayRow,days){
  }
  const elapsed=dayDiff(todayRow.date,base.date);
  value.textContent=signed(n(todayRow.total_users)-n(base.total_users))+' users';
- meta.textContent=(elapsed===days?'Exact '+days+'-day comparison':'Available baseline · '+elapsed+' days')+
+ const userDelta=n(todayRow.total_users)-n(base.total_users),userBase=n(base.total_users);
+ const percent=userBase>0?' · '+(userDelta/userBase*100>0?'+':'')+(userDelta/userBase*100).toFixed(1)+'%':' · % baseline unavailable (0 users)';
+ meta.textContent=(elapsed===days?'Exact '+days+'-day comparison':'Available baseline · '+elapsed+' days')+percent+
   ' · Posts '+signed(n(todayRow.total_posts)-n(base.total_posts))+
   ' · Circles '+signed(n(todayRow.total_circles)-n(base.total_circles))+
-  ' · Messages '+signed(n(todayRow.total_messages)-n(base.total_messages));
+  ' · Messages '+signed(n(todayRow.total_messages)-n(base.total_messages))+
+  (isOwner()?' · DB '+signed(n(todayRow.database_bytes)-n(base.database_bytes))+' B · Storage '+signed(n(todayRow.storage_bytes)-n(base.storage_bytes))+' B':'');
 }
 function drawChart(history){
  const root=document.getElementById('acrChart');if(!root)return;
@@ -92,8 +96,10 @@ function drawChart(history){
   fill.style.height=Math.max(2,values[i]/high*100)+'%';
   const change=i?values[i]-values[i-1]:null;
   const date=getDate(row.date);
-  const tooltip=date+' · '+metricLabels[key]+': '+count(values[i])+
-    (change===null?' · First available baseline':' · Daily change: '+signed(change));
+  const technical=key==='database_bytes'||key==='storage_bytes';
+  const valueText=technical?Math.round(values[i]).toLocaleString()+' bytes':count(values[i]);
+  const tooltip=date+' · '+metricLabels[key]+': '+valueText+
+    (change===null?' · First available baseline':' · Daily change: '+signed(change)+(technical?' bytes':''));
   fill.title=tooltip;fill.setAttribute('aria-label',tooltip);
   const dateLabel=document.createElement('span');dateLabel.textContent=date.slice(5);
   dateLabel.title=date;
