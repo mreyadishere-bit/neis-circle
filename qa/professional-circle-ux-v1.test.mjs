@@ -102,7 +102,7 @@ assert.match(publicDeploy, /scripts\/main-admin-auth-studio-v5\.js/, 'The immuta
 assert.match(html, /scripts\/multi-school-v1\.js\?v=20261205-discover-paginated-v5/, 'The multi-school avatar module must use a fresh cache version.');
 assert.match(html, /scripts\/search-result-avatars-v1\.js\?v=20261204-theme-primary-avatars-v3/, 'The search avatar module must use a fresh cache version.');
 assert.match(html, /scripts\/runtime-core-v166\.js\?v=20261204-theme-primary-avatars-v3/, 'The realtime avatar module must use a fresh cache version.');
-assert.match(html, /scripts\/main-admin-auth-studio-v5\.js\?v=20261204-theme-primary-avatars-v2/, 'The Admin Studio avatar module must use a fresh cache version.');
+assert.match(html, /scripts\/main-admin-auth-studio-v5\.js\?v=20261205-main-owner-only-lazy-v2/, 'The Admin Studio avatar module must use a fresh cache version.');
 assert.match(publicDeploy, /styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1/, 'The deployment contract must validate the navbar stylesheet version.');
 assert.match(admin, /select\('id,full_name,username,avatar_url,grade,branch,campus,bio,interests,role,onboarding_complete'\)/, 'The profile directory must provide uploaded photos to member, Circle and suggested-person avatars.');
 assert.match(admin, /window\.NEISProfessionalCircleUX\?\.syncTopAvatar\?\.\(\)/, 'Navbar avatars must refresh after profile-directory hydration.');
