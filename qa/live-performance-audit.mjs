@@ -147,7 +147,7 @@ for (const device of devices) {
   }
 
   console.log('NEIS_PERFORMANCE_RESULT=' + JSON.stringify({ ...summary, warmReload: warm }));
-  if (!navigationStatus || navigationStatus >= 500 || !result.hasAppRoot) failed = true;
+  if (!navigationStatus || navigationStatus >= 500 || !result.hasAppRoot || pageErrors.length) failed = true;
   await context.close();
 }
 
