@@ -13,6 +13,8 @@ const circleCoverCss=read('styles/professional-circle-ux-v1.css');
 const html=read('index.html');
 const sql=read('supabase/migrations/20261204170000_admin_comment_gallery_batch_circle_banners.sql');
 const bannerPermissions=read('supabase/migrations/20261204183000_circle_banner_owner_admin_permissions.sql');
+const directorySnapshot=read('supabase/migrations/20261205170000_circle_directory_snapshot.sql');
+const schemaWorkflow=read('.github/workflows/ovh-admin-comment-gallery-batch.yml');
 
 // Any signed-in admin sees Edit on all discussion comments; only non-admin saves
 // are constrained client-side to their own author_id. RLS remains authoritative.
@@ -211,3 +213,11 @@ assert.match(gallery,/Array\.isArray\(state\.gallery\)\?state\.gallery:\[\]/,'Ga
 
 
 console.log('NEIS admin comments, Circle cards, mobile keyboard, and Gallery batch checks passed.');
+
+
+// The aggregate schema must be staged and applied after the personal-pin schema dependency.
+assert.match(directorySnapshot,/get_circle_directory_snapshot/);
+assert.match(schemaWorkflow,/20261205170000_circle_directory_snapshot\.sql/);
+assert.match(schemaWorkflow,/circle-directory-snapshot\.sql/);
+assert.match(schemaWorkflow,/get_circle_directory_snapshot\(uuid\[\],uuid\)/);
+assert.match(schemaWorkflow,/CIRCLE_DIRECTORY_SNAPSHOT_AND_PRIVACY=VERIFIED/);

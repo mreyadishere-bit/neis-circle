@@ -281,7 +281,7 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261205-circle-profile-pins-v1')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261205-circle-profile-rebuild-v1')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
                   cropper=get('/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1')[2].decode('utf-8','replace')
@@ -319,7 +319,7 @@ jobs:
                   assert 'window.NEISAppNavigation' in social
                   assert "version:'173.1'" in secondary
                   assert 'function requestRows(name,{background=false}={})' in secondary
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-circle-profile-pins-v1')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-circle-profile-rebuild-v1')[2].decode('utf-8','replace')
                   theme_refinements=get('/styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1')[2].decode('utf-8','replace')
                   assert 'Minimal Dark: true obsidian' in theme_refinements
                   assert '--primary-foreground: #FFFFFF !important' in theme_refinements

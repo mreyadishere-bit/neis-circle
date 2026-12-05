@@ -1662,3 +1662,146 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
   .profile-showcase-stats button{min-height:43px}
   .profile-showcase-stats b{font-size:12px}
 }
+
+
+/* Rebuilt Circle cards and profile surfaces — site-token styling only. */
+#view .circle-discovery-card .circle-card-main,
+#view .circle-discovery-card .circle-card-main:link,
+#view .circle-discovery-card .circle-card-main:visited,
+#view .circle-discovery-card .circle-card-main:hover,
+#view .circle-discovery-card .circle-card-main:active,
+#view .profile-circles-grid .circle-card-main,
+#view .profile-circles-grid .circle-card-main:link,
+#view .profile-circles-grid .circle-card-main:visited,
+#view .profile-circles-grid .circle-card-main:hover,
+#view .profile-circles-grid .circle-card-main:active {
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
+  width:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;
+  background:transparent!important;color:var(--ink)!important;text-decoration:none!important;
+}
+#view .circle-discovery-card .circle-card-main:focus-visible {outline:2px solid var(--primary)!important;outline-offset:-3px!important;}
+#view .circle-discovery-card .circle-card-main h3,#view .profile-circles-grid .circle-card-main h3 {color:var(--ink)!important;text-decoration:none!important;}
+#view .circle-discovery-card .circle-card-main p,
+#view .circle-discovery-card .circle-card-main .module-meta,
+#view .circle-discovery-card .circle-card-main .module-meta span,
+#view .profile-circles-grid .circle-card-main p,
+#view .profile-circles-grid .circle-card-main .module-meta,
+#view .profile-circles-grid .circle-card-main .module-meta span {color:var(--muted)!important;text-decoration:none!important;}
+#view .circle-discovery-card {
+  display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;padding:0!important;
+  overflow:hidden!important;border:1px solid var(--line)!important;border-radius:20px!important;background:var(--card)!important;
+}
+#view .circle-discovery-card .circle-card-banner {
+  display:block!important;flex:0 0 auto!important;width:100%!important;height:auto!important;min-height:0!important;
+  aspect-ratio:16 / 9!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  border-radius:19px 19px 0 0!important;background:var(--soft)!important;
+}
+#view .circle-discovery-card .circle-card-banner-image,#view .circle-discovery-card .circle-card-banner-placeholder {
+  display:block!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:16 / 9!important;
+  margin:0!important;object-fit:cover!important;object-position:center!important;
+}
+#view .circle-discovery-card .circle-card-owner-avatar {
+  position:relative!important;z-index:2!important;display:flex!important;flex:0 0 54px!important;
+  align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;
+  margin-top:-27px!important;margin-inline-start:14px!important;padding:0!important;overflow:hidden!important;
+  border:3px solid var(--card)!important;border-radius:50%!important;outline:0!important;background:var(--card)!important;
+  box-shadow:none!important;filter:none!important;
+}
+#view .circle-discovery-card .circle-card-owner-avatar .circle-card-owner-photo,
+#view .circle-discovery-card .circle-card-owner-avatar .circle-card-owner-initials {
+  display:grid!important;place-items:center!important;width:100%!important;height:100%!important;margin:0!important;
+  border:0!important;border-radius:50%!important;object-fit:cover!important;box-shadow:none!important;
+}
+#view .circle-discovery-card .circle-card-content {
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;
+  min-width:0!important;padding:3px 15px 13px!important;gap:0!important;
+}
+#view .circle-discovery-card .circle-card-content > h3 {
+  display:block!important;min-width:0!important;min-height:1.35em!important;max-height:2.7em!important;margin:0 0 5px!important;
+  overflow:hidden!important;color:var(--ink)!important;font-size:14px!important;font-weight:750!important;line-height:1.35!important;
+  text-decoration:none!important;
+}
+#view .circle-discovery-card .circle-card-content > p {
+  display:-webkit-box!important;flex:0 0 auto!important;height:calc(2 * 1.45em)!important;min-height:calc(2 * 1.45em)!important;
+  max-height:calc(2 * 1.45em)!important;margin:0 0 8px!important;overflow:hidden!important;color:var(--muted)!important;
+  font-size:11px!important;line-height:1.45!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  line-clamp:2!important;text-overflow:ellipsis!important;
+}
+#view .circle-discovery-card .circle-card-content > .module-meta {
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;min-height:17px!important;margin-top:auto!important;padding:0!important;color:var(--muted)!important;
+  font-size:10px!important;line-height:1.35!important;
+}
+#view .circle-discovery-card .circle-card-content > .module-meta span {
+  min-width:0!important;color:var(--muted)!important;font-weight:500!important;text-decoration:none!important;
+}
+#view .circle-discovery-card .circle-card-content > .circle-open-link {
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:100%!important;
+  min-height:36px!important;margin:8px 0 0!important;padding:0 12px!important;border:0!important;border-radius:11px!important;
+  background:var(--primary-button-surface,var(--accent))!important;
+  color:var(--primary-button-ink,var(--accent-contrast,var(--on-accent,#fff)))!important;
+  font-size:11px!important;font-weight:750!important;line-height:1!important;text-decoration:none!important;
+}
+#view .profile-showcase-stats {
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;
+  justify-content:flex-start!important;gap:24px!important;min-width:0!important;margin:0!important;padding:14px 0 0!important;
+  border-top:1px solid var(--line)!important;
+}
+#view .profile-showcase-stats .profile-stat,#view .profile-showcase-stats .profile-stat-action {
+  appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;flex:0 0 auto!important;
+  flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;
+  min-width:0!important;min-height:0!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;
+  border-radius:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;
+  font:inherit!important;text-align:start!important;text-decoration:none!important;
+}
+#view .profile-showcase-stats .profile-stat-action {cursor:pointer!important;}
+#view .profile-showcase-stats .profile-stat-action:hover {background:transparent!important;color:var(--ink)!important;}
+#view .profile-showcase-stats .profile-stat-action:focus-visible {outline:2px solid var(--primary)!important;outline-offset:5px!important;border-radius:3px!important;}
+#view .profile-showcase-stats .profile-stat b {
+  display:block!important;margin:0!important;color:var(--ink)!important;font-size:15px!important;font-weight:800!important;line-height:1!important;
+}
+#view .profile-showcase-stats .profile-stat span {
+  display:block!important;margin:0!important;color:var(--muted)!important;font-size:10px!important;font-weight:500!important;line-height:1.35!important;
+}
+#view .profile-activity-tabs {
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:7px!important;
+  min-height:0!important;margin:0 0 18px!important;padding:0 0 2px!important;border:0!important;overflow-x:auto!important;scrollbar-width:none!important;
+}
+#view .profile-activity-tabs::-webkit-scrollbar {display:none!important;}
+#view .profile-activity-tabs button {
+  appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;
+  justify-content:center!important;gap:7px!important;min-width:0!important;min-height:36px!important;margin:0!important;padding:8px 13px!important;
+  border:1px solid var(--line)!important;border-radius:99px!important;background:var(--card)!important;color:var(--muted)!important;
+  box-shadow:none!important;font:inherit!important;font-size:12px!important;font-weight:600!important;line-height:1.1!important;
+  white-space:nowrap!important;text-decoration:none!important;cursor:pointer!important;
+}
+#view .profile-activity-tabs button:hover {
+  border-color:color-mix(in srgb,var(--primary) 36%,var(--line))!important;background:var(--soft)!important;color:var(--ink)!important;
+}
+#view .profile-activity-tabs button.active {border-color:var(--ink)!important;background:var(--ink)!important;color:var(--card)!important;}
+html[data-theme="dark"] #view .profile-activity-tabs button.active {
+  border-color:var(--accent)!important;background:var(--accent)!important;color:var(--on-accent,#092119)!important;
+}
+#view .profile-activity-tabs button b {
+  display:inline-grid!important;place-items:center!important;min-width:19px!important;height:19px!important;margin:0!important;padding:0 5px!important;
+  border:0!important;border-radius:99px!important;background:var(--soft)!important;color:var(--muted)!important;font-size:9px!important;
+  font-weight:750!important;line-height:1!important;
+}
+#view .profile-activity-tabs button.active b {background:color-mix(in srgb,var(--card) 18%,transparent)!important;color:inherit!important;}
+#view .profile-showcase-title {
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;
+  gap:7px!important;width:100%!important;min-width:0!important;
+}
+#view .profile-showcase-title h1 {
+  flex:0 1 auto!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  white-space:nowrap!important;text-overflow:ellipsis!important;
+}
+#view .profile-showcase-title .profile-role-badge,#view .profile-showcase-title .badge-community {flex:0 0 auto!important;white-space:nowrap!important;}
+@media(max-width:760px) {
+  #view .profile-showcase-stats {display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:18px!important;}
+  #view .profile-showcase-stats .profile-stat,#view .profile-showcase-stats .profile-stat-action {
+    display:inline-flex!important;flex-direction:column!important;align-items:flex-start!important;min-height:0!important;
+    padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  }
+  #view .profile-activity-tabs {margin-bottom:13px!important;}
+}
