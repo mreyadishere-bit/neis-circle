@@ -41,7 +41,7 @@ def validate_public_metadata(document):
     if any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"']):
         raise RuntimeError("HOMEPAGE_UNWANTED_SOCIAL_OR_AUTHOR_METADATA_REMAINS")
     description=re.search(r'<meta name="description" content="([^"]+)">',head)
-    if not description or not description.group(1).startswith("NEIS Circle is an independent, student-led online community platform"):
+    if not description or not description.group(1).startswith("NEIS Circle Egypt is an independent, student-led online community platform"):
         raise RuntimeError("HOMEPAGE_DESCRIPTION_METADATA_MISSING")
     if 'og:description' not in head:
         raise RuntimeError("HOMEPAGE_OG_DESCRIPTION_MISSING")
