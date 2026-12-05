@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           target="ubuntu@$HOST"
-          stage=/home/ubuntu/neis-backups/sidebar-rtl-polish-20261013-v4
+          stage=/home/ubuntu/neis-backups/sidebar-rtl-polish-20261205-v5
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 $stage"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/desktop-hover-rail-rtl-v4.js "$target:$stage/rtl.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/desktop-hover-rail-rtl-v4.css "$target:$stage/rtl.css"
