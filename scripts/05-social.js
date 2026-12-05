@@ -3434,10 +3434,20 @@ function notificationsView(){const unread=state.notifications.filter(n=>!n.read_
 
 function notificationTargetRoute(item){
   if(!item)return 'notifications';
-  let route=String(item.route||'notifications').replace(/^#?\/?/,'');
-  const entityType=String(item.entity_type||'');
-  const entityId=String(item.entity_id||'');
+  let route=String(item.route||'').trim();
+  route=route.replace(/^https?:\/\/[^/]+/i,'').replace(/^\/?#\/?/,'').replace(/^\/+/, '');
+  const entityType=String(item.entity_type||item.type||'').trim().toLowerCase();
+  const entityId=String(item.entity_id||'').trim();
   const join=route.includes('?')?'&':'?';
+  if(!route||route==='notifications'){
+    if(entityId&&['profile','user','follow'].includes(entityType))route='profile/'+encodeURIComponent(entityId);
+    else if(entityId&&['circle','circle_post','circle_chat'].includes(entityType))route='circles/'+encodeURIComponent(entityId)+'/home';
+    else if(entityId&&entityType==='article')route='articles/'+encodeURIComponent(entityId);
+    else if(entityId&&entityType==='opportunity')route='opportunities?opportunity='+encodeURIComponent(entityId);
+    else if(entityId&&entityType==='study_resource')route='study?resource='+encodeURIComponent(entityId);
+    else if(entityId&&entityType==='meeting')route='circles/'+encodeURIComponent(item.circle_id||'')+'/meetings?meeting='+encodeURIComponent(entityId);
+    else if(entityId&&entityType==='post')route='post/'+encodeURIComponent(entityId);
+  }
 
   // A Circle post is not rendered in the public Home feed. Route it to its
   // Circle Posts tab so the notification can actually reach the post card.
@@ -3453,6 +3463,46 @@ function notificationTargetRoute(item){
   return route;
 }
 
+/* Notifications use one capture-phase click path so they remain navigable even
+   when a rerender replaces their DOM nodes or a child element receives the tap.
+   Read state is optimistic; the route change never waits for the network. */
+if(!window.__neisNotificationClickDelegateV1){
+  window.__neisNotificationClickDelegateV1=true;
+  document.addEventListener('click',event=>{
+    const target=event.target?.closest?.('[data-open-notification]');
+    if(!target)return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    const id=String(target.dataset.openNotification||'').trim();
+    if(!id)return;
+    const item=(state.notifications||[]).find(row=>same(row.id,id));
+    const route=notificationTargetRoute(item)||target.dataset.route||'notifications';
+    const previousReadAt=item?.read_at||null;
+    const readAt=previousReadAt||new Date().toISOString();
+
+    if(item&&!item.read_at){
+      item.read_at=readAt;
+      updateBadges();
+    }
+    routeTo(route);
+
+    if(previousReadAt||!authUser?.id||!sb)return;
+    Promise.resolve().then(()=>sb.from('notifications')
+      .update({read_at:readAt})
+      .eq('user_id',authUser.id)
+      .eq('id',id)
+    ).then(result=>{
+      if(result?.error)throw result.error;
+    }).catch(error=>{
+      console.error('[NEIS notification click/read]',error);
+      refreshNotificationsOnly(true,{force:true}).catch(refreshError=>{
+        console.warn('[NEIS notification read reconciliation]',refreshError);
+      });
+    });
+  },true);
+}
 
 const originalAdmin=admin;
 const normalizedReportStatus=value=>String(value||'').trim().toLowerCase();
