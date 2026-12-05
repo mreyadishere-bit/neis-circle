@@ -33,7 +33,7 @@ jobs:
           for token in ('العلاقات','Connections','MutationObserver',
                         'data-nav','dataset.action','aria-pressed','rtl'):
             assert token in js,token
-          for token in ('@media (min-width: 1024px)','justify-content: flex-start',
+          for token in ('@media (min-width: 761px)','justify-content: flex-start',
                         'scrollbar-width: none','body.rtl'):
             assert token in css,token
           for token in (':has(.rail.neis-hover-rail.is-expanded) .top',
