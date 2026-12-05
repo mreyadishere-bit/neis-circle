@@ -324,6 +324,8 @@ as $owner$
 declare
   result jsonb;
   history jsonb;
+  previous_bytes bigint;
+  previous_day date;
   current_snapshot public.neis_admin_daily_metrics%rowtype;
 begin
   if auth.uid() is null or auth.role()<>'authenticated' or not public.neis_admin_is_owner() then
@@ -333,6 +335,11 @@ begin
   perform public.neis_record_admin_daily_metrics(true);
   select * into current_snapshot from public.neis_admin_daily_metrics
     where snapshot_date=(now() at time zone 'UTC')::date;
+
+  select database_bytes,snapshot_date into previous_bytes,previous_day
+    from public.neis_admin_daily_metrics
+    where snapshot_date<(now() at time zone 'UTC')::date
+    order by snapshot_date desc limit 1;
 
   result := public.main_admin_database_storage_superadmin_legacy();
 
@@ -354,7 +361,10 @@ begin
     'per_table_counts',current_snapshot.per_table_counts,
     'history',history,
     'snapshot_date',current_snapshot.snapshot_date,
-    'snapshot_recorded_at',current_snapshot.recorded_at
+    'snapshot_recorded_at',current_snapshot.recorded_at,
+    'previous_day',previous_day,
+    'previous_bytes',previous_bytes,
+    'daily_change_bytes',case when previous_bytes is null then null else current_snapshot.database_bytes-previous_bytes end
   );
 end;
 $owner$;
