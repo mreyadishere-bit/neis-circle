@@ -10,7 +10,7 @@
   const active=()=>typeof state!=='undefined'&&state?.isAdmin===true;
   async function loadRoles(){
     const root=document.getElementById('mainAdminRoles');
-    if(!root||!active()||typeof sb==='undefined'||!sb||!authUser)return;
+    if(!root||!active()||!main()||typeof sb==='undefined'||!sb||!authUser)return;
     const current=++serial;
     const results=root.querySelector('[data-role-results]');
     if(!results)return;
@@ -20,9 +20,9 @@
       if(permissionsError)throw permissionsError;
       if(current!==serial||!root.isConnected)return;
       capabilities=perms;
-      const canAccess=Boolean(perms?.super_admin);
+      const canAccess=Boolean(perms?.owner);
       const before=window.neisSuperAdminGranted===true&&window.neisSuperAdminUser===authUser.id;
-      window.neisSuperAdminGranted=canAccess;
+      window.neisSuperAdminGranted=Boolean(perms?.super_admin);
       window.neisSuperAdminUser=authUser.id;
       if(!canAccess){results.textContent='Access denied.';return}
       root.hidden=false;
@@ -99,7 +99,7 @@
   const baseAdmin=admin;
   admin=function(){
     const page=baseAdmin.apply(this,arguments);
-    if(!active())return page;
+    if(!active()||!main())return page;
     queueMicrotask(()=>{if(state.view==='admin')void loadRoles()});
     return page+`<style>
       #mainAdminRoles[hidden]{display:none!important}
