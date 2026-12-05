@@ -143,14 +143,14 @@ if result.returncode or any(value not in result.stdout for value in required):
         print("ADMIN_CONTROL_ROOM_STAGE="+marker)
     if "ACR_ROLE_TESTS_PASSED" in result.stdout:
         print("ADMIN_CONTROL_ROOM_STAGE=ROLE_TESTS_PASSED")
-    codes=re.findall(r"SQL state: ([0-9A-Z]{5})",result.stderr)
+    codes=re.findall(r"ERROR:\\s*([0-9A-Z]{5}):",result.stderr)
     if codes:
         print("ADMIN_CONTROL_ROOM_SQLSTATE="+codes[-1])
     error_match=re.search(r"ERROR:\\s*([^\\r\\n]+)",result.stderr)
     if error_match:
         message=error_match.group(1)
-        message=re.sub(r"['\\\"][^'\\\"]*['\\\"]","<value>",message)
-        message=re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}","<email>",message)
+        message=re.sub(r"[^a-z0-9 _-]","",message.lower()).strip()
+        message=re.sub(r"[^a-z0-9 _-]","",message.lower()).strip()
         print("ADMIN_CONTROL_ROOM_DB_ERROR="+message[:180])
     print("ADMIN_CONTROL_ROOM_DRYRUN=FAILED_ALL_CHANGES_ROLLED_BACK")
     raise SystemExit(1)
