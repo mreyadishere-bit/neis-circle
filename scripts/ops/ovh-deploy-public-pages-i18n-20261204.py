@@ -30,7 +30,8 @@ COPY_FILES=(
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
  'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
  'styles/gallery-pinterest-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
- 'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css'
+ 'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css',
+ 'styles/theme-refinements-v1.css'
 )
 REMOVED_FILES=('about.html','team.html','privacy.html','assets/share-link/home-boys-original.jpg')
 
@@ -178,6 +179,13 @@ def _deploy():
  need('profiles!posts_author_id_fkey(full_name,grade,campus,avatar_url)' in staged['scripts/01-core.js'].read_text() and
       'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in staged['scripts/01-core.js'].read_text(),
       'CORE_POST_AVATAR_SOURCE_MISSING')
+ need('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1' in home,
+      'THEME_REFINEMENTS_REFERENCE_MISSING')
+ theme_css=staged['styles/theme-refinements-v1.css'].read_text()
+ need('Minimal Dark: true obsidian' in theme_css and
+      '--primary-foreground: #FFFFFF !important' in theme_css and
+      'html[data-theme="dark"] .tt-event' in theme_css,
+      'THEME_REFINEMENTS_CONTRACT_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
       'styles/professional-circle-ux-v1.css?v=20261205-filter-transparent-bright-buttons-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
