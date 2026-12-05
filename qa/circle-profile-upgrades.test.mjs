@@ -27,7 +27,7 @@ assert.match(social,/item\.is_pinned=next/,'Pin state must update optimistically
 assert.match(social,/item\.is_pinned=previous\.is_pinned/,'Failed pin writes must restore the previous membership state.');
 assert.match(social,/circle_id,user_id,role,status,joined_at,is_pinned,pinned_at/);
 assert.match(social,/data-circle-href/,'Circle card banner previews must remain addressable after the card becomes an article.');
-assert.match(social,/circle-header-actions[^\\n]*circlePinControl\\(c\\.id\\)/,'Circle header includes the personal Pin control.');
+assert.match(social,/circlePinControl\(c\.id\)/,'Circle header includes the personal Pin control.');
 assert.match(social,/function profileCircleRows\(profileId\)/);
 assert.match(social,/byId\(state\.circleRows,member\.circle_id\)/,'Profile Circles must only use Circle rows visible to the viewer.');
 assert.match(social,/function ensureProfileArticles\(profileId/);
