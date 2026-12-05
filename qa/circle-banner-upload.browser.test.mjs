@@ -58,7 +58,7 @@ try{
     })
   }));
   assert.equal(result.optimizerWasMissing,true);
-  assert.match(result.name,/-cropped\\.(webp|jpg)$/);
+  assert.match(result.name,/-cropped\.(webp|jpg)$/);
   assert.ok(['image/webp','image/jpeg'].includes(result.type),'cropper must export WebP or JPEG');
   assert.equal(result.aspect,16/9);
   assert.deepEqual(result.dimensions,{width:1600,height:900});
