@@ -143,6 +143,7 @@ jobs:
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
           node qa/circle-banner-upload.browser.test.mjs
+          node qa/admin-control-room.test.mjs
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: validate
