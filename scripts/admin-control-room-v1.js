@@ -11,6 +11,7 @@ let requestNo=0,loading=false,queued=false,lastData=null;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=value=>{const x=Number(value);return Number.isFinite(x)&&x>=0?x:0};
 const count=value=>Math.round(n(value)).toLocaleString();
+const exactCount=value=>value===null||value===undefined||!Number.isFinite(Number(value))?'—':count(value);
 const signed=value=>{const x=Math.round(Number(value)||0);return (x>0?'+':'')+x.toLocaleString()};
 const time=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():'—'};
 const today=()=>document.getElementById('acrDailyGrowth');
@@ -83,7 +84,9 @@ function drawChart(history){
  root.replaceChildren();
  const select=document.getElementById('acrMetricSelect');
  const key=select?.value||'total_users';
- const rows=history.slice(-90);
+ const technical=key==='database_bytes'||key==='storage_bytes';
+ const source=technical?history.filter(row=>row.technical_ready===true):history;
+ const rows=source.slice(-90);
  if(!rows.length){root.textContent='No daily snapshots yet.';return}
  const values=rows.map(row=>n(row[key]));
  const high=Math.max(1,...values);
@@ -115,7 +118,7 @@ function render(data){
  lastData=data;
  for(const key of metricKeys){
   const node=document.querySelector('[data-acr-kpi="'+key+'"]');
-  if(node)node.textContent=count(current[key]);
+  if(node)node.textContent=exactCount(current[key]);
  }
  const history=(Array.isArray(data?.history)?data.history:[])
   .filter(row=>/^\d{4}-\d{2}-\d{2}$/.test(getDate(row.date)))
@@ -132,15 +135,16 @@ function render(data){
  if(updated)updated.textContent='Last updated: '+time(data?.last_updated||current.recorded_at)+' · Timezone: UTC';
  if(isOwner()){
   const tech=document.getElementById('acrTechnical');if(tech)tech.hidden=false;
+  const ready=current.technical_ready===true;
   const db=document.getElementById('acrDatabaseBytes');
   const storage=document.getElementById('acrStorageBytes');
-  if(db)db.textContent=bytes(current.database_bytes);
-  if(storage)storage.textContent=bytes(current.storage_bytes);
+  if(db)db.textContent=ready?bytes(current.database_bytes):'Waiting for technical snapshot';
+  if(storage)storage.textContent=ready?bytes(current.storage_bytes):'Waiting for technical snapshot';
   const table=document.getElementById('acrTableCounts');
   if(table){
    table.replaceChildren();
    const entries=Object.entries(current.per_table_counts||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-   if(!entries.length){const tr=table.insertRow(),td=tr.insertCell();td.colSpan=2;td.textContent='No table counts returned.'}
+   if(!entries.length){const tr=table.insertRow(),td=tr.insertCell();td.colSpan=2;td.textContent=ready?'No table counts returned.':'Expand Database & Storage to collect exact table counts.'}
    for(const [name,value] of entries){const tr=table.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=count(value)}
   }
  }
@@ -169,6 +173,8 @@ function makeCollapsible(card){
  details.open=urgent&&(countPending>0||/admin controls/.test(lower));
  const body=document.createElement('div');body.className='acr-disclosure-body';
  while(card.firstChild)body.append(card.firstChild);
+ const duplicateHeading=body.querySelector('h2,h3');
+ if(duplicateHeading&&duplicateHeading.textContent.trim().replace(/\\s+/g,' ')===title)duplicateHeading.hidden=true;
  details.append(summary,body);card.append(details);card.classList.add('acr-organized-card');
 }
 function enhanceMarkup(html){
