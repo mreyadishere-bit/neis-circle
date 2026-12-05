@@ -255,7 +255,7 @@ def _deploy():
  need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
  need("function bindV6(root=document){" in social_js and
       "if(typeof bindMobileKeyboardNavigation==='function')bindMobileKeyboardNavigation()" in social_js and
-      "$('[data-nav]').forEach" in social_js and "$('[data-nav]').forEach" not in social_js and
+      "$$('[data-nav]').forEach" in social_js and "$('[data-nav]').forEach" not in social_js.replace("$$('[data-nav]').forEach", "") and
       "catch(error){console.warn('[NEIS optional mobile keyboard navigation]',error)}" in social_js and
       "'[data-circle-tab]'" in social_js and "'[data-connection-tab]'" in social_js,
       'SHARED_INTERACTION_BINDER_GUARD_MISSING')
