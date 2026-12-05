@@ -22,7 +22,7 @@ const css=[
 '#neisDbPanel .nd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}',
 '#neisDbPanel h2{margin:0;font-size:18px;font-weight:750}',
 '#neisDbPanel .nd-sub{font-size:12px;color:var(--muted);line-height:1.6;margin:5px 0}',
-'#neisDbPanel .nd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:14px 0}',
+'#neisDbPanel .nd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:11px;margin:14px 0}',
 '#neisDbPanel .nd-card{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}',
 '#neisDbPanel .nd-value{font-weight:750;font-size:24px;font-variant-numeric:tabular-nums;margin-top:4px}',
 '#neisDbPanel .nd-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:13px}',
