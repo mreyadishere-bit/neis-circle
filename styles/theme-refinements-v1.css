@@ -308,3 +308,23 @@ html[data-theme="light"][data-style-theme="minimal"] :is(
 }
 
 /* v1.1 release verification marker: discussion emoji portal and circular profile fallback. */
+
+
+/* Notifications remain a true, full-row action above decorative child content. */
+#view .notification-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  text-decoration: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+#view .notification-row > * {
+  pointer-events: none !important;
+}
+#view .notification-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
