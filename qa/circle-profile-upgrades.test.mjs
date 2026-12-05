@@ -22,7 +22,7 @@ assert.match(social,/data-pin-circle=/);
 assert.match(social,/set_circle_pinned/);
 assert.match(social,/item\.is_pinned=next/);
 assert.match(social,/item\.is_pinned=previous\.is_pinned/);
-assert.match(directoryMigration,/create or replace function public\.get_circle_directory_snapshot/);
+assert.match(directoryMigration,/create or replace function public\.get_circle_directory_snapshot/i);
 assert.match(directoryMigration,/security definer/i);
 assert.match(directoryMigration,/count\(\*\)::bigint/i);
 assert.match(directoryMigration,/cm\.status = 'active'/);
