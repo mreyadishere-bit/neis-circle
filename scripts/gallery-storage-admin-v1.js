@@ -62,7 +62,7 @@ let loading=false,queued=false,lastRoot=null,lastFetch=0,requestNo=0;
 admin=function(){
   const html=previousAdmin.apply(this,arguments);
   if(!isOwner())return html;
-  queueMicrotask(()=>{if(state?.view==='admin')void load()});
+  queueMicrotask(()=>{const root=$('Panel'),details=root?.closest('details.acr-disclosure');if(state?.view==='admin'&&(!details||details.open))void load()});
   return html+markup;
 };
 
@@ -120,7 +120,13 @@ document.addEventListener('click',event=>{
   if(!isOwner()||event.target?.closest?.('#neisGalleryStorageRefresh')==null)return;
   void load(true);
 });
-setInterval(()=>{
-  if(typeof state!=='undefined'&&state.view==='admin')void load(true);
-},60000);
+document.addEventListener('toggle',event=>{
+  const details=event.target;
+  if(!isOwner()||details?.matches?.('details.acr-disclosure')!==true||!details.open||!details.querySelector('#neisGalleryStoragePanel'))return;
+  void load(true);
+ },true);
+ setInterval(()=>{
+  const root=$('Panel'),details=root?.closest('details.acr-disclosure');
+  if(typeof state!=='undefined'&&state.view==='admin'&&(!details||details.open))void load(true);
+ },60000);
 })();
