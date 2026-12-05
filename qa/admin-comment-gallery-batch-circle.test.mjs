@@ -101,7 +101,7 @@ assert.match(bannerSave,/if\(!imageUrl\)throw new Error/);
 assert.match(bannerSave,/CIRCLE_BANNER_UPLOAD_TIMEOUT/);
 assert.match(bannerSave,/CIRCLE_BANNER_SAVE_TIMEOUT/);
 assert.match(bannerSave,/applyCircleBannerState\(circleId,imageUrl\)/);
-assert.match(bannerSave,/neis_banner_revision/);
+assert.match(social,/neis_banner_revision/);
 assert.match(bannerSave,/finally\{/);
 
 assert.match(bannerSave,/catch\(error\)/);
