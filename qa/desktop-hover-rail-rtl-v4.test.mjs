@@ -29,7 +29,7 @@ const baseCSS=':root{--card:#fff;--ink:#182820;--accent:#08784a;--muted:#6a7470;
  '.top,.stage{margin-left:84px}body.rtl .top,body.rtl .stage{margin-left:0;margin-right:84px}'+
  '@media(max-width:760px){.rail{display:none}.top,.stage{margin:0}}';
 const html='<!doctype html><html><head><style>'+baseCSS+'</style></head><body>'+
- '<aside class="rail"><button class="logo" data-nav="home">NC</button><nav class="rail-nav">'+
+ '<header class="top">NEIS Circle</header><aside class="rail"><button class="logo" data-nav="home">NC</button><nav class="rail-nav">'+
  seed+'</nav></aside><main class="stage">NEIS Circle</main></body></html>';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1366,height:900}});
@@ -65,10 +65,14 @@ try{
        leftIcons:icons.map(x=>x.left+x.width/2),
        labelLeft:labels.map(x=>x.left),
        navLeft:nr.left,navRight:nr.right,railLeft:br.left,
-       navWidth:nr.width,buttonWidth:items[0].getBoundingClientRect().width
+       navWidth:nr.width,buttonWidth:items[0].getBoundingClientRect().width,
+       stageLeft:document.querySelector('.stage').getBoundingClientRect().left,
+       topLeft:document.querySelector('.top').getBoundingClientRect().left
      };
    });
    assert.equal(m.opened,true,'rail expanded at '+height);
+   assert.ok(m.stageLeft>=247,'main content must clear the expanded sidebar at '+height+': '+JSON.stringify(m));
+   assert.ok(m.topLeft>=247,'sticky header must clear the expanded sidebar at '+height+': '+JSON.stringify(m));
    assert.ok(m.navScroll<=1,'navigation should not need vertical scroll at '+height+': '+JSON.stringify(m));
    assert.ok(m.lastItemBottom<=m.footerTop-1,'last section must fit above pin at '+height);
    assert.ok(m.leftIcons.every(x=>x<67),'icons must remain close to left edge at '+height);
@@ -90,10 +94,16 @@ try{
     const r=document.querySelector('.rail').getBoundingClientRect();
     const buttons=[...document.querySelectorAll('.rail-nav .nav-btn')];
     const ico=buttons.map(x=>x.querySelector('svg').getBoundingClientRect());
-    return {right:r.right, centers:ico.map(x=>x.left+x.width/2), width:r.width};
+    return {
+      right:r.right, centers:ico.map(x=>x.left+x.width/2), width:r.width,
+      stageRight:document.querySelector('.stage').getBoundingClientRect().right,
+      topRight:document.querySelector('.top').getBoundingClientRect().right
+    };
  });
  assert.equal(Math.round(rtl.right),1366);
  assert.ok(rtl.centers.every(x=>x>1366-66),'RTL icons align close to the right edge');
+ assert.ok(rtl.stageRight<=1119,'RTL main content must clear the expanded sidebar');
+ assert.ok(rtl.topRight<=1119,'RTL sticky header must clear the expanded sidebar');
 
  assert.equal(await page.locator('button[data-nav="connections"] .neis-rail-label').textContent(),'العلاقات',
     'active Connections must not remain in English on Arabic pages');
