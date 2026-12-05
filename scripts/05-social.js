@@ -2359,83 +2359,216 @@ function circleCard(c){
   return `<a class="module-card profile-card circle-discovery-card" href="${route}" aria-label="${t('Open circle','فتح المجتمع')}: ${esc(c.name)}"><div class="circle-card-banner">${banner}</div>${circleCreatorAvatar(owner)}<div class="circle-card-content"><h3>${esc(c.name)}</h3><p>${esc(c.description||t('A student community.','مجتمع طلابي.'))}</p><div class="module-meta"><span>${esc(c.category)} · ${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span><span>${members} ${t('members','أعضاء')}</span></div><span class="primary circle-open-link">${mine?.status==='active'?t('Open circle','فتح المجتمع'):t('View circle','عرض المجتمع')}</span></div></a>`;
 }
 let circleBannerUploadBusy=false;
-async function saveCircleBannerFromCroppedFile(file,targetCircleId=''){
-  if(circleBannerUploadBusy||!file)return;
-  const picker=$('#circleBannerInput');
-  const circleId=String(targetCircleId||picker?.dataset.circleId||state.activeCircleId||'').trim();
-  if(!sb||!authUser){toast(t('Sign in before uploading a Circle banner.','سجّل الدخول قبل رفع غلاف المجتمع.'));return}
-  if(!circleId){toast(t('Could not identify this Circle. Reopen the Circle and try again.','تعذر تحديد المجتمع. افتح المجتمع مرة أخرى وحاول مجددًا.'));return}
-  const circle=byId(state.circleRows,circleId);
-  if(!circle){toast(t('This Circle is no longer available. Refresh and try again.','هذا المجتمع لم يعد متاحًا. حدّث الصفحة وحاول مجددًا.'));return}
-  if(!(state.isAdmin||same(circle.owner_id,authUser.id))){
-    toast(t('Only the Circle creator or a site admin can change its banner.','يمكن لمنشئ المجتمع أو مسؤول المنصة فقط تغيير الغلاف.'));
-    return;
+let circleBannerCropPending=false;
+const CIRCLE_BANNER_UPLOAD_TIMEOUT=65000;
+const CIRCLE_BANNER_SAVE_TIMEOUT=45000;
+function circleBannerTimeout(promise,milliseconds,message){
+  let timer=0;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),milliseconds)})
+  ]).finally(()=>clearTimeout(timer));
+}
+function circleBannerInputState(input,circleId,phase){
+  const busy=!!phase;
+  if(input)input.disabled=busy;
+  document.querySelectorAll('[data-circle-banner-edit]').forEach(button=>{
+    if(!same(button.dataset.circleBannerEdit,circleId))return;
+    button.disabled=busy;
+    button.dataset.uploadPhase=phase||'';
+    button.setAttribute('aria-busy',String(busy));
+    button.title=phase==='preparing'
+      ?t('Preparing banner…','جارٍ تجهيز الغلاف…')
+      :phase==='uploading'
+        ?t('Uploading banner…','جارٍ رفع الغلاف…')
+        :phase==='saving'
+          ?t('Saving banner…','جارٍ حفظ الغلاف…')
+          :t('Change banner','تغيير الغلاف');
+  });
+}
+function circleBannerDisplayUrl(url){
+  if(!url)return '';
+  try{
+    const parsed=new URL(url,location.href);
+    parsed.searchParams.set('neis_banner_revision',String(Date.now()));
+    return parsed.toString();
+  }catch(_){
+    return url+(String(url).includes('?')?'&':'?')+'neis_banner_revision='+Date.now();
   }
+}
+function circleBannerImage(container,className,url,alt){
+  if(!container)return;
+  let image=container.querySelector('img.'+className);
+  if(!url){image?.remove();return}
+  if(!image){
+    image=document.createElement('img');
+    image.className=className;
+    image.alt=alt||'';
+    image.loading='lazy';
+    image.decoding='async';
+    container.querySelector('.circle-card-banner-placeholder,.circle-header-banner-placeholder')?.remove();
+    container.prepend(image);
+  }
+  image.alt=alt||'';
+  image.src=circleBannerDisplayUrl(url);
+}
+function applyCircleBannerState(circleId,url){
+  const rows=Array.isArray(state.circleRows)?state.circleRows:[];
+  rows.forEach(item=>{if(same(item?.id,circleId))item.banner_url=url||''});
+  const current=byId(rows,circleId);
+  if(current)current.banner_url=url||'';
+  document.querySelectorAll('.circle-discovery-card').forEach(card=>{
+    const href=String(card.getAttribute('href')||'');
+    const expected='#/circles/'+encodeURIComponent(String(circleId))+'/home';
+    if(href!==expected)return;
+    const name=card.querySelector('.circle-card-content h3')?.textContent||'';
+    circleBannerImage(card.querySelector('.circle-card-banner'),'circle-card-banner-image',url,name);
+  });
+  if(state.view==='circle-detail'&&same(state.activeCircleId,circleId)){
+    circleBannerImage(document.querySelector('.circle-header-media'),'circle-header-banner-image',url,
+      current?.name||'');
+    const preview=$('#circleBannerPreview');
+    if(preview){
+      preview.src=url?circleBannerDisplayUrl(url):'';
+      preview.dataset.persistedUrl=url||'';
+      preview.classList.add('hidden');
+    }
+  }
+}
+function removeLateCircleBannerUpload(publicUrl){
+  try{
+    if(!sb||!publicUrl)return;
+    const parsed=new URL(publicUrl,location.href);
+    const marker='/community-media/';
+    const index=parsed.pathname.indexOf(marker);
+    if(index<0)return;
+    const path=decodeURIComponent(parsed.pathname.slice(index+marker.length));
+    if(!/(^|\/)circle-banners\//.test(path))return;
+    void sb.storage.from('community-media').remove([path]).then(({error})=>{
+      if(error)console.warn('[NEIS Circle banner late upload cleanup]',error);
+    }).catch(error=>console.warn('[NEIS Circle banner late upload cleanup]',error));
+  }catch(error){console.warn('[NEIS Circle banner cleanup URL]',error)}
+}
+async function saveCircleBannerFromCroppedFile(file,targetCircleId='',input=null){
+  if(!file)throw new Error(t('Choose a banner image first.','اختر صورة للغلاف أولًا.'));
+  if(circleBannerUploadBusy)throw new Error(t('A Circle banner upload is already in progress.','يوجد رفع غلاف مجتمع جارٍ بالفعل.'));
+  const circleId=String(targetCircleId||input?.dataset.circleId||state.activeCircleId||'').trim();
+  if(!sb||!authUser)throw new Error(t('Sign in before uploading a Circle banner.','سجّل الدخول قبل رفع غلاف المجتمع.'));
+  if(!circleId)throw new Error(t('Could not identify this Circle. Reopen the Circle and try again.','تعذر تحديد المجتمع. افتح المجتمع مرة أخرى وحاول مجددًا.'));
+  const circle=byId(state.circleRows,circleId);
+  if(!circle)throw new Error(t('This Circle is no longer available. Refresh and try again.','هذا المجتمع لم يعد متاحًا. حدّث الصفحة وحاول مجددًا.'));
+  if(!(state.isAdmin||same(circle.owner_id,authUser.id)))
+    throw new Error(t('Only the Circle creator or a site admin can change its banner.','يمكن لمنشئ المجتمع أو مسؤول المنصة فقط تغيير الغلاف.'));
 
   circleBannerUploadBusy=true;
+  const previousUrl=circle.banner_url||'';
+  let optimistic=false;
+  let uploadTimedOut=false;
+  let completedUploadUrl='';
   try{
     const uploader=window.uploadMedia;
-    if(typeof uploader!=='function')throw new Error(t('The image uploader is not ready. Refresh and try again.','أداة رفع الصور غير جاهزة. حدّث الصفحة وحاول مجددًا.'));
+    if(typeof uploader!=='function')
+      throw new Error(t('The image uploader is not ready. Please try again.','أداة رفع الصور غير جاهزة. حاول مرة أخرى.'));
+    circleBannerInputState(input,circleId,'uploading');
     toast(t('Uploading Circle banner…','جارٍ رفع غلاف المجتمع…'));
-    const imageUrl=await uploader.call(window,file,'circle-banners');
+
+    const uploadTask=Promise.resolve().then(()=>uploader.call(window,file,'circle-banners')).then(url=>{
+      completedUploadUrl=url||'';
+      if(uploadTimedOut&&completedUploadUrl)removeLateCircleBannerUpload(completedUploadUrl);
+      return completedUploadUrl;
+    });
+    let uploadTimer=0;
+    const uploadTimeout=new Promise((_,reject)=>{
+      uploadTimer=setTimeout(()=>{
+        uploadTimedOut=true;
+        reject(new Error(t('The banner upload took too long. Check your connection and try again.','استغرق رفع الغلاف وقتًا أطول من اللازم. تحقق من الاتصال وحاول مرة أخرى.')));
+      },CIRCLE_BANNER_UPLOAD_TIMEOUT);
+    });
+    let imageUrl='';
+    try{imageUrl=await Promise.race([uploadTask,uploadTimeout]);}
+    finally{clearTimeout(uploadTimer);}
     if(!imageUrl)throw new Error(t('The image upload did not complete. Please choose the image and try again.','لم يكتمل رفع الصورة. اختر الصورة وحاول مرة أخرى.'));
 
-    const {data,error}=await sb.rpc('update_circle_banner',{target_circle:circleId,banner_url_input:imageUrl});
+    // Reflect the new image immediately. Roll back the local view if saving
+    // the banner URL in the database fails.
+    applyCircleBannerState(circleId,imageUrl);
+    optimistic=true;
+    circleBannerInputState(input,circleId,'saving');
+    const rpc=sb.rpc('update_circle_banner',{target_circle:circleId,banner_url_input:imageUrl});
+    const {data,error}=await circleBannerTimeout(rpc,CIRCLE_BANNER_SAVE_TIMEOUT,
+      t('Saving the Circle banner timed out. Please retry.','انتهت مهلة حفظ غلاف المجتمع. حاول مرة أخرى.'));
     if(error)throw error;
 
     let savedUrl=(Array.isArray(data)?data[0]:data)?.banner_url||'';
     if(!savedUrl){
-      const check=await sb.from('circles').select('banner_url').eq('id',circleId).maybeSingle();
+      const check=await circleBannerTimeout(
+        sb.from('circles').select('banner_url').eq('id',circleId).maybeSingle(),
+        20000,
+        t('The Circle saved the banner but confirmation timed out. Please reopen the Circle.','تم حفظ الغلاف لكن تأكيد العملية استغرق وقتًا طويلًا. أعد فتح المجتمع.')
+      );
       if(check.error)throw check.error;
       savedUrl=check.data?.banner_url||'';
     }
-    if(!savedUrl)throw new Error(t('The image was uploaded, but the Circle did not confirm the banner update. Please retry.','تم رفع الصورة، لكن تعذر تأكيد حفظ الغلاف على المجتمع. حاول مرة أخرى.'));
-
-    circle.banner_url=savedUrl;
-    const cached=state.circleRows.find(item=>same(item.id,circleId));
-    if(cached)cached.banner_url=savedUrl;
-    const currentPicker=$('#circleBannerInput');
-    if(currentPicker)currentPicker.value='';
-    if(state.view==='circle-detail'&&same(state.activeCircleId,circleId))render();
+    if(!savedUrl)
+      throw new Error(t('The image was uploaded, but the Circle did not confirm the banner update. Please retry.','تم رفع الصورة، لكن تعذر تأكيد حفظ الغلاف على المجتمع. حاول مرة أخرى.'));
+    applyCircleBannerState(circleId,savedUrl);
     toast(t('Circle banner updated successfully.','تم تحديث غلاف المجتمع بنجاح.'));
+    return true;
   }catch(error){
+    if(optimistic)applyCircleBannerState(circleId,previousUrl);
     console.error('[NEIS Circle banner upload]',error);
-    toast(safeError(error,'save this Circle banner'));
+    toast(error?.message||safeError(error,'save this Circle banner'));
+    return false;
   }finally{
     circleBannerUploadBusy=false;
+    if(input){
+      try{input.value='';}catch(_){}
+      input.disabled=false;
+    }
+    circleBannerInputState(input,circleId,'');
   }
 }
-let circleBannerCropPending=false;
 async function handleCircleBannerFileSelection(input,file){
-  if(circleBannerCropPending||circleBannerUploadBusy||!file)return;
-  const circleId=String(input?.dataset?.circleId||state.activeCircleId||'').trim();
+  if(!input)return;
+  if(!file){input.value='';input.disabled=false;return}
+  if(circleBannerCropPending||circleBannerUploadBusy){
+    input.value='';
+    input.disabled=false;
+    toast(t('A Circle banner is already being prepared. Please wait for it to finish.','جارٍ تجهيز غلاف آخر. انتظر حتى تنتهي العملية.'));
+    return;
+  }
+  const circleId=String(input.dataset?.circleId||state.activeCircleId||'').trim();
   circleBannerCropPending=true;
+  circleBannerInputState(input,circleId,'preparing');
   try{
     const editor=window.NEISImageEditor;
-    if(typeof editor?.editFile!=='function'){
-      throw new Error(t('The image editor is not ready. Refresh the page and try again.','محرر الصور غير جاهز. حدّث الصفحة وحاول مرة أخرى.'));
-    }
-    const result=await editor.editFile(file,'natural',null);
+    if(typeof editor?.editFile!=='function')
+      throw new Error(t('The image editor is not ready. Please try again.','محرر الصور غير جاهز. حاول مرة أخرى.'));
+    const result=await circleBannerTimeout(
+      editor.editFile(file,'natural',null),
+      45000,
+      t('Preparing this banner took too long. Please choose the image again.','استغرق تجهيز الغلاف وقتًا طويلًا. اختر الصورة مرة أخرى.')
+    );
     if(!result?.file)return;
-    await saveCircleBannerFromCroppedFile(result.file,circleId);
+    await saveCircleBannerFromCroppedFile(result.file,circleId,input);
   }catch(error){
     console.error('[NEIS Circle banner crop]',error);
-    toast(safeError(error,'prepare this Circle banner'));
+    toast(error?.message||safeError(error,'prepare this Circle banner'));
   }finally{
-    if(input)input.value='';
+    try{input.value='';}catch(_){}
+    input.disabled=false;
     circleBannerCropPending=false;
+    if(!circleBannerUploadBusy)circleBannerInputState(input,circleId,'');
   }
 }
 if(!window.__neisCircleBannerSelectBound){
   window.__neisCircleBannerSelectBound=true;
-  // This runs before the image editor's generic change listener because
-  // scripts/05-social.js is loaded first. Circle banners use the cropper's
-  // File-returning API directly, never the generic input.files/DataTransfer path.
+  // Capture the banner selection before the legacy cropper input listener.
+  // The File-returning API avoids assigning to input.files/DataTransfer.
   document.addEventListener('change',event=>{
     const input=event.target;
     if(input?.id!=='circleBannerInput')return;
-    const file=input.files?.[0];
-    if(!file)return;
+    const file=input.files?.[0]||null;
     event.stopImmediatePropagation();
     void handleCircleBannerFileSelection(input,file);
   },true);
