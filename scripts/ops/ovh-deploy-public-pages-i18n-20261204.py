@@ -28,7 +28,7 @@ COPY_FILES=(
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/03-auth-i18n.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
- 'scripts/06-image-editor.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
+ 'scripts/06-image-editor.js','scripts/image-compression-v1.js','scripts/gallery-pinterest-v1.js','scripts/social/messages-dom-v178.js',
  'styles/gallery-pinterest-v1.css','styles/neis-circle-voice-recorder-20261201-v4.css','styles/app.css','styles/ui-v14.css','styles/mobile-v30.css',
  'scripts/professional-circle-ux-v1.js','styles/professional-circle-ux-v1.css',
  'styles/theme-refinements-v1.css','styles/admin-control-room-v1.css',
@@ -237,8 +237,26 @@ def _deploy():
       'CIRCLE_CARD_FIXED_GEOMETRY_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
+ image_editor_js=staged['scripts/06-image-editor.js'].read_text()
+ compression_js=staged['scripts/image-compression-v1.js'].read_text()
  secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
  multi_school_js=staged['scripts/multi-school-v1.js'].read_text()
+ need('window.compressImage=compressImage' in compression_js and
+      "installUploadBridge('uploadMedia','')" in compression_js and
+      'maxDimension:Math.max' in compression_js and
+      'DEFAULT_QUALITY=.84' in compression_js and
+      "file.type==='image/gif'" in compression_js,
+      'SITE_IMAGE_COMPRESSION_CONTRACT_MISSING')
+ need('CIRCLE_BANNER_UPLOAD_TIMEOUT' in social_js and
+      'CIRCLE_BANNER_SAVE_TIMEOUT' in social_js and
+      'applyCircleBannerState(circleId,imageUrl)' in social_js and
+      'neis_banner_revision' in social_js and
+      "input.value=''" in social_js and
+      'finally{' in social_js,
+      'CIRCLE_BANNER_LIFECYCLE_GUARDS_MISSING')
+ need('image_decode_timeout' in image_editor_js and
+      'encodeTimer' in image_editor_js,
+      'CIRCLE_BANNER_CROPPER_TIMEOUT_GUARDS_MISSING')
  need('bindControls:bindGalleryControls' in gallery_js and
       'bindGalleryControls(document)' in gallery_js and
       'window.NEISGalleryPinterest?.bindControls?.(root)' in social_js and
@@ -367,15 +385,16 @@ def _deploy():
       'SOCIAL_PREVIEW_METADATA_MUST_BE_ABSENT')
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
-                'scripts/03-auth-i18n.js?v=20261204-ar-rtl-v3',
-                'scripts/05-social.js?v=20261205-gallery-bindv6-bridge-v9',
+                'scripts/03-auth-i18n.js?v=20261205-upload-record-bridge-v1',
+                'scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/multi-school-v1.js?v=20261205-discover-paginated-v5',
                 'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2',
-                'scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1',
+                'scripts/06-image-editor.js?v=20261205-image-editor-timeouts-v1',
+                'scripts/image-compression-v1.js?v=20261205-site-image-compression-v1',
                 'scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2',
                 'scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1',
                 'styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1',
