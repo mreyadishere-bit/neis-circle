@@ -5,7 +5,7 @@
     galleryFile:{preview:'galleryPreview',aspect:'natural'},
     articleCover:{preview:'articleCoverPreview',aspect:'natural'},
     cpImage:{preview:'cpImagePreview',aspect:'natural'},
-    circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true}
+    circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}
   };
   var records=new WeakMap();
   var fileStates=new WeakMap();
@@ -58,7 +58,7 @@
       try{url=URL.createObjectURL(file);image.src=url}catch(error){fallback()}
     });
   }
-  function editor(file,preferredAspect,savedState){
+  function editor(file,preferredAspect,savedState,options){
     return new Promise(async function(resolve){
       var image;
       try{image=await loadImage(file)}catch(error){tell(tr('This image could not be opened.','تعذر فتح هذه الصورة.'));resolve(null);return}
@@ -201,9 +201,9 @@
           if(finished)return;
           if(!blob){encodingFailed();return}
           clearTimeout(encodeTimer);
-          var outputType=blob.type==='image/webp'?'image/webp':'image/jpeg';
+          var outputType=blob.type==='image/webp'?'image/webp':blob.type==='image/png'?'image/png':'image/jpeg';
           var base=(file.name||'image').replace(/\.[^.]+$/,'');
-          var extension=outputType==='image/webp'?'.webp':'.jpg';
+          var extension=outputType==='image/webp'?'.webp':outputType==='image/png'?'.png':'.jpg';
           var edited=new File([blob],base+'-cropped'+extension,{type:outputType,lastModified:Date.now()});
           var state={aspect:crop.aspect,aspectMode:crop.aspectMode,zoom:crop.zoom,rotation:crop.rotation,x:crop.x,y:crop.y};
           fileStates.set(edited,state);
@@ -213,15 +213,21 @@
           try{canvas.toBlob(finishEncoded,'image/jpeg',.9)}
           catch(error){encodingFailed(error)}
         }
-        try{
-          canvas.toBlob(function(blob){
-            if(finished)return;
-            if(blob&&blob.type==='image/webp')finishEncoded(blob);
-            else encodeJpeg();
-          },'image/webp',.86);
-        }catch(error){
-          console.warn('[NEIS image editor] WebP encoding unavailable; using JPEG',error);
-          encodeJpeg();
+        if(options?.outputFormat==='webp'){
+          try{
+            canvas.toBlob(function(blob){
+              if(finished)return;
+              if(blob&&blob.type==='image/webp')finishEncoded(blob);
+              else encodeJpeg();
+            },'image/webp',.86);
+          }catch(error){
+            console.warn('[NEIS image editor] WebP encoding unavailable; using JPEG',error);
+            encodeJpeg();
+          }
+        }else{
+          var outputType=file.type==='image/png'?'image/png':'image/jpeg';
+          try{canvas.toBlob(finishEncoded,outputType,outputType==='image/jpeg'?.9:undefined)}
+          catch(error){encodingFailed(error)}
         }
       });
       document.addEventListener('keydown',onKey);
@@ -291,10 +297,10 @@
     return true;
   }
   window.NEISImageEditor={
-    editFile:async function(file,preferredAspect,savedState){
+    editFile:async function(file,preferredAspect,savedState,options){
       if(!file||active)return null;
       active=true;
-      try{return await editor(file,preferredAspect,savedState||fileStates.get(file)||null)}
+      try{return await editor(file,preferredAspect,savedState||fileStates.get(file)||null,options)}
       finally{active=false}
     },
     editUrl:async function(url,preferredAspect,savedState,name){
@@ -352,7 +358,7 @@
         }
       }
       record.source=sourceFile;
-      var result=await editor(record.source,config.aspect,null);
+      var result=await editor(record.source,config.aspect,null,config);
       if(result)applyResult(record,result);
       else{input.value='';restorePreview(record)}
     }catch(error){
