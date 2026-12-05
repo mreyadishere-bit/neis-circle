@@ -16,6 +16,7 @@ create table if not exists public.neis_admin_daily_metrics (
   pending_reports bigint not null default 0 check (pending_reports >= 0),
   database_bytes bigint not null default 0 check (database_bytes >= 0),
   storage_bytes bigint not null default 0 check (storage_bytes >= 0),
+  storage_unmeasured_objects bigint not null default 0 check (storage_unmeasured_objects >= 0),
   per_table_counts jsonb not null default '{}'::jsonb
     check (jsonb_typeof(per_table_counts) = 'object')
 );
@@ -29,7 +30,7 @@ revoke all on public.neis_admin_daily_metrics from public, anon, authenticated;
 
 -- Called by the database scheduler as postgres, or from an authenticated admin RPC.
 -- Direct authenticated table access is never granted.
-create or replace function public.neis_record_admin_daily_metrics()
+create or replace function public.neis_record_admin_daily_metrics(p_include_technical boolean default false)
 returns jsonb
 language plpgsql
 volatile
@@ -49,17 +50,22 @@ declare
   v_articles bigint;
   v_pending_gallery bigint;
   v_pending_reports bigint;
-  v_database_bytes bigint;
-  v_storage_bytes bigint;
+  v_database_bytes bigint := 0;
+  v_storage_bytes bigint := 0;
+  v_storage_unmeasured bigint := 0;
   v_table_counts jsonb := '{}'::jsonb;
   t record;
   v_count bigint;
+  existing_row public.neis_admin_daily_metrics%rowtype;
 begin
   if auth.uid() is not null then
     if auth.role() <> 'authenticated' or not public.is_admin() then
       raise exception 'administrator_required' using errcode = '42501';
     end if;
-  elsif session_user <> 'postgres' then
+    if coalesce(p_include_technical,false) and not public.neis_admin_is_owner() then
+      raise exception 'main_admin_only' using errcode = '42501';
+    end if;
+  elsif session_user <> 'postgres' or p_include_technical is not true then
     raise exception 'host_maintenance_required' using errcode = '42501';
   end if;
 
@@ -82,40 +88,56 @@ begin
     from public.reports r
     where lower(coalesce(r.status::text,'')) not in ('resolved','dismissed','closed');
 
-  select pg_database_size(current_database())::bigint into v_database_bytes;
-  select coalesce(sum(
-    case when coalesce(o.metadata->>'size','') ~ '^[0-9]{1,18}$'
-      then (o.metadata->>'size')::bigint else 0 end
-  ),0)::bigint
-  into v_storage_bytes
-  from storage.objects o;
+  if p_include_technical then
+    select pg_database_size(current_database())::bigint into v_database_bytes;
+    select
+      coalesce(sum(
+        case when coalesce(o.metadata->>'size','') ~ '^[0-9]{1,18}$'
+          then (o.metadata->>'size')::bigint else 0 end
+      ),0)::bigint,
+      count(*) filter (
+        where not (coalesce(o.metadata->>'size','') ~ '^[0-9]{1,18}$')
+      )::bigint
+    into v_storage_bytes,v_storage_unmeasured
+    from storage.objects o;
 
-  -- Exact COUNT(*) for every top-level base/partitioned table in the app's
-  -- public, auth and storage schemas. Partition children are excluded because
-  -- counting their parent already includes their rows.
-  for t in
-    select n.nspname, c.relname, c.oid
-    from pg_catalog.pg_class c
-    join pg_catalog.pg_namespace n on n.oid=c.relnamespace
-    where c.relkind in ('r','p')
-      and n.nspname in ('public','auth','storage')
-      and not exists (select 1 from pg_catalog.pg_inherits i where i.inhrelid=c.oid)
-    order by n.nspname,c.relname
-  loop
-    execute format('select count(*)::bigint from %I.%I',t.nspname,t.relname)
-      into v_count;
-    v_table_counts := v_table_counts ||
-      jsonb_build_object(t.nspname||'.'||t.relname,v_count);
-  end loop;
+    -- Exact COUNT(*) for each top-level base/partitioned table. Partition
+    -- children are excluded because counting their parent includes their rows.
+    for t in
+      select n.nspname,c.relname,c.oid
+      from pg_catalog.pg_class c
+      join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+      where c.relkind in ('r','p')
+        and n.nspname in ('public','auth','storage')
+        and not exists(select 1 from pg_catalog.pg_inherits i where i.inhrelid=c.oid)
+      order by n.nspname,c.relname
+    loop
+      execute format('select count(*)::bigint from %I.%I',t.nspname,t.relname)
+        into v_count;
+      v_table_counts:=v_table_counts||jsonb_build_object(t.nspname||'.'||t.relname,v_count);
+    end loop;
+  else
+    -- Preserve the last owner/host technical sample; standard admins never
+    -- trigger full-schema COUNT(*) scans or receive infrastructure diagnostics.
+    select * into existing_row
+    from public.neis_admin_daily_metrics
+    where snapshot_date=day_utc;
+    if found then
+      v_database_bytes:=existing_row.database_bytes;
+      v_storage_bytes:=existing_row.storage_bytes;
+      v_storage_unmeasured:=existing_row.storage_unmeasured_objects;
+      v_table_counts:=existing_row.per_table_counts;
+    end if;
+  end if;
 
   insert into public.neis_admin_daily_metrics(
     snapshot_date,recorded_at,total_users,total_profiles,new_users,total_posts,
     total_circles,total_messages,total_articles,pending_gallery,pending_reports,
-    database_bytes,storage_bytes,per_table_counts
+    database_bytes,storage_bytes,storage_unmeasured_objects,per_table_counts
   ) values (
     day_utc,now(),v_users,v_profiles,v_new_users,v_posts,v_circles,v_messages,
-    v_articles,v_pending_gallery,v_pending_reports,v_database_bytes,
-    v_storage_bytes,v_table_counts
+    v_articles,v_pending_gallery,v_pending_reports,v_database_bytes,v_storage_bytes,
+    v_storage_unmeasured,v_table_counts
   )
   on conflict(snapshot_date) do update set
     recorded_at=excluded.recorded_at,
@@ -130,6 +152,7 @@ begin
     pending_reports=excluded.pending_reports,
     database_bytes=excluded.database_bytes,
     storage_bytes=excluded.storage_bytes,
+    storage_unmeasured_objects=excluded.storage_unmeasured_objects,
     per_table_counts=excluded.per_table_counts;
 
   return jsonb_build_object(
@@ -143,16 +166,18 @@ begin
     'total_messages',v_messages,
     'total_articles',v_articles,
     'pending_gallery',v_pending_gallery,
-    'pending_reports',v_pending_reports,
+    'pending_reports',v_pending_reports
+  ) || case when p_include_technical then jsonb_build_object(
     'database_bytes',v_database_bytes,
     'storage_bytes',v_storage_bytes,
+    'storage_unmeasured_objects',v_storage_unmeasured,
     'per_table_counts',v_table_counts
-  );
+  ) else '{}'::jsonb end;
 end;
 $snapshot$;
 
-revoke all on function public.neis_record_admin_daily_metrics() from public,anon,authenticated;
-grant execute on function public.neis_record_admin_daily_metrics() to postgres;
+revoke all on function public.neis_record_admin_daily_metrics(boolean) from public,anon,authenticated;
+grant execute on function public.neis_record_admin_daily_metrics(boolean) to postgres;
 
 create or replace function public.main_admin_control_room_metrics()
 returns jsonb
@@ -171,7 +196,7 @@ begin
   end if;
 
   -- Admin-visit fallback: today's row is always refreshed from live database counts.
-  perform public.neis_record_admin_daily_metrics();
+  perform public.neis_record_admin_daily_metrics(public.neis_admin_is_owner());
 
   select * into today_row
   from public.neis_admin_daily_metrics
@@ -190,7 +215,7 @@ begin
     'pending_gallery',h.pending_gallery,
     'pending_reports',h.pending_reports
   ) || case when public.neis_admin_is_owner() then jsonb_build_object(
-    'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes
+    'database_bytes',h.database_bytes,'storage_bytes',h.storage_bytes,\n    'storage_unmeasured_objects',h.storage_unmeasured_objects
   ) else '{}'::jsonb end order by h.snapshot_date),'[]'::jsonb)
   into history
   from (
@@ -298,7 +323,7 @@ begin
     raise exception 'main_admin_only' using errcode='42501';
   end if;
 
-  perform public.neis_record_admin_daily_metrics();
+  perform public.neis_record_admin_daily_metrics(true);
   select * into current_snapshot from public.neis_admin_daily_metrics
     where snapshot_date=(now() at time zone 'UTC')::date;
 
@@ -431,24 +456,7 @@ grant execute on function public.neis_admin_users(text) to authenticated;
 grant execute on function public.neis_admin_set_regular_admin(uuid,boolean) to authenticated;
 grant execute on function public.neis_admin_delete_account(uuid,text) to authenticated;
 
--- One daily UTC job. A visit by any authenticated admin refreshes today idempotently.
-do $daily_job$
-declare
-  existing record;
-begin
-  if not exists (select 1 from pg_catalog.pg_extension where extname='pg_cron') then
-    raise exception 'pg_cron_required_for_daily_admin_metrics';
-  end if;
-  for existing in select jobid from cron.job where jobname='neis-admin-daily-metrics' loop
-    perform cron.unschedule(existing.jobid);
-  end loop;
-  perform cron.schedule(
-    'neis-admin-daily-metrics',
-    '15 0 * * *',
-    'select public.neis_record_admin_daily_metrics();'
-  );
-end;
-$daily_job$;
+-- A host-owned systemd timer calls the private snapshot function daily (UTC).
 
 commit;
 notify pgrst,'reload schema';
