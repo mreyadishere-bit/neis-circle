@@ -50,7 +50,7 @@ const shell='<style>'+css+'</style>'+
 '<div class="nd-grid">'+
 '<div class="nd-card"><span class="nd-sub">Database total</span><div id="neisDbTotal" class="nd-value">—</div>'+
 '<div class="nd-sub">Includes system overhead, indexes, TOAST</div></div>'+
-'<div class="nd-card"><span class="nd-sub">Storage objects</span><div id="neisDbStorage" class="nd-value">—</div><div class="nd-sub">Exact object metadata sizes</div></div>'+'
+'<div class="nd-card"><span class="nd-sub">Storage objects</span><div id="neisDbStorage" class="nd-value">—</div><div class="nd-sub">Exact object metadata sizes</div></div>'+
 '<div class="nd-card"><span class="nd-sub">Tables &amp; indexes</span>'+
 '<div id="neisDbRelations" class="nd-value">—</div><div class="nd-sub">public + auth + storage</div></div>'+
 '<div class="nd-card"><span class="nd-sub">Growth vs last recorded day</span>'+
