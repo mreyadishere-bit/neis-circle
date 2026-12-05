@@ -4640,7 +4640,7 @@ render=function(){
   if(custom[state.view]){
     document.body.classList.add('app-ready');
     $('#view').innerHTML=custom[state.view]();
-    $('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));
+    $$('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===state.view));
     try{bindV6()}catch(error){console.error('[NEIS shared interaction binding]',error)}
   }else{
     baseRender();
