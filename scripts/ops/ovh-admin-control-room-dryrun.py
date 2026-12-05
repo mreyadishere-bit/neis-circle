@@ -41,6 +41,10 @@ begin
   if coalesce((users->>'total')::bigint,-1)<0 then
     raise exception 'AUTH_USERS_TOTAL_CONTRACT_FAILED';
   end if;
+  if (metrics->'today'->>'total_users')::bigint<>(overview->>'total')::bigint
+     or (metrics->'today'->>'total_users')::bigint<>(users->>'total')::bigint then
+    raise exception 'KPI_AUTH_USERS_TOTAL_MISMATCH';
+  end if;
   perform public.neis_admin_users('');
   raise notice 'OWNER_RPC_CONTRACT=PASS';
 end
