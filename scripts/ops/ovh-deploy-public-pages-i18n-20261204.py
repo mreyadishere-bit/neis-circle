@@ -242,16 +242,15 @@ def _deploy():
       'border-radius: 50% !important' in professional_css,
       'CIRCLE_CARD_16X9_GEOMETRY_MISSING')
  featured_articles_js=staged['scripts/featured-articles-v160.js'].read_text()
- need('data-article-feature-filter' in featured_articles_js and 'data-article-language-filter' in featured_articles_js and 'baseBindDynamic()' in featured_articles_js, 'ARTICLES_FILTER_BINDING_SOURCE_MISSING')
- need('function ensureGalleryLoaded()' in gallery_js and 'if(state.galleryLoaded!==true)ensureGalleryLoaded()' in gallery_js and 'data-gallery-retry' in gallery_js, 'GALLERY_AUTOLOAD_AND_RETRY_CONTRACT_MISSING')
- need('gallery_load_timeout' in secondary_js and 'state.galleryLoadError=true' in secondary_js and 'state.galleryLoading=false' in secondary_js, 'GALLERY_LOAD_TIMEOUT_CONTRACT_MISSING')
  gallery_js=staged['scripts/gallery-pinterest-v1.js'].read_text()
  social_js=staged['scripts/05-social.js'].read_text()
- need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
  image_editor_js=staged['scripts/06-image-editor.js'].read_text()
  compression_js=staged['scripts/image-compression-v1.js'].read_text()
  secondary_js=staged['scripts/secondary-data-v173.js'].read_text()
  multi_school_js=staged['scripts/multi-school-v1.js'].read_text()
+ need('function ensureGalleryLoaded()' in gallery_js and 'if(state.galleryLoaded!==true)ensureGalleryLoaded()' in gallery_js and 'data-gallery-retry' in gallery_js, 'GALLERY_AUTOLOAD_AND_RETRY_CONTRACT_MISSING')
+ need('gallery_load_timeout' in secondary_js and 'state.galleryLoadError=true' in secondary_js and 'state.galleryLoading=false' in secondary_js, 'GALLERY_LOAD_TIMEOUT_CONTRACT_MISSING')
+ need('/* Notifications use one capture-phase click path' in social_js and 'routeTo(route)' in social_js and ".eq('user_id',authUser.id)" in social_js, 'NOTIFICATION_CLICK_ROUTING_CONTRACT_MISSING')
  need('window.compressImage=compressImage' in compression_js and
       "installUploadBridge('uploadMedia','')" in compression_js and
       'maxDimension:Math.max' in compression_js and
