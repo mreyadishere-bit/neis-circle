@@ -95,3 +95,25 @@ assert.ok(authUserGeneral.includes("on conflict(circle_id,user_id) do nothing"))
 assert.ok(authUserGeneral.includes('insert into public.profiles(id,full_name)'));
 assert.ok(authUserGeneral.includes("'NEIS Student'"));
 assert.ok(authUserGeneral.includes('onboarding_complete'));
+
+
+// Discussion emoji picker must escape the modal's overflow clipping and remain scrollable.
+const themeRefinements=read('styles/theme-refinements-v1.css');
+assert.match(social,/function positionDiscussionEmojiPicker\(toggle, popover\)/);
+assert.match(social,/document\.body\.appendChild\(popover\)/);
+assert.match(social,/closeDiscussionEmojiPicker/);
+assert.match(social,/positionDiscussionEmojiPicker\(current\.toggle, current\.popover\)/);
+assert.match(social,/input\.setRangeText\(emoji, start, end, 'end'\)/);
+assert.match(social,/popover\.remove\(\)/);
+assert.match(themeRefinements,/#replyEmojiPopover\.neis-discussion-emoji-popover/);
+assert.match(themeRefinements,/overflow-y: auto !important/);
+assert.match(themeRefinements,/overscroll-behavior: contain !important/);
+assert.match(themeRefinements,/touch-action: pan-y/);
+
+// Profile initials and uploaded avatars share the same circular profile-header geometry.
+assert.match(themeRefinements,/#view \.luxury-profile-hero \.profile-showcase-avatar > \.avatar/);
+assert.match(themeRefinements,/aspect-ratio: 1 \/ 1 !important/);
+assert.match(themeRefinements,/border-radius: 50% !important/);
+assert.ok(html.includes('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1'));
+assert.ok(!html.includes('discussion-emoji-avatar-fix-v1'),'Fixes must use the existing production-loaded assets.');
+console.log('Discussion emoji picker and profile avatar regression checks passed.');
