@@ -39,7 +39,7 @@ assert.match(js, /\['neis', 'nile egyptian international schools', 'nile egyptia
 assert.match(js, /syncStudyNavigation/, 'Study navigation visibility must be synchronized.');
 assert.match(js, /general-circle-card/, 'The official General Circle must receive featured styling.');
 assert.match(js, /heading\.appendChild\(badge\)/, 'The Official badge must sit inline with the General Circle title.');
-assert.match(css, /\.circle-discovery-card\[href\][\s\S]*?display: flex !important/, 'Circle cards must stretch as equal-height flex columns.');
+assert.match(css, /\.circle-discovery-card\[data-circle-href\][\s\S]*?display:flex!important/, 'Circle cards must stretch as equal-height flex columns without nesting controls in links.');
 assert.match(css, /\.circle-discovery-card \.circle-card-content\s*\{[^}]*flex: 1 1 auto !important/, 'Circle card content must fill the available height.');
 assert.match(css, /line-clamp: 2/, 'Circle card descriptions must have a two-line clamp.');
 assert.match(css, /margin-top: auto !important/, 'Circle card metadata must align to the bottom.');
@@ -182,7 +182,9 @@ assert.match(css, /@media \(max-width: 760px\)\s*\{\s*\.circle-discovery-grid \.
 
 /* Circle cards align to the actual rendered markup, including the compact mobile banner. */
 assert.match(social, /<div class="grid-3 circle-discovery-grid"/, 'Circles must keep their shared grid wrapper.');
-assert.match(social, /<a class="module-card profile-card circle-discovery-card" href=/, 'Circle cards must remain native navigation links.');
+assert.match(social, /<article class="module-card profile-card circle-discovery-card" data-circle-id=/, 'Circle cards must keep a semantic wrapper for separate controls.');
+assert.match(social, /<a class="circle-card-main" href=/, 'The Circle card body must retain native anchor navigation.');
+assert.match(social, /\$\{joined\?circlePinControl\(c\.id\):''\}/, 'Pin control must be a sibling of the navigation link.');
 assert.match(css, /\.circle-discovery-grid\s*\{[^}]*grid-auto-rows: 1fr;/, 'Every Circle row must use equal-height grid tracks.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-banner\s*\{\s*flex: 0 0 136px;\s*height: 136px !important;/, 'Desktop Circle banners must have a uniform fixed height.');
 assert.match(css, /\.circle-discovery-grid \.circle-card-owner-avatar[\s\S]*?border-radius: 50% !important/, 'Circle creator avatars must overlap banners as perfect circles.');
