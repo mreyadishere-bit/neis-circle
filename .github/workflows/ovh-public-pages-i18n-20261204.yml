@@ -282,8 +282,9 @@ jobs:
                   voice_css=get('/styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1')[2].decode('utf-8','replace')
                   secondary=get('/scripts/secondary-data-v173.js?v=173.1-swr-cache')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
-                  assert 'const previousBindV6=bindV6' in gallery
-                  assert 'bindGalleryControls(root)' in gallery
+                  assert 'bindControls:bindGalleryControls' in gallery
+                  assert 'bindGalleryControls(document)' in gallery
+                  assert 'window.NEISGalleryPinterest?.bindControls?.(root)' in social
                   assert 'aria-selected=' in gallery
                   assert "document.addEventListener('click',handleGalleryCategoryClick,true)" in gallery
                   assert 'navigateGalleryCategory(category)' in gallery
