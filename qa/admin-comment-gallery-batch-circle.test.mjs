@@ -179,7 +179,7 @@ assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261205-profile-ed
 assert.match(html,/scripts\/03-auth-i18n\.js\?v=20261205-general-circle-enrollment-v6/);
 assert.match(html,/scripts\/image-compression-v1\.js\?v=20261205-site-image-compression-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
-assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261205-gallery-bindv6-bridge-v2/);
+assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261205-gallery-autoload-timeout-v1/);
 
 
 /* Route/render regression coverage: Circle cards, Gallery categories, guards and fullscreen cleanup. */
