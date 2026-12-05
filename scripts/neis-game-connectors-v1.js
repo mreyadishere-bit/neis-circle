@@ -66,11 +66,19 @@ function connections(){
 }
 function circles(){
  const me=identity(who()),ids=new Set();
- [...(app().circleMembers||[]),...UI.cachedCircles].forEach(r=>{if(identity(r.user_id)===me&&r.status==='active')ids.add(identity(r.circle_id))});
+ const allMemberships=[...(app().circleMembers||[]),...UI.cachedCircles];
+ allMemberships.forEach(r=>{if(identity(r.user_id)===me&&r.status==='active')ids.add(identity(r.circle_id))});
  (app().circleRows||[]).forEach(c=>{if(identity(c.owner_id)===me)ids.add(identity(c.id))});
  const result=[...(app().circleRows||[]),...UI.cachedCircles.filter(r=>r.name)];
- return [...ids].map(id=>result.find(c=>identity(c.id)===id)).filter(Boolean);
+ const memberships=new Map(allMemberships.filter(r=>r?.circle_id&&identity(r.user_id)===me).map(r=>[identity(r.circle_id),r]));
+ return [...ids].map(id=>result.find(c=>identity(c.id)===id)).filter(Boolean).sort((a,b)=>{
+  const am=memberships.get(identity(a.id)),bm=memberships.get(identity(b.id));
+  return Number(!!bm?.is_pinned)-Number(!!am?.is_pinned)||
+   (Date.parse(bm?.pinned_at||bm?.joined_at||0)||0)-(Date.parse(am?.pinned_at||am?.joined_at||0)||0)||
+   String(a.name||'').localeCompare(String(b.name||''));
+ });
 }
+
 async function loadRecipients(){
  const uid=who(),db=database();
  if(!uid||!db||UI.recipientLoading||UI.recipientLoaded)return;
