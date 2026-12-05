@@ -40,7 +40,7 @@ begin
 
   -- A subset of older Auth accounts have not yet acquired a profile row.
   -- The profile fields are nullable/defaulted except id and full_name; keep the
-  -- onboarding gate closed so the user completes their own identity details.
+  -- onboarding gate closed (`onboarding_complete` stays false by default) so the user completes their own identity details.
   insert into public.profiles(id,full_name)
   select u.id,
          coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'),''),
