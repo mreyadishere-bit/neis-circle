@@ -11,8 +11,6 @@ on:
       - 'styles/app.css'
       - 'styles/ui-v14.css'
       - 'scripts/ops/ovh-deploy-professional-circle-ux.py'
-      - 'qa/professional-circle-ux-v1.test.mjs'
-      - '.github/workflows/ovh-professional-circle-ux.yml'
   workflow_dispatch:
 
 permissions:
