@@ -202,7 +202,7 @@
           if(!blob){encodingFailed();return}
           clearTimeout(encodeTimer);
           var outputType=blob.type==='image/webp'?'image/webp':'image/jpeg';
-          var base=(file.name||'image').replace(/\\.[^.]+$/,'');
+          var base=(file.name||'image').replace(/\.[^.]+$/,'');
           var extension=outputType==='image/webp'?'.webp':'.jpg';
           var edited=new File([blob],base+'-cropped'+extension,{type:outputType,lastModified:Date.now()});
           var state={aspect:crop.aspect,aspectMode:crop.aspectMode,zoom:crop.zoom,rotation:crop.rotation,x:crop.x,y:crop.y};
