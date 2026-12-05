@@ -58,7 +58,7 @@ $owner_contract$;
 -- Every admin can see ordinary Control Room counts, but only the primary owner
 -- may call auth-management and technical-diagnostics RPCs.
 do $role_contract$
-declare regular_admin uuid; elevated_admin uuid;
+declare regular_admin uuid; elevated_admin uuid; regular_metrics jsonb;
 begin
   select p.id into regular_admin
   from public.profiles p
@@ -69,7 +69,12 @@ begin
   if regular_admin is not null then
     perform set_config('request.jwt.claim.sub',regular_admin::text,true);
     raise notice 'ACR_STEP_REGULAR_METRICS_START';
-    perform public.main_admin_control_room_metrics();
+    regular_metrics:=public.main_admin_control_room_metrics();
+    if (regular_metrics->'today') ? 'database_bytes'
+       or (regular_metrics->'today') ? 'storage_bytes'
+       or (regular_metrics->'today') ? 'per_table_counts' then
+      raise exception 'REGULAR_ADMIN_TECHNICAL_METRICS_LEAK';
+    end if;
     raise notice 'ACR_STEP_REGULAR_METRICS_OK';
     begin
       raise notice 'ACR_STEP_REGULAR_DATABASE_START';
@@ -107,6 +112,21 @@ begin
     exception when insufficient_privilege then null;
     end;
     begin
+      perform public.main_admin_database_storage();
+      raise exception 'SUPER_ADMIN_READ_DATABASE_DIAGNOSTICS';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+      perform public.main_admin_auth_overview();
+      raise exception 'SUPER_ADMIN_READ_AUTH_STUDIO';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+      perform public.neis_admin_users('');
+      raise exception 'SUPER_ADMIN_READ_MANAGE_ADMINS';
+    exception when insufficient_privilege then null;
+    end;
+    begin
       raise notice 'ACR_STEP_SUPER_DELETE_START';
       perform public.neis_admin_delete_account('{OWNER}'::uuid,'invalid');
       raise exception 'SUPER_ADMIN_CALL_DELETE_ACCOUNT';
@@ -123,11 +143,11 @@ select 'ACR_ROLE_TESTS_PASSED';
 select case when
   not has_function_privilege('anon','public.main_admin_control_room_metrics()','EXECUTE')
   and not has_function_privilege('anon','public.main_admin_database_storage()','EXECUTE')
-  and not has_function_privilege('authenticated','public.neis_record_admin_daily_metrics()','EXECUTE')
+  and not has_function_privilege('authenticated','public.neis_record_admin_daily_metrics(boolean)','EXECUTE')
   and not has_table_privilege('authenticated','public.neis_admin_daily_metrics','SELECT')
-  and exists(select 1 from cron.job where jobname='neis-admin-daily-metrics')
-  then 'ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=PASS'
-  else 'ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=FAIL' end;
+  and not has_function_privilege('anon','public.neis_record_admin_daily_metrics(boolean)','EXECUTE')
+  then 'ADMIN_CONTROL_ROOM_SECURITY_AND_RLS=PASS'
+  else 'ADMIN_CONTROL_ROOM_SECURITY_AND_RLS=FAIL' end;
 rollback;
 """
 command=["sudo","-n","/usr/bin/docker","compose"]
@@ -135,7 +155,7 @@ for name in ("docker-compose.yml","docker-compose.security.yml","docker-compose.
     command += ["-f",name]
 command += ["exec","-T","db","psql","-X","-v","VERBOSITY=verbose","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres","-Atq"]
 result=subprocess.run(command,cwd=ROOT,input=body,capture_output=True,text=True,timeout=240)
-required=("OWNER_RPC_CONTRACT=PASS","ADMIN_CONTROL_ROOM_SECURITY_AND_CRON=PASS")
+required=("OWNER_RPC_CONTRACT=PASS","ADMIN_CONTROL_ROOM_SECURITY_AND_RLS=PASS")
 if result.returncode or any(value not in result.stdout for value in required):
     if "ACR_MIGRATION_APPLIED" in result.stdout:
         print("ADMIN_CONTROL_ROOM_STAGE=MIGRATION_APPLIED_IN_ROLLBACK_ONLY_TRANSACTION")
@@ -160,4 +180,4 @@ if "REGULAR_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
     print("ADMIN_CONTROL_ROOM_DRYRUN=REGULAR_ADMIN_DENIED_OWNER_CONTROLS")
 if "SUPER_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
     print("ADMIN_CONTROL_ROOM_DRYRUN=SUPER_ADMIN_DENIED_OWNER_CONTROLS")
-print("ADMIN_CONTROL_ROOM_DRYRUN=CRON_AND_RLS_PASS")
+print("ADMIN_CONTROL_ROOM_DRYRUN=RLS_AND_OWNER_GUARDS_PASS")
