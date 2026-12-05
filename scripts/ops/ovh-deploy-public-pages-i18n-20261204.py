@@ -190,7 +190,7 @@ def _deploy():
       'scripts/main-admin-db-storage-v1.js?v=20261205-main-owner-counts-lazy-v2' in home,
       'MAIN_ADMIN_ONLY_REFERENCES_MISSING')
  need('scripts/featured-articles-v160.js?v=20261104-home-best-removed' in home, 'FEATURED_ARTICLES_SCRIPT_REFERENCE_MISSING')
- need('styles/theme-refinements-v1.css?v=20261205-minimal-monochrome-v1' in home,
+ need('styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1' in home,
       'THEME_REFINEMENTS_REFERENCE_MISSING')
  theme_css=staged['styles/theme-refinements-v1.css'].read_text()
  need('Minimal Dark: true obsidian' in theme_css and
@@ -393,7 +393,7 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-general-circle-enrollment-v6',
-                'scripts/05-social.js?v=20261205-profile-editorial-private-circle-v3',
+                'scripts/05-social.js?v=20261205-notification-click-routing-v1',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/featured-articles-v160.js?v=20261104-home-best-removed',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
