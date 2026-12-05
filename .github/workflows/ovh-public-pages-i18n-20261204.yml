@@ -43,6 +43,7 @@ on:
       - 'qa/image-compression-v1.test.mjs'
       - 'qa/gallery-pinterest.test.mjs'
       - 'qa/secondary-data.test.mjs'
+      - 'qa/multi-school-support.test.mjs'
       - 'qa/notification-click-targets.test.mjs'
       - 'qa/professional-circle-ux-v1.test.mjs'
       - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
@@ -159,6 +160,7 @@ jobs:
           node qa/gallery-pinterest.test.mjs
           node qa/secondary-data.test.mjs
           node qa/notification-click-targets.test.mjs
+          node qa/multi-school-support.test.mjs
           node qa/data-coordinator.test.mjs
           node qa/profile-cache.test.mjs
           node qa/timetable-ai-gemini.test.mjs
