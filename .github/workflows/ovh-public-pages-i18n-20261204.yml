@@ -229,6 +229,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/messages-dom-v178.js "$target:$stage/scripts/social/messages-dom-v178.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/gallery-pinterest-v1.css "$target:$stage/styles/gallery-pinterest-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/neis-circle-voice-recorder-20261201-v4.css "$target:$stage/styles/neis-circle-voice-recorder-20261201-v4.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/desktop-hover-rail-rtl-v4.css "$target:$stage/styles/desktop-hover-rail-rtl-v4.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/styles/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/styles/ui-v14.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
@@ -356,6 +357,9 @@ jobs:
                   assert 'html[data-theme="dark"] .tt-event' in theme_refinements
                   assert '#view .notification-row' in theme_refinements and 'cursor: pointer !important' in theme_refinements
                   assert 'pointer-events: auto !important' in theme_refinements
+                  sidebar_css=get('/styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-content-offset-v5')[2].decode('utf-8','replace')
+                  assert ':has(.rail.neis-hover-rail.is-expanded) .stage' in sidebar_css and ':has(.rail.neis-hover-rail.is-expanded) .top' in sidebar_css
+                  assert 'margin-left: 248px !important' in sidebar_css and 'margin-right: 248px !important' in sidebar_css
                   print('THEME_REFINEMENTS=PASS')
                   core_js=get('/scripts/01-core.js?v=159.20-theme-primary-avatars-v1')[2].decode('utf-8','replace')
                   ui_css=get('/styles/ui-v14.css?v=20261204-theme-primary-avatars-v1')[2].decode('utf-8','replace')
