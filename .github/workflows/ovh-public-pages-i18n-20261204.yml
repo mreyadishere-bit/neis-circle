@@ -4,6 +4,7 @@ name: NEIS Circle Public Pages and Arabic RTL Audit
 # Admin Control Room v4: owner-only technical DOM and actual-day fallback baselines.
 # Regression gate: preserve querySelectorAll navigation and isolated Articles bindings before deployment.
 # Keep the Articles VM fixture scoped to its standalone helper, not the following render wrapper.
+# Release preflight checks isolated Articles binding instead of the retired direct bindDynamic expression.
 on:
   pull_request:
     branches: [main]
