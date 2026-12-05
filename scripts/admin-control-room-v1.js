@@ -77,7 +77,7 @@ function updateDelta(id,history,todayRow,days){
   ' · Posts '+signed(n(todayRow.total_posts)-n(base.total_posts))+
   ' · Circles '+signed(n(todayRow.total_circles)-n(base.total_circles))+
   ' · Messages '+signed(n(todayRow.total_messages)-n(base.total_messages))+
-  (isOwner()?' · DB '+signed(n(todayRow.database_bytes)-n(base.database_bytes))+' B · Storage '+signed(n(todayRow.storage_bytes)-n(base.storage_bytes))+' B':'');
+  (isOwner()&&todayRow.technical_ready===true&&base.technical_ready===true?' · DB '+signed(n(todayRow.database_bytes)-n(base.database_bytes))+' B · Storage '+signed(n(todayRow.storage_bytes)-n(base.storage_bytes))+' B':'');
 }
 function drawChart(history){
  const root=document.getElementById('acrChart');if(!root)return;
@@ -87,7 +87,7 @@ function drawChart(history){
  const technical=key==='database_bytes'||key==='storage_bytes';
  const source=technical?history.filter(row=>row.technical_ready===true):history;
  const rows=source.slice(-90);
- if(!rows.length){root.textContent='No daily snapshots yet.';return}
+ if(!rows.length){root.textContent=technical?'Waiting for the first Main Admin technical snapshot.':'No daily snapshots yet.';return}
  const values=rows.map(row=>n(row[key]));
  const high=Math.max(1,...values);
  const previous=new Map();
@@ -144,7 +144,7 @@ function render(data){
   if(table){
    table.replaceChildren();
    const entries=Object.entries(current.per_table_counts||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-   if(!entries.length){const tr=table.insertRow(),td=tr.insertCell();td.colSpan=2;td.textContent=ready?'No table counts returned.':'Expand Database & Storage to collect exact table counts.'}
+   if(!entries.length){const tr=table.insertRow(),td=tr.insertCell();td.colSpan=2;td.textContent=ready?'No exact table row counts were returned.':'Expand Database & Storage to collect exact table counts.'}
    for(const [name,value] of entries){const tr=table.insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=count(value)}
   }
  }
@@ -228,7 +228,8 @@ async function refreshEverything(){
   const selectors=['#neisDbRefresh','[data-neis-usage-refresh]','#neisGalleryStorageRefresh'];
   for(const selector of selectors){
    const button=document.querySelector(selector);
-   if(button)jobs.push(Promise.resolve().then(()=>button.click()));
+   const disclosure=button?.closest('details.acr-disclosure');
+   if(button&&(!disclosure||disclosure.open))jobs.push(Promise.resolve().then(()=>button.click()));
   }
  }
  await Promise.allSettled(jobs);
