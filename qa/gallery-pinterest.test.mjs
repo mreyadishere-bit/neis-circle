@@ -26,8 +26,9 @@ assert.match(script,/filter\(item=>\(item\.category\|\|'photograph'\)===category
 assert.match(script,/MAX_FILES=20/,'Batch upload limit must remain 20');
 assert.match(script,/\[data-action="new-gallery"\].*newGallery/,'Gallery upload buttons must open the uploader');
 assert.match(script,/function bindGalleryControls\(root=document\)/,'Gallery controls must have a shared scoped binder.');
-assert.match(script,/const previousBindV6=bindV6/,'The custom Gallery route must wrap its own page binder.');
-assert.match(script,/bindV6=function\(root=document\)[\s\S]*?bindGalleryControls\(root\)/,'Gallery tabs must be bound after the custom Gallery view is rendered.');
+assert.match(script,/bindControls:bindGalleryControls/,'Gallery must expose its scoped control binder through its public module API.');
+assert.doesNotMatch(script,/const previousBindV6=bindV6/,'Gallery must not reach across its IIFE for the app-private bindV6 function.');
+assert.match(social,/window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/,'The app-private v6 renderer must call the Gallery public binder when the module is available.');
 assert.match(script,/role="tab" aria-selected="/,'Gallery category tabs must expose the correct selected state.');
 assert.match(script,/navigateGalleryCategory\(category\)/,'Gallery tab clicks must use the shared route helper.');
 assert.match(script,/document\.addEventListener\('click',handleGalleryCategoryClick,true\)/,'Gallery tab clicks must be delegated from document capture.');
