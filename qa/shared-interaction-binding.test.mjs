@@ -61,8 +61,6 @@ assert.ok(renderBlock.includes("$$('[data-nav]').forEach("),
   'Custom pages must iterate all navigation controls with querySelectorAll.');
 assert.ok(!renderBlock.replaceAll("$$('[data-nav]').forEach","").includes("$('[data-nav]').forEach"),
   'A single querySelector result must never be treated as the navigation collection.');
-assert.ok(!renderBlock.includes("$('[data-nav]').forEach("),
-  'A single querySelector result must never be treated as a list of navigation controls.');
 assert.ok(renderBlock.indexOf("$$('[data-nav]').forEach(")<renderBlock.indexOf('try{bindV6()}catch(error)'),
   'All navigation controls must update before the shared page binder runs.');
 assert.ok(renderBlock.includes("if(state.view==='articles'){")&&
