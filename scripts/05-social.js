@@ -2399,7 +2399,25 @@ function circleBannerDisplayUrl(url){
 function circleBannerImage(container,className,url,alt){
   if(!container)return;
   let image=container.querySelector('img.'+className);
-  if(!url){image?.remove();return}
+  if(!url){
+    image?.remove();
+    const placeholderClass=className==='circle-card-banner-image'
+      ?'circle-card-banner-placeholder':'circle-header-banner-placeholder';
+    if(!container.querySelector('.'+placeholderClass)){
+      const placeholder=document.createElement('div');
+      placeholder.className=placeholderClass;
+      const initials=String(alt||'NC').split(/\\s+/).filter(Boolean)
+        .slice(0,2).map(part=>part[0]).join('').toUpperCase()||'NC';
+      if(placeholderClass==='circle-card-banner-placeholder'){
+        const span=document.createElement('span');span.textContent=initials;placeholder.append(span);
+      }else{
+        placeholder.setAttribute('aria-label',alt||'');
+        const span=document.createElement('span');span.textContent=initials;placeholder.append(span);
+      }
+      container.prepend(placeholder);
+    }
+    return;
+  }
   if(!image){
     image=document.createElement('img');
     image.className=className;
