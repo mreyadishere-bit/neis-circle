@@ -43,7 +43,7 @@ on:
       - 'qa/professional-circle-ux-v1.test.mjs'
       - 'supabase/migrations/20261204200000_general_circle_login_safeguard.sql'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
-  push:  push:
+  push:
     branches: [main]
     paths:
       - 'index.html'
