@@ -8,6 +8,7 @@ on:
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'supabase/migrations/20261205203000_profile_private_circles_general_enrollment.sql'
+      - 'supabase/migrations/20261205210000_general_circle_auth_user_enrollment.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
       - '.github/workflows/ovh-admin-comment-gallery-batch.yml'
@@ -18,6 +19,7 @@ on:
       - 'supabase/migrations/20261205132000_circle_member_personal_pins.sql'
       - 'supabase/migrations/20261205174500_circle_membership_recovery.sql'
       - 'supabase/migrations/20261205203000_profile_private_circles_general_enrollment.sql'
+      - 'supabase/migrations/20261205210000_general_circle_auth_user_enrollment.sql'
       - 'qa/admin-comment-gallery-batch-circle.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
       - 'qa/circle-profile-upgrades.test.mjs'
@@ -90,6 +92,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205132000_circle_member_personal_pins.sql "$target:$stage/circle-pins.sql"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205174500_circle_membership_recovery.sql "$target:$stage/circle-membership-recovery.sql"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205203000_profile_private_circles_general_enrollment.sql "$target:$stage/profile-private-general-circle.sql"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205210000_general_circle_auth_user_enrollment.sql "$target:$stage/general-circle-auth-user.sql"
       - name: Apply schema update and verify permissions and batch trigger
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -108,6 +111,7 @@ jobs:
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-pins.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-membership-recovery.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/profile-private-general-circle.sql'
+          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/general-circle-auth-user.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
               exists(select 1 from pg_policies where schemaname='public' and tablename='comments' and policyname='comments_update_author_admin' and cmd='UPDATE' and coalesce(qual,'') ilike '%is_admin%' and coalesce(with_check,'') ilike '%is_admin%')
@@ -154,6 +158,18 @@ jobs:
                       and cm.user_id=p.id and cm.status='active'
                   )
               )
+              and to_regprocedure('public.auto_join_general_circle_auth_user()') is not null
+              and exists(select 1 from pg_trigger where tgrelid='auth.users'::regclass and tgname='auto_join_general_circle_after_auth_insert' and not tgisinternal)
+              and not exists(
+                select 1 from auth.users u
+                where u.deleted_at is null
+                  and not exists(
+                    select 1 from public.circle_members cm
+                    join public.circles gc on gc.id=cm.circle_id
+                    where lower(btrim(gc.name))='general circle'
+                      and cm.user_id=u.id and cm.status='active'
+                  )
+              )
               and not has_function_privilege('anon','public.set_circle_pinned(uuid,boolean)','EXECUTE')
               and position('auth.uid()' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
               and position('cm.user_id = v_actor' in pg_get_functiondef('public.set_circle_pinned(uuid,boolean)'::regprocedure))>0
@@ -168,5 +184,6 @@ jobs:
           echo CIRCLE_MEMBERS_SELECT_AND_OWNER_ACCESS=VERIFIED
           echo PROFILE_PRIVATE_CIRCLE_VISIBILITY=VERIFIED
           echo GENERAL_CIRCLE_BACKFILL_AND_SIGNUP_TRIGGER=VERIFIED
+          echo GENERAL_CIRCLE_AUTH_USER_TRIGGER=VERIFIED
           echo DATABASE_SERVICES_RESTARTED=NO
           REMOTE

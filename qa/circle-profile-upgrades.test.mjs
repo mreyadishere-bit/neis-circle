@@ -7,6 +7,8 @@ const css=read('styles/professional-circle-ux-v1.css');
 const html=read('index.html');
 const migration=read('supabase/migrations/20261205132000_circle_member_personal_pins.sql');
 const membershipRecovery=read('supabase/migrations/20261205174500_circle_membership_recovery.sql');
+const privateGeneral=read('supabase/migrations/20261205203000_profile_private_circles_general_enrollment.sql');
+const authUserGeneral=read('supabase/migrations/20261205210000_general_circle_auth_user_enrollment.sql');
 const pkg=JSON.parse(read('package.json'));
 
 // Pins belong to an individual active membership, not to the Circle itself.
@@ -77,3 +79,12 @@ assert.ok(css.includes("#view .circle-discovery-grid .circle-card-banner{"));
 assert.ok(css.includes("aspect-ratio:16 / 9!important"));
 assert.ok(css.includes("gap:1.5rem!important"));
 assert.ok(css.includes(".profile-circles-grid>.empty"));
+
+assert.ok(privateGeneral.includes("profile_visible_circles"));
+assert.ok(privateGeneral.includes("circles_private_visibility_guard"));
+assert.ok(privateGeneral.includes("circle_members_private_visibility_guard"));
+assert.ok(privateGeneral.includes("on conflict(circle_id,user_id) do nothing"));
+assert.ok(authUserGeneral.includes("auto_join_general_circle_auth_user"));
+assert.ok(authUserGeneral.includes("auto_join_general_circle_after_auth_insert"));
+assert.ok(authUserGeneral.includes("from auth.users u"));
+assert.ok(authUserGeneral.includes("on conflict(circle_id,user_id) do nothing"));
