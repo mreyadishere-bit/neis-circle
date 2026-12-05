@@ -168,9 +168,14 @@
   admin=function(){
     const page=oldAdmin.apply(this,arguments);
     if(!isOwner())return page;
-    queueMicrotask(()=>{if(state.view==='admin')void load()});
+    queueMicrotask(()=>{const root=document.getElementById(rootId),details=root?.closest('details.acr-disclosure');if(state.view==='admin'&&(!details||details.open))void load()});
     return page+shell;
   };
+  document.addEventListener('toggle',event=>{
+    const details=event.target;
+    if(!isOwner()||details?.matches?.('details.acr-disclosure')!==true||!details.open||!details.querySelector('#'+rootId))return;
+    void load(true);
+  },true);
   function message(msg){const node=$('Toast');if(node)node.textContent=msg;}
   function accountStateOf(u){
     const status=String(u.account_status||'active').trim().toLowerCase();
