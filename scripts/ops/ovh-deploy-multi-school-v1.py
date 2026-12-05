@@ -137,8 +137,8 @@ def validate_public_sitemap(content):
     except ET.ParseError as error:
         raise RuntimeError("SITEMAP_XML_INVALID") from error
     locations=[element.text for element in root.iter() if element.tag.endswith("}loc")]
-    if locations!=["https://neiscircle.site/"]:
-        raise RuntimeError("SITEMAP_MUST_ONLY_LIST_HOMEPAGE")
+    if locations!=["https://neiscircle.site/","https://neiscircle.site/ai.html"]:
+        raise RuntimeError("SITEMAP_MUST_LIST_HOMEPAGE_AND_AI_PROFILE")
 
 
 def patch_about_caddy_routes(config):

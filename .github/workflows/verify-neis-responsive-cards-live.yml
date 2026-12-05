@@ -89,7 +89,7 @@ jobs:
 
           sitemap=get("/sitemap.xml")[2].decode("utf8","replace")
           locations=__import__("re").findall(r"<loc>(.*?)</loc>",sitemap)
-          assert locations==["https://neiscircle.site/"]
+          assert locations==["https://neiscircle.site/","https://neiscircle.site/ai.html"]
           android_manifest=json.loads(get("/mobile/android/latest.json")[2].decode("utf8","replace"))
           assert isinstance(android_manifest.get("assets"),list)
 
