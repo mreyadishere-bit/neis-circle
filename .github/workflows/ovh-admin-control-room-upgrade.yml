@@ -69,7 +69,13 @@ jobs:
           printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+          matched="$(ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts | awk '$1 !~ /^#/ && $1 !~ /^@/ && NF>=3 {print $2}' | sort -u | paste -sd, -)"
+          test -n "$matched"
+          if [[ "$matched" == *ssh-rsa* ]]; then
+            matched="rsa-sha2-512,rsa-sha2-256,$matched"
+          fi
+          printf 'SSH_HOST_KEY_ALGORITHMS=%s\\n' "$matched" >> "$GITHUB_ENV"
+          printf 'Pinned host-key algorithms: %s\\n' "$matched"
       - name: Stage SQL and run rollback-only live OVH validation
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -77,8 +83,8 @@ jobs:
           set -euo pipefail
           target="ubuntu@$HOST"
           stage=/home/ubuntu/neis-backups/admin-control-room
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms="$SSH_HOST_KEY_ALGORITHMS" supabase/migrations/20261205103000_admin_control_room_metrics.sql "$target:$stage/migration.sql"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-admin-control-room-dryrun.py "$target:$stage/dryrun.py"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" 'python3 -' < scripts/ops/ovh-admin-control-room-dryrun.py
   deploy:
