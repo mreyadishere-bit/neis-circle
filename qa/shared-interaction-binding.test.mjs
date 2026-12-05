@@ -57,6 +57,12 @@ assert.ok(renderStart>=0&&renderEnd>renderStart,'custom renderer must remain pre
 const renderBlock=social.slice(renderStart,renderEnd);
 assert.ok(renderBlock.includes('try{bindV6()}catch(error)'),
   'A shared page-binding failure must not interrupt the rest of custom rendering.');
+assert.ok(renderBlock.includes("$('[data-nav]').forEach("),
+  'Custom pages must iterate all navigation controls with querySelectorAll.');
+assert.ok(!renderBlock.includes("$('[data-nav]').forEach("),
+  'A single querySelector result must never be treated as a list of navigation controls.');
+assert.ok(renderBlock.indexOf("$('[data-nav]').forEach(")<renderBlock.indexOf('try{bindV6()}catch(error)'),
+  'All navigation controls must update before the shared page binder runs.');
 assert.ok(renderBlock.includes("if(state.view==='articles'){")&&
           renderBlock.includes("try{bindEssentialArticleControls(document)}"),
   'Articles must receive an independent essential-control binding pass.');
@@ -95,6 +101,6 @@ assert.ok(featured.includes('[data-article-language-filter]')&&
           featured.includes('[data-article-feature-filter]')&&
           featured.includes('[data-feature-article]'),
   'Student Journal language tabs, Best Articles tabs and feature stars must retain their handlers.');
-assert.match(index,/scripts\/05-social\.js\?v=20261205-resilient-page-interaction-bindings-v2/);
+assert.match(index,/scripts\/05-social\.js\?v=20261205-resilient-page-interaction-bindings-v3/);
 
 console.log('SHARED_INTERACTION_BINDING=PASS');
