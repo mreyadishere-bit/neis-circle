@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'scripts/main-admin-roles-v1.js'
+      - 'scripts/main-admin-auth-studio-v5.js'
+      - 'scripts/server-usage-admin-v1.js'
+      - 'scripts/main-admin-db-storage-v1.js'
+      - 'scripts/admin-control-room-v1.js'
+      - 'styles/admin-control-room-v1.css'
+      - 'supabase/migrations/20261205103000_admin_control_room_metrics.sql'
+      - 'qa/admin-control-room.test.mjs'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
       - 'scripts/multi-school-v1.js'
@@ -102,6 +110,10 @@ jobs:
           node --check scripts/search-result-avatars-v1.js
           node --check scripts/runtime-core-v166.js
           node --check scripts/main-admin-auth-studio-v5.js
+          node --check scripts/main-admin-roles-v1.js
+          node --check scripts/server-usage-admin-v1.js
+          node --check scripts/main-admin-db-storage-v1.js
+          node --check scripts/admin-control-room-v1.js
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
           node --check scripts/03-auth-i18n.js
@@ -167,7 +179,7 @@ jobs:
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/secondary-data-v173.js "$target:$stage/scripts/secondary-data-v173.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
-          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
+          for file in 01-core.js 02-content-admin.js multi-school-v1.js search-result-avatars-v1.js runtime-core-v166.js main-admin-auth-studio-v5.js main-admin-roles-v1.js server-usage-admin-v1.js main-admin-db-storage-v1.js admin-control-room-v1.js i18n-formatters-v1.js 05-social.js 03-auth-i18n.js language-quality-v1.js articles-v27.js 06-image-editor.js gallery-pinterest-v1.js professional-circle-ux-v1.js; do
             scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "scripts/$file" "$target:$stage/scripts/"
           done
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/messages-dom-v178.js "$target:$stage/scripts/social/messages-dom-v178.js"
@@ -178,6 +190,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/mobile-v30.css "$target:$stage/styles/mobile-v30.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/styles/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/theme-refinements-v1.css "$target:$stage/styles/theme-refinements-v1.css"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/admin-control-room-v1.css "$target:$stage/styles/admin-control-room-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-public-pages-i18n-20261204.py "$target:$stage/deploy.py"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-rollback-public-pages-i18n-20261204.py "$target:$stage/rollback.py"
       - name: Deploy isolated app-only frontend release
