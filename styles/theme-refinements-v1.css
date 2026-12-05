@@ -216,3 +216,11 @@ html[data-theme="light"] .person button {
 html[data-theme="light"] .person button svg {
   color: #FFFFFF !important;
 }
+
+/* Minimal Light: restore only a whisper-soft elevation on white content cards. */
+html[data-theme="light"][data-style-theme="minimal"] :is(
+  .module-card, .profile-card, .side-card, .post-card, .article-card,
+  .modal, .messages, .pwa-install-card
+) {
+  box-shadow: 0 8px 24px rgba(9, 9, 11, 0.035) !important;
+}
