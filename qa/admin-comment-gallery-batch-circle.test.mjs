@@ -148,8 +148,10 @@ assert.match(sql,/'gallery_batch',v_batch_id::text,'gallery'/);
 assert.match(sql,/gallery-approved-batch:/);
 
 assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
-assert.match(html,/scripts\/05-social\.js\?v=20261205-gallery-bindv6-bridge-v9/);
-assert.match(html,/scripts\/06-image-editor\.js\?v=18\.6-circle-banner-upload-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261205-circle-banner-lifecycle-v10/);
+assert.match(html,/scripts\/06-image-editor\.js\?v=20261205-image-editor-timeouts-v1/);
+assert.match(html,/scripts\/03-auth-i18n\.js\?v=20261205-upload-record-bridge-v1/);
+assert.match(html,/scripts\/image-compression-v1\.js\?v=20261205-site-image-compression-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
 assert.match(html,/scripts\/gallery-pinterest-v1\.js\?v=20261205-gallery-bindv6-bridge-v2/);
 
