@@ -88,3 +88,7 @@ assert.ok(authUserGeneral.includes("auto_join_general_circle_auth_user"));
 assert.ok(authUserGeneral.includes("auto_join_general_circle_after_auth_insert"));
 assert.ok(authUserGeneral.includes("from auth.users u"));
 assert.ok(authUserGeneral.includes("on conflict(circle_id,user_id) do nothing"));
+
+assert.ok(authUserGeneral.includes('insert into public.profiles(id,full_name)'));
+assert.ok(authUserGeneral.includes("'NEIS Student'"));
+assert.ok(authUserGeneral.includes('onboarding_complete'));

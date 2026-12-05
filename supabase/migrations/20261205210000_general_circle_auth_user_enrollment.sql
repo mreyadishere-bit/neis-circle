@@ -38,6 +38,19 @@ begin
     where id=target_circle;
   end if;
 
+  -- A subset of older Auth accounts have not yet acquired a profile row.
+  -- The profile fields are nullable/defaulted except id and full_name; keep the
+  -- onboarding gate closed so the user completes their own identity details.
+  insert into public.profiles(id,full_name)
+  select u.id,
+         coalesce(nullif(btrim(u.raw_user_meta_data->>'full_name'),''),
+                  nullif(btrim(u.raw_user_meta_data->>'name'),''),
+                  'NEIS Student')
+  from auth.users u
+  left join public.profiles p on p.id=u.id
+  where u.deleted_at is null and p.id is null
+  on conflict(id) do nothing;
+
   insert into public.circle_members(circle_id,user_id,role,status)
   select target_circle,u.id,
          case when u.id=target_owner then 'owner' else 'member' end,
@@ -84,6 +97,16 @@ begin
     update public.circles set owner_id=new.id where id=target_circle;
     target_owner:=new.id;
   end if;
+
+  -- Keep the FK from circle_members.user_id to profiles.id intact.
+  -- Profile-created enrollment runs immediately inside this same transaction.
+  insert into public.profiles(id,full_name)
+  select new.id,
+         coalesce(nullif(btrim(new.raw_user_meta_data->>'full_name'),''),
+                  nullif(btrim(new.raw_user_meta_data->>'name'),''),
+                  'NEIS Student')
+  where not exists(select 1 from public.profiles p where p.id=new.id)
+  on conflict(id) do nothing;
 
   insert into public.circle_members(circle_id,user_id,role,status)
   values(target_circle,new.id,case when target_owner=new.id then 'owner' else 'member' end,'active')

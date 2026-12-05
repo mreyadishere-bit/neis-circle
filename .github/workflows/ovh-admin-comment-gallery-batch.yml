@@ -111,7 +111,6 @@ jobs:
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-pins.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/circle-membership-recovery.sql'
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/profile-private-general-circle.sql'
-          sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "select 'PROFILE_COLUMN|'||column_name||'|'||is_nullable||'|'||coalesce(column_default,'') from information_schema.columns where table_schema='public' and table_name='profiles' order by ordinal_position; select 'PROFILE_CONSTRAINT|'||conname||'|'||pg_get_constraintdef(oid) from pg_constraint where conrelid='public.profiles'::regclass;"
           sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -q < '$stage/general-circle-auth-user.sql'
           verified=\$(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml exec -T db psql -X -U postgres -d postgres -Atqc "
             select (
@@ -164,11 +163,14 @@ jobs:
               and not exists(
                 select 1 from auth.users u
                 where u.deleted_at is null
-                  and not exists(
-                    select 1 from public.circle_members cm
-                    join public.circles gc on gc.id=cm.circle_id
-                    where lower(btrim(gc.name))='general circle'
-                      and cm.user_id=u.id and cm.status='active'
+                  and (
+                    not exists(select 1 from public.profiles p where p.id=u.id)
+                    or not exists(
+                      select 1 from public.circle_members cm
+                      join public.circles gc on gc.id=cm.circle_id
+                      where lower(btrim(gc.name))='general circle'
+                        and cm.user_id=u.id and cm.status='active'
+                    )
                   )
               )
               and not has_function_privilege('anon','public.set_circle_pinned(uuid,boolean)','EXECUTE')
