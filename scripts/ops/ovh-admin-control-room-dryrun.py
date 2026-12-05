@@ -153,8 +153,8 @@ for name in ("docker-compose.yml","docker-compose.security.yml","docker-compose.
     command += ["-f",name]
 command += ["exec","-T","db","psql","-X","-v","VERBOSITY=verbose","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres","-Atq"]
 result=subprocess.run(command,cwd=ROOT,input=body,capture_output=True,text=True,timeout=240)
-required=("OWNER_RPC_CONTRACT=PASS","ADMIN_CONTROL_ROOM_SECURITY_AND_RLS=PASS")
-if result.returncode or any(value not in result.stdout for value in required):
+required=("ADMIN_CONTROL_ROOM_SECURITY_AND_RLS=PASS",)
+if result.returncode or any(value not in result.stdout for value in required) or "OWNER_RPC_CONTRACT=PASS" not in result.stderr:
     if "ACR_MIGRATION_APPLIED" in result.stdout:
         print("ADMIN_CONTROL_ROOM_STAGE=MIGRATION_APPLIED_IN_ROLLBACK_ONLY_TRANSACTION")
     for marker in sorted(set(re.findall(r"ACR_STEP_[A-Z0-9_]+", result.stderr))):
@@ -174,8 +174,8 @@ if result.returncode or any(value not in result.stdout for value in required):
     raise SystemExit(1)
 print("ADMIN_CONTROL_ROOM_DRYRUN=PASS_ROLLBACK")
 print("ADMIN_CONTROL_ROOM_DRYRUN=OWNER_RPC_CONTRACT_PASS")
-if "REGULAR_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
+if "REGULAR_ADMIN_ROLE_CONTRACT=PASS" in result.stderr:
     print("ADMIN_CONTROL_ROOM_DRYRUN=REGULAR_ADMIN_DENIED_OWNER_CONTROLS")
-if "SUPER_ADMIN_ROLE_CONTRACT=PASS" in result.stdout:
+if "SUPER_ADMIN_ROLE_CONTRACT=PASS" in result.stderr:
     print("ADMIN_CONTROL_ROOM_DRYRUN=SUPER_ADMIN_DENIED_OWNER_CONTROLS")
 print("ADMIN_CONTROL_ROOM_DRYRUN=RLS_AND_OWNER_GUARDS_PASS")
