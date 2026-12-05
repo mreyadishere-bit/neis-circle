@@ -137,6 +137,8 @@ jobs:
           node --check scripts/06-image-editor.js
           node --check scripts/image-compression-v1.js
           node --check qa/image-compression-v1.test.mjs
+          node --check scripts/image-compression-v1.js
+          node --check qa/image-compression-v1.test.mjs
           node --check scripts/gallery-pinterest-v1.js
           node --check scripts/social/messages-dom-v178.js
           node --check scripts/professional-circle-ux-v1.js
@@ -160,6 +162,7 @@ jobs:
           npx playwright install --with-deps chromium
           node qa/language-quality-v1.test.mjs
           node qa/circle-banner-upload.browser.test.mjs
+          node qa/image-compression-v1.test.mjs
           node qa/image-compression-v1.test.mjs
           node qa/admin-control-room.test.mjs
   deploy:
@@ -278,12 +281,22 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261205-gallery-bindv6-bridge-v9')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261205-circle-banner-lifecycle-v10')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'window.uploadMedia' in social and 'safeError(error,\'save this Circle banner\')' in social
-                  cropper=get('/scripts/06-image-editor.js?v=18.6-circle-banner-upload-v1')[2].decode('utf-8','replace')
+                  cropper=get('/scripts/06-image-editor.js?v=20261205-image-editor-timeouts-v1')[2].decode('utf-8','replace')
                   assert 'neis:image-cropped' in cropper and 'if(circleBanner)dispatchCropEvent()' in cropper
                   assert 'Image optimizer is loading. Refresh and try again.' not in cropper
+                  assert 'CIRCLE_BANNER_UPLOAD_TIMEOUT' in social and 'CIRCLE_BANNER_SAVE_TIMEOUT' in social
+                  assert 'applyCircleBannerState(circleId,imageUrl)' in social and 'neis_banner_revision' in social
+                  assert 'image_decode_timeout' in cropper and 'encodeTimer' in cropper
+                  auth_i18n=get('/scripts/03-auth-i18n.js?v=20261205-upload-record-bridge-v1')[2].decode('utf-8','replace')
+                  assert 'window.uploadRecord=uploadRecord' in auth_i18n
+                  compression=get('/scripts/image-compression-v1.js?v=20261205-site-image-compression-v1')[2].decode('utf-8','replace')
+                  assert 'window.compressImage=compressImage' in compression
+                  assert "installUploadBridge('uploadMedia','')" in compression
+                  assert "installUploadBridge('uploadRecord',null)" in compression
+                  assert "mime==='image/gif'" in compression
                   gallery=get('/scripts/gallery-pinterest-v1.js?v=20261205-gallery-bindv6-bridge-v2')[2].decode('utf-8','replace')
                   gallery_css=get('/styles/gallery-pinterest-v1.css?v=20261205-gallery-lightbox-mobile-v1')[2].decode('utf-8','replace')
                   messages_dom=get('/scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1')[2].decode('utf-8','replace')
