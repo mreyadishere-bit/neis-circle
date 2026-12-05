@@ -128,7 +128,9 @@ try{
  await page.locator('.neis-rail-pin').click();
 
  await page.setViewportSize({width:900,height:768});
- assert.equal(await rail.evaluate(n=>Math.round(n.getBoundingClientRect().width)),84,'tablet unchanged');
+ await page.mouse.move(450,300);
+ await page.waitForTimeout(380);
+ assert.equal(await rail.evaluate(n=>Math.round(n.getBoundingClientRect().width)),84,'tablet collapsed rail unchanged');
  await page.setViewportSize({width:390,height:768});
  assert.equal(await rail.evaluate(n=>getComputedStyle(n).display),'none','mobile unchanged');
  console.log('RTL_POLISH_SIDEBAR_RTL_AND_DEVICES=PASS');
