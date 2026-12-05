@@ -1922,20 +1922,20 @@ async function refreshProfileStats(profileId,{force=false}={}){
   if(!force&&state.profileStats?.[id])return state.profileStats[id];
   if(profileStatsRequests.has(id))return profileStatsRequests.get(id);
   const request=(async()=>{
-    const [followersRes,followingRes,postsRes]=await Promise.all([
+    const [followersRes,followingRes,postsRes,articlesRes]=await Promise.all([
       sb.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id).eq('status','accepted'),
       sb.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id).eq('status','accepted'),
-      sb.from('posts').select('*',{count:'exact',head:true}).eq('author_id',id).is('circle_id',null)
+      sb.from('posts').select('*',{count:'exact',head:true}).eq('author_id',id).is('circle_id',null),
+      sb.from('articles').select('*',{count:'exact',head:true}).eq('author_id',id).eq('status','published')
     ]);
-    const error=followersRes.error||followingRes.error||postsRes.error;
-    if(error){
-      console.warn('[NEIS profile stats]',error);
-      return null;
-    }
+    const error=followersRes.error||followingRes.error||postsRes.error||articlesRes.error;
+    if(error){console.warn('[NEIS profile stats]',error);return null}
     const stats={
       followers:Number(followersRes.count||0),
       following:Number(followingRes.count||0),
       posts:Number(postsRes.count||0),
+      articles:Number(articlesRes.count||0),
+      circles:profileCircleRows(id).length,
       loadedAt:Date.now()
     };
     state.profileStats={...(state.profileStats||{}),[id]:stats};
@@ -1945,6 +1945,54 @@ async function refreshProfileStats(profileId,{force=false}={}){
   profileStatsRequests.set(id,request);
   return request;
 }
+function ensureProfileStatsfunction profileCircleRows(profileId){
+  const memberships=(Array.isArray(state.circleMembers)?state.circleMembers:[])
+    .filter(item=>same(item.user_id,profileId)&&item.status==='active')
+    .sort((a,b)=>new Date(b.joined_at||0)-new Date(a.joined_at||0));
+  const seen=new Set(),rows=[];
+  memberships.forEach(member=>{
+    const circle=byId(state.circleRows,member.circle_id);
+    if(!circle||seen.has(String(circle.id)))return;
+    seen.add(String(circle.id));
+    rows.push(circle);
+  });
+  return same(profileId,authUser?.id)?sortCirclesWithViewerPins(rows):rows;
+}
+const profileArticlesRequests=new Map();
+async function ensureProfileArticles(profileId){
+  const id=String(profileId||'');
+  if(!id||!sb)return [];
+  if(Object.prototype.hasOwnProperty.call(state.profileArticles||{},id))return state.profileArticles[id];
+  if(profileArticlesRequests.has(id))return profileArticlesRequests.get(id);
+  const request=(async()=>{
+    const {data,error}=await sb.from('articles')
+      .select('id,author_id,title_en,title_ar,excerpt_en,excerpt_ar,cover_url,category,published_at,created_at,status')
+      .eq('author_id',id).eq('status','published')
+      .order('published_at',{ascending:false,nullsFirst:false})
+      .order('created_at',{ascending:false}).limit(60);
+    state.profileArticles={...(state.profileArticles||{}),[id]:error?[]:(data||[])};
+    if(error)console.warn('[NEIS profile articles]',error);
+    if(state.view==='profile-detail'&&same(state.activeProfileId,id)&&state.profileTab==='articles')render();
+    return state.profileArticles[id];
+  })().finally(()=>profileArticlesRequests.delete(id));
+  profileArticlesRequests.set(id,request);
+  return request;
+}
+function profileArticleCard(article){
+  const ar=state.lang==='ar';
+  const title=(ar?article.title_ar:article.title_en)||article.title_en||article.title_ar||t('Article','مقال');
+  const excerpt=(ar?article.excerpt_ar:article.excerpt_en)||article.excerpt_en||article.excerpt_ar||'';
+  const date=article.published_at||article.created_at;
+  const cover=article.cover_url
+    ?'<img class="profile-article-cover" src="'+esc(article.cover_url)+'" alt="" loading="lazy" decoding="async">'
+    :'<div class="profile-article-cover profile-article-cover-placeholder" aria-hidden="true">✦</div>';
+  return '<article class="profile-article-card">'+cover+
+    '<div class="profile-article-copy"><div class="profile-article-meta"><span>'+esc(article.category||t('Article','مقال'))+
+    '</span><time>'+esc(date?formatDate(date):'')+'</time></div><h3 dir="auto">'+esc(title)+'</h3>'+
+    (excerpt?'<p dir="auto">'+esc(excerpt)+'</p>':'')+
+    '<button type="button" class="profile-article-read" data-read-article="'+esc(article.id)+'">'+
+    t('Read article','قراءة المقال')+' ↗</button></div></article>';
+}
 function ensureProfileStats(profileId){
   const id=String(profileId||'');
   if(!id||state.profileStats?.[id]||profileStatsRequests.has(id))return;
@@ -1952,20 +2000,136 @@ function ensureProfileStats(profileId){
 }
 
 function profileView(){
-  const p=profileData(state.activeProfileId),own=same(p.id,authUser.id),stats=state.profileStats?.[String(p.id)]||null,posts=state.posts.filter(x=>same(x.author_id,p.id)&&!x.circle_id),interests=Array.isArray(p.interests)?p.interests:String(p.interests||'').split(/[·,]/).map(x=>x.trim()).filter(Boolean);
+  const p=profileData(state.activeProfileId);
+  const profileId=String(p.id||'');
+  const own=same(p.id,authUser.id);
+  const posts=state.posts.filter(item=>same(item.author_id,p.id)&&!item.circle_id);
+  const circles=profileCircleRows(p.id);
+  const interests=Array.isArray(p.interests)?p.interests:String(p.interests||'').split(/[·,]/).map(x=>x.trim()).filter(Boolean);
+  const activeTab=['posts','articles','circles'].includes(state.profileTab)?state.profileTab:'posts';
+  state.profileTab=activeTab;
   ensureProfileStats(p.id);
-  const followers=stats?stats.followers:'…',following=stats?stats.following:'…',postCount=stats?stats.posts:'…';
-  return `<section class="profile-hero">${profileAvatar(p,true).replace('large','large xl')}<div><div class="identity-line"><h1>${esc(p.full_name||'Student')}</h1>${p.role==='admin'?'<span class="badge-admin">Admin</span>':''}${hasCommunityBuilder(p.id)?`<span class="badge-community" title="${t('Awarded after 2 successful referrals','تُمنح بعد دعوتين ناجحتين')}">🌟 ${t('Community Builder','باني المجتمع')}</span>`:''}</div><p>${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir=\"ltr\">@'+esc(p.username||'student')+'</bdi>')} · ${esc(window.NEISI18N?.formatGrade(p.grade||'',state.lang)??p.grade??'')} ${p.branch?`· ${esc(window.NEISI18N?.formatBranch(p.branch,state.lang)??p.branch)}`:''}</p><p class="profile-bio" dir="auto">${esc(p.bio||t('No bio yet.','لا توجد نبذة بعد.'))}</p>${interests.length?`<div class="profile-interest-block"><small>${t('Interests','الاهتمامات')}</small><div class="tag-row" data-user-content="true">${interests.map(item=>`<span>${esc(item)}</span>`).join('')}</div></div>`:''}<div class="profile-stats"><span><b>${followers}</b> ${t('followers','متابع')}</span><span><b>${following}</b> ${t('following','يتابع')}</span><span><b>${postCount}</b> ${t('posts','منشور')}</span></div></div><div class="profile-hero-actions">${own?`<button class="primary" data-action="profile">${t('Edit profile','تعديل الملف')}</button>`:`<button class="secondary" data-v6-follow="${p.id}">${isFollowing(p.id)?t('Unfollow','إلغاء المتابعة'):t('Follow','متابعة')}</button><button class="primary" data-message-user="${p.id}">${t('Message','مراسلة')}</button><button class="secondary" data-report-target="profile" data-report-id="${p.id}">${t('Report','إبلاغ')}</button>`}</div></section><div class="page-title profile-posts-title" style="margin-top:24px"><div><h2>${t('Posts','المنشورات')}</h2><p>${t('Public activity from this student.','النشاط العام لهذا الطالب.')}</p></div></div><div class="feed standalone-post-feed">${posts.length?posts.map(postCard).join(''):blank(t('No posts yet','لا توجد منشورات بعد'),t('Published posts will appear here.','ستظهر المنشورات هنا.'))}</div>`
+  if(activeTab==='articles')void ensureProfileArticles(p.id);
+  const stats=state.profileStats?.[profileId]||null;
+  const articles=state.profileArticles?.[profileId];
+  const followers=stats?stats.followers:'…';
+  const following=stats?stats.following:'…';
+  const postCount=stats?stats.posts:posts.length;
+  const articleCount=stats?stats.articles:'…';
+  const circleCount=circles.length;
+  const username=window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir="ltr">@'+esc(p.username||'student')+'</bdi>');
+  const grade=window.NEISI18N?.formatGrade(p.grade||'',state.lang)??p.grade??'';
+  const branch=window.NEISI18N?.formatBranch(p.branch||'',state.lang)??p.branch??'';
+  const meta=[grade,branch].filter(Boolean).map(esc).join(' · ');
+  const adminBadge=p.role==='admin'?'<span class="badge-admin profile-role-badge">ADMIN</span>':'';
+  const builderBadge=hasCommunityBuilder(p.id)?'<span class="badge-community">✦ '+t('Community Builder','باني المجتمع')+'</span>':'';
+  const actionButtons=own
+    ?'<button class="primary" data-action="profile">'+t('Edit profile','تعديل الملف')+'</button>'
+    :'<button class="secondary" data-v6-follow="'+esc(p.id)+'">'+(isFollowing(p.id)?t('Unfollow','إلغاء المتابعة'):t('Follow','متابعة'))+'</button>'+
+     '<button class="primary" data-message-user="'+esc(p.id)+'">'+t('Message','مراسلة')+'</button>'+
+     '<button class="secondary" data-report-target="profile" data-report-id="'+esc(p.id)+'">'+t('Report','إبلاغ')+'</button>';
+  const interestMarkup=interests.length
+    ?'<div class="profile-interest-block"><small>'+t('Interests','الاهتمامات')+'</small><div class="tag-row">'+interests.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div></div>'
+    :'';
+  const statsMarkup=[
+    ['followers',followers,t('Followers','المتابعون')],
+    ['following',following,t('Following','يتابع')],
+    ['posts',postCount,t('Posts','المنشورات')],
+    ['articles',articleCount,t('Articles','المقالات')],
+    ['circles',circleCount,t('Circles','المجتمعات')]
+  ].map(item=>{
+    const active=item[0]===activeTab?' active':'';
+    const action=item[0]==='followers'||item[0]==='following'
+      ?' data-profile-stat="'+item[0]+'" data-profile-id="'+esc(p.id)+'"'
+      :' data-profile-tab="'+item[0]+'"';
+    return '<button type="button" class="'+active+'"'+action+'><b>'+item[1]+'</b><span>'+item[2]+'</span></button>';
+  }).join('');
+  const tabs=['posts','articles','circles'].map(key=>{
+    const title=key==='posts'?t('Posts','المنشورات'):key==='articles'?t('Articles','المقالات'):t('Circles','المجتمعات');
+    const count=key==='posts'?postCount:key==='articles'?articleCount:circleCount;
+    return '<button type="button" data-profile-tab="'+key+'" class="'+(activeTab===key?'active':'')+'">'+title+' <b>'+count+'</b></button>';
+  }).join('');
+  let activity='';
+  if(activeTab==='posts'){
+    activity='<div class="feed standalone-post-feed profile-post-feed">'+
+      (posts.length?posts.map(postCard).join(''):emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Public posts from this student will appear here.','ستظهر هنا المنشورات العامة لهذا الطالب.')))+
+      '</div>';
+  }else if(activeTab==='articles'){
+    if(!Array.isArray(articles)){
+      activity='<div class="profile-activity-loading">'+t('Loading articles…','جارٍ تحميل المقالات…')+'</div>';
+    }else{
+      activity='<div class="profile-articles-grid">'+
+        (articles.length?articles.map(profileArticleCard).join(''):emptyState(t('No published articles yet','لا توجد مقالات منشورة بعد'),t('Articles written by this student will appear here.','ستظهر هنا المقالات التي كتبها هذا الطالب.')))+
+        '</div>';
+    }
+  }else{
+    activity='<div class="grid-3 circle-discovery-grid profile-circles-grid">'+
+      (circles.length?circles.map(circleCard).join(''):emptyState(t('No visible Circles yet','لا توجد مجتمعات ظاهرة بعد'),t('Public and accessible Circles will appear here.','ستظهر هنا المجتمعات العامة والمتاحة لهذا الحساب.')))+
+      '</div>';
+  }
+  return '<section class="profile-showcase profile-hero luxury-profile-hero">'+
+    '<div class="profile-showcase-avatar">'+profileAvatar(p,true).replace('large','large xl')+'</div>'+
+    '<div class="profile-showcase-main"><div class="profile-showcase-title"><h1>'+esc(p.full_name||'Student')+'</h1>'+adminBadge+builderBadge+'</div>'+
+    '<div class="profile-showcase-handle">'+username+'</div>'+
+    (meta?'<div class="profile-showcase-meta">'+meta+'</div>':'')+
+    '<p class="profile-bio profile-showcase-bio" dir="auto">'+esc(p.bio||t('No bio yet.','لا توجد نبذة بعد.'))+'</p>'+
+    interestMarkup+'</div><div class="profile-hero-actions profile-showcase-actions">'+actionButtons+'</div>'+
+    '<div class="profile-stats profile-showcase-stats">'+statsMarkup+'</div></section>'+
+    '<section class="profile-activity-showcase"><nav class="profile-activity-tabs" aria-label="'+t('Profile activity','نشاط الملف الشخصي')+'">'+tabs+'</nav>'+
+    activity+'</section>';
 }
-
-function connectionsView(){
-  const uid=authUser.id,tabs=[['following',t('Following','أتابعهم')],['followers',t('Followers','المتابعون')],['mutuals',t('Mutuals','متبادلون')],['requests',t('Requests','الطلبات')],['suggested',t('Suggested','مقترحون')]];
-  const followingIds=state.follows.filter(f=>same(f.follower_id,uid)&&f.status==='accepted').map(f=>f.following_id),followerIds=state.follows.filter(f=>same(f.following_id,uid)&&f.status==='accepted').map(f=>f.follower_id),pendingIds=state.follows.filter(f=>same(f.following_id,uid)&&f.status==='pending').map(f=>f.follower_id);
-  let ids=state.connectionTab==='following'?followingIds:state.connectionTab==='followers'?followerIds:state.connectionTab==='mutuals'?followingIds.filter(id=>followerIds.some(x=>same(x,id))):state.connectionTab==='requests'?pendingIds:state.members.filter(p=>!same(p.id,uid)&&!followingIds.some(id=>same(id,p.id))).map(p=>p.id);
-  const people=ids.map(profileData);
-  return `${pageTitle(t('Connections','العلاقات'),t('Everyone you follow, everyone following you, and useful suggestions.','كل من تتابعهم ومن يتابعونك واقتراحات مفيدة.'))}<div class="tabs connections-tabs">${tabs.map(([v,l])=>`<button class="${state.connectionTab===v?'active':''}" data-connection-tab="${v}">${l} <b>${v==='following'?followingIds.length:v==='followers'?followerIds.length:v==='requests'?pendingIds.length:''}</b></button>`).join('')}</div><div class="grid-3" style="margin-top:18px">${people.length?people.map(p=>state.connectionTab==='requests'?requestCard(p):personCard(p)).join(''):emptyState(t('Nobody here yet','لا يوجد أحد هنا بعد'),state.connectionTab==='following'?t('Discover students and follow the people you want to keep up with.','اكتشف الطلاب وتابع من تريد رؤية نشاطهم.'):t('This list will update automatically.','ستتحدث هذه القائمة تلقائيًا.'))}</div>`
+async function openProfileConnections(profileId,kind){
+  const id=String(profileId||'');
+  if(!id||!sb)return;
+  const heading=kind==='followers'?t('Followers','المتابعون'):t('Following','يتابع');
+  openModal('<div class="modal-head"><div><h2>'+heading+'</h2></div><button class="close" data-close>×</button></div><div class="profile-connections-modal"><div class="loading-card"></div></div>');
+  const root=document.querySelector('.profile-connections-modal');
+  if(!root)return;
+  try{
+    const field=kind==='followers'?'following_id':'follower_id';
+    const {data,error}=await sb.from('follows').select('follower_id,following_id,created_at')
+      .eq('status','accepted').eq(field,id).order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;
+    const ids=(data||[]).map(row=>kind==='followers'?row.follower_id:row.following_id).filter(Boolean);
+    if(!ids.length){
+      root.innerHTML=emptyState(t('No connections yet','لا توجد علاقات بعد'),t('This list will appear as people connect.','ستظهر القائمة مع تكوّن العلاقات.'));
+      return;
+    }
+    const result=await sb.from('profiles').select('id,full_name,username,avatar_url,grade,branch').in('id',ids);
+    if(result.error)throw result.error;
+    const byUser=new Map((result.data||[]).map(row=>[String(row.id),row]));
+    const people=ids.map(userId=>byUser.get(String(userId))).filter(Boolean);
+    root.innerHTML=people.map(person=>
+      '<button type="button" class="profile-connection-row" data-open-profile="'+esc(person.id)+'">'+
+      profileAvatar(person)+'<span><b>'+esc(person.full_name||'Student')+'</b><small>'+
+      (window.NEISI18N?.usernameMarkup(person.username||'student')||('@'+esc(person.username||'student')))+'</small></span></button>'
+    ).join('');
+  }catch(error){
+    console.warn('[NEIS profile connections]',error);
+    root.innerHTML=emptyState(t('Could not load connections','تعذر تحميل العلاقات'),t('Check your connection and try again.','تحقق من الاتصال وحاول مرة أخرى.'));
+  }
 }
-function requestCard(p){return `<article class="module-card profile-card" data-open-profile="${p.id}" tabindex="0"><div class="identity-line">${profileAvatar(p,true)}<div><h3>${esc(p.full_name||'Student')}</h3><p>${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir=\"ltr\">@'+esc(p.username||'student')+'</bdi>')}</p></div></div><p>${esc(window.NEISI18N?.formatGrade(p.grade||'',state.lang)??p.grade??'')} · ${esc(window.NEISI18N?.formatBranch(p.branch||'',state.lang)??p.branch??'')}</p><div class="profile-actions"><button class="primary" data-follow-request="accept" data-user="${p.id}">${t('Accept','قبول')}</button><button class="secondary danger" data-follow-request="reject" data-user="${p.id}">${t('Reject','رفض')}</button></div></article>`}
+if(!window.__neisProfileActivityBound){
+  window.__neisProfileActivityBound=true;
+  document.addEventListener('click',event=>{
+    const tab=event.target.closest?.('[data-profile-tab]');
+    if(tab){
+      event.preventDefault();event.stopPropagation();
+      const value=tab.dataset.profileTab;
+      if(!['posts','articles','circles'].includes(value))return;
+      state.profileTab=value;
+      if(value==='articles')void ensureProfileArticles(state.activeProfileId);
+      render();
+      return;
+    }
+    const stat=event.target.closest?.('[data-profile-stat]');
+    if(stat){
+      event.preventDefault();event.stopPropagation();
+      void openProfileConnections(stat.dataset.profileId,stat.dataset.profileStat);
+    }
+  },true);
+}
+function connectionsView(){function requestCard(p){return `<article class="module-card profile-card" data-open-profile="${p.id}" tabindex="0"><div class="identity-line">${profileAvatar(p,true)}<div><h3>${esc(p.full_name||'Student')}</h3><p>${window.NEISI18N?.usernameMarkup(p.username||'student')||('<bdi dir=\"ltr\">@'+esc(p.username||'student')+'</bdi>')}</p></div></div><p>${esc(window.NEISI18N?.formatGrade(p.grade||'',state.lang)??p.grade??'')} · ${esc(window.NEISI18N?.formatBranch(p.branch||'',state.lang)??p.branch??'')}</p><div class="profile-actions"><button class="primary" data-follow-request="accept" data-user="${p.id}">${t('Accept','قبول')}</button><button class="secondary danger" data-follow-request="reject" data-user="${p.id}">${t('Reject','رفض')}</button></div></article>`}
 
 
 
