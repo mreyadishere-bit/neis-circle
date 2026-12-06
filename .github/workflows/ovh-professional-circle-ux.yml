@@ -67,7 +67,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
 
-      - name: Stage only the two frontend assets and deploy helper
+      - name: Stage frontend assets and deploy helper
         env:
           HOST: ${{ secrets.OVH_HOST }}
           RUN_ID: ${{ github.run_id }}
@@ -79,6 +79,7 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage' '$stage/scripts' '$stage/styles'"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$target:$stage/05-social.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/06-image-editor.js "$target:$stage/06-image-editor.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/01-core.js "$target:$stage/01-core.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/app.css"
@@ -112,6 +113,7 @@ jobs:
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v3",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
+              "scripts/05-social.js?v=20261206-profile-stats-grid-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
           )
 
