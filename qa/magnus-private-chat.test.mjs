@@ -26,6 +26,7 @@ assert.match(db,/unique\(user_id, request_id, role\)/);
 assert.match(db,/magnus_clear_my_chat/);
 assert.match(index,/scripts\/magnus-neis-v1\.js/);
 assert.match(index,/styles\/magnus-neis-v1\.css/);
+assert.match(index,/styles\/magnus-neis-v1\.css\?v=20261206-theme-accent-v1/);
 assert.match(client,/functionErrorMessage/);
 assert.match(client,/response\.clone\(\)/);
 assert.match(client,/payload\?\.error/);
