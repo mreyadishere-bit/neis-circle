@@ -15,9 +15,11 @@ on:
       - 'scripts/server-usage-admin-v1.js'
       - 'scripts/main-admin-db-storage-v1.js'
       - 'scripts/admin-control-room-v1.js'
+      - 'scripts/background-view-stability-v1.js'
       - 'styles/admin-control-room-v1.css'
       - 'supabase/migrations/20261205103000_admin_control_room_metrics.sql'
       - 'qa/admin-control-room.test.mjs'
+      - 'qa/background-view-stability.test.mjs'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
       - 'scripts/multi-school-v1.js'
@@ -67,8 +69,10 @@ on:
       - 'scripts/server-usage-admin-v1.js'
       - 'scripts/main-admin-db-storage-v1.js'
       - 'scripts/admin-control-room-v1.js'
+      - 'scripts/background-view-stability-v1.js'
       - 'styles/admin-control-room-v1.css'
       - 'qa/admin-control-room.test.mjs'
+      - 'qa/background-view-stability.test.mjs'
       - 'qa/auth-studio-block-state.test.mjs'
       - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
       - 'scripts/01-core.js'
@@ -151,6 +155,8 @@ jobs:
           node --check scripts/server-usage-admin-v1.js
           node --check scripts/main-admin-db-storage-v1.js
           node --check scripts/admin-control-room-v1.js
+          node --check scripts/background-view-stability-v1.js
+          node --check qa/background-view-stability.test.mjs
           node --check scripts/i18n-formatters-v1.js
           node --check scripts/05-social.js
           node --check scripts/social/post-actions-v183.js
@@ -213,6 +219,7 @@ jobs:
           node qa/image-compression-v1.test.mjs
           node qa/image-compression-v1.test.mjs
           node qa/admin-control-room.test.mjs
+          node qa/background-view-stability.test.mjs
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: validate
@@ -251,7 +258,7 @@ jobs:
             scripts/search-result-avatars-v1.js scripts/runtime-core-v166.js \
             scripts/main-admin-auth-studio-v5.js scripts/main-admin-roles-v1.js \
             scripts/server-usage-admin-v1.js scripts/main-admin-db-storage-v1.js \
-            scripts/admin-control-room-v1.js scripts/i18n-formatters-v1.js \
+            scripts/admin-control-room-v1.js scripts/background-view-stability-v1.js scripts/i18n-formatters-v1.js \
             scripts/05-social.js scripts/social/post-actions-v183.js scripts/desktop-hover-rail-rtl-v4.js \
             scripts/03-auth-i18n.js scripts/language-quality-v1.js \
             scripts/articles-v27.js scripts/featured-articles-v160.js scripts/06-image-editor.js \
@@ -436,6 +443,8 @@ jobs:
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
                   admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
+                  view_state=get('/scripts/background-view-stability-v1.js?v=1.0-same-route-state-preservation')[2].decode('utf-8','replace')
+                  assert 'window.__neisBackgroundViewStabilityV1=true' in view_state and 'selectionStart' in view_state and "querySelectorAll('details')" in view_state
                   article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   multi_school_js=get('/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1')[2].decode('utf-8','replace')
                   assert 'const DISCOVER_PAGE_SIZE=24' in multi_school_js
