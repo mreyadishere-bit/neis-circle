@@ -35,6 +35,7 @@ jobs:
           node --check scripts/01-core.js
           node --check scripts/professional-circle-ux-v1.js
           node --check scripts/06-image-editor.js
+          node --check scripts/05-social.js
           node qa/professional-circle-ux-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
@@ -42,6 +43,7 @@ jobs:
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v3' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
+          grep -Fq 'scripts/05-social.js?v=20261206-profile-stats-grid-v1' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
 
