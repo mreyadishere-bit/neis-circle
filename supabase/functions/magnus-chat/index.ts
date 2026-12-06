@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
-const MODEL="gemini-3.1-flash-lite";
-const FAST_MODEL="gemini-3-flash-preview";
+const MODEL="gemini-3.5-flash-lite";
+const FAST_MODEL="gemini-3.1-flash-lite";
 const RESPONSE_HEADERS={
  "content-type":"application/json; charset=utf-8",
  "access-control-allow-origin":"*",
@@ -51,11 +51,11 @@ async function askGemini(key:string,model:string,history:Row[],message:string,ms
    body:JSON.stringify({
      systemInstruction:{parts:[{text:MAGNUS_PERSONALITY}]},contents,
      generationConfig:{responseMimeType:"application/json",temperature:0.65,maxOutputTokens:1200,
-       thinkingConfig:{thinkingLevel:model===MODEL?"minimal":"low"}}
+       thinkingConfig:{thinkingLevel:"minimal"}}
    }),
   });
   if(!request.ok){
-   const failure=new Error(request.status===429?"GEMINI_RATE_LIMIT":"GEMINI_UNAVAILABLE") as Error&{status?:number};
+   const failure=new Error("GEMINI_HTTP_"+request.status) as Error&{status?:number};
    failure.status=request.status;throw failure;
   }
   const payload=await request.json() as GeminiResponse;
@@ -68,6 +68,7 @@ async function askGemini(key:string,model:string,history:Row[],message:string,ms
 Deno.serve(async (request:Request)=>{
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:RESPONSE_HEADERS});
  if(request.method!=="POST")return json({error:"Method not allowed"},405);
+ let failurePhase="request_setup";
  try{
   const jwt=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
   const url=Deno.env.get("SUPABASE_URL")||"";
@@ -77,6 +78,7 @@ Deno.serve(async (request:Request)=>{
   if(!jwt||!url||!anon)return json({error:"Authentication required"},401);
   const userClient=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+jwt}},
    auth:{persistSession:false,autoRefreshToken:false}});
+  failurePhase="authentication";
   const auth=await userClient.auth.getUser(jwt);
   const user=auth.data.user;
   if(auth.error||!user)return json({error:"Authentication required"},401);
@@ -88,11 +90,13 @@ Deno.serve(async (request:Request)=>{
     return json({error:"Please send a message under 2,400 characters."},400);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   // Idempotent retry. Does not consume quota when the saved turn exists.
+  failurePhase="history_lookup";
   const previous=await admin.from("magnus_messages")
     .select("role,body,reaction").eq("user_id",user.id).eq("request_id",requestId);
   if(previous.error)throw new Error("HISTORY_UNAVAILABLE");
   const saved=previous.data?.find(x=>x.role==="assistant");
   if(saved)return json({reply:saved.body,reaction:saved.reaction||null,reused:true});
+  failurePhase="quota_check";
   const claim=await userClient.rpc("magnus_claim_turn");
   if(claim.error)throw new Error("LIMIT_UNAVAILABLE");
   if(!claim.data?.allowed)return json({
@@ -101,18 +105,35 @@ Deno.serve(async (request:Request)=>{
     "Too many messages at once. Try again shortly.",
    code:claim.data?.reason||"rate_limit"
   },429);
+  failurePhase="history_load";
   const recent=await admin.from("magnus_messages").select("role,body")
    .eq("user_id",user.id).order("created_at",{ascending:false}).limit(12);
   if(recent.error)throw new Error("HISTORY_UNAVAILABLE");
   const history=[...(recent.data||[])].reverse() as Row[];
   let generated:{reply:string;reaction:string|null};
-  try{generated=await askGemini(key,MODEL,history,message,11000)}
-  catch(error){
-   if(error instanceof Error&&error.message==="GEMINI_RATE_LIMIT")
-    return json({error:"Gemini's free quota is temporarily exhausted. Your message was not saved.",code:"ai_quota"},429);
-   try{generated=await askGemini(key,FAST_MODEL,history,message,9000)}
-   catch{return json({error:"Magnus is taking too long to respond. Please retry.",code:"model_timeout"},503)}
+  failurePhase="ai_generation";
+  const modelFailures:Array<{model:string;status:number|string}> = [];
+  let generationSucceeded=false;
+  for (const [model,timeoutMs] of [[MODEL,9500],[FAST_MODEL,9500]] as const) {
+   try {
+    generated=await askGemini(key,model,history,message,timeoutMs);
+    generationSucceeded=true;
+    break;
+   } catch(error) {
+    const status=(error as Error&{status?:number})?.status;
+    modelFailures.push({model,status:status||(error instanceof Error?error.message:"UNKNOWN")});
+    if(status===401||status===403)break;
+   }
   }
+  if(!generationSucceeded){
+   console.error("Magnus Gemini models unavailable:",JSON.stringify(modelFailures));
+   if(modelFailures.some(item=>item.status===429))
+    return json({error:"Gemini is currently at its usage limit. Please try again later.",code:"ai_quota"},429);
+   if(modelFailures.some(item=>item.status===401||item.status===403))
+    return json({error:"Magnus AI access needs an API key or project permission check.",code:"provider_auth"},503);
+   return json({error:"Both Gemini response models are temporarily unavailable. Please retry shortly.",code:"provider_unavailable"},503);
+  }
+  failurePhase="save_reply";
   const result=await admin.rpc("magnus_commit_turn",{
    p_user:user.id,p_request:requestId,p_question:message,
    p_reply:generated.reply,p_reaction:generated.reaction
@@ -122,7 +143,16 @@ Deno.serve(async (request:Request)=>{
  }catch(error){
   // No message content, credentials or identifiers are logged.
   const category=error instanceof Error?error.message:"UNKNOWN";
-  console.error("Magnus request failed:",category.slice(0,60));
-  return json({error:"Magnus couldn't finish this reply. Please retry.",code:"magnus_error"},503);
+  console.error("Magnus request failed:",failurePhase,category.slice(0,60));
+  const safeMessage:Record<string,string>={
+   request_setup:"Magnus could not prepare this request. Please reload and try again.",
+   authentication:"Your session could not be verified. Please reload NEIS Circle and sign in again.",
+   history_lookup:"Magnus could not load your private chat history. Please try again.",
+   quota_check:"Magnus could not verify your usage limit. Please try again shortly.",
+   history_load:"Magnus could not load the recent conversation. Please try again.",
+   ai_generation:"Magnus could not reach an available AI model. Please try again shortly.",
+   save_reply:"Magnus generated a reply but could not save it. Please retry.",
+  };
+  return json({error:safeMessage[failurePhase]||"Magnus could not complete this request. Please retry.",code:failurePhase},503);
  }
 });
