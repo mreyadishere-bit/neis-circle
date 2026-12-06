@@ -437,7 +437,7 @@ jobs:
                   admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
                   article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
-                  multi_school_js=get('/scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6')[2].decode('utf-8','replace')
+                  multi_school_js=get('/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1')[2].decode('utf-8','replace')
                   assert 'const DISCOVER_PAGE_SIZE=24' in multi_school_js
                   assert 'visiblePeople=people.slice(0,currentPage*DISCOVER_PAGE_SIZE)' in multi_school_js
                   assert 'data-discover-load-more' in multi_school_js
