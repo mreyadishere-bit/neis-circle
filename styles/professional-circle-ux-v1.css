@@ -2000,22 +2000,22 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
 /* Mobile profile stats grid release validation v2. */
 
 
-/* Mobile-only profile metrics: keep the original desktop card layout untouched. */
+/* Mobile-only profile metrics: full-width 2x3 grid, nested in the original info column. */
 @media (max-width: 760px) {
   #view .luxury-profile-hero {
     grid-template-columns: 68px minmax(0, 1fr) !important;
-    grid-template-areas: "avatar main" "stats stats" "actions actions" !important;
-    grid-template-rows: auto auto auto !important;
+    grid-template-areas: "avatar main" "actions actions" !important;
+    grid-template-rows: auto auto !important;
     align-items: start !important;
   }
   #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(2, minmax(62px, auto)) !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    width: calc(100% + 82px) !important;
+    max-width: none !important;
     min-width: 0 !important;
-    margin: 2px 0 0 !important;
+    margin: 12px 0 0 -82px !important;
     padding: 12px 0 0 !important;
     gap: 8px !important;
     box-sizing: border-box !important;
@@ -2035,7 +2035,7 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     border-radius: 13px !important;
     background: var(--soft) !important;
     text-align: center !important;
-    white-space: normal !important;
+    white-space: nowrap !important;
     box-sizing: border-box !important;
   }
   #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats > button b {
@@ -2049,10 +2049,30 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     display: block !important;
     max-width: 100% !important;
     color: var(--muted) !important;
-    font-size: 11px !important;
+    font-size: 10px !important;
     line-height: 1.2 !important;
+    white-space: nowrap !important;
     overflow-wrap: normal !important;
     word-break: normal !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-actions {
+    grid-area: actions !important;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    position: relative !important;
+    z-index: 1 !important;
+    align-self: start !important;
+    margin-top: 4px !important;
+  }
+}
+@media (max-width: 390px) {
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats {
+    width: calc(100% + 69px) !important;
+    margin-left: -69px !important;
+    gap: 6px !important;
+  }
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats > button span {
+    font-size: 9px !important;
   }
 }
 /* Release marker: mobile profile stats full-width grid v3. */
