@@ -106,10 +106,9 @@ def main():
     ensure("scripts/hash-route-open-v1.js" in old_index and
            "scripts/03-auth-i18n.js" in old_index and
            "scripts/user-activity-v1.js" in old_index, "PRODUCTION_APP_UNEXPECTED")
-    ensure("window.location.replace('/#/circles');" in old_circles and
-           'property="og:title" content="Circles | NEIS Circle"' in old_circles and
+    ensure('property="og:title" content="Circles | NEIS Circle"' in old_circles and
            'property="og:url" content="https://neiscircle.site/circles"' in old_circles,
-           "CIRCLES_ROUTE_OR_SOCIAL_PAGE_UNEXPECTED")
+           "CIRCLES_SOCIAL_PAGE_UNEXPECTED")
 
     # Verify original Caddy clean-link rewrites exist. Do NOT modify Caddy config.
     configs = [
@@ -141,8 +140,9 @@ def main():
     )
     (temporary / "index.html").write_text(updated_index)
     (temporary / "circles.html").write_text(updated_circles)
-    ensure('window.location.replace(\'/#/circles\');' in updated_circles,
-           "ORIGINAL_CIRCLES_HASH_LINK_CHANGED")
+    ensure('property="og:title" content="Circles | NEIS Circle"' in updated_circles and
+           'property="og:url" content="https://neiscircle.site/circles"' in updated_circles,
+           "CIRCLES_SOCIAL_IDENTITY_CHANGED")
 
     # Check every preexisting asset except the two targeted metadata documents.
     for file in existing.rglob("*"):

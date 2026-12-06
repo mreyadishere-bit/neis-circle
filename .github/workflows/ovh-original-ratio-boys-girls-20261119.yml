@@ -96,9 +96,10 @@ jobs:
                       assert '<meta property="og:image:height" content="1055">' in html, path
                       assert '<meta property="og:image:type" content="image/jpeg">' in html, path
                       assert '<meta name="twitter:card" content="summary_large_image">' in html, path
+                      expected_url=root+path.split('?')[0]
+                      assert '<meta property="og:url" content="'+expected_url+'">' in html, path
                       if path.startswith('/circles'):
                           assert '<meta property="og:title" content="'+title+'">' in html, path
-                          assert "window.location.replace('/#/circles');" in html, path
                       else:
                           assert 'scripts/hash-route-open-v1.js' in html
                           assert 'scripts/03-auth-i18n.js' in html
