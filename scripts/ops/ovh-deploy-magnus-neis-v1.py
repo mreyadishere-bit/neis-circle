@@ -70,6 +70,23 @@ def database(sql,check=True):
  return call(DOCKER+['exec','-i','supabase-db','psql','-X','-v','ON_ERROR_STOP=1',
    '-U','postgres','-d','postgres','-q'],timeout=65,stdin=sql,check=check)
 
+def verify_quota_rpc():
+ # Exercise the SECURITY DEFINER quota function as authenticated.
+ # Roll back the transaction so no real student's quota is consumed.
+ raw=database("SELECT id::text FROM auth.users WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1;").strip()
+ uid=raw.splitlines()[-1].strip() if raw else ''
+ ensure(re.fullmatch(r'[0-9a-fA-F-]{36}',uid) is not None,'QUOTA_TEST_USER_MISSING')
+ ensure(database("SELECT has_function_privilege('authenticated','public.magnus_claim_turn()','EXECUTE');").strip().lower()=='t',
+        'QUOTA_RPC_EXECUTE_GRANT_MISSING')
+ ensure(database("SELECT has_schema_privilege('authenticated','public','USAGE');").strip().lower()=='t',
+        'QUOTA_RPC_SCHEMA_USAGE_MISSING')
+ sql=("BEGIN;\\nSET LOCAL ROLE authenticated;\\n"
+      "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\\n"
+      "SELECT public.magnus_claim_turn();\\nROLLBACK;\\n")
+ result=database(sql)
+ ensure('"allowed": true' in result or '"allowed":true' in result,'QUOTA_RPC_AUTHENTICATED_TEST_FAILED')
+ print('MAGNUS_QUOTA_RPC_AUTHENTICATED_TEST=PASS')
+
 def verify_route():
  url='https://supabase.neiscircle.site/functions/v1/magnus-chat'
  request=urllib.request.Request(url,method='OPTIONS',headers={
@@ -167,6 +184,9 @@ def main():
   line.strip().lower() not in ('begin;','commit;') and
   not line.lower().startswith('notify pgrst')]
  database('begin;\n'+'\n'.join(lines)+'\nrollback;')
+ # Apply the additive private-chat schema, then prove authenticated quota RPC works.
+ database(original_sql)
+ verify_quota_rpc()
  ensure(not EDGE_DEST.exists() and not FRONT_DEST.exists(),'RELEASE_COLLISION')
  ORIGINAL_EDGE=(EDGE_OVERLAY.read_text() if EDGE_OVERLAY.is_file() else None)
  OLD_OVERLAY=ORIGINAL_EDGE
