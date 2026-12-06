@@ -70,12 +70,14 @@ jobs:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           assert "profile-message-icon" in social_js and "profile-message-icon" in js
-          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3"
+          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1"
           with urllib.request.urlopen(circle_css_url,timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200
           assert "#view .circle-card-banner" in circle_css
           assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css
+          assert "#view .luxury-profile-hero .profile-showcase-avatar" in circle_css
+          assert "clip-path: circle(50% at 50% 50%) !important" in circle_css
           assert "person-card-copy" in social_js and "person-tags-mobile" in social_js
 
           llms_text=get("/llms.txt")[2].decode("utf8","replace")

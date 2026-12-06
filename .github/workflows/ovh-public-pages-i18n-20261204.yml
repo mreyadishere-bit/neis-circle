@@ -384,7 +384,7 @@ jobs:
                   assert 'window.NEISAppNavigation' in social
                   assert "version:'173.2'" in secondary
                   assert 'function requestRows(name,{background=false}={})' in secondary
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1')[2].decode('utf-8','replace')
                   theme_refinements=get('/styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1')[2].decode('utf-8','replace')
                   assert 'Minimal Dark: true obsidian' in theme_refinements
                   assert '--primary-foreground: #FFFFFF !important' in theme_refinements
@@ -412,6 +412,8 @@ jobs:
                   assert '--avatar-image-surface: #eef1f3' in professional_css
                   assert 'background: var(--avatar-image-surface) !important' in professional_css
                   assert ':has(img)' in professional_css
+                  assert '#view .luxury-profile-hero .profile-showcase-avatar' in professional_css
+                  assert 'clip-path: circle(50% at 50% 50%) !important' in professional_css
                   assert 'circle-discovery-card[href]' in professional_css and 'margin-top: auto !important' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-dialog' in professional_css
                   assert '#neisIllustrationPicker .neis-avatar-footer' in professional_css

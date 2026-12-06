@@ -1749,3 +1749,59 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
   fill: currentColor !important;
 }
 .circle-pin-button.is-pinned .circle-pin-icon .circle-pin-needle { fill: none !important; }
+
+
+/* Profile fallback avatars: clip the frame itself, not only the inner glyph.
+   This keeps initials/placeholder fallbacks circular in every account and theme. */
+#view .luxury-profile-hero .profile-showcase-avatar,
+#view .profile-hero .profile-showcase-avatar {
+  display: grid !important;
+  place-items: center !important;
+  width: 104px !important;
+  height: 104px !important;
+  min-width: 104px !important;
+  min-height: 104px !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 104px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  clip-path: circle(50% at 50% 50%) !important;
+  box-sizing: border-box !important;
+}
+#view .luxury-profile-hero .profile-showcase-avatar .avatar,
+#view .profile-hero .profile-showcase-avatar .avatar {
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  clip-path: circle(50% at 50% 50%) !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+@media (max-width: 760px) {
+  #view .luxury-profile-hero .profile-showcase-avatar,
+  #view .profile-hero .profile-showcase-avatar {
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    min-height: 68px !important;
+    flex-basis: 68px !important;
+  }
+}
+@media (max-width: 560px) {
+  #view .luxury-profile-hero .profile-showcase-avatar,
+  #view .profile-hero .profile-showcase-avatar {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    min-height: 58px !important;
+    flex-basis: 58px !important;
+  }
+}
