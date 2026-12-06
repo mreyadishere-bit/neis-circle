@@ -68,7 +68,7 @@ def verify_parity(old,new):
 
 def database(sql,check=True):
  return call(DOCKER+['exec','-i','supabase-db','psql','-X','-v','ON_ERROR_STOP=1',
-   '-U','postgres','-d','postgres','-q'],timeout=65,stdin=sql,check=check)
+   '-U','postgres','-d','postgres','-q','-t','-A'],timeout=65,stdin=sql,check=check)
 
 def verify_quota_rpc():
  # Exercise the SECURITY DEFINER quota function as authenticated.
