@@ -213,8 +213,8 @@ assert.match(social, /person-tags person-tags-desktop/, 'Connections desktop met
 assert.match(responsiveCardCss, /person-interests[\s\S]*display:none!important/, 'Interests and bio must be hidden in compact cards.');
 assert.match(responsiveCardCss, /button\[data-v6-follow\][\s\S]*height:32px!important/, 'Follow actions must be compact 32px pills.');
 assert.match(responsiveCardCss, /button\[data-message-user\][\s\S]*border-radius:50%!important/, 'Message must be a compact circular secondary action.');
-assert.match(responsiveCardCss,/button\\[data-message-user\\][\\s\\S]*background:var\\(--accent\\)!important/,'Message icon surface must use the active theme accent.');
-assert.match(responsiveCardCss,/button\\[data-message-user\\][\\s\\S]*color:var\\(--primary-button-ink/,'Message icon must use theme contrast.');
+assert.match(responsiveCardCss, /button\[data-message-user\][\s\S]*background:var\(--accent\)!important/, 'Message icon surface must use the active theme accent.');
+assert.match(responsiveCardCss, /button\[data-message-user\][\s\S]*color:var\(--primary-button-ink/, 'Message icon must use theme contrast.');
 assert.match(responsiveCardCss, /profile-message-icon[\s\S]*display:inline-flex!important/, 'Message icon must be visible on mobile/tablet.');
 assert.doesNotMatch(responsiveCardCss, /@media\(min-width:1024px\)/, 'Desktop card styles must remain untouched.');
 assert.match(social, /profile-message-icon/, 'Connections cards must include a Message icon.');
