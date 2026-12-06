@@ -177,7 +177,9 @@ def main():
         index_live = command(DOCKER + ["exec", cid, "cat", "/srv/neis-circle/index.html"], timeout=28)
         circles_live = command(DOCKER + ["exec", cid, "cat", "/srv/neis-circle/circles.html"], timeout=28)
         ensure(OG_ROOT in index_live and OG_CIRCLES in circles_live, "SOCIAL_META_NOT_LIVE")
-        ensure("window.location.replace('/#/circles');" in circles_live, "CIRCLES_REDIRECT_CHANGED")
+        ensure('property="og:title" content="Circles | NEIS Circle"' in circles_live and
+               'property="og:url" content="https://neiscircle.site/circles"' in circles_live,
+               "CIRCLES_SOCIAL_METADATA_NOT_LIVE")
         for name in ASSETS:
             actual = command(
                 DOCKER + ["exec", cid, "sha256sum", "/srv/neis-circle/assets/share-link/" + name],
