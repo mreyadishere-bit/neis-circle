@@ -360,7 +360,10 @@ jobs:
                   assert 'data-article-feature-filter' in featured_articles and 'data-article-language-filter' in featured_articles
                   assert 'function ensureGalleryLoaded()' in gallery and 'data-gallery-retry' in gallery
                   assert 'gallery_load_timeout' in secondary and 'state.galleryLoadError=true' in secondary
-                  assert "if(state.view==='articles'&&typeof bindDynamic==='function')bindDynamic();" in social
+                  assert "if(state.view==='articles'){" in social
+                  assert "try{if(typeof bindDynamic==='function')bindDynamic()}" in social
+                  assert "try{bindEssentialArticleControls(document)}" in social
+                  assert "function bindEssentialArticleControls(root=document)" in social
                   messages_dom=get('/scripts/social/messages-dom-v178.js?v=178.0-empty-state-remove-v1')[2].decode('utf-8','replace')
                   voice_css=get('/styles/neis-circle-voice-recorder-20261201-v4.css?v=20261205-fullscreen-voice-same-layout-v1')[2].decode('utf-8','replace')
                   assert 'upload_batch_id' in gallery and 'upload_batch_size' in gallery
