@@ -210,6 +210,7 @@ assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-pr
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261206-mobile-profile-stats-grid-v3/, 'The focused release must publish the flagship theme stylesheet.');
 assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261206-profile-stats-grid-v1'), 'The focused release must publish the updated profile metrics renderer.');
 assert.ok(css.includes('grid-template-columns: repeat(3, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(62px, auto))'), 'Mobile profile metrics must use a full-width two-row, three-column grid.');
+assert.ok(css.includes('grid-template-areas: "avatar main" "actions actions"') && css.includes('width: calc(100% + 82px)') && css.includes('margin: 12px 0 0 -82px'), 'Mobile stats must sit below profile details and above actions without overlap.');
 assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
 assert.match(circleDeploy, /LIVE_IMAGE_EDITOR_HASH_MISMATCH/, 'The focused release must verify the live image editor hash.');
 assert.match(circleWorkflow, /scripts\/06-image-editor\.js/, 'The focused workflow must stage and verify the Circle image editor.');
