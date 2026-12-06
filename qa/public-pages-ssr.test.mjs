@@ -19,7 +19,17 @@ for (const name of names) assert.ok(!home.includes(name), name + ' must stay out
 const head = home.split('</head>', 1)[0];
 assert.ok(head.includes('<meta name="description" content="NEIS Circle Egypt is an independent, student-led online community platform'), 'Homepage metadata must identify NEIS Circle Egypt as a student community.');
 assert.ok(head.includes('og:description'), 'Homepage Open Graph description must identify the platform.');
-assert.doesNotMatch(head, /name="author"|og:image|twitter:image|rel="about"/i);
+assert.doesNotMatch(head, /name="author"|rel="about"/i);
+const mainPreview = 'https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main';
+for (const tag of [
+  '<meta property="og:image" content="'+mainPreview+'">',
+  '<meta property="og:image:secure_url" content="'+mainPreview+'">',
+  '<meta property="og:image:type" content="image/jpeg">',
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
+  '<meta name="twitter:card" content="summary_large_image">',
+  '<meta name="twitter:image" content="'+mainPreview+'">' 
+]) assert.ok(head.includes(tag), 'Homepage WhatsApp preview metadata missing: '+tag);
 const schemaMatch = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
 assert.ok(schemaMatch, 'Homepage must expose structured AI-readable identity data.');
 const schemaGraph = JSON.parse(schemaMatch[1])['@graph'];
