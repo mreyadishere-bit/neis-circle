@@ -455,8 +455,8 @@
         #view .connections-people-grid>.student-card>.profile-actions button[data-message-user]{
           display:flex!important;flex:0 0 32px!important;align-items:center!important;justify-content:center!important;
           box-sizing:border-box!important;width:32px!important;min-width:32px!important;height:32px!important;
-          min-height:32px!important;padding:0!important;border:1px solid var(--line)!important;
-          border-radius:50%!important;background:var(--soft)!important;color:var(--accent)!important;
+          min-height:32px!important;padding:0!important;border:1px solid var(--accent)!important;
+          border-radius:50%!important;background:var(--accent)!important;color:var(--primary-button-ink,var(--accent-contrast,var(--on-accent,#fff)))!important;
           box-shadow:none!important
         }
         #view .discover-connections-grid>.student-card>.profile-actions .profile-message-icon,
