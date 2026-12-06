@@ -162,6 +162,11 @@ def deploy():
         "VIDEO_SCRIPT",
     )
     updated_index = replace_or_insert(
+        updated_index, SOCIAL_PATH, SOCIAL_TAG,
+        r"<script\b(?=[^>]*src=['\"]scripts/social/messages-state-v177\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
+        "SOCIAL_SCRIPT",
+    )
+    updated_index = replace_or_insert(
         updated_index, CORE_PATH, CORE_TAG,
         r"<script\b(?=[^>]*src=['\"]scripts/02-content-admin\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
         "CORE_SCRIPT",
