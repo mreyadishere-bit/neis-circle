@@ -114,7 +114,7 @@ assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards mu
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /tar -czf -[\s\S]*scripts\/01-core\.js scripts\/02-content-admin\.js/, 'The public workflow archive must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
-assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(css,/outline: none !important;[\s\S]*?border: 0 !important;[\s\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
@@ -206,7 +206,7 @@ assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open-link[\s\S]*?min-height: 40px/, 'Open and View Circle actions must share a common bottom-button height.');
 assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must expose a scoped control binder.');
 assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
-assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The public deploy helper must verify the flagship theme stylesheet version.');
+assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The public deploy helper must verify the flagship theme stylesheet version.');
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261206-mobile-profile-stats-grid-v5/, 'The focused release must publish the flagship theme stylesheet.');
 assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261206-notification-post-hydration-v1'), 'The focused release must publish the updated profile metrics renderer.');
 assert.ok(css.includes('grid-template-columns: repeat(6, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(56px, auto))') && css.includes('grid-column: 2 / span 2 !important') && css.includes('grid-column: 4 / span 2 !important'), 'Mobile profile metrics must form two balanced rows of three positions, with the last two centered.');

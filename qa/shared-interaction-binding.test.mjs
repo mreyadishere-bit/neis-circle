@@ -101,6 +101,6 @@ assert.ok(featured.includes('[data-article-language-filter]')&&
           featured.includes('[data-article-feature-filter]')&&
           featured.includes('[data-feature-article]'),
   'Student Journal language tabs, Best Articles tabs and feature stars must retain their handlers.');
-assert.match(index,/scripts\/05-social\.js\?v=20261205-resilient-page-interaction-bindings-v3/);
+assert.match(index,/scripts\/05-social\.js\?v=20261206-notification-post-hydration-v1/);
 
 console.log('SHARED_INTERACTION_BINDING=PASS');
