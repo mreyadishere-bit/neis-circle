@@ -2000,7 +2000,7 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
 /* Mobile profile stats grid release validation v2. */
 
 
-/* Final mobile profile metrics layout: full-card width, two rows, three columns. */
+/* Mobile-only profile metrics: keep the original desktop card layout untouched. */
 @media (max-width: 760px) {
   #view .luxury-profile-hero {
     grid-template-columns: 68px minmax(0, 1fr) !important;
@@ -2008,8 +2008,7 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     grid-template-rows: auto auto auto !important;
     align-items: start !important;
   }
-  #view .luxury-profile-hero > .profile-showcase-stats {
-    grid-area: stats !important;
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(2, minmax(62px, auto)) !important;
@@ -2021,7 +2020,7 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     gap: 8px !important;
     box-sizing: border-box !important;
   }
-  #view .luxury-profile-hero > .profile-showcase-stats > button {
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats > button {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -2039,14 +2038,14 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     white-space: normal !important;
     box-sizing: border-box !important;
   }
-  #view .luxury-profile-hero > .profile-showcase-stats > button b {
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats > button b {
     display: block !important;
     color: var(--ink) !important;
     font-size: 18px !important;
     line-height: 1 !important;
     font-weight: 750 !important;
   }
-  #view .luxury-profile-hero > .profile-showcase-stats > button span {
+  #view .luxury-profile-hero .profile-showcase-main .profile-showcase-stats > button span {
     display: block !important;
     max-width: 100% !important;
     color: var(--muted) !important;
@@ -2055,12 +2054,7 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     overflow-wrap: normal !important;
     word-break: normal !important;
   }
-  #view .luxury-profile-hero > .profile-showcase-stats > button.active {
-    border-color: color-mix(in srgb, var(--primary) 38%, var(--line)) !important;
-    background: color-mix(in srgb, var(--primary) 9%, var(--card)) !important;
-  }
 }
-
 /* Release marker: mobile profile stats full-width grid v3. */
 
 /* Release marker v3: QA assertions synchronized. */
