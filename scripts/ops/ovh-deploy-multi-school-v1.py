@@ -41,8 +41,8 @@ def validate_public_metadata(document):
         raise RuntimeError("HOMEPAGE_UNWANTED_AUTHOR_METADATA_REMAINS")
     social_images=re.findall(r'<meta\s+(?:property="og:image(?::secure_url)?"|name="twitter:image")\s+content="([^"]+)"',head)
     approved_image="https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg"
-    if social_images and any(not image.startswith(approved_image) for image in social_images):
-        raise RuntimeError("HOMEPAGE_UNAPPROVED_SOCIAL_IMAGE")
+    if not social_images or any(not image.startswith(approved_image) for image in social_images):
+        raise RuntimeError("HOMEPAGE_UNAPPROVED_OR_MISSING_SOCIAL_IMAGE")
     description=re.search(r'<meta name="description" content="([^"]+)">',head)
     if not description or not description.group(1).startswith("NEIS Circle Egypt is an independent, student-led online community platform"):
         raise RuntimeError("HOMEPAGE_DESCRIPTION_METADATA_MISSING")
