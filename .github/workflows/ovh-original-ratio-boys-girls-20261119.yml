@@ -114,7 +114,7 @@ jobs:
                       print('LIVE_JPEG_VALID',asset,len(raw))
                   _,_,other=get('/study')
                   other=other.decode('utf-8','replace')
-                  assert 'study.jpg?v=20261119-whatsapp-jpeg' in other
+                  assert 'study.webp?v=20261130-approved-art' in other
                   assert 'circles-girls-original.jpg' not in other
                   with urllib.request.urlopen('https://supabase.neiscircle.site/auth/v1/settings',timeout=15) as r:
                       assert r.status==200
