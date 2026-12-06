@@ -338,7 +338,7 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261206-profile-stats-grid-v1')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261206-notification-post-hydration-v1')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'Notifications use one capture-phase click path' in social and 'routeTo(route)' in social
                   assert ".eq('user_id',authUser.id)" in social
@@ -391,16 +391,16 @@ jobs:
                   assert 'window.NEISAppNavigation' in social
                   assert "version:'173.2'" in secondary
                   assert 'function requestRows(name,{background=false}={})' in secondary
-                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v3')[2].decode('utf-8','replace')
+                  professional_css=get('/styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5')[2].decode('utf-8','replace')
                   theme_refinements=get('/styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1')[2].decode('utf-8','replace')
                   assert 'Minimal Dark: true obsidian' in theme_refinements
                   assert '--primary-foreground: #FFFFFF !important' in theme_refinements
                   assert 'html[data-theme="dark"] .tt-event' in theme_refinements
                   assert '#view .notification-row' in theme_refinements and 'cursor: pointer !important' in theme_refinements
                   assert 'pointer-events: auto !important' in theme_refinements
-                  sidebar_css=get('/styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-content-offset-v5')[2].decode('utf-8','replace')
+                  sidebar_css=get('/styles/desktop-hover-rail-rtl-v4.css?v=20261205-sidebar-exit-transition-v6')[2].decode('utf-8','replace')
                   sidebar_js=get('/scripts/desktop-hover-rail-rtl-v4.js?v=20261205-sidebar-exit-transition-v6')[2].decode('utf-8','replace')
-                  post_actions=get('/scripts/social/post-actions-v183.js?v=183.0-circle-feed-actions-v1')[2].decode('utf-8','replace')
+                  post_actions=get('/scripts/social/post-actions-v183.js?v=183.1-single-source-like-count-20261206')[2].decode('utf-8','replace')
                   assert ':has(.rail.neis-hover-rail.is-expanded) .stage' in sidebar_css and ':has(.rail.neis-hover-rail.is-expanded) .top' in sidebar_css
                   assert 'margin-left: 248px !important' in sidebar_css and 'margin-right: 248px !important' in sidebar_css
                   assert 'activeNavigation' in sidebar_js and 'aria-current' in sidebar_js
