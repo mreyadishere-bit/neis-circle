@@ -36,7 +36,7 @@ jobs:
                     'META_OG_URL',re.findall(r'<meta property="og:url" content="([^"]+)',body)[:1],
                     'META_OG_IMAGE',re.findall(r'<meta property="og:image" content="([^"]+)',body)[:1],
                     'TWITTER_CARD',re.findall(r'<meta name="twitter:card" content="([^"]+)',body)[:1],
-                    'CIRCLES_REDIRECT',re.findall(r"window\\.location\\.replace\\(['\\\"]([^'\\\"]+)",body)[:1],
+                    'HASH_CIRCLES_REDIRECT',"window.location.replace('/#/circles');" in body,
                     'CANONICAL',re.findall(r'<link rel="canonical" href="([^"]+)',body)[:1])
               except Exception as error:
                 print('ERROR',agent,path,type(error).__name__,str(error)[:100])
