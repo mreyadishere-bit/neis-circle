@@ -117,6 +117,8 @@ def deploy():
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
     need("#view .luxury-profile-hero .profile-showcase-avatar" in staged_css.read_text() and "clip-path: circle(50% at 50% 50%) !important" in staged_css.read_text(), "STAGED_PROFILE_FALLBACK_AVATAR_CIRCLE_MISSING")
+    need(".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in staged_css.read_text() and ".circle-chat-fullscreen-shell {" in staged_css.read_text(), "STAGED_MOBILE_CIRCLE_FULLSCREEN_LAYOUT_MISSING")
+    need("#view .luxury-profile-hero {" in staged_css.read_text() and "grid-template-columns: 64px minmax(0, 1fr) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
     editor_source = staged_editor.read_text()
     need("circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}" in editor_source, "STAGED_CIRCLE_EDITOR_RATIO_CONTRACT_MISSING")
