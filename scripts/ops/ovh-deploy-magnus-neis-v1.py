@@ -71,8 +71,10 @@ def database(sql,check=True):
   '-v','VERBOSITY=verbose','-U','postgres','-d','postgres','-q','-t','-A'],
   cwd=ROOT,capture_output=True,input=sql,text=True,timeout=65)
  if check and process.returncode:
-  errors=[line.strip() for line in process.stderr.splitlines() if line.strip().startswith('ERROR:')]
-  safe=re.sub(r'(?i)\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b','[uuid]',errors[0][:180]) if errors else 'UNSPECIFIED_SQL_ERROR'
+  lines=(process.stderr+'\\n'+process.stdout).splitlines()
+  errors=[line.strip() for line in lines if any(tag in line for tag in ('ERROR:','FATAL:','psql: error:'))]
+  safe=errors[0][:180] if errors else 'NO_POSTGRES_ERROR_LINE_EXIT_'+str(process.returncode)
+  safe=' '.join('[uuid]' if len(word)==36 and word.count('-')==4 else word for word in safe.split())
   print('MAGNUS_DATABASE_SQL_ERROR='+safe)
   raise RuntimeError('DATABASE_COMMAND_FAILED')
  return process.stdout
@@ -83,9 +85,9 @@ def verify_quota_rpc():
  raw=database("SELECT id::text FROM auth.users WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1;").strip()
  uid=raw.splitlines()[-1].strip() if raw else ''
  ensure(re.fullmatch(r'[0-9a-fA-F-]{36}',uid) is not None,'QUOTA_TEST_USER_MISSING')
- ensure(database("SELECT has_function_privilege('authenticated','public.magnus_claim_turn()','EXECUTE');").strip().lower()=='t',
+ ensure(database("SELECT has_function_privilege('authenticated'::name,'public.magnus_claim_turn()'::regprocedure,'EXECUTE');").strip().lower()=='t',
         'QUOTA_RPC_EXECUTE_GRANT_MISSING')
- ensure(database("SELECT has_schema_privilege('authenticated','public','USAGE');").strip().lower()=='t',
+ ensure(database("SELECT has_schema_privilege('authenticated'::name,'public'::name,'USAGE');").strip().lower()=='t',
         'QUOTA_RPC_SCHEMA_USAGE_MISSING')
  sql=("BEGIN;\\nSET LOCAL ROLE authenticated;\\n"
       "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\\n"
@@ -196,6 +198,8 @@ def main():
  database('begin;\n'+'\n'.join(lines)+'\nrollback;')
  # Apply the additive private-chat schema, then prove authenticated quota RPC works.
  database(original_sql)
+ print('MAGNUS_PRIVATE_SCHEMA_APPLY=PASS')
+ print('MAGNUS_QUOTA_RPC_TEST_BEGIN=PASS')
  verify_quota_rpc()
  ensure(not EDGE_DEST.exists() and not FRONT_DEST.exists(),'RELEASE_COLLISION')
  ORIGINAL_EDGE=(EDGE_OVERLAY.read_text() if EDGE_OVERLAY.is_file() else None)
