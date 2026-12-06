@@ -40,8 +40,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
       - name: Stage the updated post-action script
@@ -83,8 +83,8 @@ jobs:
           from pathlib import Path
           import os,re,sys
           p=Path(sys.argv[1]);html=p.read_text()
-          pattern=r'(scripts/social/post-actions-v183\\.js)\\?v=[^"\\']+'
-          html,count=re.subn(pattern,r'\\1?v=183.1-single-source-like-count-'+os.environ['RUN_ID'],html)
+          pattern=r'(scripts/social/post-actions-v183\.js)\?v=[^"\\']+'
+          html,count=re.subn(pattern,r'\1?v=183.1-single-source-like-count-'+os.environ['RUN_ID'],html)
           if count!=1:raise SystemExit('POST_ACTION_SCRIPT_REFERENCE_COUNT_'+str(count))
           p.write_text(html)
           PY

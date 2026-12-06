@@ -56,7 +56,9 @@
     pending.add(button);
     if(button)button.disabled=true;
     s[key]=next?[...current.filter(value=>!same(value,id)),id]:current.filter(value=>!same(value,id));
-    // The reaction realtime handler / authoritative refresh owns the count.\n    // Updating it here as well would count one like twice.\n    setButtonState(button,next);
+    // The reaction realtime handler / authoritative refresh owns the count.
+    // Updating it here as well would count one like twice.
+    setButtonState(button,next);
     try{
       if(typeof sb!=='undefined'&&sb){
         if(typeof liveToggle==='function')await liveToggle(table,id,next);

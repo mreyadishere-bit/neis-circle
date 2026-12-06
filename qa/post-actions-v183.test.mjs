@@ -11,7 +11,8 @@ const posts=[
   {id:'home-post-2',likes:2}
 ];
 const state={posts,liked:[],saved:[]};
-const dbCounts=new Map([['circle-post-1',4],['home-post-2',2]]);\nlet failNext=false,canUseAccount=true,holdNextRefresh=false,refreshStartedResolve=null,releaseHeldRefresh=null;
+const dbCounts=new Map([['circle-post-1',4],['home-post-2',2]]);
+let failNext=false,canUseAccount=true,holdNextRefresh=false,refreshStartedResolve=null,releaseHeldRefresh=null;
 const document={addEventListener(type,handler,options){(listeners[type]??=[]).push({handler,options})}};
 const window={prompt:()=>null,__NEISPostActions183:false};
 const context={
@@ -71,7 +72,6 @@ async function click(button){
   return event;
 }
 let button=makeButton('like','circle-post-1');
-let refreshWait;
 const refreshStarted=new Promise(resolve=>{refreshStartedResolve=resolve});
 holdNextRefresh=true;
 const inFlightClick=click(button);
