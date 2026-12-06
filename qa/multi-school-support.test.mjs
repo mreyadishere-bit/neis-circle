@@ -50,7 +50,17 @@ assert.match(htmlHead, /<title>NEIS Circle<\/title>/);
 assert.ok(htmlHead.includes('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"'));
 assert.ok(htmlHead.includes('<meta name="description" content="NEIS Circle Egypt is an independent, student-led online community platform'), 'Homepage must contain non-visible discovery metadata.');
 assert.ok(htmlHead.includes('og:description') && htmlHead.includes('application/ld+json'), 'Homepage must expose a description and structured identity for search crawlers.');
-assert.doesNotMatch(htmlHead, /name="author"|og:image|twitter:image|rel="about"/);
+assert.doesNotMatch(htmlHead, /name="author"|rel="about"/);
+const mainPreview = 'https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main';
+for (const tag of [
+  '<meta property="og:image" content="'+mainPreview+'">',
+  '<meta property="og:image:secure_url" content="'+mainPreview+'">',
+  '<meta property="og:image:type" content="image/jpeg">',
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
+  '<meta name="twitter:card" content="summary_large_image">',
+  '<meta name="twitter:image" content="'+mainPreview+'">' 
+]) assert.ok(htmlHead.includes(tag), 'Homepage WhatsApp preview metadata missing: '+tag);
 const homepageSchemaMatch = htmlHead.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
 assert.ok(homepageSchemaMatch, 'Homepage must expose structured data.');
 const homepageGraph = JSON.parse(homepageSchemaMatch[1])['@graph'];
@@ -82,6 +92,7 @@ assert.equal(androidManifest.tag_name, 'android-1');
 assert.ok(Array.isArray(androidManifest.assets), 'The Android update manifest must expose an assets array.');
 assert.ok(androidActivity.includes('https://neiscircle.site/mobile/android/latest.json'), 'The Android updater must use the official site-hosted manifest.');
 assert.ok(!androidActivity.includes('api.github.com') && !androidActivity.includes('mreyadishere-bit/neis-circle'), 'The Android updater must not depend on an external repository API.');
+assert.ok(deploy.includes('STAGE/"assets/share/home-main.jpg"') && deploy.includes('tmp/"assets/share/home-main.jpg"'), 'Multi-school deploy must carry the WhatsApp homepage JPEG into each immutable release.');
 assert.ok(deploy.includes('STAGE/"public/llms.txt"') && deploy.includes('tmp/"llms.txt"'), 'The deployer must publish llms.txt to the website root.');
 const indexnowKey = read('public/indexnow-key.txt').trim();
 assert.match(indexnowKey, /^[a-f0-9]{32}$/, 'IndexNow key must use a valid public key format.');

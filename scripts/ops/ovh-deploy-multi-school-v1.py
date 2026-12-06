@@ -34,12 +34,23 @@ def validate_public_metadata(document):
         raise RuntimeError("HOMEPAGE_AI_PROFILE_LINK_MISSING")
     hidden_markers=['publicSeoFallback','public-seo-','home-boys-original.jpg',
         'href="/about"','href="/team"','href="/privacy"',
-        'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
-        'property="og:image"','name="twitter:image"']
+        'Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled']
     if any(marker in document for marker in hidden_markers):
         raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
-    if any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"']):
-        raise RuntimeError("HOMEPAGE_UNWANTED_SOCIAL_OR_AUTHOR_METADATA_REMAINS")
+    preview_url="https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main"
+    required_preview=[
+        '<meta property="og:image" content="'+preview_url+'">',
+        '<meta property="og:image:secure_url" content="'+preview_url+'">',
+        '<meta property="og:image:type" content="image/jpeg">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        '<meta name="twitter:image" content="'+preview_url+'">'
+    ]
+    if any(marker not in head for marker in required_preview):
+        raise RuntimeError("HOMEPAGE_WHATSAPP_PREVIEW_METADATA_MISSING")
+    if any(marker in head for marker in ['name="author"','rel="about"']):
+        raise RuntimeError("HOMEPAGE_UNWANTED_AUTHOR_METADATA_REMAINS")
     description=re.search(r'<meta name="description" content="([^"]+)">',head)
     if not description or not description.group(1).startswith("NEIS Circle Egypt is an independent, student-led online community platform"):
         raise RuntimeError("HOMEPAGE_DESCRIPTION_METADATA_MISSING")
@@ -245,7 +256,7 @@ def patch_auth_profile(path):
 
 def main():
     if not RUN_ID or not RUN_ID.replace("-","").isdigit(): raise RuntimeError("INVALID_RUN_ID")
-    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","styles/professional-circle-ux-v1.css","admin-members-directory-v1.js","05-social.js","06-image-editor.js","image-compression-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json"):
+    for name in ("index.html","about.html","sitemap.xml","03-auth-i18n.js","multi-school-v1.js","desktop-hover-rail-v1.js","20261129180000_multi_school_support.sql","20261202130000_university_status_cleanup.sql","neis-circle-voice-recorder-20261201-v4.css","styles/professional-circle-ux-v1.css","admin-members-directory-v1.js","05-social.js","06-image-editor.js","image-compression-v1.js","public/llms.txt","public/indexnow-key.txt","robots.txt","mobile/android/latest.json","assets/share/home-main.jpg"):
         p=STAGE/name
         if not p.is_file() or p.is_symlink() or p.stat().st_size==0: raise RuntimeError("MISSING_STAGE_FILE:"+name)
     html=(STAGE/"index.html").read_text()
@@ -277,6 +288,9 @@ def main():
     android_manifest=json.loads((STAGE/"mobile/android/latest.json").read_text())
     if not isinstance(android_manifest.get("tag_name"),str) or not isinstance(android_manifest.get("assets"),list): raise RuntimeError("ANDROID_UPDATE_MANIFEST_CONTRACT_FAILED")
     validate_public_metadata(html)
+    homepage_jpeg=(STAGE/"assets/share/home-main.jpg").read_bytes()
+    if not homepage_jpeg.startswith(b'\xff\xd8\xff') or len(homepage_jpeg)>900000:
+        raise RuntimeError("HOMEPAGE_WHATSAPP_JPEG_STAGE_INVALID")
     if "add column if not exists school_name" not in migration: raise RuntimeError("MIGRATION_CONTRACT_FAILED")
     run(COMPOSE+["config","--quiet"],timeout=45)
     raw_inspect=json.loads(run(DOCKER+["inspect","supabase-caddy","--format","{{json .}}"]))
@@ -348,6 +362,8 @@ def main():
         print("ACADEMIC_YEAR_PROFILES=UNDERGRADUATE")
     tmp=Path(str(target)+".building")
     shutil.copytree(source,tmp)
+    (tmp/"assets/share").mkdir(parents=True,exist_ok=True)
+    shutil.copy2(STAGE/"assets/share/home-main.jpg",tmp/"assets/share/home-main.jpg")
     for hidden_page in ("about.html","team.html","privacy.html"):
         (tmp/hidden_page).unlink(missing_ok=True)
     (tmp/"assets/share-link/home-boys-original.jpg").unlink(missing_ok=True)
@@ -434,6 +450,8 @@ def main():
             if exists.returncode:
                 raise RuntimeError("LIVE_HIDDEN_PUBLIC_FILE_PRESENT:"+hidden_file)
         validate_public_metadata(live_html)
+        live_home_jpeg=run(DOCKER+["exec","supabase-caddy","sha256sum","/srv/neis-circle/assets/share/home-main.jpg"])
+        if live_home_jpeg.split()[0]!=hashlib.sha256(homepage_jpeg).hexdigest(): raise RuntimeError("LIVE_WHATSAPP_HOME_JPEG_HASH_MISMATCH")
         validate_llms_document(live_llms)
         if live_llms!=live_public_llms: raise RuntimeError("LIVE_LLMS_TXT_MISMATCH")
         if live_indexnow_key!=indexnow_key or live_public_indexnow_key!=indexnow_key: raise RuntimeError("LIVE_INDEXNOW_KEY_MISMATCH")

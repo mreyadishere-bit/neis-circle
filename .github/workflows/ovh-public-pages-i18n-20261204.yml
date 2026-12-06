@@ -71,6 +71,7 @@ on:
       - 'qa/admin-control-room.test.mjs'
       - 'qa/auth-studio-block-state.test.mjs'
       - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
+      - 'scripts/ops/build-home-whatsapp-preview-20261206.py'
       - 'scripts/01-core.js'
       - 'scripts/02-content-admin.js'
       - 'scripts/multi-school-v1.js'
@@ -119,6 +120,7 @@ on:
       - 'qa/public-pages-ssr.test.mjs'
       - 'qa/language-quality-v1.test.mjs'
       - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
+      - 'scripts/ops/build-home-whatsapp-preview-20261206.py'
       - 'scripts/ops/ovh-rollback-public-pages-i18n-20261204.py'
       - '.github/workflows/ovh-public-pages-i18n-20261204.yml'
   workflow_dispatch:
@@ -200,9 +202,9 @@ jobs:
           node --check qa/public-pages-ssr.test.mjs
           node qa/i18n-formatters.test.mjs
           node qa/public-pages-ssr.test.mjs
-          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py scripts/ops/build-home-whatsapp-preview-20261206.py
           python3 -m py_compile scripts/ops/ovh-rollback-public-pages-i18n-20261204.py
-          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
+          python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py scripts/ops/build-home-whatsapp-preview-20261206.py
       - name: Test Arabic UI localization on mobile, tablet and desktop
         run: |
           set -euo pipefail
@@ -234,6 +236,25 @@ jobs:
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Build the approved homepage artwork as a WhatsApp-compatible JPEG
+        run: |
+          set -euo pipefail
+          preview_env="$RUNNER_TEMP/neis-home-preview-venv"
+          python3 -m venv "$preview_env"
+          "$preview_env/bin/pip" -q install Pillow
+          python3 - <<'PY'
+          import urllib.request
+          from pathlib import Path
+          url='https://neiscircle.site/assets/share/home-main.webp?v=20261119-art'
+          request=urllib.request.Request(url,headers={'User-Agent':'NEISCirclePreviewAssetBuilder/1.0','Cache-Control':'no-cache'})
+          with urllib.request.urlopen(request,timeout=25) as response:
+              assert response.status==200
+              assert response.headers.get('Content-Type','').startswith('image/webp')
+              data=response.read()
+          assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+          Path('/tmp/neis-home-main-approved.webp').write_bytes(data)
+          PY
+          "$preview_env/bin/python" scripts/ops/build-home-whatsapp-preview-20261206.py --source /tmp/neis-home-main-approved.webp --output "$RUNNER_TEMP/home-main.jpg"
       - name: Stage app shell and AI-readable profiles
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -265,6 +286,8 @@ jobs:
             scripts/ops/ovh-rollback-public-pages-i18n-20261204.py \
             | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 "$target" \
                 "tar -xzf - -C '$stage'"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/assets/share'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$RUNNER_TEMP/home-main.jpg" "$target:$stage/assets/share/home-main.jpg"
       - name: Deploy isolated app-only frontend release
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -301,7 +324,16 @@ jobs:
                   assert code==200 and mime.startswith('text/html')
                   assert '<title>NEIS Circle</title>' in home
                   assert 'id="publicSeoFallback"' not in home and 'home-boys-original.jpg' not in home
-                  assert 'property="og:image"' not in home and 'name="twitter:image"' not in home
+                  preview_url='https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main'
+                  for tag in ('<meta property="og:image" content="'+preview_url+'">',
+                              '<meta property="og:image:type" content="image/jpeg">',
+                              '<meta property="og:image:width" content="1200">',
+                              '<meta property="og:image:height" content="630">',
+                              '<meta name="twitter:card" content="summary_large_image">',
+                              '<meta name="twitter:image" content="'+preview_url+'">'):
+                      assert tag in home,('missing homepage social metadata',tag)
+                  image_code,image_mime,image_bytes=get('/assets/share/home-main.jpg?v=20261206-whatsapp-main')
+                  assert image_code==200 and image_mime.startswith('image/jpeg') and image_bytes[:3]==b'\xff\xd8\xff'
                   assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home
                   for name in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled'):
                       assert name not in home

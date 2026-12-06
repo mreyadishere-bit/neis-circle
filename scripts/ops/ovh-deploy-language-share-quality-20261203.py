@@ -199,14 +199,24 @@ def deploy_frontend():
     html=(source/'index.html').read_text()
     script_pattern=r'scripts/language-quality-v1\.js\?v=(?:20261203-quality-v1|20261204-quality-v5|ai-contextual-[A-Za-z0-9_-]+)'
     script_matches=re.findall(script_pattern,html)
-    preview_meta_absent=('property="og:image"' not in html and
-                         'name="twitter:image"' not in html and
-                         'home-boys-original.jpg' not in html)
+    preview_url="https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main"
+    has_preview_meta=('property="og:image"' in html or 'name="twitter:image"' in html)
+    preview_image=source/'assets/share/home-main.jpg'
+    preview_meta_compatible=('home-boys-original.jpg' not in html and
+        (not has_preview_meta or (
+            '<meta property="og:image" content="'+preview_url+'">' in html and
+            '<meta property="og:image:secure_url" content="'+preview_url+'">' in html and
+            '<meta property="og:image:type" content="image/jpeg">' in html and
+            '<meta property="og:image:width" content="1200">' in html and
+            '<meta property="og:image:height" content="630">' in html and
+            '<meta name="twitter:card" content="summary_large_image">' in html and
+            '<meta name="twitter:image" content="'+preview_url+'">' in html and
+            preview_image.is_file() and preview_image.read_bytes().startswith(b'\xff\xd8\xff'))))
     require(not (source/'assets/share-link/home-boys-original.jpg').exists(),
             'PUBLIC_BOYS_IMAGE_ASSET_MUST_BE_ABSENT')
     print('ACTIVE_FRONTEND_AI_SCRIPT_MATCHES='+str(len(script_matches)))
-    print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_ABSENT='+str(preview_meta_absent))
-    require(len(script_matches)==1 and preview_meta_absent,'ACTIVE_FRONTEND_UNEXPECTED')
+    print('ACTIVE_FRONTEND_SOCIAL_PREVIEW_COMPATIBLE='+str(preview_meta_compatible))
+    require(len(script_matches)==1 and preview_meta_compatible,'ACTIVE_FRONTEND_UNEXPECTED')
     js=STAGE/'language-quality-v1.js'
     require(js.is_file(),'FRONTEND_FILES_MISSING')
     require(not FRONT_DEST.exists(),'FRONTEND_RELEASE_COLLISION')
@@ -217,8 +227,8 @@ def deploy_frontend():
     updated,count=re.subn(script_pattern,'scripts/language-quality-v1.js?v=ai-contextual-'+RUN,html,count=1)
     require(count==1,'LANGUAGE_SCRIPT_REFERENCE_MISMATCH')
     (temp/'index.html').write_text(updated)
-    require('ai-contextual-'+RUN in updated and 'property="og:image"' not in updated and
-            'name="twitter:image"' not in updated and 'home-boys-original.jpg' not in updated,
+    require('ai-contextual-'+RUN in updated and 'home-boys-original.jpg' not in updated and
+            (not has_preview_meta or preview_meta_compatible),
             'FRONTEND_INDEX_NOT_PATCHED')
     (temp/'assets/share-link/home-boys-original.jpg').unlink(missing_ok=True)
     temp.rename(FRONT_DEST)
@@ -230,8 +240,8 @@ def deploy_frontend():
         cid=run(compose_args(edge=False)+['ps','-q','caddy'],timeout=25).strip()
         require(bool(cid),'CADDY_NOT_RUNNING')
         active=run(DOCKER+['exec',cid,'cat','/srv/neis-circle/index.html'],timeout=25)
-        require('ai-contextual-'+RUN in active and 'property="og:image"' not in active and
-                'name="twitter:image"' not in active and 'home-boys-original.jpg' not in active,
+        require('ai-contextual-'+RUN in active and 'home-boys-original.jpg' not in active and
+                (not has_preview_meta or preview_meta_compatible),
                 'LIVE_FRONTEND_INDEX_FAILED')
         require(not (FRONT_DEST/'assets/share-link/home-boys-original.jpg').exists(),
                 'LIVE_BOYS_IMAGE_ASSET_REMAINS')
@@ -253,7 +263,7 @@ def main():
     print('USER_CONTENT_AND_NAMES=NEVER_SENT_TO_AI')
     print('AI_TRANSLATION_CACHE=CLIENT_LOCAL')
     print('FRONTEND_PUBLISH=OWNED_BY_PUBLIC_PAGES_WORKFLOW')
-    print('SOCIAL_PREVIEW_METADATA=DISABLED')
+    print('SOCIAL_PREVIEW_METADATA=WHATSAPP_JPEG_COMPATIBLE_WHEN_ENABLED')
     print('DATABASE_SCHEMA=UNCHANGED')
     print('NON_FRONTEND_SERVICES=UNCHANGED')
 

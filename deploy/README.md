@@ -6,7 +6,7 @@ Upload the **exact ZIP** `NEIS_Circle_Complete_Share_Assets.zip` into this `depl
 
 The approved release pipeline validates the uploaded assets using the protected OVH deployment environment and server credentials. It validates the sixteen uploaded WebP images, generates section-specific HTML social previews, publishes a guarded immutable OVH frontend release, and validates public pages externally.
 
-**Root domain:** `https://neiscircle.site/` uses `assets/share/home-main.webp`, the revised three-student picture with warmer, natural skin tones.
+**Root domain:** `https://neiscircle.site/` uses the approved `assets/share/home-main.webp` artwork. The homepage WhatsApp preview is its JPEG companion, `assets/share/home-main.jpg`, served with Open Graph and Twitter large-image metadata.
 
 **Original internal home:** Keep the existing `/home` content/assets unchanged; no home graphics are replaced.
 
