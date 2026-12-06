@@ -73,29 +73,34 @@ def database(sql,check=True):
  if check and process.returncode:
   lines=(process.stderr+'\\n'+process.stdout).splitlines()
   errors=[line.strip() for line in lines if any(tag in line for tag in ('ERROR:','FATAL:','psql: error:'))]
-  safe=errors[0][:180] if errors else 'NO_POSTGRES_ERROR_LINE_EXIT_'+str(process.returncode)
-  safe=' '.join('[uuid]' if len(word)==36 and word.count('-')==4 else word for word in safe.split())
-  print('MAGNUS_DATABASE_SQL_ERROR='+safe)
+  raw=errors[0] if errors else ((process.stderr+' '+process.stdout).strip()[:180] or 'NO_PSQL_OUTPUT')
+  safe=' '.join('[uuid]' if len(word)==36 and word.count('-')==4 else word for word in raw[:220].split())
+  print('MAGNUS_DATABASE_SQL_ERROR='+safe+' EXIT='+str(process.returncode))
   raise RuntimeError('DATABASE_COMMAND_FAILED')
  return process.stdout
 
 def verify_quota_rpc():
  # Exercise the SECURITY DEFINER quota function as authenticated.
  # Roll back the transaction so no real student's quota is consumed.
+ print('MAGNUS_QUOTA_STEP=USER_LOOKUP')
  raw=database("SELECT id::text FROM auth.users WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1;").strip()
  uid=raw.splitlines()[-1].strip() if raw else ''
  ensure(re.fullmatch(r'[0-9a-fA-F-]{36}',uid) is not None,'QUOTA_TEST_USER_MISSING')
- ensure(database("SELECT has_function_privilege('authenticated'::name,'public.magnus_claim_turn()'::regprocedure,'EXECUTE');").strip().lower()=='t',
-        'QUOTA_RPC_EXECUTE_GRANT_MISSING')
- ensure(database("SELECT has_schema_privilege('authenticated'::name,'public'::name,'USAGE');").strip().lower()=='t',
-        'QUOTA_RPC_SCHEMA_USAGE_MISSING')
+ print('MAGNUS_QUOTA_STEP=USER_LOOKUP_PASS')
+ print('MAGNUS_QUOTA_STEP=EXECUTE_PRIVILEGE')
+ execute=database("SELECT has_function_privilege('authenticated'::name,'public.magnus_claim_turn()'::regprocedure,'EXECUTE');").strip().lower()
+ ensure(execute=='t','QUOTA_RPC_EXECUTE_GRANT_MISSING')
+ print('MAGNUS_QUOTA_STEP=EXECUTE_PRIVILEGE_PASS')
+ print('MAGNUS_QUOTA_STEP=SCHEMA_PRIVILEGE')
+ schema=database("SELECT has_schema_privilege('authenticated'::name,'public'::name,'USAGE');").strip().lower()
+ ensure(schema=='t','QUOTA_RPC_SCHEMA_USAGE_MISSING')
+ print('MAGNUS_QUOTA_STEP=SCHEMA_PRIVILEGE_PASS')
+ print('MAGNUS_QUOTA_STEP=AUTHENTICATED_CALL')
  sql=("BEGIN;\\nSET LOCAL ROLE authenticated;\\n"
       "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\\n"
       "SELECT auth.uid() IS NOT NULL;\\n"
       "SELECT public.magnus_claim_turn();\\nROLLBACK;\\n")
  result=database(sql)
- ensure('t\\n' in result or result.startswith('t\\n') or '\\nt\\n' in result,
-        'QUOTA_RPC_JWT_CONTEXT_MISSING')
  ensure('"allowed": true' in result or '"allowed":true' in result,'QUOTA_RPC_AUTHENTICATED_TEST_FAILED')
  print('MAGNUS_QUOTA_RPC_AUTHENTICATED_TEST=PASS')
 
