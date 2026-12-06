@@ -202,7 +202,7 @@ def _deploy():
       'html[data-theme="dark"] .tt-event' in theme_css,
       'THEME_REFINEMENTS_CONTRACT_MISSING')
  need('styles/app.css?v=20261204-theme-primary-avatars-v1' in home and
-      'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3' in home and
+      'styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1' in home and
       'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' in home,
       'PROFESSIONAL_CIRCLE_UX_REFERENCES_MISSING')
  app_css=staged['styles/app.css'].read_text()
@@ -218,6 +218,9 @@ def _deploy():
       'background: var(--avatar-image-surface) !important' in professional_css and
       ':has(img)' in professional_css,
       'IMAGE_AVATAR_NEUTRAL_SURFACE_MISSING')
+ need('#view .luxury-profile-hero .profile-showcase-avatar' in professional_css and
+      'clip-path: circle(50% at 50% 50%) !important' in professional_css,
+      'PROFILE_FALLBACK_AVATAR_CIRCLE_MISSING')
  need('circle-discovery-card[href]' in professional_css and
       'margin-top: auto !important' in professional_css and 'line-clamp: 2' in professional_css,
       'CIRCLE_CARD_ALIGNMENT_MISSING')
@@ -445,7 +448,7 @@ def _deploy():
                 'scripts/language-quality-v1.js?v=20261204-quality-v5',
                  'scripts/01-core.js?v=159.20-theme-primary-avatars-v1',
                  'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3',
+                'styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1',
                 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1'):
   need(marker in target_index,'LOCALIZATION_ASSET_CACHE_VERSIONS_MISMATCH')
  temp.rename(target)
