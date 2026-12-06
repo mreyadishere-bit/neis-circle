@@ -36,7 +36,7 @@ create or replace function public.magnus_claim_turn()
 returns jsonb language plpgsql volatile security definer
 set search_path=pg_catalog,public,auth as $$
 declare u uuid := auth.uid();
-declare current_time timestamptz := clock_timestamp();
+declare v_now timestamptz := clock_timestamp();
 declare item public.magnus_rate_limits%rowtype;
 begin
  if u is null or not exists(select 1 from auth.users where id=u and deleted_at is null)
@@ -44,11 +44,11 @@ begin
  insert into public.magnus_rate_limits(user_id) values(u)
  on conflict(user_id) do nothing;
  select * into item from public.magnus_rate_limits where user_id=u for update;
- if item.day_start < current_time-interval '24 hours' then
-  item.day_start:=current_time;item.day_count:=0;
+ if item.day_start < v_now-interval '24 hours' then
+  item.day_start:=v_now;item.day_count:=0;
  end if;
- if item.burst_start < current_time-interval '60 seconds' then
-  item.burst_start:=current_time;item.burst_count:=0;
+ if item.burst_start < v_now-interval '60 seconds' then
+  item.burst_start:=v_now;item.burst_count:=0;
  end if;
  if item.burst_count>=12 or item.day_count>=250 then
   return jsonb_build_object('allowed',false,'reason',
