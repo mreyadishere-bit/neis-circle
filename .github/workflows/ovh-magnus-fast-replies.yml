@@ -1,11 +1,6 @@
 name: OVH Magnus Faster Replies
 on:
-  pull_request:
-    branches: [main]
-    paths: ['supabase/functions/magnus-chat/index.ts', 'scripts/ops/ovh-deploy-magnus-speed-20261103.py', 'qa/magnus-low-latency.test.mjs', '.github/workflows/ovh-magnus-fast-replies.yml']
-  push:
-    branches: [main]
-    paths: ['supabase/functions/magnus-chat/index.ts', 'scripts/ops/ovh-deploy-magnus-speed-20261103.py', '.github/workflows/ovh-magnus-fast-replies.yml']
+  workflow_dispatch:
 permissions: {contents: read}
 concurrency:
   group: ovh-magnus-faster-replies
@@ -36,9 +31,9 @@ jobs:
           KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
       - name: Activate Edge release
         env:
           HOST: ${{ secrets.OVH_HOST }}
