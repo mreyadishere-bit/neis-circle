@@ -39,7 +39,7 @@ def validate_public_metadata(document):
         raise RuntimeError("HOMEPAGE_HIDDEN_PUBLIC_COPY_REMAINS")
     if any(marker in head for marker in ['name="author"','rel="about"']):
         raise RuntimeError("HOMEPAGE_UNWANTED_AUTHOR_METADATA_REMAINS")
-    social_images=re.findall(r'<meta\\s+(?:property="og:image(?::secure_url)?"|name="twitter:image")\\s+content="([^"]+)"',head)
+    social_images=re.findall(r'<meta\s+(?:property="og:image(?::secure_url)?"|name="twitter:image")\s+content="([^"]+)"',head)
     approved_image="https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg"
     if social_images and any(not image.startswith(approved_image) for image in social_images):
         raise RuntimeError("HOMEPAGE_UNAPPROVED_SOCIAL_IMAGE")
