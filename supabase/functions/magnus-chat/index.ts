@@ -116,7 +116,6 @@ Deno.serve(async (request:Request)=>{
   for (const [model,timeoutMs] of [[MODEL,9500],[FAST_MODEL,9500]] as const) {
    try {
     generated=await askGemini(key,model,history,message,timeoutMs);
-    generationSucceeded=true;
     break;
    } catch(error) {
     const status=(error as Error&{status?:number})?.status;
