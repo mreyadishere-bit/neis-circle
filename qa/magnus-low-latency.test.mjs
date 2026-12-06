@@ -1,19 +1,31 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+
 const edge=readFileSync("supabase/functions/magnus-chat/index.ts","utf8");
-const deploy=readFileSync("scripts/ops/ovh-deploy-magnus-speed-20261103.py","utf8");
-assert.match(edge,/const MODEL="gemini-3\.1-flash-lite"/);
-assert.ok(edge.includes('const FAST_MODEL="gemini-3-flash-preview"'));
-assert.match(edge,/thinkingLevel:model===MODEL\?"minimal":"low"/);
+const deploy=readFileSync("scripts/ops/ovh-deploy-magnus-neis-v1.py","utf8");
+
+assert.match(edge,/const MODEL="gemini-3\.5-flash-lite"/);
+assert.match(edge,/const FAST_MODEL="gemini-3\.1-flash-lite"/);
+assert.doesNotMatch(edge,/gemini-3-flash-preview/);
+assert.match(edge,/thinkingConfig:\{thinkingLevel:"minimal"\}/);
 assert.match(edge,/maxOutputTokens:1200/);
 assert.match(edge,/limit\(12\)/);
-assert.match(edge,/askGemini\(key,MODEL,history,message,11000\)/);
-assert.match(edge,/askGemini\(key,FAST_MODEL,history,message,9000\)/);
+assert.match(edge,/askGemini\(key,model,history,message,timeoutMs\)/);
+assert.match(edge,/modelFailures\.some\(item=>item\.status===429\)/);
+assert.match(edge,/provider_unavailable/);
+assert.match(edge,/failurePhase="history_lookup"/);
+assert.match(edge,/failurePhase="quota_check"/);
+assert.match(edge,/failurePhase="save_reply"/);
+assert.match(edge,/console\.error\("Magnus request failed:",failurePhase/);
 assert.match(edge,/auth\.getUser\(jwt\)/);
 assert.match(edge,/magnus_claim_turn/);
 assert.match(edge,/magnus_commit_turn/);
-assert.match(edge,/if\(error instanceof Error&&error\.message==="GEMINI_RATE_LIMIT"\)/);
-assert.match(deploy,/UNRELATED_SERVICE_CHANGED_/);
+
+assert.match(deploy,/def probe_gemini_models\(\)/);
+assert.match(deploy,/gemini-3\.5-flash-lite/);
+assert.match(deploy,/gemini-3\.1-flash-lite/);
+assert.match(deploy,/MAGNUS_GEMINI_PROBE_ANY_MODEL/);
+assert.match(deploy,/MAGNUS_FRONTEND=UNCHANGED/);
 assert.match(deploy,/verify_route\(\)/);
-assert.match(deploy,/old_overlay/);
-console.log("MAGNUS_LOW_LATENCY_CONTRACT=PASS");
+assert.match(deploy,/restore_edge\(\)/);
+console.log("MAGNUS_LOW_LATENCY_AND_RECOVERY_CONTRACT=PASS");
