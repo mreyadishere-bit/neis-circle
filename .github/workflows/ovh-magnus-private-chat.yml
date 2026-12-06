@@ -31,6 +31,7 @@ jobs:
           node --check scripts/magnus-neis-v1.js
           node --check scripts/05-social.js
           node qa/magnus-private-chat.test.mjs
+          node qa/magnus-low-latency.test.mjs
           node qa/messages-state.test.mjs
           node qa/messages-dom.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-magnus-neis-v1.py
