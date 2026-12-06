@@ -96,10 +96,10 @@ def verify_quota_rpc():
  ensure(schema=='t','QUOTA_RPC_SCHEMA_USAGE_MISSING')
  print('MAGNUS_QUOTA_STEP=SCHEMA_PRIVILEGE_PASS')
  print('MAGNUS_QUOTA_STEP=AUTHENTICATED_CALL')
- sql=("BEGIN;\\nSET LOCAL ROLE authenticated;\\n"
-      "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\\n"
-      "SELECT auth.uid() IS NOT NULL;\\n"
-      "SELECT public.magnus_claim_turn();\\nROLLBACK;\\n")
+ sql=("BEGIN;\nSET LOCAL ROLE authenticated;\n"
+      "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\n"
+      "SELECT auth.uid() IS NOT NULL;\n"
+      "SELECT public.magnus_claim_turn();\nROLLBACK;\n")
  result=database(sql)
  ensure('"allowed": true' in result or '"allowed":true' in result,'QUOTA_RPC_AUTHENTICATED_TEST_FAILED')
  print('MAGNUS_QUOTA_RPC_AUTHENTICATED_TEST=PASS')
