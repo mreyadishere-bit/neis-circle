@@ -175,7 +175,7 @@ assert.match(sql,/gallery-approved-batch:/);
 assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1/);
 assert.match(html,/scripts\/05-social\.js\?v=20261205-resilient-page-interaction-bindings-v3/);
 assert.match(html,/scripts\/06-image-editor\.js\?v=20261205-circle-cover-16x9-v1/);
-assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-circle-profile-layout-v1/);
+assert.match(html,/styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/);
 assert.match(html,/scripts\/03-auth-i18n\.js\?v=20261205-general-circle-enrollment-v6/);
 assert.match(html,/scripts\/image-compression-v1\.js\?v=20261205-site-image-compression-v1/);
 assert.match(html,/scripts\/articles-v27\.js\?v=20261204-theme-primary-avatars-v4/);
