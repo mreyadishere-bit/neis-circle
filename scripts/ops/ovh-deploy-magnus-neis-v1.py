@@ -67,8 +67,15 @@ def verify_parity(old,new):
   ensure(p==n,'EDGE_SERVICE_PARAMETERS_CHANGED')
 
 def database(sql,check=True):
- return call(DOCKER+['exec','-i','supabase-db','psql','-X','-v','ON_ERROR_STOP=1',
-   '-U','postgres','-d','postgres','-q','-t','-A'],timeout=65,stdin=sql,check=check)
+ process=subprocess.run(DOCKER+['exec','-i','supabase-db','psql','-X','-v','ON_ERROR_STOP=1',
+  '-v','VERBOSITY=verbose','-U','postgres','-d','postgres','-q','-t','-A'],
+  cwd=ROOT,capture_output=True,input=sql,text=True,timeout=65)
+ if check and process.returncode:
+  errors=[line.strip() for line in process.stderr.splitlines() if line.strip().startswith('ERROR:')]
+  safe=re.sub(r'(?i)\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b','[uuid]',errors[0][:180]) if errors else 'UNSPECIFIED_SQL_ERROR'
+  print('MAGNUS_DATABASE_SQL_ERROR='+safe)
+  raise RuntimeError('DATABASE_COMMAND_FAILED')
+ return process.stdout
 
 def verify_quota_rpc():
  # Exercise the SECURITY DEFINER quota function as authenticated.
@@ -82,8 +89,11 @@ def verify_quota_rpc():
         'QUOTA_RPC_SCHEMA_USAGE_MISSING')
  sql=("BEGIN;\\nSET LOCAL ROLE authenticated;\\n"
       "SELECT set_config('request.jwt.claim.sub','"+uid+"',true);\\n"
+      "SELECT auth.uid() IS NOT NULL;\\n"
       "SELECT public.magnus_claim_turn();\\nROLLBACK;\\n")
  result=database(sql)
+ ensure('t\\n' in result or result.startswith('t\\n') or '\\nt\\n' in result,
+        'QUOTA_RPC_JWT_CONTEXT_MISSING')
  ensure('"allowed": true' in result or '"allowed":true' in result,'QUOTA_RPC_AUTHENTICATED_TEST_FAILED')
  print('MAGNUS_QUOTA_RPC_AUTHENTICATED_TEST=PASS')
 
