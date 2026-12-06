@@ -40,7 +40,7 @@ jobs:
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
-          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1' index.html
+          grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v2' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
@@ -110,7 +110,7 @@ jobs:
               "scripts/01-core.js?v=159.20-theme-primary-avatars-v1",
               "styles/app.css?v=20261204-theme-primary-avatars-v1",
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
-              "styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1",
+              "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v2",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
           )
@@ -149,6 +149,8 @@ jobs:
                   assert b"#view .luxury-profile-hero .profile-showcase-avatar" in css_body
                   assert b"profile-fallback-avatar" in css_body
                   assert b"clip-path: circle(50% at 50% 50%) !important" in css_body
+                  assert b"grid-template-columns: repeat(3, minmax(0, 1fr))" in css_body
+                  assert b"grid-template-rows: repeat(2, minmax(58px, auto))" in css_body
                   editor_status, editor_body = get("/" + assets[5])
                   assert editor_status == 200 and b"image_decode_timeout" in editor_body
                   assert b"encodeTimer" in editor_body and b"if(circleBanner)dispatchCropEvent()" in editor_body
