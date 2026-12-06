@@ -28,6 +28,8 @@ assert.match(index,/scripts\/magnus-neis-v1\.js/);
 assert.match(index,/styles\/magnus-neis-v1\.css/);
 assert.match(client,/functionErrorMessage/);
 assert.match(client,/response\.clone\(\)/);
+assert.match(client,/payload\?\.error/);
+assert.match(client,/Your session needs refreshing/);
 assert.match(client,/Magnus is temporarily unavailable/);
 assert.match(magnusCss,/\.magnus-line\.mine \.magnus-bubble\{background:var\(--accent\)/);
 assert.match(magnusCss,/\.magnus-avatar[\s\S]*?background:var\(--accent\)/);
