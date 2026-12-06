@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 
 const edge=readFileSync("supabase/functions/magnus-chat/index.ts","utf8");
 const deploy=readFileSync("scripts/ops/ovh-deploy-magnus-neis-v1.py","utf8");
+const migration=readFileSync("supabase/migrations/20261103150000_magnus_private_chat.sql","utf8");
 
 assert.match(edge,/const MODEL="gemini-3\.5-flash-lite"/);
 assert.match(edge,/const FAST_MODEL="gemini-3\.1-flash-lite"/);
@@ -20,6 +21,10 @@ assert.match(edge,/console\.error\("Magnus request failed:",failurePhase/);
 assert.match(edge,/auth\.getUser\(jwt\)/);
 assert.match(edge,/magnus_claim_turn/);
 assert.match(edge,/magnus_commit_turn/);
+assert.match(migration,/declare v_now timestamptz := clock_timestamp\(\)/);
+assert.match(migration,/item\.day_start < v_now-interval '24 hours'/);
+assert.match(migration,/item\.burst_start < v_now-interval '60 seconds'/);
+assert.doesNotMatch(migration,/current_time/);
 
 assert.match(deploy,/def probe_gemini_models\(\)/);
 assert.match(deploy,/def verify_quota_rpc\(\)/);
