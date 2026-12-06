@@ -58,7 +58,7 @@ assert.match(css,/\.luxury-profile-hero[\s\S]*?@media\(max-width:760px\)/);
 assert.match(css,/box-shadow:none!important;[\s\S]*?outline:0!important;[\s\S]*?border-color:transparent!important/);
 
 assert.match(html,/scripts\/05-social\.js\?v=20261205-resilient-page-interaction-bindings-v3/);
-assert.match(html,/professional-circle-ux-v1\.css\?v=20261206-profile-avatar-fallback-circle-v1/);
+assert.match(html,/professional-circle-ux-v1\.css\?v=20261206-mobile-circle-profile-layout-v1/);
 assert.match(html,/gallery-pinterest-v1\.css\?v=20261205-gallery-lightbox-mobile-v2/);
 assert.ok(pkg.scripts['qa:unit'].includes('qa/circle-profile-upgrades.test.mjs'));
 console.log('Circle personal pins, compact cards, clean avatars, and luxury profile checks passed.');
@@ -119,6 +119,6 @@ assert.match(css,/#view \.luxury-profile-hero \.profile-showcase-avatar \.avatar
 assert.match(css,/@media \(max-width: 760px\)[\s\S]*?\.profile-showcase-avatar[\s\S]*?width: 68px !important/);
 assert.match(css,/@media \(max-width: 560px\)[\s\S]*?\.profile-showcase-avatar[\s\S]*?width: 58px !important/);
 assert.ok(html.includes('styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1'));
-assert.ok(html.includes('styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1'));
+assert.ok(html.includes('styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1'));
 assert.ok(!html.includes('discussion-emoji-avatar-fix-v1'),'Fixes must use the existing production-loaded assets.');
 console.log('Discussion emoji picker and profile avatar regression checks passed.');
