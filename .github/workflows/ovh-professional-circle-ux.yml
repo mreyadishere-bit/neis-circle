@@ -1,4 +1,5 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
+# Mobile profile composition is scoped to 760px and below; desktop profile geometry is frozen.
 
 on:
   push:
