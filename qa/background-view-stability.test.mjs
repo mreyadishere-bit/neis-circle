@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=fs.readFileSync(new URL('../scripts/background-view-stability-v1.js',import.meta.url),'utf8');
 let details,input,scroll,elements,modalInput;
 const document={activeElement:null};
