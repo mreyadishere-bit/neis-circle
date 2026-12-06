@@ -49,7 +49,9 @@ jobs:
           assert '<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in head
           assert 'publicSeoFallback' not in html and 'home-boys-original.jpg' not in html
           assert all(name not in html for name in ["Eyad Ahmed","Abdelrahman Ahmed","Fatema Rateb","Bassant Asaad","Reham Khaled"])
-          assert not any(tag in head for tag in ['name="author"','name="description"','og:description','rel="about"','application/ld+json'])
+          assert not any(tag in head for tag in ['name="author"','rel="about"'])
+          assert 'name="description"' in head and 'og:description' in head and 'application/ld+json' in head
+          assert 'property="og:image" content="https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg' in head
           for route in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
               assert status(route)==404,("route must return 404",route,status(route))
 
@@ -65,7 +67,7 @@ jobs:
           assert "width:44px!important" in js and "height:44px!important" in js
           assert "person-card-copy" in js and "person-tags-mobile" in js
           assert "position:static!important" in js and "line-height:1.5!important" in js
-          social_url=base+"/scripts/05-social.js?v=20261205-resilient-page-interaction-bindings-v3"
+          social_url=base+"/scripts/05-social.js?v=20261206-profile-fallback-avatar-circle-v1"
           with urllib.request.urlopen(social_url,timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
@@ -78,7 +80,12 @@ jobs:
           assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css
           assert "#view .luxury-profile-hero .profile-showcase-avatar" in circle_css
           assert "clip-path: circle(50% at 50% 50%) !important" in circle_css
+          assert ".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in circle_css
+          assert "#view .luxury-profile-hero {" in circle_css and "grid-template-columns: 64px minmax(0, 1fr) !important;" in circle_css
           assert "person-card-copy" in social_js and "person-tags-mobile" in social_js
+          magnus_css=get("/styles/magnus-neis-v1.css?v=20261206-theme-accent-v1")[2].decode("utf8","replace")
+          assert ".magnus-line.mine .magnus-bubble{background:var(--accent)" in magnus_css
+          assert not any(color in magnus_css for color in ["#2c73ab","#2c76af","#1f568b","#2875ac"])
 
           llms_text=get("/llms.txt")[2].decode("utf8","replace")
           public_llms_text=get("/public/llms.txt")[2].decode("utf8","replace")
