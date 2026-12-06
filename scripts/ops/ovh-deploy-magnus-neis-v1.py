@@ -127,7 +127,11 @@ def main():
  OLD_OVERLAY=ORIGINAL_EDGE
  before=config()
  live_edge=mount_by_target('supabase-edge-functions','/home/deno/functions')
- ensure(edge_mount(before)['source']==str(live_edge),'LIVE_EDGE_COMPOSE_MISMATCH')
+ configured_edge_source=pathlib.Path(edge_mount(before)['source']).resolve()
+ live_edge_source=live_edge.resolve()
+ print('MAGNUS_EDGE_COMPOSE_SOURCE='+str(configured_edge_source))
+ print('MAGNUS_EDGE_LIVE_SOURCE='+str(live_edge_source))
+ ensure(configured_edge_source==live_edge_source,'LIVE_EDGE_COMPOSE_MISMATCH')
  ensure((live_edge/'main/index.ts').is_file(),'EDGE_ROUTER_MISSING')
  # Existing Supabase runtime already has secrets (same key as timetable AI).
  call(DOCKER+['exec','supabase-edge-functions','sh','-c',
