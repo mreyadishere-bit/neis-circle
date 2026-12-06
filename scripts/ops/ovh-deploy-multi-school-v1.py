@@ -294,6 +294,7 @@ def main():
     migration=(STAGE/"20261129180000_multi_school_support.sql").read_text()
     academic_migration=(STAGE/"20261202130000_university_status_cleanup.sql").read_text()
     if "scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1" not in html or "scripts/05-social.js?v=20261205-resilient-page-interaction-bindings-v3" not in html or "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1" not in html or "scripts/image-compression-v1.js?v=20261205-site-image-compression-v1" not in html or "styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1" not in html or "NEIS Circle" not in html: raise RuntimeError("INDEX_CONTRACT_FAILED")
+    if "profile-message-icon" not in js or "background:var(--accent)!important;color:var(--primary-button-ink" not in js: raise RuntimeError("MESSAGE_ICON_THEME_CONTRACT_FAILED")
     compression_source=(STAGE/"image-compression-v1.js").read_text()
     cropper_source=(STAGE/"06-image-editor.js").read_text()
     circle_cover_css=(STAGE/"styles/professional-circle-ux-v1.css").read_text()
