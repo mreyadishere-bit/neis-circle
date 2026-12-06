@@ -219,7 +219,7 @@ assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-
 
 
 /* The desktop card geometry is frozen to the pre-5PM Cairo baseline. */
-assert.match(css, /\.luxury-profile-hero\{display:grid!important;grid-template-columns:104px minmax\(0,1fr\) auto!important;grid-template-areas:"avatar main actions" "avatar stats stats"!important;align-items:center!important;gap:18px 22px!important;padding:24px!important;/, 'Desktop profile card geometry must retain the exact historical baseline.');
+assert.match(css, /\.luxury-profile-hero\{\s*display:grid!important;\s*grid-template-columns:104px minmax\(0,1fr\) auto!important;\s*grid-template-areas:"avatar main actions" "avatar stats stats"!important;\s*align-items:center!important;\s*gap:18px 22px!important;\s*padding:24px!important;/, 'Desktop profile card geometry must retain the exact historical baseline.');
 assert.match(css, /\.luxury-profile-hero \.profile-showcase-avatar>\.avatar\{\s*width:104px!important;height:104px!important;min-width:104px!important;/, 'Desktop profile avatar dimensions must remain at the historical 104px.');
 const profileViewSource = social.match(/function profileView\(\)\{([\s\S]*?)\n\}\nasync function openProfileConnections/);
 assert.ok(profileViewSource, 'The profile renderer must remain available for the desktop/mobile shared card.');

@@ -2274,3 +2274,4 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
   #view .luxury-profile-hero > .profile-showcase-actions > button { font-size: 9px !important; }
 }
 
+/* QA release gate: mobile profile composition v4; desktop baseline prefix unchanged. */
