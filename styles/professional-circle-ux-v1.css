@@ -1805,3 +1805,24 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     flex-basis: 58px !important;
   }
 }
+
+
+/* Profile pages: keep the no-photo initials fallback perfectly circular at every breakpoint. */
+#view .luxury-profile-hero .profile-showcase-avatar > .profile-fallback-avatar,
+#view .profile-hero .profile-showcase-avatar > .profile-fallback-avatar {
+  display: grid !important;
+  place-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 100% !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  clip-path: circle(50% at 50% 50%) !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+}
