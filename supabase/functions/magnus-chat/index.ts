@@ -98,7 +98,12 @@ Deno.serve(async (request:Request)=>{
   if(saved)return json({reply:saved.body,reaction:saved.reaction||null,reused:true});
   failurePhase="quota_check";
   const claim=await userClient.rpc("magnus_claim_turn");
-  if(claim.error)throw new Error("LIMIT_UNAVAILABLE");
+  if(claim.error){
+   const code=String((claim.error as {code?:string}).code||"UNKNOWN").slice(0,32);
+   const message=String((claim.error as {message?:string}).message||"").slice(0,100);
+   console.error("Magnus quota RPC error:",code,message);
+   throw new Error("LIMIT_UNAVAILABLE_"+code);
+  }
   if(!claim.data?.allowed)return json({
    error:claim.data?.reason==="daily_limit"?
     "Magnus has reached today's free usage limit. Try again tomorrow.":
