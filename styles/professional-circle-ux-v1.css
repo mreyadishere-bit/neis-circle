@@ -1939,3 +1939,55 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     flex: 1 1 130px !important; min-width: 0 !important;
   }
 }
+
+
+/* Mobile profile metrics: a balanced two-row, three-column grid. */
+@media (max-width: 760px) {
+  #view .luxury-profile-hero .profile-showcase-stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(58px, auto)) !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 5px !important;
+    padding-top: 12px !important;
+  }
+  #view .luxury-profile-hero .profile-showcase-stats > button {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 58px !important;
+    padding: 8px 4px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 13px !important;
+    background: var(--soft) !important;
+    text-align: center !important;
+    white-space: normal !important;
+    box-sizing: border-box !important;
+  }
+  #view .luxury-profile-hero .profile-showcase-stats > button b {
+    display: block !important;
+    font-size: 17px !important;
+    line-height: 1.05 !important;
+    font-weight: 750 !important;
+    color: var(--ink) !important;
+  }
+  #view .luxury-profile-hero .profile-showcase-stats > button span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    color: var(--muted) !important;
+  }
+  #view .luxury-profile-hero .profile-showcase-stats > button.active {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--line)) !important;
+    background: color-mix(in srgb, var(--primary) 9%, var(--card)) !important;
+  }
+}
