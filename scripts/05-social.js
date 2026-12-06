@@ -1555,7 +1555,9 @@ function videoEmbedMarkup(post){
   if(parsed.provider==='google-drive'){
     return `<div class="post-youtube post-drive-video"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`;
   }
-  return `<div class="post-youtube"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+  const videoId=esc(parsed.id);
+  const playLabel=esc(t('Play video','تشغيل الفيديو')+': '+title);
+  return `<div class="post-youtube post-youtube-lazy"><button type="button" class="post-youtube-preview" data-neis-youtube-load="${videoId}" data-youtube-title="${esc(title)}" aria-label="${playLabel}"><img src="https://i.ytimg.com/vi/${videoId}/mqdefault.jpg" alt="" loading="lazy" decoding="async" fetchpriority="low"><span class="post-youtube-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5c0-.8.9-1.3 1.6-.9l10.1 6c.7.4.7 1.4 0 1.8l-10.1 6c-.7.4-1.6-.1-1.6-.9z"></path></svg></span><span class="post-youtube-caption">${esc(title)}</span></button></div>`;
 }
 async function editOwnPost(postId){
   const post=state.posts.find(item=>same(item.id,postId));
@@ -3463,6 +3465,68 @@ function notificationTargetRoute(item){
   return route;
 }
 
+let notificationPostOpenSequence=0;
+function focusNotificationPostTarget(postId){
+  if(typeof document==='undefined')return;
+  let attempts=0;
+  const expectedHash='#/post/'+encodeURIComponent(String(postId));
+  const focus=()=>{
+    if(String(location.hash||'')!==expectedHash)return;
+    const post=document.querySelector('#post-'+CSS.escape(String(postId)));
+    if(post){
+      post.classList.add('notification-target-highlight');
+      post.scrollIntoView?.({behavior:'smooth',block:'center'});
+      setTimeout(()=>post.classList.remove('notification-target-highlight'),2600);
+      state.notificationPostTarget='';
+      return;
+    }
+    if(attempts++<30)setTimeout(focus,120);
+  };
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(focus);
+  else setTimeout(focus,0);
+}
+async function openNotificationPostTarget(item,fallbackRoute='notifications',requestSequence){
+  const entityType=String(item?.entity_type||item?.type||'').trim().toLowerCase();
+  const postId=String(item?.entity_id||'').trim();
+  if(entityType!=='post'||!postId){
+    routeTo(notificationTargetRoute(item)||fallbackRoute||'notifications');
+    return false;
+  }
+  const known=(state.posts||[]).find(row=>same(row.id,postId));
+  if(known){
+    routeTo(notificationTargetRoute(item)||fallbackRoute||'post/'+encodeURIComponent(postId));
+    return true;
+  }
+  const sequence=requestSequence??++notificationPostOpenSequence;
+  const destination='post/'+encodeURIComponent(postId);
+  routeTo(destination);
+  if(!sb||!authUser?.id)return false;
+  try{
+    const {data,error}=await sb.from('posts')
+      .select(postRealtimeFields)
+      .eq('id',postId)
+      .maybeSingle();
+    if(error)throw error;
+    if(!data){
+      console.warn('[NEIS notification post target] Post is not available:',postId);
+      return false;
+    }
+    const alreadyInserted=(state.posts||[]).some(row=>same(row.id,postId));
+    if(!alreadyInserted)await handlePostRealtime({eventType:'INSERT',new:data});
+    if(sequence!==notificationPostOpenSequence)return true;
+    if(String(location.hash||'')!=='#/'+destination)return true;
+    const loaded=(state.posts||[]).find(row=>same(row.id,postId));
+    if(!loaded)return false;
+    const resolved=notificationTargetRoute({...item,route:destination})||destination;
+    if(resolved!==destination)routeTo(resolved);
+    else focusNotificationPostTarget(postId);
+    return true;
+  }catch(error){
+    console.error('[NEIS notification post target load]',error);
+    return false;
+  }
+}
+
 /* Notifications use one capture-phase click path so they remain navigable even
    when a rerender replaces their DOM nodes or a child element receives the tap.
    Read state is optimistic; the route change never waits for the network. */
@@ -3479,6 +3543,7 @@ if(!window.__neisNotificationClickDelegateV1){
     if(!id)return;
     const item=(state.notifications||[]).find(row=>same(row.id,id));
     const route=notificationTargetRoute(item)||target.dataset.route||'notifications';
+    const requestSequence=++notificationPostOpenSequence;
     const previousReadAt=item?.read_at||null;
     const readAt=previousReadAt||new Date().toISOString();
 
@@ -3486,7 +3551,13 @@ if(!window.__neisNotificationClickDelegateV1){
       item.read_at=readAt;
       updateBadges();
     }
-    routeTo(route);
+    if(String(item?.entity_type||item?.type||'').trim().toLowerCase()==='post'&&item?.entity_id){
+      openNotificationPostTarget(item,route,requestSequence).catch(error=>{
+        console.warn('[NEIS notification post target]',error);
+      });
+    }else{
+      routeTo(route);
+    }
 
     if(previousReadAt||!authUser?.id||!sb)return;
     Promise.resolve().then(()=>sb.from('notifications')

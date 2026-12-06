@@ -25,10 +25,12 @@ DEST = RELEASES / f"professional-circle-ux-{RUN_ID}-{ATTEMPT}"
 CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261206-profile-stats-grid-v1" defer></script>'
+VIDEO_PATH = "scripts/social/video-embeds-v176.js"
+VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.1-lazy-youtube-intent" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261206-notification-post-hydration-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v4">'
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
@@ -111,11 +113,12 @@ def deploy():
     staged_css = STAGE / "professional-circle-ux-v1.css"
     staged_js = STAGE / "professional-circle-ux-v1.js"
     staged_social = STAGE / "05-social.js"
+    staged_video = STAGE / "video-embeds-v176.js"
     staged_editor = STAGE / "06-image-editor.js"
     staged_core = STAGE / "01-core.js"
     staged_app = STAGE / "app.css"
     staged_ui = STAGE / "ui-v14.css"
-    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
@@ -124,6 +127,9 @@ def deploy():
     need("#view .luxury-profile-hero .profile-showcase-main" in staged_css.read_text() and "display: contents !important;" in staged_css.read_text() and "grid-template-columns: 72px minmax(0, 1fr) !important;" in staged_css.read_text() and "grid-template-columns: repeat(6, minmax(0, 1fr)) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
+    need("data-neis-youtube-load" in staged_social.read_text(), "STAGED_LAZY_YOUTUBE_RENDERER_MISSING")
+    need("youtubePlayerUrl" in staged_video.read_text() and "onPlayerClick" in staged_video.read_text(), "STAGED_YOUTUBE_PLAYER_ACTIVATION_MISSING")
+    need("post-youtube-lazy" in staged_css.read_text() and "Mobile profile counters: preserve the desktop inline text style" in staged_css.read_text(), "STAGED_MOBILE_INLINE_PROFILE_STATS_MISSING")
     editor_source = staged_editor.read_text()
     need("circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}" in editor_source, "STAGED_CIRCLE_EDITOR_RATIO_CONTRACT_MISSING")
     need("image_decode_timeout" in editor_source and "encodeTimer" in editor_source and "if(circleBanner)dispatchCropEvent()" in editor_source, "STAGED_CIRCLE_EDITOR_LIFECYCLE_CONTRACT_MISSING")
@@ -151,6 +157,11 @@ def deploy():
         updated_index, JS_PATH, JS_TAG, js_anchor, "PROFESSIONAL_JS"
     )
     updated_index = replace_or_insert(
+        updated_index, VIDEO_PATH, VIDEO_TAG,
+        r"<script\b(?=[^>]*src=['\"]scripts/social/messages-state-v177\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
+        "VIDEO_SCRIPT",
+    )
+    updated_index = replace_or_insert(
         updated_index, CORE_PATH, CORE_TAG,
         r"<script\b(?=[^>]*src=['\"]scripts/02-content-admin\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
         "CORE_SCRIPT",
@@ -171,12 +182,13 @@ def deploy():
     shutil.copy2(staged_css, temporary / CSS_PATH)
     shutil.copy2(staged_js, temporary / JS_PATH)
     shutil.copy2(staged_social, temporary / SOCIAL_PATH)
+    shutil.copy2(staged_video, temporary / VIDEO_PATH)
     shutil.copy2(staged_editor, temporary / IMAGE_EDITOR_PATH)
     shutil.copy2(staged_core, temporary / CORE_PATH)
     shutil.copy2(staged_app, temporary / APP_PATH)
     shutil.copy2(staged_ui, temporary / UI_PATH)
     (temporary / "index.html").write_text(updated_index)
-    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file(),
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
     need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
          "RELEASE_CSS_REFERENCE_INVALID")
@@ -184,6 +196,8 @@ def deploy():
          "RELEASE_JS_REFERENCE_INVALID")
     need((temporary / "index.html").read_text().count(SOCIAL_TAG) == 1,
          "RELEASE_SOCIAL_REFERENCE_INVALID")
+    need((temporary / "index.html").read_text().count(VIDEO_TAG) == 1,
+         "RELEASE_VIDEO_REFERENCE_INVALID")
     for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID")):
         need((temporary / "index.html").read_text().count(tag) == 1, code)
 
@@ -192,7 +206,7 @@ def deploy():
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -215,7 +229,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,CORE_TAG,APP_TAG,UI_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,APP_TAG,UI_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -233,6 +247,8 @@ def deploy():
         need(live_js_hash == digest(staged_js), "LIVE_JS_HASH_MISMATCH")
         live_social_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + SOCIAL_PATH], timeout=30).split()[0]
         need(live_social_hash == digest(staged_social), "LIVE_SOCIAL_HASH_MISMATCH")
+        live_video_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + VIDEO_PATH], timeout=30).split()[0]
+        need(live_video_hash == digest(staged_video), "LIVE_VIDEO_EMBEDS_HASH_MISMATCH")
         need(live_editor_hash == digest(staged_editor), "LIVE_IMAGE_EDITOR_HASH_MISMATCH")
         for rel, staged in ((CORE_PATH,staged_core),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
             live_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + rel],timeout=30).split()[0]

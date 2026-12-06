@@ -59,11 +59,65 @@
     return null;
   }
 
+  function youtubePlayerUrl(id){
+    const value=clean(id);
+    if(!/^[A-Za-z0-9_-]{11}$/.test(value))return '';
+    return `https://www.youtube-nocookie.com/embed/${value}?autoplay=1&playsinline=1&rel=0`;
+  }
+
+  let connectionsPrepared=false;
+  function preparePlayerConnections(){
+    if(connectionsPrepared||typeof document==='undefined'||!document.head)return;
+    connectionsPrepared=true;
+    for(const host of ['https://www.youtube-nocookie.com','https://www.google.com']){
+      const link=document.createElement('link');
+      link.rel='preconnect';
+      link.href=host;
+      link.crossOrigin='anonymous';
+      link.dataset.neisYoutubePreconnect='true';
+      document.head.appendChild(link);
+    }
+  }
+  function delegatedTarget(event){
+    return event.target?.closest?.('[data-neis-youtube-load]')||null;
+  }
+  function onPlayerIntent(event){
+    if(delegatedTarget(event))preparePlayerConnections();
+  }
+  function onPlayerClick(event){
+    const button=delegatedTarget(event);
+    if(!button)return;
+    const id=String(button.dataset.neisYoutubeLoad||'');
+    const source=youtubePlayerUrl(id);
+    const frame=button.closest('.post-youtube-lazy');
+    if(!source||!frame)return;
+    event.preventDefault();
+    event.stopPropagation();
+    const iframe=document.createElement('iframe');
+    iframe.src=source;
+    iframe.title=button.dataset.youtubeTitle||'Embedded YouTube video';
+    iframe.loading='eager';
+    iframe.referrerPolicy='strict-origin-when-cross-origin';
+    iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen=true;
+    iframe.setAttribute('allowfullscreen','');
+    iframe.setAttribute('fetchpriority','high');
+    preparePlayerConnections();
+    frame.replaceChildren(iframe);
+    frame.classList.add('is-playing');
+  }
+  if(typeof document!=='undefined'&&document.addEventListener){
+    document.addEventListener('pointerover',onPlayerIntent,{passive:true});
+    document.addEventListener('focusin',onPlayerIntent);
+    document.addEventListener('click',onPlayerClick,true);
+  }
+
   window.NEISVideoEmbeds={
-    version:'176.0',
+    version:'176.1',
     parse,
     isValid:value=>!!parse(value),
     youtubeVideoId,
+    youtubePlayerUrl,
     googleDriveFileId
   };
 })();
