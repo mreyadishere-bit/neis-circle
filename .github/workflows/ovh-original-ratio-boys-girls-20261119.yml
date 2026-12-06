@@ -58,7 +58,8 @@ jobs:
           set -euo pipefail
           dest=/home/ubuntu/neis-backups/original-ratio-social-20261119
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$HOST" "install -d -m 700 $dest"
-          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes assets/share-link/home-boys-original.jpg assets/share-link/circles-girls-original.jpg "ubuntu@$HOST:$dest/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes assets/share-link/home-boys-original.jpg "ubuntu@$HOST:$dest/home-boys-og-20261206.jpg"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes assets/share-link/circles-girls-original.jpg "ubuntu@$HOST:$dest/circles-girls-original.jpg"
       - name: Release only index OG and Circles OG with rollback safety
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -72,16 +73,16 @@ jobs:
           import urllib.request,time,io
           from PIL import Image
           root='https://neiscircle.site'
-          suffix='?v=20261206-whatsapp-og-images-v2'
+          suffix='?v=20261206-whatsapp-og-images-v3'
           ua='WhatsApp/2.24.18.80 A'
           def get(path):
               request=urllib.request.Request(root+path,headers={'User-Agent':ua,'Cache-Control':'no-cache'})
               with urllib.request.urlopen(request,timeout=15) as r:
                   return r.status,r.headers.get('Content-Type',''),r.read()
           targets=[
-              ('/', 'home-boys-original.jpg','NEIS Circle'),
+              ('/', 'home-boys-og-20261206.jpg','NEIS Circle'),
               ('/circles', 'circles-girls-original.jpg','Circles | NEIS Circle'),
-              ('/circles?v=20261206-whatsapp-og-images-v2', 'circles-girls-original.jpg','Circles | NEIS Circle')
+              ('/circles?v=20261206-whatsapp-og-images-v3', 'circles-girls-original.jpg','Circles | NEIS Circle')
           ]
           for attempt in range(10):
               try:
@@ -106,8 +107,8 @@ jobs:
                           assert 'scripts/user-activity-v1.js' in html
                           assert 'original-tab-20261119' in html
                       print('OG_PREVIEW_VALID',path,'IMAGE',asset,'1491x1055')
-                  for asset in ['home-boys-original.jpg','circles-girls-original.jpg']:
-                      status,mime,raw=get('/assets/share-link/'+asset+'?v=20261206-whatsapp-og-images-v2')
+                  for asset in ['home-boys-og-20261206.jpg','circles-girls-original.jpg']:
+                      status,mime,raw=get('/assets/share-link/'+asset+'?v=20261206-whatsapp-og-images-v3')
                       assert status==200 and mime.startswith('image/jpeg'),(asset,mime)
                       with Image.open(io.BytesIO(raw)) as image:
                           assert image.format=='JPEG' and image.size==(1491,1055)

@@ -19,9 +19,9 @@ COMPOSE = DOCKER + ["compose"] + [v for f in (
     "docker-compose.yml", "docker-compose.security.yml", "docker-compose.caddy.yml",
     "docker-compose.frontend-public.yml", "docker-compose.auth-public-direct.yml"
 ) for v in ("-f", f)]
-ASSETS = ("home-boys-original.jpg", "circles-girls-original.jpg")
-VERSION = "20261206-whatsapp-og-images-v2"
-OG_ROOT = "https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=" + VERSION
+ASSETS = ("home-boys-og-20261206.jpg", "circles-girls-original.jpg")
+VERSION = "20261206-whatsapp-og-images-v3"
+OG_ROOT = "https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg?v=" + VERSION
 OG_CIRCLES = "https://neiscircle.site/assets/share-link/circles-girls-original.jpg?v=" + VERSION
 
 
