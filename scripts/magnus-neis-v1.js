@@ -90,6 +90,28 @@
     else{state.messages=(result.data||[]).reverse();state.loadedFor=user.id}
     refresh();
   }
+  async function functionErrorMessage(error){
+    const response=error?.context;
+    let payload=null;
+    if(response){
+      try{
+        const copy=typeof response.clone==='function'?response.clone():response;
+        payload=await copy.json();
+      }catch{
+        try{
+          const copy=typeof response.clone==='function'?response.clone():response;
+          const raw=await copy.text();
+          payload=JSON.parse(raw);
+        }catch{}
+      }
+    }
+    if(typeof payload?.error==='string'&&payload.error.trim())return payload.error.trim().slice(0,220);
+    const status=Number(response?.status||0);
+    if(status===401||status===403)return 'Your session needs refreshing. Reload NEIS Circle and try again.';
+    if(status===429)return 'Magnus has reached its temporary usage limit. Please try again shortly.';
+    if(status>=500)return 'Magnus is temporarily unavailable. Please try again in a moment.';
+    return String(error?.message||'Magnus could not reply. Please retry.').slice(0,220);
+  }
   async function send(sb,user,input){
     const message=input.value.trim();
     if(!message||state.busy||!user)return;
@@ -105,8 +127,7 @@
       const result=await sb.functions.invoke('magnus-chat',
         {body:{message,request_id:requestId},signal:controller.signal});
       if(result.error){
-        const context=await result.error.context?.json?.().catch(()=>null);
-        throw new Error(context?.error||result.error.message||'Magnus is unavailable');
+        throw new Error(await functionErrorMessage(result.error));
       }
       if(!result.data?.reply)throw new Error('Magnus returned an empty reply.');
       state.messages.push({id:'assistant-'+requestId,role:'assistant',

@@ -4,10 +4,10 @@
 .magnus-thread b,.magnus-thread small{display:block}
 .magnus-thread small{color:var(--muted,#66768a);font-size:11px}
 .magnus-avatar{width:39px;height:39px;display:inline-grid;place-items:center;flex-shrink:0;
-  border-radius:14px;background:linear-gradient(140deg,#1f568b,#3a8cce);color:white;font-size:23px;
+  border-radius:14px;background:var(--accent);color:var(--accent-contrast,var(--on-accent,#fff));font-size:23px;
   box-shadow:0 5px 14px #1c5c921b}
 .magnus-ai-tag{font-size:10px;letter-spacing:.07em;font-weight:800;
-  color:#2875ac;background:#e7f4ff;border-radius:8px;padding:4px 6px}
+  color:var(--accent);background:var(--accent2);border-radius:8px;padding:4px 6px}
 .magnus-thread.active{background:var(--soft,#ebf4fc)}
 .magnus-chat{min-width:0;display:flex;flex-direction:column;overflow:hidden}
 .magnus-head{gap:11px;align-items:center;flex-shrink:0}
@@ -23,7 +23,7 @@
 .magnus-intro{display:grid;justify-items:center;text-align:center;max-width:440px;align-self:center;
   margin:20px auto 26px;gap:7px}
 .magnus-intro-mark{display:grid;place-items:center;border-radius:18px;width:60px;height:60px;
-  font-size:32px;color:#2c76af;background:#eaf3fc}
+  font-size:32px;color:var(--accent);background:var(--accent2)}
 .magnus-intro strong{font-size:21px;color:var(--ink,#1b2939)}
 .magnus-intro p{font-size:13px;line-height:1.6;color:var(--muted,#607185);margin:0}
 .magnus-line{display:flex;width:100%;min-width:0}
@@ -32,7 +32,7 @@
 .magnus-bubble{display:grid;gap:7px;min-width:0;max-width:min(82%,600px);padding:12px 15px;
   border-radius:17px;background:var(--soft,#f0f5fa);color:var(--ink,#223348);line-height:1.6;
   position:relative;font-size:13px}
-.magnus-line.mine .magnus-bubble{background:#2c73ab;color:white;border-bottom-right-radius:5px}
+.magnus-line.mine .magnus-bubble{background:var(--accent);color:var(--accent-contrast,var(--on-accent,#fff));border-bottom-right-radius:5px}
 .magnus-line.bot .magnus-bubble{border-bottom-left-radius:5px}
 .magnus-bubble time{font-size:10px;opacity:.6;justify-self:end}
 .magnus-text{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -45,6 +45,7 @@
   border-radius:11px;padding:10px 13px;font-size:12px;line-height:1.5}
 .magnus-form{flex-shrink:0;display:flex;align-items:flex-end;gap:9px}
 .magnus-form textarea{min-height:43px;max-height:130px;resize:vertical;flex:1;line-height:1.45}
+.magnus-form button{background:var(--accent)!important;color:var(--accent-contrast,var(--on-accent,#fff))!important;border-color:var(--accent)!important}
 .magnus-form button:disabled{opacity:.5;cursor:not-allowed}
 .magnus-note{padding:0 14px 10px;font-size:10px;color:var(--muted,#68778b);
   text-align:center;flex-shrink:0}

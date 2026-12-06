@@ -1,5 +1,15 @@
 name: NEIS Magnus Private Chat (Legacy Bootstrap)
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/magnus-neis-v1.js'
+      - 'styles/magnus-neis-v1.css'
+      - 'supabase/functions/magnus-chat/index.ts'
+      - 'scripts/05-social.js'
+      - 'scripts/ops/ovh-deploy-magnus-neis-v1.py'
+      - 'qa/magnus-private-chat.test.mjs'
+      - '.github/workflows/ovh-magnus-private-chat.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -109,3 +119,10 @@ jobs:
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST"             "python3 /home/ubuntu/neis-backups/magnus-neis-20261103/deploy.py"
+      - name: Inspect recent Magnus failure categories (no message content)
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" \
+            "sudo -n /usr/bin/docker logs --since 2h supabase-edge-functions 2>&1 | grep -F 'Magnus request failed:' | tail -20 || true"

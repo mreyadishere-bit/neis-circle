@@ -6,6 +6,7 @@ const social=readFileSync('scripts/05-social.js','utf8');
 const edge=readFileSync('supabase/functions/magnus-chat/index.ts','utf8');
 const db=readFileSync('supabase/migrations/20261103150000_magnus_private_chat.sql','utf8');
 const index=readFileSync('index.html','utf8');
+const magnusCss=readFileSync('styles/magnus-neis-v1.css','utf8');
 assert.match(social,/window\.NEISMagnus\?\.integrate/);
 assert.match(social,/window\.NEISMagnus\?\.bind/);
 assert.match(social,/state\.activeConversationId==='magnus'/);
