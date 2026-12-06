@@ -26,7 +26,7 @@ COMPOSE=DOCKER+['compose']+[v for name in (
  'docker-compose.frontend-public.yml','docker-compose.auth-public-direct.yml'
 ) for v in ('-f',name)]
 COPY_FILES=(
- 'index.html','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
+ 'index.html','assets/share/home-main.jpg','ai.html','robots.txt','sitemap.xml','llms.txt','public/llms.txt',
  'scripts/01-core.js','scripts/02-content-admin.js','scripts/i18n-formatters-v1.js','scripts/05-social.js','scripts/social/post-actions-v183.js','scripts/desktop-hover-rail-rtl-v4.js','scripts/03-auth-i18n.js','scripts/featured-articles-v160.js',
  'scripts/language-quality-v1.js','scripts/articles-v27.js','scripts/multi-school-v1.js',
  'scripts/search-result-avatars-v1.js','scripts/runtime-core-v166.js','scripts/main-admin-auth-studio-v5.js','scripts/secondary-data-v173.js',
@@ -166,6 +166,17 @@ def _deploy():
  for name,path in staged.items():
   need(path.is_file() and path.stat().st_size>0,'STAGED_FILE_MISSING_'+name)
  home=staged['index.html'].read_text()
+ preview_url='https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main'
+ for marker in ('<meta property="og:image" content="'+preview_url+'">',
+                '<meta property="og:image:type" content="image/jpeg">',
+                '<meta property="og:image:width" content="1200">',
+                '<meta property="og:image:height" content="630">',
+                '<meta name="twitter:card" content="summary_large_image">',
+                '<meta name="twitter:image" content="'+preview_url+'">'):
+  need(marker in home,'HOMEPAGE_WHATSAPP_PREVIEW_METADATA_MISSING')
+ preview_bytes=staged['assets/share/home-main.jpg'].read_bytes()
+ need(preview_bytes.startswith(b'\xff\xd8\xff') and len(preview_bytes)<900000,
+      'HOMEPAGE_WHATSAPP_JPEG_INVALID')
  need('<title>NEIS Circle</title>' in home and 'id="publicSeoFallback"' not in home,
       'HOMEPAGE_NOT_APP_ONLY')
  need('<link rel="alternate" type="text/plain" href="https://neiscircle.site/llms.txt"' in home,
@@ -340,8 +351,7 @@ def _deploy():
       'border-radius: 50% !important' in staged['styles/professional-circle-ux-v1.css'].read_text(),
       'PROFESSIONAL_CIRCLE_UX_CSS_CONTRACT_MISSING')
  for marker in ('Eyad Ahmed','Abdelrahman Ahmed','Fatema Rateb','Bassant Asaad','Reham Khaled',
-                'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"',
-                'property="og:image"','name="twitter:image"'):
+                'home-boys-original.jpg','href="/about"','href="/team"','href="/privacy"'):
   need(marker not in home,'HOMEPAGE_HIDDEN_COPY_REMAINS_'+marker.replace('/','_'))
  robots=staged['robots.txt'].read_text()
  for bot in ('GPTBot','OAI-SearchBot','ClaudeBot','PerplexityBot','Google-Extended'):
@@ -416,8 +426,11 @@ def _deploy():
  for name in REMOVED_FILES:
   need(not (temp/name).exists(),'HIDDEN_PUBLIC_FILE_REMAINS_'+name)
  target_index=(temp/'index.html').read_text()
- need('property="og:image"' not in target_index and 'name="twitter:image"' not in target_index,
-      'SOCIAL_PREVIEW_METADATA_MUST_BE_ABSENT')
+ need('<meta property="og:image" content="'+preview_url+'">' in target_index and
+      '<meta name="twitter:image" content="'+preview_url+'">' in target_index and
+      '<meta name="twitter:card" content="summary_large_image">' in target_index and
+      (temp/'assets/share/home-main.jpg').read_bytes().startswith(b'\xff\xd8\xff'),
+      'WHATSAPP_SOCIAL_PREVIEW_METADATA_OR_ASSET_INVALID')
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-general-circle-enrollment-v6',
@@ -480,8 +493,13 @@ def _deploy():
   server_at=live_caddy.find('file_server',fallback_at)
   need(marker_at<response_at<fallback_at<server_at,
        'LIVE_CADDY_HIDE_ROUTE_ORDER_INVALID')
-  need('property="og:image"' not in live_root and 'name="twitter:image"' not in live_root,
-       'LIVE_SOCIAL_PREVIEW_METADATA_REMAINS')
+  need('<meta property="og:image" content="'+preview_url+'">' in live_root and
+       '<meta name="twitter:image" content="'+preview_url+'">' in live_root and
+       '<meta name="twitter:card" content="summary_large_image">' in live_root,
+       'LIVE_WHATSAPP_SOCIAL_PREVIEW_METADATA_MISSING')
+  live_image_hash=run(DOCKER+['exec',cid,'sha256sum','/srv/neis-circle/assets/share/home-main.jpg'],timeout=25).split()[0]
+  need(live_image_hash==digest(staged['assets/share/home-main.jpg']),
+       'LIVE_WHATSAPP_HOME_JPEG_HASH_MISMATCH')
   run(DOCKER+['exec',cid,'sh','-c',
       'for f in /srv/neis-circle/about.html /srv/neis-circle/team.html /srv/neis-circle/privacy.html /srv/neis-circle/assets/share-link/home-boys-original.jpg; do test ! -e "$f" || exit 1; done'],timeout=25)
  except Exception:
@@ -494,6 +512,7 @@ def _deploy():
    print('PUBLIC_PAGES_INTERNAL_ROLLBACK=UNVERIFIED')
   raise
  print('PUBLIC_PAGES_RELEASE='+str(target))
+ print('WHATSAPP_MAIN_LINK_PREVIEW=JPEG_METADATA_AND_ASSET_VERIFIED')
  print('APP_ONLY_HOMEPAGE=DEPLOYED')
  print('ABOUT_TEAM_PRIVACY=REMOVED_AND_404')
  print('AI_READABLE_PROFILE=RETAINED_AT_LLM_TXT')
