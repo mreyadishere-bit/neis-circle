@@ -174,7 +174,9 @@ jobs:
           assert software and software.get("name")=="NEIS Circle" and software.get("creator",{}).get("@id")=="https://neiscircle.site/#student-team"
           assert student_team and student_team.get("name")=="NEIS Circle Student Team"
           assert website and website.get("url")=="https://neiscircle.site/"
-          assert not any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"'])
+          assert not any(marker in head for marker in ['name="author"','rel="about"'])
+          assert 'property="og:image" content="https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg' in head
+          assert 'name="twitter:image" content="https://neiscircle.site/assets/share-link/home-boys-og-20261206.jpg' in head
           for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html","/assets/share-link/home-boys-original.jpg"]:
               actual=status(path)
               assert actual==404,("public page must return 404",path,actual)
