@@ -185,6 +185,11 @@ jobs:
           assert "scripts/05-social.js?v=20261206-profile-fallback-avatar-circle-v1" in html
           assert "styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
+          assert "styles/magnus-neis-v1.css?v=20261206-theme-accent-v1" in html
+          with urllib.request.urlopen(base+"/styles/magnus-neis-v1.css?v=20261206-theme-accent-v1",timeout=15) as response:
+              magnus_css=response.read().decode("utf8","replace")
+              assert response.status==200 and ".magnus-line.mine .magnus-bubble{background:var(--accent)" in magnus_css
+              assert not any(color in magnus_css for color in ["#2c73ab","#2c76af","#1f568b","#2875ac"])
           with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
               assert response.status==200
@@ -200,6 +205,8 @@ jobs:
               assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css
               assert "#view .luxury-profile-hero .profile-showcase-avatar" in circle_css
               assert "clip-path: circle(50% at 50% 50%) !important" in circle_css
+          assert ".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in circle_css
+          assert "#view .luxury-profile-hero {" in circle_css and "grid-template-columns: 64px minmax(0, 1fr) !important;" in circle_css
           with urllib.request.urlopen(base+"/scripts/image-compression-v1.js?v=20261205-site-image-compression-v1",timeout=15) as response:
               compression_js=response.read().decode("utf8","replace")
               assert response.status==200 and "window.compressImage=compressImage" in compression_js
