@@ -1,0 +1,127 @@
+name: OVH Post Like Counter Single-Source Fix
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-post-like-counter-fix.yml'
+      - 'scripts/social/post-actions-v183.js'
+      - 'qa/post-actions-v183.test.mjs'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ovh-post-like-counter-fix
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify single-source like counts and regression coverage
+        run: |
+          set -euo pipefail
+          node --check scripts/social/post-actions-v183.js
+          node qa/post-actions-v183.test.mjs
+          grep -Fq '183.1-single-source-like-count-20261206' index.html
+          ! grep -Fq 'post.likes=Math.max(0,previousLikes' scripts/social/post-actions-v183.js
+          echo 'POST_LIKE_COUNT_SINGLE_SOURCE=PASS'
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Stage the updated post-action script
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/post-like-counter-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/post-actions-v183.js "$target:$stage/post-actions-v183.js"
+      - name: Activate immutable frontend release with rollback protection
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/post-like-counter-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "RUN_ID='$RUN_ID' ATTEMPT='$ATTEMPT' bash -se" <<'REMOTE'
+          set -Eeuo pipefail
+          cd /home/ubuntu/neis-supabase
+          docker=(sudo -n /usr/bin/docker)
+          compose=( "${docker[@]}" compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml -f docker-compose.auth-public-direct.yml )
+          overlay=docker-compose.frontend-public.yml
+          stage="/home/ubuntu/neis-backups/post-like-counter-$RUN_ID-$ATTEMPT"
+          old=$( "${docker[@]}" inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}' )
+          [[ "$old" == /home/ubuntu/neis-frontend/releases/* ]] && test -s "$old/index.html"
+          dest="/home/ubuntu/neis-frontend/releases/post-like-counter-$RUN_ID-$ATTEMPT"
+          test -s "$stage/post-actions-v183.js" && test ! -e "$dest"
+          grep -Fq "$old" "$overlay"
+          cp "$overlay" "$stage/overlay.backup"
+          cp -a "$old" "$dest"
+          cp "$stage/post-actions-v183.js" "$dest/scripts/social/post-actions-v183.js"
+          RUN_ID="$RUN_ID" python3 - "$dest/index.html" <<'PY'
+          from pathlib import Path
+          import os,re,sys
+          p=Path(sys.argv[1]);html=p.read_text()
+          pattern=r'(scripts/social/post-actions-v183\\.js)\\?v=[^"\\']+'
+          html,count=re.subn(pattern,r'\\1?v=183.1-single-source-like-count-'+os.environ['RUN_ID'],html)
+          if count!=1:raise SystemExit('POST_ACTION_SCRIPT_REFERENCE_COUNT_'+str(count))
+          p.write_text(html)
+          PY
+          python3 - "$overlay" "$old" "$dest" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]);old,new=sys.argv[2:];content=p.read_text()
+          if content.count(old)!=1:raise SystemExit('FRONTEND_MOUNT_MISMATCH')
+          p.write_text(content.replace(old,new))
+          PY
+          rollback(){
+            cp "$stage/overlay.backup" "$overlay"
+            "${compose[@]}" up -d --no-deps caddy >/dev/null || true
+            echo POST_LIKE_COUNTER=ROLLED_BACK
+          }
+          trap rollback ERR
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up -d --no-deps caddy >/dev/null
+          cid=$("${compose[@]}" ps -q caddy);test -n "$cid"
+          "${docker[@]}" exec "$cid" grep -Fq '183.1-single-source-like-count-' /srv/neis-circle/index.html
+          "${docker[@]}" exec "$cid" grep -Fq 'The reaction realtime handler / authoritative refresh owns the count.' /srv/neis-circle/scripts/social/post-actions-v183.js
+          trap - ERR
+          echo POST_LIKE_COUNTER=DEPLOYED
+          echo DATABASE_AND_OTHER_SERVICES=UNCHANGED
+          REMOTE
+      - name: Verify the public post action asset
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os,urllib.request
+          url='https://neiscircle.site/scripts/social/post-actions-v183.js?v=183.1-single-source-like-count-'+os.environ['RUN_ID']
+          req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'NEIS-like-counter-smoke/1.0'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              body=response.read().decode('utf-8','replace')
+              assert response.status==200
+              assert 'The reaction realtime handler / authoritative refresh owns the count.' in body
+              assert 'previousLikes' not in body
+          print('PUBLIC_POST_LIKE_COUNTER_ASSET=PASS')
+          PY

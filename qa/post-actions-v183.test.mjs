@@ -11,7 +11,7 @@ const posts=[
   {id:'home-post-2',likes:2}
 ];
 const state={posts,liked:[],saved:[]};
-let failNext=false,canUseAccount=true;
+const dbCounts=new Map([['circle-post-1',4],['home-post-2',2]]);\nlet failNext=false,canUseAccount=true,holdNextRefresh=false,refreshStartedResolve=null,releaseHeldRefresh=null;
 const document={addEventListener(type,handler,options){(listeners[type]??=[]).push({handler,options})}};
 const window={prompt:()=>null,__NEISPostActions183:false};
 const context={
@@ -24,9 +24,23 @@ const context={
   liveToggle:async(table,id,on)=>{
     calls.db.push({table,id,on});
     if(failNext){failNext=false;throw new Error('simulated db failure')}
+    if(table==='reactions'){
+      dbCounts.set(id,Math.max(0,(dbCounts.get(id)||0)+(on?1:-1)));
+      // Simulate the realtime event arriving before the write promise settles.
+      const post=posts.find(item=>item.id===id);
+      if(post)post.likes=Math.max(0,Number(post.likes||0)+(on?1:-1));
+    }
   },
   save:()=>{calls.saves++},
-  refreshPostReactionCount:async id=>{posts.find(item=>item.id===id).likes=id==='circle-post-1'?5:3},
+  refreshPostReactionCount:async id=>{
+    if(holdNextRefresh){
+      holdNextRefresh=false;
+      refreshStartedResolve?.();
+      await new Promise(resolve=>{releaseHeldRefresh=resolve});
+    }
+    const post=posts.find(item=>item.id===id);
+    if(post)post.likes=dbCounts.get(id)||0;
+  },
   patchVisiblePostState:id=>calls.patches.push(id),
   comments:async id=>calls.comments.push(id),
   toast:message=>calls.toasts.push(String(message)),
@@ -57,12 +71,26 @@ async function click(button){
   return event;
 }
 let button=makeButton('like','circle-post-1');
-let event=await click(button);
+let refreshWait;
+const refreshStarted=new Promise(resolve=>{refreshStartedResolve=resolve});
+holdNextRefresh=true;
+const inFlightClick=click(button);
+await refreshStarted;
+// A single database/realtime like may change the count once, never twice.
+assert.equal(posts[0].likes,5,'optimistic UI plus realtime must not double-increment the count');
+releaseHeldRefresh();
+let event=await inFlightClick;
 assert.ok(event.prevented&&event.stopped&&event.immediate,'legacy bubble handler must not double-run');
 assert.deepEqual(calls.db.at(-1),{table:'reactions',id:'circle-post-1',on:true});
 assert.ok(state.liked.includes('circle-post-1'));
 assert.equal(button.getAttribute('aria-pressed'),'true');
-assert.equal(posts[0].likes,5);
+assert.equal(posts[0].likes,5,'authoritative refresh must preserve the single like');
+
+button=makeButton('like','circle-post-1');
+await click(button);
+assert.deepEqual(calls.db.at(-1),{table:'reactions',id:'circle-post-1',on:false});
+assert.equal(state.liked.includes('circle-post-1'),false);
+assert.equal(posts[0].likes,4,'unlike must decrement exactly once');
 
 button=makeButton('save','circle-post-1');
 await click(button);

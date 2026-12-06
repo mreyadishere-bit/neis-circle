@@ -43,7 +43,7 @@
       notifyError(error,'share this post');
     }
   }
-  async function togglePostAction(button,action,post,id){
+  async function togglePostAction(button,action,id){
     const s=appState();
     const key=action==='like'?'liked':'saved';
     const table=action==='like'?'reactions':'bookmarks';
@@ -51,14 +51,12 @@
     const previous=current.slice();
     const wasActive=current.some(value=>same(value,id));
     const next=!wasActive;
-    const previousLikes=Number(post.likes||0);
     if(typeof sb!=='undefined'&&sb&&typeof requireAccount==='function'&&!requireAccount())return;
     if(pending.has(button))return;
     pending.add(button);
     if(button)button.disabled=true;
     s[key]=next?[...current.filter(value=>!same(value,id)),id]:current.filter(value=>!same(value,id));
-    if(action==='like')post.likes=Math.max(0,previousLikes+(next?1:-1));
-    setButtonState(button,next);
+    // The reaction realtime handler / authoritative refresh owns the count.\n    // Updating it here as well would count one like twice.\n    setButtonState(button,next);
     try{
       if(typeof sb!=='undefined'&&sb){
         if(typeof liveToggle==='function')await liveToggle(table,id,next);
@@ -78,7 +76,6 @@
       }else if(typeof patchVisiblePostState==='function')patchVisiblePostState(id);
     }catch(error){
       s[key]=previous;
-      if(action==='like')post.likes=previousLikes;
       setButtonState(button,wasActive);
       try{if(typeof save==='function')save()}catch(_){}
       notifyError(error,action==='like'?'react to this post':'save this post');
@@ -108,7 +105,7 @@
       return;
     }
     if(action==='share'){await copyShareLink(post);return}
-    await togglePostAction(button,action,post,id);
+    await togglePostAction(button,action,id);
   }
   document.addEventListener('click',handleClick,true);
   window.__NEISPostActions183=true;
