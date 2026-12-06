@@ -428,7 +428,7 @@ def _deploy():
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/featured-articles-v160.js?v=20261104-home-best-removed',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
-                'scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6',
+                'scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1',
                 'scripts/search-result-avatars-v1.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/runtime-core-v166.js?v=20261204-theme-primary-avatars-v3',
                 'scripts/main-admin-auth-studio-v5.js?v=20261205-main-owner-only-lazy-v2',
