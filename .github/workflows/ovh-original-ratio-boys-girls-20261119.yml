@@ -107,7 +107,7 @@ jobs:
                           assert 'original-tab-20261119' in html
                       print('OG_PREVIEW_VALID',path,'IMAGE',asset,'1491x1055')
                   for asset in ['home-boys-original.jpg','circles-girls-original.jpg']:
-                      status,mime,raw=get('/assets/share-link/'+asset)
+                      status,mime,raw=get('/assets/share-link/'+asset+'?v=20261206-whatsapp-og-images-v2')
                       assert status==200 and mime.startswith('image/jpeg'),(asset,mime)
                       with Image.open(io.BytesIO(raw)) as image:
                           assert image.format=='JPEG' and image.size==(1491,1055)
