@@ -216,3 +216,8 @@ assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-profile
 
 console.log('Professional Circle UX contract passed.');
 // Keep release QA synchronized with the manually dispatched frontend workflow.
+
+assert.match(css,/\.circle-chat-fullscreen-shell[\s\S]*?grid-template-columns: minmax\(0, 1fr\) !important/);
+assert.match(css,/\.circle-chat-fullscreen-shell > \.circle-chat-fullscreen-sidebar\s*\{\s*display: none !important/);
+assert.match(css,/#view \.circle-tabs \+ \.page-title \+ \.result-list > \.result-row[\s\S]*?grid-template-columns: 56px minmax\(0, 1fr\)/);
+assert.match(css,/#view \.luxury-profile-hero\s*\{[\s\S]*?grid-template-columns: 64px minmax\(0, 1fr\)/);
