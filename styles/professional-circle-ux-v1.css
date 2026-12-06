@@ -1998,3 +1998,65 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
 /* Keep the mobile profile metrics grid release cache aligned. */
 
 /* Mobile profile stats grid release validation v2. */
+
+
+/* Final mobile profile metrics layout: full-card width, two rows, three columns. */
+@media (max-width: 760px) {
+  #view .luxury-profile-hero {
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+    grid-template-areas: "avatar main" "stats stats" "actions actions" !important;
+    grid-template-rows: auto auto auto !important;
+    align-items: start !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-stats {
+    grid-area: stats !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(62px, auto)) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 2px 0 0 !important;
+    padding: 12px 0 0 !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-stats > button {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 62px !important;
+    margin: 0 !important;
+    padding: 8px 4px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 13px !important;
+    background: var(--soft) !important;
+    text-align: center !important;
+    white-space: normal !important;
+    box-sizing: border-box !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-stats > button b {
+    display: block !important;
+    color: var(--ink) !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    font-weight: 750 !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-stats > button span {
+    display: block !important;
+    max-width: 100% !important;
+    color: var(--muted) !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+  #view .luxury-profile-hero > .profile-showcase-stats > button.active {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--line)) !important;
+    background: color-mix(in srgb, var(--primary) 9%, var(--card)) !important;
+  }
+}
