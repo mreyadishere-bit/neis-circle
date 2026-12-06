@@ -83,7 +83,7 @@ jobs:
           from pathlib import Path
           import os,re,sys
           p=Path(sys.argv[1]);html=p.read_text()
-          pattern=r"(scripts/social/post-actions-v183\.js)\?v=[^"']+"
+          pattern=r'(scripts/social/post-actions-v183\.js)\?v=[^"]+'
           html,count=re.subn(pattern,r'\1?v=183.1-single-source-like-count-'+os.environ['RUN_ID'],html)
           if count!=1:raise SystemExit('POST_ACTION_SCRIPT_REFERENCE_COUNT_'+str(count))
           p.write_text(html)
