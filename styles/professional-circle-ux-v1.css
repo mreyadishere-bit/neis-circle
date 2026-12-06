@@ -1950,9 +1950,12 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     align-items: stretch !important;
     justify-content: stretch !important;
     gap: 8px !important;
-    width: 100% !important;
+    width: calc(100vw - 100px) !important;
+    max-width: calc(100vw - 100px) !important;
+    min-width: 0 !important;
     margin-top: 5px !important;
     padding-top: 12px !important;
+    box-sizing: border-box !important;
   }
   #view .luxury-profile-hero .profile-showcase-stats > button {
     display: flex !important;
