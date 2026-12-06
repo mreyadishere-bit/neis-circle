@@ -146,7 +146,7 @@ def patch_about_caddy_routes(config):
     if config.count(site_marker)!=1:
         raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_AMBIGUOUS")
     site_start=config.index(site_marker)
-    site_end=config.find("\\n}\\n",site_start)
+    site_end=config.find("\n}\n",site_start)
     if site_end<0:
         raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_UNTERMINATED")
     before=config[:site_start]
@@ -175,8 +175,8 @@ def patch_about_caddy_routes(config):
     while index<len(lines):
         line=lines[index]
         stripped=line.strip()
-        route=re.match(r"^(?:handle|handle_path)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)",stripped)
-        redirect=re.match(r"^(?:rewrite|redir)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)",stripped)
+        route=re.match(r"^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
+        redirect=re.match(r"^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
         if redirect:
             index+=1
             continue
@@ -215,7 +215,7 @@ def patch_about_caddy_routes(config):
     if any(line.strip() and not line.strip().startswith("#") for line in between):
         raise RuntimeError("PUBLIC_CADDY_SPA_HANDLER_GAP_UNEXPECTED")
 
-    indent=re.match(r"^\\s*",cleaned[try_index]).group(0)
+    indent=re.match(r"^\s*",cleaned[try_index]).group(0)
     inner=indent+"    "
     route_block=[
         indent+"route {",
@@ -226,7 +226,7 @@ def patch_about_caddy_routes(config):
     route_block.extend([inner+fallback,inner+"file_server",indent+"}"])
     cleaned[try_index:server_index+1]=route_block
 
-    updated=before+"\\n".join(cleaned)+after
+    updated=before+"\n".join(cleaned)+after
     if updated==config:
         raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP")
     marker_at=updated.find(marker)
