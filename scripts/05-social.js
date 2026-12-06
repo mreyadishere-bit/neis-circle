@@ -2171,8 +2171,8 @@ function profileView(){
     '<div class="profile-showcase-handle">'+username+'</div>'+
     (meta?'<div class="profile-showcase-meta">'+meta+'</div>':'')+
     '<p class="profile-bio profile-showcase-bio" dir="auto">'+esc(p.bio||t('No bio yet.','لا توجد نبذة بعد.'))+'</p>'+
-    '<div class="profile-stats profile-showcase-stats">'+statsMarkup+'</div>'+
-    interestMarkup+'</div><div class="profile-hero-actions profile-showcase-actions">'+actionButtons+'</div></section>'+
+    interestMarkup+'</div><div class="profile-stats profile-showcase-stats">'+statsMarkup+'</div>'+
+    '<div class="profile-hero-actions profile-showcase-actions">'+actionButtons+'</div></section>'+
     '<section class="profile-activity-showcase"><nav class="profile-activity-tabs" aria-label="'+t('Profile activity','نشاط الملف الشخصي')+'">'+tabs+'</nav>'+
     activity+'</section>';
 }
