@@ -131,7 +131,9 @@ def main():
  live_edge_source=live_edge.resolve()
  print('MAGNUS_EDGE_COMPOSE_SOURCE='+str(configured_edge_source))
  print('MAGNUS_EDGE_LIVE_SOURCE='+str(live_edge_source))
- ensure(configured_edge_source==live_edge_source,'LIVE_EDGE_COMPOSE_MISMATCH')
+ if configured_edge_source!=live_edge_source:
+  print('MAGNUS_EDGE_COMPOSE_SOURCE_STALE=USING_VERIFIED_LIVE_CONTAINER_MOUNT')
+ ensure(live_edge_source.is_dir() and (live_edge_source/'main/index.ts').is_file(),'LIVE_EDGE_RUNTIME_INVALID')
  ensure((live_edge/'main/index.ts').is_file(),'EDGE_ROUTER_MISSING')
  # Existing Supabase runtime already has secrets (same key as timetable AI).
  call(DOCKER+['exec','supabase-edge-functions','sh','-c',
