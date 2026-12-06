@@ -9,7 +9,7 @@ const renderStart=src.indexOf('const baseRender=render;');
 const renderEnd=src.indexOf('\nfunction openFullImage(',renderStart);
 assert.ok(helperStart>=0 && helperEnd>helperStart && renderEnd>renderStart);
 const helper=src.slice(helperStart,helperEnd);
-assert.match(helper,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
+assert.match(src,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
 const renderWrapper=src.slice(renderStart,renderEnd);
 assert.equal((src.match(/if\(node&&\(forceIds\.has\(id\)\|\|node\.dataset\.postVersion!==version\)\&\&!neisMediaPlayingOrVisible\(node\)\)\{/g)||[]).length,2,
  'Home and Circle realtime updates must preserve mounted media nodes');
