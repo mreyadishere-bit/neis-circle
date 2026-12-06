@@ -153,7 +153,10 @@ def main():
             continue
         ensure(digest(file) == digest(temporary / relative),
                "UNRELATED_FILE_CHANGED_" + str(relative))
-    ensure(sum(file.is_file() for file in temporary.rglob("*")) == before_count + 2,
+    expected_added = sum(
+        1 for name in ASSETS if not (existing / "assets/share-link" / name).is_file()
+    )
+    ensure(sum(file.is_file() for file in temporary.rglob("*")) == before_count + expected_added,
            "RELEASE_FILE_COUNT_UNEXPECTED")
     for name in ASSETS:
         ensure(digest(STAGE / name) == digest(temporary / "assets/share-link" / name),
