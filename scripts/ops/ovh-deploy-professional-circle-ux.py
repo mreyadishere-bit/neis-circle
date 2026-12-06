@@ -189,7 +189,7 @@ def deploy():
 
     updated_index = replace_or_insert(
         updated_index, STABILITY_PATH, STABILITY_TAG,
-        r"<script\b(?=[^>]*src=['"]scripts/admin-control-room-v1\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>",
+        r"""<script\b(?=[^>]*src=['"]scripts/admin-control-room-v1\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>""",
         "VIEW_STABILITY_SCRIPT",
     )
 
