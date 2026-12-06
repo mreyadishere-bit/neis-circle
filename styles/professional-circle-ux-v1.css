@@ -2060,3 +2060,5 @@ html[data-theme="dark"] .backdrop { background: rgba(2, 5, 6, .68); backdrop-fil
     background: color-mix(in srgb, var(--primary) 9%, var(--card)) !important;
   }
 }
+
+/* Release marker: mobile profile stats full-width grid v3. */
