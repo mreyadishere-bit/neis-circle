@@ -53,7 +53,7 @@ jobs:
           for route in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html"]:
               assert status(route)==404,("route must return 404",route,status(route))
 
-          asset=base+"/scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6"
+          asset=base+"/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1"
           with urllib.request.urlopen(asset,timeout=15) as response:
               js=response.read().decode("utf8","replace")
               assert response.status==200
@@ -70,7 +70,7 @@ jobs:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           assert "profile-message-icon" in social_js and "profile-message-icon" in js
-          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1"
+          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1"
           with urllib.request.urlopen(circle_css_url,timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200
