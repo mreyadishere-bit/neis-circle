@@ -27,7 +27,7 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.1-lazy-youtube-intent" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261206-notification-post-hydration-v1" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-youtube-player-lifecycle-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
@@ -133,6 +133,7 @@ def deploy():
     need("window.__neisBackgroundViewStabilityV1=true" in stability_source and "selectionStart" in stability_source and "details" in stability_source, "STAGED_VIEW_STABILITY_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
     need("data-neis-youtube-load" in staged_social.read_text(), "STAGED_LAZY_YOUTUBE_RENDERER_MISSING")
+    need("NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1" in staged_social.read_text(), "STAGED_YOUTUBE_PLAYER_STABILITY_MISSING")
     need("youtubePlayerUrl" in staged_video.read_text() and "onPlayerClick" in staged_video.read_text(), "STAGED_YOUTUBE_PLAYER_ACTIVATION_MISSING")
     need("post-youtube-lazy" in staged_css.read_text() and "Mobile profile counters: preserve the desktop inline text style" in staged_css.read_text(), "STAGED_MOBILE_INLINE_PROFILE_STATS_MISSING")
     editor_source = staged_editor.read_text()

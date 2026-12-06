@@ -1,5 +1,5 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
-# Focused release gate for mobile profile stats, post notification hydration and lazy YouTube playback.
+# Focused release gate for mobile profile stats, post notification hydration and lazy YouTube playback and mounted-player stability.
 # Mobile profile composition is scoped to 760px and below; desktop profile geometry is frozen.
 
 on:
@@ -12,6 +12,7 @@ on:
       - 'scripts/05-social.js'
       - 'scripts/social/video-embeds-v176.js'
       - 'qa/video-embeds.test.mjs'
+      - 'qa/video-playback-stability.test.mjs'
       - 'qa/notification-click-targets.test.mjs'
       - 'qa/notification-post-hydration.test.mjs'
       - 'styles/professional-circle-ux-v1.css'
@@ -55,13 +56,14 @@ jobs:
           node qa/notification-click-targets.test.mjs
           node qa/notification-post-hydration.test.mjs
           node qa/video-embeds.test.mjs
+          node qa/video-playback-stability.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
-          grep -Fq 'scripts/05-social.js?v=20261206-notification-post-hydration-v1' index.html
+          grep -Fq 'scripts/05-social.js?v=20261207-youtube-player-lifecycle-v1' index.html
           grep -Fq 'scripts/social/video-embeds-v176.js?v=176.1-lazy-youtube-intent' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           grep -Fq 'scripts/background-view-stability-v1.js?v=1.0-same-route-state-preservation' index.html

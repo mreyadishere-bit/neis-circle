@@ -9,22 +9,29 @@ const renderStart=src.indexOf('const baseRender=render;');
 const renderEnd=src.indexOf('\nfunction openFullImage(',renderStart);
 assert.ok(helperStart>=0 && helperEnd>helperStart && renderEnd>renderStart);
 const helper=src.slice(helperStart,helperEnd);
+assert.match(src,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
 const renderWrapper=src.slice(renderStart,renderEnd);
 assert.equal((src.match(/if\(node&&\(forceIds\.has\(id\)\|\|node\.dataset\.postVersion!==version\)\&\&!neisMediaPlayingOrVisible\(node\)\)\{/g)||[]).length,2,
- 'Home and Circle realtime updates must preserve visible media nodes');
+ 'Home and Circle realtime updates must preserve mounted media nodes');
 assert.match(renderWrapper,/lastMediaRenderRoute===currentRoute&&neisVisibleEmbeddedPlayer\(\)/,
  'Same-route render must protect media');
 assert.match(renderWrapper,/if\(state\.view==='home'\)patchHomeRealtime\(\)/,
  'Other Home posts can still update without deleting player');
 
-const iframe={tagName:'IFRAME',getBoundingClientRect(){return {top:120,bottom:520,left:30,right:750,width:720,height:400}}};
+const iframe={
+  tagName:'IFRAME',
+  src:'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+  getAttribute(name){return name==='src'?this.src:null},
+  // A mounted YouTube player must survive refreshes even after scrolling away.
+  getBoundingClientRect(){return {top:1400,bottom:1800,left:30,right:750,width:720,height:400}}
+};
 const player={isConnected:true,querySelectorAll(){return [iframe]}};
-let mediaVisible=true,baseRenders=0,partialUpdates=0,badgeUpdates=0;
+let mediaMounted=true,baseRenders=0,partialUpdates=0,badgeUpdates=0;
 const context={
  window:{innerHeight:900,innerWidth:1440},
  location:{hash:'#/home'},
  document:{querySelector(selector){
-  if(selector==='#view')return {querySelectorAll(){return mediaVisible?[player]:[]}};
+  if(selector==='#view')return {querySelectorAll(){return mediaMounted?[player]:[]}};
   return null;
  }},
  state:{view:'home',onboardingComplete:true},
@@ -42,7 +49,8 @@ const context={
 context.window.NEISPublicPolls={};
 vm.createContext(context);
 vm.runInContext(helper+'\n'+renderWrapper,context);
-assert.equal(context.window.NEISMediaPlaybackGuard.isProtected(player),true);
+assert.equal(context.window.NEISMediaPlaybackGuard.isProtected(player),true,'mounted iframe stays protected below the viewport');
+assert.equal(context.window.NEISMediaPlaybackGuard.isActive(),true,'off-screen embedded player still blocks same-route full render');
 context.render();
 assert.equal(baseRenders,1,'initial render must work');
 context.render();
@@ -54,6 +62,6 @@ context.render();
 assert.equal(baseRenders,2,'different route must perform full render for navigation');
 assert.equal(context.state.view,'home');
 // No video on screen: normal render should not be suppressed.
-mediaVisible=false;context.location.hash='#/home';context.render();
+mediaMounted=false;context.location.hash='#/home';context.render();
 assert.equal(baseRenders,3,'when media is gone a full refresh is allowed');
 console.log('VIDEO_EMBED_STAYS_MOUNTED_DURING_REFRESH=PASS');
