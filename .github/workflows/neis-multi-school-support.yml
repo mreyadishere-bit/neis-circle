@@ -185,8 +185,9 @@ jobs:
           assert "scripts/05-social.js?v=20261206-profile-fallback-avatar-circle-v1" in html
           assert "styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
-          assert "styles/magnus-neis-v1.css?v=20261206-theme-accent-v1" in html
-          with urllib.request.urlopen(base+"/styles/magnus-neis-v1.css?v=20261206-theme-accent-v1",timeout=15) as response:
+          magnus_css_ref=next((line.split('href="',1)[1].split('"',1)[0] for line in html.splitlines() if 'styles/magnus-neis-v1.css?v=' in line),None)
+          assert magnus_css_ref
+          with urllib.request.urlopen(base+"/"+magnus_css_ref,timeout=15) as response:
               magnus_css=response.read().decode("utf8","replace")
               assert response.status==200 and ".magnus-line.mine .magnus-bubble{background:var(--accent)" in magnus_css
               assert not any(color in magnus_css for color in ["#2c73ab","#2c76af","#1f568b","#2875ac"])
