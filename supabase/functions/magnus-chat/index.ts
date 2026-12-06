@@ -110,10 +110,9 @@ Deno.serve(async (request:Request)=>{
    .eq("user_id",user.id).order("created_at",{ascending:false}).limit(12);
   if(recent.error)throw new Error("HISTORY_UNAVAILABLE");
   const history=[...(recent.data||[])].reverse() as Row[];
-  let generated:{reply:string;reaction:string|null};
+  let generated:{reply:string;reaction:string|null}|null=null;
   failurePhase="ai_generation";
   const modelFailures:Array<{model:string;status:number|string}> = [];
-  let generationSucceeded=false;
   for (const [model,timeoutMs] of [[MODEL,9500],[FAST_MODEL,9500]] as const) {
    try {
     generated=await askGemini(key,model,history,message,timeoutMs);
@@ -125,7 +124,7 @@ Deno.serve(async (request:Request)=>{
     if(status===401||status===403)break;
    }
   }
-  if(!generationSucceeded){
+  if(!generated){
    console.error("Magnus Gemini models unavailable:",JSON.stringify(modelFailures));
    if(modelFailures.some(item=>item.status===429))
     return json({error:"Gemini is currently at its usage limit. Please try again later.",code:"ai_quota"},429);
