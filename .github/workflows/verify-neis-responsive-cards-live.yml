@@ -83,7 +83,9 @@ jobs:
           assert ".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in circle_css
           assert "#view .luxury-profile-hero {" in circle_css and "grid-template-columns: 64px minmax(0, 1fr) !important;" in circle_css
           assert "person-card-copy" in social_js and "person-tags-mobile" in social_js
-          magnus_css=get("/styles/magnus-neis-v1.css?v=20261206-theme-accent-v1")[2].decode("utf8","replace")
+          magnus_css_ref=next((line.split('href="',1)[1].split('"',1)[0] for line in html.splitlines() if 'styles/magnus-neis-v1.css?v=' in line),None)
+          assert magnus_css_ref
+          magnus_css=get("/"+magnus_css_ref)[2].decode("utf8","replace")
           assert ".magnus-line.mine .magnus-bubble{background:var(--accent)" in magnus_css
           assert not any(color in magnus_css for color in ["#2c73ab","#2c76af","#1f568b","#2875ac"])
 
