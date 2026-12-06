@@ -38,6 +38,8 @@ APP_PATH = "styles/app.css"
 APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1">'
 UI_PATH = "styles/ui-v14.css"
 UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
+STABILITY_PATH = "scripts/background-view-stability-v1.js"
+STABILITY_TAG = '<script src="' + STABILITY_PATH + '?v=1.0-same-route-state-preservation" defer></script>'
 DOCKER = ["sudo", "-n", "/usr/bin/docker"]
 COMPOSE = DOCKER + ["compose"] + [
     part
@@ -118,7 +120,8 @@ def deploy():
     staged_core = STAGE / "01-core.js"
     staged_app = STAGE / "app.css"
     staged_ui = STAGE / "ui-v14.css"
-    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING")):
+    staged_stability = STAGE / "background-view-stability-v1.js"
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING"),(staged_stability,"STAGED_VIEW_STABILITY_MISSING")):
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
@@ -126,6 +129,8 @@ def deploy():
     need(".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in staged_css.read_text() and ".circle-chat-fullscreen-shell {" in staged_css.read_text(), "STAGED_MOBILE_CIRCLE_FULLSCREEN_LAYOUT_MISSING")
     need("#view .luxury-profile-hero .profile-showcase-main" in staged_css.read_text() and "display: contents !important;" in staged_css.read_text() and "grid-template-columns: 72px minmax(0, 1fr) !important;" in staged_css.read_text() and "grid-template-columns: repeat(6, minmax(0, 1fr)) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
+    stability_source = staged_stability.read_text()
+    need("window.__neisBackgroundViewStabilityV1=true" in stability_source and "selectionStart" in stability_source and "details" in stability_source, "STAGED_VIEW_STABILITY_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
     need("data-neis-youtube-load" in staged_social.read_text(), "STAGED_LAZY_YOUTUBE_RENDERER_MISSING")
     need("youtubePlayerUrl" in staged_video.read_text() and "onPlayerClick" in staged_video.read_text(), "STAGED_YOUTUBE_PLAYER_ACTIVATION_MISSING")
@@ -182,6 +187,12 @@ def deploy():
         "UI_STYLESHEET",
     )
 
+    updated_index = replace_or_insert(
+        updated_index, STABILITY_PATH, STABILITY_TAG,
+        r"<script\b(?=[^>]*src=['"]scripts/admin-control-room-v1\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>",
+        "VIEW_STABILITY_SCRIPT",
+    )
+
     temporary = Path(str(DEST) + ".building")
     shutil.copytree(old, temporary)
     shutil.copy2(staged_css, temporary / CSS_PATH)
@@ -192,8 +203,9 @@ def deploy():
     shutil.copy2(staged_core, temporary / CORE_PATH)
     shutil.copy2(staged_app, temporary / APP_PATH)
     shutil.copy2(staged_ui, temporary / UI_PATH)
+    shutil.copy2(staged_stability, temporary / STABILITY_PATH)
     (temporary / "index.html").write_text(updated_index)
-    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file(),
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file() and (temporary / STABILITY_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
     need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
          "RELEASE_CSS_REFERENCE_INVALID")
@@ -203,7 +215,7 @@ def deploy():
          "RELEASE_SOCIAL_REFERENCE_INVALID")
     need((temporary / "index.html").read_text().count(VIDEO_TAG) == 1,
          "RELEASE_VIDEO_REFERENCE_INVALID")
-    for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID")):
+    for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID"),(STABILITY_TAG,"RELEASE_VIEW_STABILITY_REFERENCE_INVALID")):
         need((temporary / "index.html").read_text().count(tag) == 1, code)
 
     # Confirm every pre-existing asset remains byte-identical, apart from index.html.
@@ -211,7 +223,7 @@ def deploy():
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH, STABILITY_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -234,7 +246,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,APP_TAG,UI_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,APP_TAG,UI_TAG,STABILITY_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -258,6 +270,8 @@ def deploy():
         for rel, staged in ((CORE_PATH,staged_core),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
             live_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + rel],timeout=30).split()[0]
             need(live_hash == digest(staged), "LIVE_ASSET_HASH_MISMATCH_" + rel)
+        live_stability_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + STABILITY_PATH], timeout=30).split()[0]
+        need(live_stability_hash == digest(staged_stability), "LIVE_VIEW_STABILITY_HASH_MISMATCH")
 
         caddyfile = run(
             DOCKER + ["exec", container_id, "cat", "/etc/caddy/Caddyfile"],
