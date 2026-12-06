@@ -192,7 +192,7 @@ async function refreshMessageReactionsV1(){
 }
 
 function profileData(id){return (Array.isArray(state.members)?state.members:[]).find(x=>same(x?.id,id))||{id,full_name:t('NEIS Student','طالب NEIS'),username:'student',grade:'',branch:'',bio:'',interests:[]}}
-function profileAvatar(p,large=false){return avatar({name:p.full_name||p.name,initials:initials(p.full_name||p.name),avatar_url:p.avatar_url},large)}
+function profileAvatar(p,large=false){const rendered=avatar({name:p.full_name||p.name,initials:initials(p.full_name||p.name),avatar_url:p.avatar_url},large);return large&&!p.avatar_url?rendered.replace('class="avatar large"','class="avatar large profile-fallback-avatar"'):rendered}
 function circleChatAvatar(p){
   const me=profileData(authUser?.id),senderBranch=normalize(p?.branch||''),myBranch=normalize(me?.branch||state.profile?.branch||'');
   const sameBranch=!!senderBranch&&!!myBranch&&senderBranch===myBranch;
