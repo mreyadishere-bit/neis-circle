@@ -25,6 +25,7 @@ on:
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
+      - 'scripts/ops/build-home-whatsapp-preview-20261206.py'
       - 'scripts/ops/ovh-deploy-public-pages-i18n-20261204.py'
       - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
       - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
@@ -55,6 +56,7 @@ on:
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
+      - 'scripts/ops/build-home-whatsapp-preview-20261206.py'
       - '.github/workflows/neis-multi-school-support.yml'
 permissions:
   contents: read
@@ -78,7 +80,7 @@ jobs:
           node qa/multi-school-support.test.mjs
           node qa/public-pages-ssr.test.mjs
           node --check scripts/admin-members-directory-v1.js
-          python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py
+          python3 -m py_compile scripts/ops/ovh-deploy-multi-school-v1.py scripts/ops/build-home-whatsapp-preview-20261206.py
           python3 -m py_compile scripts/ops/ovh-deploy-public-pages-i18n-20261204.py
           python3 -m py_compile scripts/ops/ovh-deploy-language-share-quality-20261203.py
           python3 -m py_compile scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py
@@ -102,6 +104,25 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Build the approved homepage artwork as a WhatsApp-compatible JPEG
+        run: |
+          set -euo pipefail
+          preview_env="$RUNNER_TEMP/neis-home-preview-venv"
+          python3 -m venv "$preview_env"
+          "$preview_env/bin/pip" -q install Pillow
+          python3 - <<'PY'
+          import urllib.request
+          from pathlib import Path
+          url='https://neiscircle.site/assets/share/home-main.webp?v=20261119-art'
+          request=urllib.request.Request(url,headers={'User-Agent':'NEISCirclePreviewAssetBuilder/1.0','Cache-Control':'no-cache'})
+          with urllib.request.urlopen(request,timeout=25) as response:
+              assert response.status==200
+              assert response.headers.get('Content-Type','').startswith('image/webp')
+              data=response.read()
+          assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+          Path('/tmp/neis-home-main-approved.webp').write_bytes(data)
+          PY
+          "$preview_env/bin/python" scripts/ops/build-home-whatsapp-preview-20261206.py --source /tmp/neis-home-main-approved.webp --output "$RUNNER_TEMP/home-main.jpg"
       - name: Stage isolated multi-school release
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -118,6 +139,8 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/llms.txt "$target:$stage/public/llms.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes public/indexnow-key.txt "$target:$stage/public/indexnow-key.txt"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes mobile/android/latest.json "$target:$stage/mobile/android/latest.json"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "install -d -m 700 '$stage/assets/share'"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes "$RUNNER_TEMP/home-main.jpg" "$target:$stage/assets/share/home-main.jpg"
       - name: Apply additive migration and activate frontend atomically
         env:
           HOST: ${{ secrets.OVH_HOST }}
@@ -174,7 +197,18 @@ jobs:
           assert software and software.get("name")=="NEIS Circle" and software.get("creator",{}).get("@id")=="https://neiscircle.site/#student-team"
           assert student_team and student_team.get("name")=="NEIS Circle Student Team"
           assert website and website.get("url")=="https://neiscircle.site/"
-          assert not any(marker in head for marker in ['name="author"','og:image','twitter:image','rel="about"'])
+          preview_url='https://neiscircle.site/assets/share/home-main.jpg?v=20261206-whatsapp-main'
+          for tag in ('<meta property="og:image" content="'+preview_url+'">',
+                      '<meta property="og:image:secure_url" content="'+preview_url+'">',
+                      '<meta property="og:image:type" content="image/jpeg">',
+                      '<meta property="og:image:width" content="1200">',
+                      '<meta property="og:image:height" content="630">',
+                      '<meta name="twitter:card" content="summary_large_image">',
+                      '<meta name="twitter:image" content="'+preview_url+'">'):
+              assert tag in head,('homepage WhatsApp metadata missing',tag)
+          assert 'name="author"' not in head and 'rel="about"' not in head
+          image_code,image_mime,image_bytes=get('/assets/share/home-main.jpg?v=20261206-whatsapp-main')
+          assert image_code==200 and image_mime.startswith('image/jpeg') and image_bytes[:3]==b'\xff\xd8\xff'
           for path in ["/about","/about/","/about.html","/team","/team/","/team.html","/privacy","/privacy/","/privacy.html","/assets/share-link/home-boys-original.jpg"]:
               actual=status(path)
               assert actual==404,("public page must return 404",path,actual)
