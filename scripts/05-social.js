@@ -1772,19 +1772,25 @@ function syncHomePostEngagement(node,post,engagement){
     const label=saveButton.querySelector('span');if(label)label.textContent=saved?t('Saved','محفوظ'):t('Save','حفظ');
   }
 }
-// Never destroy an on-screen embedded player during a background/realtime
-// refresh. Removing and recreating an iframe resets its playback instantly.
+// NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1
+// Once a user has created an embedded player, keep that exact iframe mounted
+// for the lifetime of this route. Cross-origin players do not expose reliable
+// playback state, and viewport/focus/background changes are not permission to
+// discard a player that may be buffering, paused, or playing.
 function neisMediaPlayingOrVisible(post){
   if(!post?.isConnected)return false;
   const media=post.querySelectorAll?.('.post-youtube iframe, iframe[src*="youtube"], iframe[src*="drive.google.com"], video');
   if(!media?.length)return false;
   for(const element of media){
-    if(element.tagName==='VIDEO'&&!element.paused&&!element.ended)return true;
-    if(element.tagName!=='IFRAME')continue;
-    // Cross-origin YouTube/Drive do not expose playing/paused state; treat
-    // their visible player as active rather than assuming it is safe to replace.
-    const rect=element.getBoundingClientRect?.();
-    if(rect&&rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight&&rect.right>0&&rect.left<window.innerWidth)return true;
+    if(element.tagName==='IFRAME'){
+      const src=String(element.getAttribute?.('src')||element.src||'').trim();
+      if(src&&!/^about:blank(?:#.*)?$/i.test(src))return true;
+      continue;
+    }
+    if(element.tagName==='VIDEO'){
+      const hasLoaded=Number(element.readyState||0)>0&&!!(element.currentSrc||element.src||element.querySelector?.('source'));
+      if(hasLoaded||(!element.paused&&!element.ended))return true;
+    }
   }
   return false;
 }
