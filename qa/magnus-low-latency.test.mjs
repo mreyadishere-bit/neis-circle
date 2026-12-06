@@ -22,6 +22,11 @@ assert.match(edge,/magnus_claim_turn/);
 assert.match(edge,/magnus_commit_turn/);
 
 assert.match(deploy,/def probe_gemini_models\(\)/);
+assert.match(deploy,/def verify_quota_rpc\(\)/);
+assert.match(deploy,/SET LOCAL ROLE authenticated/);
+assert.match(deploy,/MAGNUS_QUOTA_RPC_AUTHENTICATED_TEST=PASS/);
+assert.match(edge,/Magnus quota RPC error:/);
+assert.match(edge,/LIMIT_UNAVAILABLE_/);
 assert.match(deploy,/gemini-3\.5-flash-lite/);
 assert.match(deploy,/gemini-3\.1-flash-lite/);
 assert.match(deploy,/MAGNUS_GEMINI_PROBE_ANY_MODEL/);
