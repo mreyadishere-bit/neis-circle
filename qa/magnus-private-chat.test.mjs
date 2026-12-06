@@ -26,6 +26,12 @@ assert.match(db,/unique\(user_id, request_id, role\)/);
 assert.match(db,/magnus_clear_my_chat/);
 assert.match(index,/scripts\/magnus-neis-v1\.js/);
 assert.match(index,/styles\/magnus-neis-v1\.css/);
+assert.match(client,/functionErrorMessage/);
+assert.match(client,/response\.clone\(\)/);
+assert.match(client,/Magnus is temporarily unavailable/);
+assert.match(magnusCss,/\.magnus-line\.mine \.magnus-bubble\{background:var\(--accent\)/);
+assert.match(magnusCss,/\.magnus-avatar[\\s\\S]*background:var\\(--accent\\)/);
+assert.doesNotMatch(magnusCss,/#2c73ab|#2c76af|#1f568b|#2875ac/);
 
 const context=vm.createContext({window:{},console});
 vm.runInContext(client,context);
