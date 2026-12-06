@@ -156,6 +156,9 @@ def patch_about_caddy_routes(config):
     # The public-pages release may already have installed the canonical
     # matcher/404 route. Validate its ordering and preserve it byte-for-byte.
     marker="@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*"
+    for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*"):
+        if hidden_path not in marker:
+            raise RuntimeError("PUBLIC_CADDY_HIDDEN_PATH_MISSING:"+hidden_path)
     response="respond @neis_hidden_public 404"
     fallback="try_files {path} /index.html"
     if marker in section:
