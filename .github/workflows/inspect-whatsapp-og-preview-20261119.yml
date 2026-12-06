@@ -22,7 +22,7 @@ jobs:
             'MetaBot':'facebookexternalhit/1.1',
             'Generic':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'
           }
-          paths=['/articles','/study','/articles?og_probe_20261119=9073','/study?og_probe_20261119=9073','/']
+          paths=['/','/circles','/circles?wa_og_probe_20261206=1','/articles','/study','/articles?og_probe_20261119=9073','/study?og_probe_20261119=9073']
           for path in paths:
             for agent,ua in useragents.items():
               try:
@@ -31,12 +31,18 @@ jobs:
                   body=r.read().decode('utf8','replace')
                   print('CHECK',agent,path,'STATUS',r.status,'URL',r.url,'CONTENT_TYPE',r.headers.get('Content-Type'),
                     'CACHE',r.headers.get('Cache-Control'),'AGE',r.headers.get('Age'),'CF_CACHE',r.headers.get('CF-Cache-Status'))
-                  print('META_OG_TITLE',re.findall(r'<meta property="og:title" content="([^"]+)',body)[:1],
+                  print('PAGE_TITLE',re.findall(r'<title[^>]*>(.*?)</title>',body,re.I)[:1],
+                    'META_OG_TITLE',re.findall(r'<meta property="og:title" content="([^"]+)',body)[:1],
+                    'META_OG_URL',re.findall(r'<meta property="og:url" content="([^"]+)',body)[:1],
                     'META_OG_IMAGE',re.findall(r'<meta property="og:image" content="([^"]+)',body)[:1],
+                    'TWITTER_CARD',re.findall(r'<meta name="twitter:card" content="([^"]+)',body)[:1],
+                    'CIRCLES_REDIRECT',re.findall(r"window\\.location\\.replace\\(['\\\"]([^'\\\"]+)",body)[:1],
                     'CANONICAL',re.findall(r'<link rel="canonical" href="([^"]+)',body)[:1])
               except Exception as error:
                 print('ERROR',agent,path,type(error).__name__,str(error)[:100])
-          for path in ['/assets/share-link/articles.webp?v=20261119-proportions',
+          for path in ['/assets/share-link/home-boys-original.jpg?v=20261206-whatsapp-og-images-v2',
+                       '/assets/share-link/circles-girls-original.jpg?v=20261206-whatsapp-og-images-v2',
+                       '/assets/share-link/articles.webp?v=20261119-proportions',
                        '/assets/share-link/study.webp?v=20261119-proportions']:
             try:
               req=urllib.request.Request(base+path,headers={'User-Agent':'WhatsApp/2.24.18.80 A'})
