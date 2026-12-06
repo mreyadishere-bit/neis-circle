@@ -181,7 +181,7 @@ jobs:
 
           assert "scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6" in html
           assert "scripts/05-social.js?v=20261205-resilient-page-interaction-bindings-v3" in html
-          assert "styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3" in html
+          assert "styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261205-general-circle-enrollment-v6",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
@@ -192,10 +192,12 @@ jobs:
           with urllib.request.urlopen(base+"/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",timeout=15) as response:
               cropper_js=response.read().decode("utf8","replace")
               assert response.status==200 and "image_decode_timeout" in cropper_js and "encodeTimer" in cropper_js
-          with urllib.request.urlopen(base+"/styles/professional-circle-ux-v1.css?v=20261205-profile-editorial-private-circle-v3",timeout=15) as response:
+          with urllib.request.urlopen(base+"/styles/professional-circle-ux-v1.css?v=20261206-profile-avatar-fallback-circle-v1",timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200 and "#view .circle-card-banner" in circle_css
               assert "aspect-ratio:16 / 9!important" in circle_css and "object-fit:cover" in circle_css
+              assert "#view .luxury-profile-hero .profile-showcase-avatar" in circle_css
+              assert "clip-path: circle(50% at 50% 50%) !important" in circle_css
           with urllib.request.urlopen(base+"/scripts/image-compression-v1.js?v=20261205-site-image-compression-v1",timeout=15) as response:
               compression_js=response.read().decode("utf8","replace")
               assert response.status==200 and "window.compressImage=compressImage" in compression_js
