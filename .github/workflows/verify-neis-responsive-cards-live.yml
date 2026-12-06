@@ -72,7 +72,7 @@ jobs:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           assert "profile-message-icon" in social_js and "profile-message-icon" in js
-          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261206-mobile-circle-profile-layout-v1"
+          circle_css_url=base+"/styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v3"
           with urllib.request.urlopen(circle_css_url,timeout=15) as response:
               circle_css=response.read().decode("utf8","replace")
               assert response.status==200
