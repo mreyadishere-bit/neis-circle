@@ -1,4 +1,5 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
+# Focused release gate for mobile profile stats, post notification hydration and lazy YouTube playback.
 # Mobile profile composition is scoped to 760px and below; desktop profile geometry is frozen.
 
 on:
