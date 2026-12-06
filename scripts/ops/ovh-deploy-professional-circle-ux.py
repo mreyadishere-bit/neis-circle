@@ -26,7 +26,7 @@ CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261205-profile-editorial-private-circle-v3">'
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-profile-avatar-fallback-circle-v1">'
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
@@ -116,6 +116,7 @@ def deploy():
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
+    need("#view .luxury-profile-hero .profile-showcase-avatar" in staged_css.read_text() and "clip-path: circle(50% at 50% 50%) !important" in staged_css.read_text(), "STAGED_PROFILE_FALLBACK_AVATAR_CIRCLE_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
     editor_source = staged_editor.read_text()
     need("circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}" in editor_source, "STAGED_CIRCLE_EDITOR_RATIO_CONTRACT_MISSING")
