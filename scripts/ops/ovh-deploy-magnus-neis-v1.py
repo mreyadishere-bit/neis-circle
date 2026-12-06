@@ -4,7 +4,7 @@
 No new paid services, no modifications to WhatsApp Magnus, no Circle triggers.
 Immutable mount releases, config parity checks and rollback of active services.
 """
-import copy, json, os, pathlib, re, shutil, subprocess, sys, urllib.error, urllib.request, uuid
+import copy, json, os, pathlib, re, shutil, subprocess, sys, time, urllib.error, urllib.request, uuid
 
 ROOT=pathlib.Path('/home/ubuntu/neis-supabase')
 STAGE=pathlib.Path('/home/ubuntu/neis-backups/magnus-neis-20261103')
@@ -108,6 +108,51 @@ def restore_front():
   call(compose()+['up','-d','--no-deps','caddy'],timeout=95,check=False)
  FRONT_CHANGED=False
 
+def probe_gemini_models():
+ # Read the existing key inside the running Edge container; never print or persist it.
+ key=call(DOCKER+['exec','supabase-edge-functions','sh','-c','printf %s "$GEMINI_API_KEY"'],timeout=15).strip()
+ ensure(bool(key),'GEMINI_API_KEY_MISSING_AFTER_EDGE_RESTART')
+ any_valid=False
+ for model in ('gemini-3.5-flash-lite','gemini-3.1-flash-lite'):
+  payload={
+   'systemInstruction':{'parts':[{'text':'Return only JSON with reply exactly OK and reaction null.'}]},
+   'contents':[{'role':'user','parts':[{'text':'Return {"reply":"OK","reaction":null}'}]}],
+   'generationConfig':{'responseMimeType':'application/json','temperature':0.1,
+    'maxOutputTokens':80,'thinkingConfig':{'thinkingLevel':'minimal'}}
+  }
+  request=urllib.request.Request(
+   'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
+   data=json.dumps(payload).encode(),
+   headers={'x-goog-api-key':key,'Content-Type':'application/json'},
+   method='POST')
+  started=time.monotonic()
+  status='NETWORK_ERROR';valid=False
+  try:
+   with urllib.request.urlopen(request,timeout=14) as response:
+    status=response.status
+    result=json.loads(response.read().decode('utf-8','replace'))
+  except urllib.error.HTTPError as error:
+   status=error.code
+   try:result=json.loads(error.read().decode('utf-8','replace'))
+   except Exception:result={}
+  except Exception as error:
+   status=type(error).__name__
+   result={}
+  raw=''.join(part.get('text','') for part in
+   ((result.get('candidates') or [{}])[0].get('content') or {}).get('parts',[]))
+  try:
+   decoded=json.loads(raw)
+   valid=(status==200 and decoded.get('reply')=='OK' and decoded.get('reaction') is None)
+  except Exception:
+   valid=False
+  elapsed=int((time.monotonic()-started)*1000)
+  print('MAGNUS_GEMINI_PROBE_MODEL='+model+' HTTP='+str(status)+
+        ' RESPONSE='+('VALID' if valid else 'NO_VALID_REPLY')+
+        ' LATENCY_MS='+str(elapsed))
+  any_valid=any_valid or valid
+ print('MAGNUS_GEMINI_PROBE_ANY_MODEL='+('PASS' if any_valid else 'FAIL'))
+ return any_valid
+
 def main():
  global ORIGINAL_EDGE,ORIGINAL_FRONT,OLD_OVERLAY,FUNCTIONS_CHANGED,FRONT_CHANGED
  ensure(STAGE.is_dir() and FRONT_OVERLAY.is_file(),'STAGE_MISSING')
@@ -160,8 +205,17 @@ def main():
   restore_edge()
   raise
 
- # Preserve the currently live frontend runtime rather than overwriting it
- # with a potentially stale repository snapshot.
+ # Magnus' Messages UI is already deployed. This incident is backend-only:
+ # never rewrite the active Caddy frontend mount while repairing the AI route.
+ print('MAGNUS_BACKEND=DEPLOYED')
+ print('MAGNUS_FRONTEND=UNCHANGED')
+ print('MAGNUS_ISOLATION=PRIVATE_MESSAGES_ONLY')
+ print('MAGNUS_OLD_WHATSAPP_BOT=UNCHANGED')
+ probe_gemini_models()
+ return
+
+ # Legacy first-install frontend bootstrap retained below, but not used for
+ # backend-only repairs; it is intentionally not part of this release path.
  current=mount_by_target('supabase-caddy','/srv/neis-circle')
  ensure(current.parent==pathlib.Path('/home/ubuntu/neis-frontend/releases'),'INVALID_FRONTEND')
  ORIGINAL_FRONT=FRONT_OVERLAY.read_text()
