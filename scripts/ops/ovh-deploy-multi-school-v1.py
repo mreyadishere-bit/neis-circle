@@ -146,20 +146,37 @@ def patch_about_caddy_routes(config):
     if config.count(site_marker)!=1:
         raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_AMBIGUOUS")
     site_start=config.index(site_marker)
-    site_end=config.find("\n}\n",site_start)
+    site_end=config.find("\\n}\\n",site_start)
     if site_end<0:
         raise RuntimeError("PUBLIC_CADDY_SITE_BLOCK_UNTERMINATED")
     before=config[:site_start]
     section=config[site_start:site_end]
     after=config[site_end:]
+
+    # The public-pages release may already have installed the canonical
+    # matcher/404 route. Validate its ordering and preserve it byte-for-byte.
+    marker="@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*"
+    response="respond @neis_hidden_public 404"
+    fallback="try_files {path} /index.html"
+    if marker in section:
+        marker_at=section.find(marker)
+        response_at=section.find(response,marker_at)
+        fallback_at=section.find(fallback,marker_at)
+        server_at=section.find("file_server",fallback_at)
+        if not (0 <= marker_at < response_at < fallback_at < server_at):
+            raise RuntimeError("PUBLIC_CADDY_EXISTING_HIDE_ROUTE_INVALID")
+        return config
+
+    # Remove any older route-specific handlers before rebuilding the fallback
+    # route. This handles both legacy handle blocks and simple redirects.
     lines=section.splitlines()
     cleaned=[]
     index=0
     while index<len(lines):
         line=lines[index]
         stripped=line.strip()
-        route=re.match(r"^(?:handle|handle_path)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
-        redirect=re.match(r"^(?:rewrite|redir)\s+/(about|team|privacy|assets/share-link/home-boys-original\.jpg)(?:\*|\.html|/|\s|$)",stripped)
+        route=re.match(r"^(?:handle|handle_path)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)",stripped)
+        redirect=re.match(r"^(?:rewrite|redir)\\s+/(about|team|privacy|assets/share-link/home-boys-original\\.jpg)(?:\\*|\\.html|/|\\s|$)",stripped)
         if redirect:
             index+=1
             continue
@@ -172,32 +189,52 @@ def patch_about_caddy_routes(config):
             continue
         cleaned.append(line)
         index+=1
-    fallback=None
+
+    # Find the real top-level SPA fallback directives in the site block.
+    depth=0
+    try_files=[]
+    file_servers=[]
     for index,line in enumerate(cleaned):
-        if line.strip()!="handle {":
-            continue
-        depth=line.count("{")-line.count("}")
-        end=index+1
-        while depth>0 and end<len(cleaned):
-            depth+=cleaned[end].count("{")-cleaned[end].count("}")
-            end+=1
-        block="\n".join(cleaned[index:end])
-        if "try_files " in block and "/index.html" in block and "file_server" in block:
-            fallback=index
-            break
-    if fallback is None:
-        raise RuntimeError("PUBLIC_CADDY_FALLBACK_NOT_FOUND")
-    indent=re.match(r"^\s*",cleaned[fallback]).group(0)
-    handlers=[]
-    for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*"):
-        handlers.extend([indent+"handle "+hidden_path+" {",indent+"    respond 404",indent+"}"])
-    cleaned[fallback:fallback]=handlers
-    updated=before+"\n".join(cleaned)+after
+        stripped=line.strip()
+        if depth==1:
+            if stripped.startswith("try_files "):
+                try_files.append(index)
+            if stripped=="file_server" or stripped.startswith("file_server "):
+                file_servers.append(index)
+        depth+=line.count("{")-line.count("}")
+
+    if len(try_files)!=1 or len(file_servers)!=1:
+        raise RuntimeError("PUBLIC_CADDY_SPA_HANDLERS_NOT_UNIQUE")
+    try_index=try_files[0]
+    server_index=file_servers[0]
+    if server_index<=try_index:
+        raise RuntimeError("PUBLIC_CADDY_SPA_HANDLER_ORDER_INVALID")
+    if cleaned[try_index].strip()!=fallback or cleaned[server_index].strip()!="file_server":
+        raise RuntimeError("PUBLIC_CADDY_SPA_HANDLER_SHAPE_UNEXPECTED")
+    between=cleaned[try_index+1:server_index]
+    if any(line.strip() and not line.strip().startswith("#") for line in between):
+        raise RuntimeError("PUBLIC_CADDY_SPA_HANDLER_GAP_UNEXPECTED")
+
+    indent=re.match(r"^\\s*",cleaned[try_index]).group(0)
+    inner=indent+"    "
+    route_block=[
+        indent+"route {",
+        inner+marker,
+        inner+response,
+    ]
+    route_block.extend(inner+line.strip() if line.strip() else "" for line in between)
+    route_block.extend([inner+fallback,inner+"file_server",indent+"}"])
+    cleaned[try_index:server_index+1]=route_block
+
+    updated=before+"\\n".join(cleaned)+after
     if updated==config:
         raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_PATCH_NOOP")
-    for hidden_path in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*"):
-        if "handle "+hidden_path+" {" not in updated or "respond 404" not in updated:
-            raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_MISSING:"+hidden_path)
+    marker_at=updated.find(marker)
+    response_at=updated.find(response,marker_at)
+    fallback_at=updated.find(fallback,marker_at)
+    server_at=updated.find("file_server",fallback_at)
+    if not (0 <= marker_at < response_at < fallback_at < server_at):
+        raise RuntimeError("PUBLIC_CADDY_HIDE_ROUTE_ORDER_INVALID")
     return updated
 
 
@@ -427,9 +464,20 @@ def main():
         live_caddy=run(DOCKER+["exec",cid,"cat","/etc/caddy/Caddyfile"])
         live_voice_css=run(DOCKER+["exec",cid,"cat","/srv/neis-circle/styles/neis-circle-voice-recorder-20261201-v4.css"])
         validate_public_sitemap(live_sitemap)
-        required_hidden_routes=["handle "+route+" {" for route in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")]
-        if any(route not in live_caddy for route in required_hidden_routes) or live_caddy.count("respond 404")<4:
-            raise RuntimeError("LIVE_PUBLIC_PAGE_404_ROUTE_VERIFY_FAILED")
+        hidden_marker="@neis_hidden_public path /about* /team* /privacy* /assets/share-link/home-boys-original.jpg*"
+        hidden_response="respond @neis_hidden_public 404"
+        hidden_fallback="try_files {path} /index.html"
+        if hidden_marker in live_caddy:
+            marker_at=live_caddy.find(hidden_marker)
+            response_at=live_caddy.find(hidden_response,marker_at)
+            fallback_at=live_caddy.find(hidden_fallback,marker_at)
+            server_at=live_caddy.find("file_server",fallback_at)
+            if not (0 <= marker_at < response_at < fallback_at < server_at):
+                raise RuntimeError("LIVE_PUBLIC_PAGE_404_ROUTE_VERIFY_FAILED")
+        else:
+            required_hidden_routes=["handle "+route+" {" for route in ("/about*","/team*","/privacy*","/assets/share-link/home-boys-original.jpg*")]
+            if any(route not in live_caddy for route in required_hidden_routes) or live_caddy.count("respond 404")<4:
+                raise RuntimeError("LIVE_PUBLIC_PAGE_404_ROUTE_VERIFY_FAILED")
         for hidden_file in ("about.html","team.html","privacy.html","assets/share-link/home-boys-original.jpg"):
             exists=subprocess.run(DOCKER+["exec",cid,"sh","-c","test ! -e /srv/neis-circle/"+hidden_file],capture_output=True,timeout=20)
             if exists.returncode:
