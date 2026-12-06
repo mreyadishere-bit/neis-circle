@@ -28,7 +28,7 @@ SOCIAL_PATH = "scripts/05-social.js"
 SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261206-profile-stats-grid-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v3">'
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v4">'
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
@@ -121,7 +121,7 @@ def deploy():
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
     need("#view .luxury-profile-hero .profile-showcase-avatar" in staged_css.read_text() and "clip-path: circle(50% at 50% 50%) !important" in staged_css.read_text(), "STAGED_PROFILE_FALLBACK_AVATAR_CIRCLE_MISSING")
     need(".circle-chat-fullscreen-shell > .circle-chat-fullscreen-sidebar { display: none !important; }" in staged_css.read_text() and ".circle-chat-fullscreen-shell {" in staged_css.read_text(), "STAGED_MOBILE_CIRCLE_FULLSCREEN_LAYOUT_MISSING")
-    need("#view .luxury-profile-hero {" in staged_css.read_text() and "grid-template-columns: 64px minmax(0, 1fr) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
+    need("#view .luxury-profile-hero .profile-showcase-main" in staged_css.read_text() and "display: contents !important;" in staged_css.read_text() and "grid-template-columns: 72px minmax(0, 1fr) !important;" in staged_css.read_text() and "grid-template-columns: repeat(6, minmax(0, 1fr)) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
     editor_source = staged_editor.read_text()

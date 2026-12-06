@@ -114,7 +114,7 @@ assert.match(admin, /avatar_url:m\.avatar_url\|\|""/, 'Discover student cards mu
 assert.match(publicDeploy, /'scripts\/02-content-admin\.js'/, 'The public frontend release must include the refreshed profile-directory renderer.');
 assert.match(publicWorkflow, /tar -czf -[\s\S]*scripts\/01-core\.js scripts\/02-content-admin\.js/, 'The public workflow archive must stage both core and profile-directory runtime assets.');
 assert.match(publicDeploy, /scripts\/02-content-admin\.js\?v=20261204-theme-primary-avatars-v4/, 'The production deploy helper must validate the current profile-directory asset version.');
-assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
+assert.match(publicDeploy, /styles\/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v4/, 'The production deploy helper must validate the current neutral image-avatar stylesheet version.');
 
 assert.match(css,/outline: none !important;[\s\S]*?border: 0 !important;[\s\S]*?box-shadow: none !important;/,'Composer typing focus must remain seamless and borderless.');
 assert.match(js, /__neisPhotoBridge/, 'Shared avatar rendering must prefer actual profile photos site-wide.');
@@ -148,7 +148,7 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v4/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the base styles.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
@@ -206,16 +206,27 @@ assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.module-meta
 assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open-link[\s\S]*?min-height: 40px/, 'Open and View Circle actions must share a common bottom-button height.');
 assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must expose a scoped control binder.');
 assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
-assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The public deploy helper must verify the flagship theme stylesheet version.');
+assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v4/, 'The public deploy helper must verify the flagship theme stylesheet version.');
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261206-mobile-profile-stats-grid-v3/, 'The focused release must publish the flagship theme stylesheet.');
 assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261206-profile-stats-grid-v1'), 'The focused release must publish the updated profile metrics renderer.');
-assert.ok(css.includes('grid-template-columns: repeat(3, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(62px, auto))'), 'Mobile profile metrics must use a full-width two-row, three-column grid.');
-assert.ok(css.includes('grid-template-areas: "avatar main" "actions actions"') && css.includes('width: calc(100% + 82px)') && css.includes('margin: 12px 0 0 -82px'), 'Mobile stats must sit below profile details and above actions without overlap.');
+assert.ok(css.includes('grid-template-columns: repeat(6, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(56px, auto))') && css.includes('grid-column: 2 / span 2 !important') && css.includes('grid-column: 4 / span 2 !important'), 'Mobile profile metrics must form two balanced rows of three positions, with the last two centered.');
+assert.ok(css.includes('display: contents !important') && css.includes('grid-column: 1 / -1 !important') && css.includes('grid-template-columns: repeat(3, minmax(0, 1fr)) !important'), 'Mobile profile content, metrics and actions must use the full card grid without negative-margin overflow.');
 assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
 assert.match(circleDeploy, /LIVE_IMAGE_EDITOR_HASH_MISMATCH/, 'The focused release must verify the live image editor hash.');
 assert.match(circleWorkflow, /scripts\/06-image-editor\.js/, 'The focused workflow must stage and verify the Circle image editor.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v3/, 'The focused workflow must verify the flagship theme stylesheet.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v4/, 'The focused workflow must verify the flagship theme stylesheet.');
 
+
+
+/* The desktop card geometry is frozen to the pre-5PM Cairo baseline. */
+assert.match(css, /\.luxury-profile-hero\{display:grid!important;grid-template-columns:104px minmax\(0,1fr\) auto!important;grid-template-areas:"avatar main actions" "avatar stats stats"!important;align-items:center!important;gap:18px 22px!important;padding:24px!important;/, 'Desktop profile card geometry must retain the exact historical baseline.');
+assert.match(css, /\.luxury-profile-hero \.profile-showcase-avatar>\.avatar\{\s*width:104px!important;height:104px!important;min-width:104px!important;/, 'Desktop profile avatar dimensions must remain at the historical 104px.');
+const profileViewSource = social.match(/function profileView\(\)\{([\\s\\S]*?)\\n\}\\nasync function openProfileConnections/);
+assert.ok(profileViewSource, 'The profile renderer must remain available for the desktop/mobile shared card.');
+assert.ok(profileViewSource[1].includes("'<div class=\"profile-showcase-main\">") && profileViewSource[1].includes("'<div class=\"profile-stats profile-showcase-stats\">'+statsMarkup+'</div>'+"), 'The desktop profile markup must preserve the historical content wrapper and statistics placement.');
+assert.ok(profileViewSource[1].includes("interestMarkup+'</div><div class=\"profile-hero-actions profile-showcase-actions\">'+actionButtons"), 'Desktop profile actions must remain outside the original information column.');
+const mobileProfileBlock = css.slice(css.lastIndexOf('/* Mobile-only profile card composition.'));
+assert.match(mobileProfileBlock, /^\/\* Mobile-only profile card composition\.[\s\S]*?\*\/\\s*@media \\(max-width: 760px\\)/, 'Every new profile card layout change must be restricted to screens 760px and below.');
 
 console.log('Professional Circle UX contract passed.');
 // Keep release QA synchronized with the manually dispatched frontend workflow.
@@ -223,4 +234,4 @@ console.log('Professional Circle UX contract passed.');
 assert.match(css,/\.circle-chat-fullscreen-shell[\s\S]*?grid-template-columns: minmax\(0, 1fr\) !important/);
 assert.match(css,/\.circle-chat-fullscreen-shell > \.circle-chat-fullscreen-sidebar\s*\{\s*display: none !important/);
 assert.match(css,/#view \.circle-tabs \+ \.page-title \+ \.result-list > \.result-row[\s\S]*?grid-template-columns: 56px minmax\(0, 1fr\)/);
-assert.match(css,/#view \.luxury-profile-hero\s*\{[\s\S]*?grid-template-columns: 64px minmax\(0, 1fr\)/);
+assert.match(css,/#view \.luxury-profile-hero\s*\{[\s\S]*?grid-template-columns: 72px minmax\(0, 1fr\)/);
