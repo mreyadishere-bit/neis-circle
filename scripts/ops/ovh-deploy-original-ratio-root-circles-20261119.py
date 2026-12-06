@@ -20,7 +20,7 @@ COMPOSE = DOCKER + ["compose"] + [v for f in (
     "docker-compose.frontend-public.yml", "docker-compose.auth-public-direct.yml"
 ) for v in ("-f", f)]
 ASSETS = ("home-boys-original.jpg", "circles-girls-original.jpg")
-VERSION = "20261119-authentic-proportions"
+VERSION = "20261206-whatsapp-og-images-v2"
 OG_ROOT = "https://neiscircle.site/assets/share-link/home-boys-original.jpg?v=" + VERSION
 OG_CIRCLES = "https://neiscircle.site/assets/share-link/circles-girls-original.jpg?v=" + VERSION
 
@@ -53,9 +53,12 @@ def meta(content, key, value, kind="property", required=True):
                        r'"\s+content=")[^"]*(")', re.I)
     result, count = match.subn(lambda m: m.group(1) + value + m.group(2), content, count=1)
     if not count:
-        ensure(not required, "EXPECTED_META_MISSING_" + key)
-        anchor = re.search(r'<meta\s+property="og:image"[^>]*>', result)
-        ensure(anchor is not None, "NO_OG_IMAGE_ANCHOR")
+        # Add missing social tags next to stable Open Graph metadata, even when
+        # a previous deploy removed every og:image element from the document.
+        anchor = re.search(r'<meta\s+property="og:(?:url|type|description)"[^>]*>', result, re.I)
+        if anchor is None:
+            anchor = re.search(r'</head>', result, re.I)
+        ensure(anchor is not None, "NO_HEAD_INSERTION_ANCHOR_" + key)
         result = result[:anchor.end()] + '\n  <meta ' + kind + '="' + key + \
                  '" content="' + value + '">' + result[anchor.end():]
     return result
@@ -72,6 +75,7 @@ def change_og(content, image_url, label):
         ("og:image:alt", label)
     ):
         result = meta(result, prop, val, required=prop not in ("og:image:width", "og:image:height"))
+    result = meta(result, "twitter:card", "summary_large_image", kind="name")
     result = meta(result, "twitter:image", image_url, kind="name")
     ensure(image_url in result, "IMAGE_URL_NOT_STORED")
     ensure('content="1491"' in result and 'content="1055"' in result, "ORIGINAL_DIMENSIONS_MISSING")

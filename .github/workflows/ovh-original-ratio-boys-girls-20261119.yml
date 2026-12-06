@@ -72,7 +72,7 @@ jobs:
           import urllib.request,time,io
           from PIL import Image
           root='https://neiscircle.site'
-          suffix='?v=20261119-authentic-proportions'
+          suffix='?v=20261206-whatsapp-og-images-v2'
           ua='WhatsApp/2.24.18.80 A'
           def get(path):
               request=urllib.request.Request(root+path,headers={'User-Agent':ua,'Cache-Control':'no-cache'})
@@ -81,7 +81,7 @@ jobs:
           targets=[
               ('/', 'home-boys-original.jpg','NEIS Circle'),
               ('/circles', 'circles-girls-original.jpg','Circles | NEIS Circle'),
-              ('/circles?v=20261119-authentic-proportions', 'circles-girls-original.jpg','Circles | NEIS Circle')
+              ('/circles?v=20261206-whatsapp-og-images-v2', 'circles-girls-original.jpg','Circles | NEIS Circle')
           ]
           for attempt in range(10):
               try:
@@ -95,6 +95,7 @@ jobs:
                       assert '<meta property="og:image:width" content="1491">' in html, path
                       assert '<meta property="og:image:height" content="1055">' in html, path
                       assert '<meta property="og:image:type" content="image/jpeg">' in html, path
+                      assert '<meta name="twitter:card" content="summary_large_image">' in html, path
                       if path.startswith('/circles'):
                           assert '<meta property="og:title" content="'+title+'">' in html, path
                           assert "window.location.replace('/#/circles');" in html, path
