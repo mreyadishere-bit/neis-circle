@@ -196,8 +196,8 @@ def _deploy():
  need('styles/theme-refinements-v1.css?v=20261205-notifications-clickability-v1' in home,
       'THEME_REFINEMENTS_REFERENCE_MISSING')
  view_stability=staged['scripts/background-view-stability-v1.js'].read_text()
-  need('window.__neisBackgroundViewStabilityV1=true' in view_stability and 'selectionStart' in view_stability and "querySelectorAll('details')" in view_stability,'BACKGROUND_VIEW_STABILITY_ASSET_INVALID')
-  theme_css=staged['styles/theme-refinements-v1.css'].read_text()
+ need('window.__neisBackgroundViewStabilityV1=true' in view_stability and 'selectionStart' in view_stability and "querySelectorAll('details')" in view_stability,'BACKGROUND_VIEW_STABILITY_ASSET_INVALID')
+ theme_css=staged['styles/theme-refinements-v1.css'].read_text()
  need('#view .notification-row' in theme_css and 'cursor: pointer !important' in theme_css and 'pointer-events: auto !important' in theme_css, 'NOTIFICATION_CLICK_AFFORDANCE_MISSING')
  need('Minimal Dark: true obsidian' in theme_css and
       '--primary-foreground: #FFFFFF !important' in theme_css and
