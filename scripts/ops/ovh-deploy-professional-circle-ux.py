@@ -39,7 +39,7 @@ APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-
 UI_PATH = "styles/ui-v14.css"
 UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
 STABILITY_PATH = "scripts/background-view-stability-v1.js"
-STABILITY_TAG = '<script src="' + STABILITY_PATH + '?v=1.1-admin-only-state-preservation" defer></script>'
+STABILITY_TAG = '<script src="' + STABILITY_PATH + '?v=1.2-sitewide-lightweight-state-preservation" defer></script>'
 RUNTIME_CORE_PATH = "scripts/runtime-core-v166.js"
 RUNTIME_CORE_TAG = '<script src="' + RUNTIME_CORE_PATH + '?v=166.2-youtube-fallback-preserve" defer></script>'
 DOCKER = ["sudo", "-n", "/usr/bin/docker"]
