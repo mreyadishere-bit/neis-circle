@@ -57,7 +57,7 @@ assert.match(css,/\.profile-circles-grid/);
 assert.match(css,/\.luxury-profile-hero[\s\S]*?@media\(max-width:760px\)/);
 assert.match(css,/box-shadow:none!important;[\s\S]*?outline:0!important;[\s\S]*?border-color:transparent!important/);
 
-assert.match(html,/scripts\/05-social\.js\?v=20261207-home-filter-language-media-v1/);
+assert.match(html,/scripts\/05-social\.js\?v=20261207-youtube-near-viewport-load-v2/);
 assert.match(html,/professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/);
 assert.match(html,/gallery-pinterest-v1\.css\?v=20261205-gallery-lightbox-mobile-v2/);
 assert.ok(pkg.scripts['qa:unit'].includes('qa/circle-profile-upgrades.test.mjs'));
