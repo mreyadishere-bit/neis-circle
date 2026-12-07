@@ -1,5 +1,5 @@
 # Retry release trigger: native lazy YouTube iframe playback restored; previous Caddy queue cleared.
-# Retry release dispatch after the merge event's immediate cancellation; no runtime change.
+# Sole frontend release retrigger after the prior concurrent push queue cleared; no application runtime change.
 name: NEIS Professional Circle UX — OVH Frontend Release
 # Release retrigger: Admin-only render snapshots and targeted feed freshness fix.
 # Focused release gate for mobile profile stats, post notification hydration, lazy YouTube playback, and sitewide lightweight view-state stability.
