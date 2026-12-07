@@ -25,7 +25,7 @@ for file in docker-compose.yml docker-compose.security.yml docker-compose.caddy.
   fi
 done
 echo "=== Database size and push health ==="
-"${DC[@]}" exec -T db psql -X -U postgres -d postgres -Atqc "
+${DC[@]} exec -T db psql -X -U postgres -d postgres -AtF '|' -c "
 SELECT 'DB_SIZE_BYTES='||pg_database_size(current_database())
 UNION ALL SELECT 'PUSH_SUBSCRIPTION_COUNT='||count(*) FROM public.web_push_subscriptions
 UNION ALL SELECT 'PUSH_ACTIVE_SUBSCRIPTIONS='||count(*) FROM public.web_push_subscriptions WHERE enabled=true
@@ -56,6 +56,10 @@ echo "HOST_WEBPUSH_RETRY_CRON_INSTALLED=$( (crontab -l 2>/dev/null || true) | gr
 echo "=== Filesystem growth attribution (read-only) ==="
 echo "=== Root filesystem top-level directories (bytes) ==="
 sudo -n du -x -B1 -d1 / 2>/dev/null | sort -nr | head -18 || true
+echo "=== /var and /opt breakdown (bytes, depth <= 2) ==="
+for root in /var /opt; do
+  sudo -n du -x -B1 -d2 "$root" 2>/dev/null | sort -nr | head -35 || true
+done
 for root in /home/ubuntu /var/lib/docker /var/log /tmp; do
   if sudo -n test -d "$root"; then
     echo "=== Directory breakdown: $root (bytes, depth <= 2) ==="
@@ -72,6 +76,10 @@ echo "=== Largest container JSON log files (bytes) ==="
 {
   ids=$(sudo -n /usr/bin/docker ps -aq 2>/dev/null || true)
   if test -n "$ids"; then
+echo "=== Container logging driver and rotation options ==="
+if test -n "$ids"; then
+  sudo -n /usr/bin/docker inspect --format '{{.Name}}|{{json .HostConfig.LogConfig}}' $ids 2>/dev/null | head -25 || true
+fi
     sudo -n /usr/bin/docker inspect --format '{{.Name}}|{{.HostConfig.LogConfig.Type}}|{{.LogPath}}' $ids 2>/dev/null |
     while IFS='|' read -r name driver logfile; do
       test -n "$logfile" || continue
