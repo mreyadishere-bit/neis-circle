@@ -1597,7 +1597,10 @@ function videoEmbedMarkup(post){
   if(parsed.provider==='google-drive'){
     return `<div class="post-youtube post-drive-video"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`;
   }
-  return `<div class="post-youtube"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+  const deferYoutube=parsed.provider==='youtube'&&videoEmbeds.shouldDeferYoutube();
+  const iframeSrc=deferYoutube?'about:blank':parsed.embedUrl;
+  const deferredSource=deferYoutube?` data-neis-youtube-src="${esc(parsed.embedUrl)}"`:'';
+  return `<div class="post-youtube"><iframe src="${esc(iframeSrc)}"${deferredSource} title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
 }
 async function editOwnPost(postId){
   const post=state.posts.find(item=>same(item.id,postId));

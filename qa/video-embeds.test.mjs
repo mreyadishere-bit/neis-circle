@@ -9,7 +9,7 @@ vm.createContext(context);
 vm.runInContext(source,context,{filename:'video-embeds-v176.js'});
 
 const api=context.NEISVideoEmbeds;
-assert.equal(api.version,'176.3');
+assert.equal(api.version,'176.4');
 
 const yt=api.parse('https://youtu.be/dQw4w9WgXcQ');
 assert.equal(yt.provider,'youtube');
@@ -39,6 +39,8 @@ assert.ok(videoMarkup.includes('post-youtube post-drive-video'),'Google Drive em
 assert.ok(videoMarkup.includes('parsed.embedUrl'),'Both providers must use their canonical embed URL.');
 assert.ok(videoMarkup.includes('<iframe'),'Embedded players must be native iframes.');
 assert.ok(videoMarkup.includes('loading="lazy"'),'The browser must lazy-load embeds without a custom click step.');
+assert.ok(videoMarkup.includes('videoEmbeds.shouldDeferYoutube()'),'Desktop YouTube players must use proximity-based source attachment.');
+assert.ok(videoMarkup.includes('data-neis-youtube-src'),'The desktop embed must keep its source deferred until near the viewport.');
 assert.ok(!videoMarkup.includes('post-youtube-lazy'),'Poster-only mode must not replace the player.');
 assert.ok(!videoMarkup.includes('data-neis-youtube-load'),'Custom Play activation must not intercept playback.');
 assert.ok(!videoMarkup.includes('mqdefault.jpg'),'The post renderer must not substitute a thumbnail for the player.');
