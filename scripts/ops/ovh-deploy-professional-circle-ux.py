@@ -139,6 +139,7 @@ def deploy():
     need("NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1" in staged_social.read_text(), "STAGED_YOUTUBE_PLAYER_STABILITY_MISSING")
     need("NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1" in staged_runtime_core.read_text(), "STAGED_YOUTUBE_FALLBACK_PROTECTION_MISSING")
     need("youtubePlayerUrl" in staged_video.read_text() and "onPlayerClick" in staged_video.read_text(), "STAGED_YOUTUBE_PLAYER_ACTIVATION_MISSING")
+    need("NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1" in staged_video.read_text(), "STAGED_YOUTUBE_PLAYER_IDEMPOTENCY_MISSING")
     need("post-youtube-lazy" in staged_css.read_text() and "Mobile profile counters: preserve the desktop inline text style" in staged_css.read_text(), "STAGED_MOBILE_INLINE_PROFILE_STATS_MISSING")
     editor_source = staged_editor.read_text()
     need("circleBanner:{preview:'circleBannerPreview',aspect:16/9,locked:true,outputFormat:'webp'}" in editor_source, "STAGED_CIRCLE_EDITOR_RATIO_CONTRACT_MISSING")
