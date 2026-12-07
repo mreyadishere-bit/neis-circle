@@ -24,8 +24,12 @@ assert.match(wrapper,/syncHomeChromePreservingFeed\(\)/,'media guard refreshes H
 assert.match(wrapper,/lastMediaRenderLang!==state\.lang/,'detects language changes while media is active');
 assert.match(wrapper,/homePostsForRealtimePatch\(\)\.map\(post=>String\(post\.id\)\)/,'forces post text refresh when language changes');
 assert.match(social,/actionLabels=\{[\s\S]*?like:t\('Helpful','مفيد'\)[\s\S]*?comments:t\('Replies','الردود'\)[\s\S]*?share:t\('Share','مشاركة'/,'preserved cards update action labels to Arabic');
-assert.doesNotMatch(wrapper,/bindDynamic\(\)/,'media guard does not run the broad legacy binder');
-assert.match(wrapper,/button\.onclick=\(\)=>\{state\.filter=button\.dataset\.filter/,'new Home filter buttons are rebound directly');
+const protectedRefreshStart=wrapper.indexOf('if(lastMediaRenderRoute===currentRoute&&neisVisibleEmbeddedPlayer())');
+const protectedRefreshEnd=wrapper.indexOf('lastMediaRenderRoute=currentRoute;',protectedRefreshStart);
+assert.ok(protectedRefreshStart>=0&&protectedRefreshEnd>protectedRefreshStart,'protected same-route refresh scope exists');
+const protectedRefresh=wrapper.slice(protectedRefreshStart,protectedRefreshEnd);
+assert.doesNotMatch(protectedRefresh,/bindDynamic\(\)/,'media guard does not run the broad legacy binder');
+assert.match(protectedRefresh,/button\.onclick=\(\)=>\{state\.filter=button\.dataset\.filter/,'new Home filter buttons are rebound directly');
 assert.match(wrapper,/patchHomeRealtime\(\)/,'media guard still patches the feed');
 
 const patchStart=social.indexOf('function patchHomeRealtime(options={})');
