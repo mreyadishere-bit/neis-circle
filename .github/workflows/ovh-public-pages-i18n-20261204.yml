@@ -443,7 +443,7 @@ jobs:
                   assert 'author_id:p.author_id,avatar_url:p.profiles?.avatar_url' in core_js
                   admin_js=get('/scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   assert 'avatar_url:m.avatar_url||""' in admin_js and 'firstHomePaint' in admin_js
-                  view_state=get('/scripts/background-view-stability-v1.js?v=1.1-admin-only-state-preservation')[2].decode('utf-8','replace')
+                  view_state=get('/scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation')[2].decode('utf-8','replace')
                   assert 'window.__neisBackgroundViewStabilityV1=true' in view_state and 'selectionStart' in view_state and "querySelectorAll('details')" in view_state
                   article_js=get('/scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4')[2].decode('utf-8','replace')
                   multi_school_js=get('/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1')[2].decode('utf-8','replace')
