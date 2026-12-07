@@ -463,6 +463,34 @@ function postReactionCount(postId){
   for(const key of knownPostReactionKeys)if(String(key).split('|')[0]===id)count++;
   return count;
 }
+function syncPostTextContent(node,post){
+  if(!node||!post)return;
+  const author=node.querySelector('.post-person b');
+  if(author)author.textContent=String(post.user||'NEIS Student');
+  const meta=node.querySelector('.post-person small');
+  if(meta){
+    const identity=window.NEISI18N?.formatIdentityMeta?.(post.meta,state.lang)??post.meta??'';
+    meta.textContent=[identity,post.time].filter(Boolean).join(' · ');
+  }
+  const kind=node.querySelector('.post-kind');
+  if(kind)kind.textContent=window.NEISI18N?.formatPostTag?.(post.kind,state.lang)??post.kind??'';
+  const title=node.querySelector('h3');
+  if(title){title.textContent=String(post.title||'');title.dir='auto'}
+  const body=node.querySelector('.post-body');
+  if(body){body.textContent=String(post.body||'');body.dir='auto'}
+  const tagRow=node.querySelector('.tag-row');
+  if(tagRow){
+    const chips=(Array.isArray(post.tags)?post.tags:[]).map(tag=>{
+      const chip=document.createElement('button');
+      chip.type='button';
+      chip.className='chip';
+      chip.dataset.topic=String(tag);
+      chip.textContent='#'+String(tag);
+      return chip;
+    });
+    tagRow.replaceChildren(...chips);
+  }
+}
 function patchVisiblePostState(postId,{force=false}={}){
   const id=String(postId||'');if(!id)return false;
   const options=force?{forcePostIds:[id]}:{};
@@ -471,7 +499,21 @@ function patchVisiblePostState(postId,{force=false}={}){
   else if(state.view==='circle-detail'&&state.circleTab==='home'&&typeof window.NEISPatchCircleHomeRealtime==='function')patched=!!window.NEISPatchCircleHomeRealtime(options);
   const post=state.posts.find(item=>same(item.id,id));
   if(post){
-    document.querySelectorAll('.post[data-post="'+CSS.escape(id)+'"]').forEach(node=>syncHomePostEngagement(node,post));
+    const cards=Array.from(document.querySelectorAll('#view .post[data-post="'+CSS.escape(id)+'"]'));
+    for(const original of cards){
+      const homeFeed=state.view==='home'&&!!original.closest?.('.feed');
+      const circleFeed=state.view==='circle-detail'&&!!original.closest?.('.circle-home-feed');
+      const mediaProtected=neisMediaPlayingOrVisible(original);
+      let node=original;
+      if(force&&!homeFeed&&!circleFeed&&!mediaProtected){
+        const replacement=post.circle_id?renderCirclePostNode(post):renderHomePostNode(post);
+        if(replacement){node.replaceWith(replacement);node=replacement}
+      }else if(force&&mediaProtected){
+        // Keep the exact media node/iframe alive while applying fresh text and metadata.
+        syncPostTextContent(node,post);
+      }
+      syncHomePostEngagement(node,post);
+    }
   }
   return patched;
 }

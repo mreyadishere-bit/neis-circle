@@ -122,6 +122,16 @@
   let lastView=currentView(),lastHash=window.location?.hash||'';
   function stableRender(){
     const beforeView=currentView(),beforeHash=window.location?.hash||'';
+    // Admin refreshes are the only background repaints that need to preserve
+    // open panels, filters, drafts, and nested table scroll. Avoid walking the
+    // full Home/feed DOM on every same-route realtime update.
+    if(beforeView!=='admin'){
+      try{return originalRender.apply(this,arguments)}
+      finally{
+        lastView=currentView();
+        lastHash=window.location?.hash||'';
+      }
+    }
     const snapshot=beforeView===lastView&&beforeHash===lastHash?capture():null;
     let result;
     try{result=originalRender.apply(this,arguments);return result}
