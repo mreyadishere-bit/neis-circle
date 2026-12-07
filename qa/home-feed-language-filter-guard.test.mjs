@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const social=fs.readFileSync('scripts/05-social.js','utf8');
 const css=fs.readFileSync('styles/app.css','utf8');
+const html=fs.readFileSync('index.html','utf8');
 
 const chromeStart=social.indexOf('function syncHomeChromePreservingFeed(){');
 const renderStart=social.indexOf('\nrender=function(){\n  const currentRoute=location.hash;',chromeStart);
@@ -49,4 +50,5 @@ state.filter='Resources';
 assert.deepEqual([...ctx.homePosts().map(post=>post.id)],['new-resource'],'Resources shows only resource posts');
 assert.match(social,/t\('Learn together\. Build what matters\.',\s*'نتعلم معًا ونبني ما يستحق\.'/,'Home hero has deterministic Arabic copy');
 assert.match(social,/\['Questions',t\('Questions','أسئلة'\)\]/,'Home filters have deterministic Arabic labels');
+assert.match(html,/styles\/app\.css\?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1/,'Home CSS has a fresh cache key');
 console.log('HOME_FILTER_LANGUAGE_MEDIA_GUARD=PASS');
