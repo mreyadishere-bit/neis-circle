@@ -13,7 +13,7 @@ assert.match(chrome,/preservedFeed/,'captures the original feed node');
 assert.match(chrome,/preservedFeed\.isConnected/,'requires the original feed to remain connected');
 assert.match(chrome,/replaceTopLevel/,'refreshes Home-level interface sections');
 assert.match(chrome,/replaceMainChild\('\.tabs'\)/,'refreshes filter labels and active tab markup');
-assert.doesNotMatch(chrome,/innerHTML\s*=\s*home\(\)/,'does not replace the full Home root');
+assert.doesNotMatch(chrome,/(?:view|currentDashboard)\.innerHTML\s*=/,'does not replace the full Home root or dashboard');
 
 const wrapperStart=social.indexOf('render=function(){\n  const currentRoute=location.hash;',chromeStart);
 const wrapperEnd=social.indexOf('\n};',wrapperStart);
