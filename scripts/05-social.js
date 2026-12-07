@@ -490,6 +490,29 @@ function syncPostTextContent(node,post){
     });
     tagRow.replaceChildren(...chips);
   }
+
+  // Refresh language-dependent controls without replacing a protected player node.
+  const actionLabels={
+    like:t('Helpful','مفيد'),
+    comments:t('Replies','الردود'),
+    share:t('Share','مشاركة'),
+    save:state.saved.some(id=>same(id,post.id))?t('Saved','محفوظ'):t('Save','حفظ')
+  };
+  Object.entries(actionLabels).forEach(([action,label])=>{
+    const button=node.querySelector('[data-action="'+action+'"] span');
+    if(button)button.textContent=label;
+  });
+  const readMore=node.querySelector('.post-read-more');
+  if(readMore){
+    const expanded=readMore.getAttribute('aria-expanded')==='true';
+    readMore.textContent=expanded?t('Show less','عرض أقل'):t('Read more','اقرأ المزيد');
+  }
+  const edit=node.querySelector('[data-edit-post]');
+  if(edit)edit.setAttribute('aria-label',t('Edit post','تعديل المنشور'));
+  const remove=node.querySelector('[data-delete-post]');
+  if(remove)remove.setAttribute('aria-label',t('Delete post','حذف المنشور'));
+  const report=node.querySelector('[data-report-target="post"]');
+  if(report)report.setAttribute('aria-label',t('Report post','الإبلاغ عن المنشور'));
 }
 function patchVisiblePostState(postId,{force=false}={}){
   const id=String(postId||'');if(!id)return false;
@@ -1892,6 +1915,7 @@ function patchHomeRealtime(options={}){
         changed=true;
       }
     }else if(node){
+      if(forceIds.has(id)&&neisMediaPlayingOrVisible(node))syncPostTextContent(node,post);
       syncHomePostEngagement(node,post,engagement);
     }
 
@@ -4746,6 +4770,7 @@ opportunities=function(){return `${pageTitle(t('Opportunities','الفرص'),t('
 
 const baseRender=render;
 let lastMediaRenderRoute=null;
+let lastMediaRenderLang=null;
 function bindEssentialArticleControls(root=document){
   root.querySelectorAll('[data-article-language-filter]').forEach(button=>{
     button.onclick=()=>{
@@ -4828,6 +4853,7 @@ render=function(){
   // A same-route state refresh must not reset a playing/visible embedded
   // player. Explicit navigation changes route and still renders normally.
   if(lastMediaRenderRoute===currentRoute&&neisVisibleEmbeddedPlayer()){
+    const languageChanged=lastMediaRenderLang!==state.lang;
     if(state.view==='home'){
       const chromeUpdated=syncHomeChromePreservingFeed();
       if(chromeUpdated){
@@ -4839,12 +4865,15 @@ render=function(){
         const side=document.querySelector('#view .dashboard .side-column');
         try{if(side&&typeof bindV6==='function')bindV6(side)}catch(error){console.error('[NEIS Home sidebar binding]',error)}
       }
-      patchHomeRealtime();
+      const forcePostIds=languageChanged?homePostsForRealtimePatch().map(post=>String(post.id)):[];
+      patchHomeRealtime({forcePostIds});
     }else if(state.view==='circle-detail'&&state.circleTab==='home')patchCircleHomeRealtime();
+    lastMediaRenderLang=state.lang;
     updateBadges();
     return;
   }
   lastMediaRenderRoute=currentRoute;
+  lastMediaRenderLang=state.lang;
   if(!authUser||state.onboardingComplete!==true){baseRender();return}
   const custom={connections:connectionsView,search:searchView,notifications:notificationsView,'profile-detail':profileView,'circle-detail':circleView};
   if(typeof window.gallery==='function')custom.gallery=window.gallery;
