@@ -50,7 +50,9 @@ const videoMarkup=src.slice(videoMarkupStart,videoMarkupEnd);
 assert.match(videoMarkup,/parsed\.embedUrl/,'The original iframe URL must be used directly.');
 assert.match(videoMarkup,/loading="lazy"/,'Videos must use native browser lazy loading.');
 assert.doesNotMatch(videoMarkup,/post-youtube-lazy|data-neis-youtube-load|mqdefault\.jpg/,'The custom poster loader must not replace the original iframe player.');
-assert.match(videoRuntime,/version:'176\.2'/,'The parser runtime must be cache-versioned.');
+assert.match(videoRuntime,/version:'176\.3'/,'The parser runtime must be cache-versioned.');
+assert.match(videoRuntime,/www\.youtube\.com\/embed\//,'The standard YouTube player endpoint must be used.');
+assert.doesNotMatch(videoRuntime,/youtube-nocookie\.com\/embed\//,'The old privacy-host endpoint must not remain in the active parser.');
 assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
   'The focused OVH release must stage the guarded runtime-core asset');
 assert.match(deployHelper,/shutil\.copy2\(staged_runtime_core, temporary \/ RUNTIME_CORE_PATH\)/,
@@ -63,7 +65,7 @@ assert.match(deployWorkflow,/scripts\/runtime-core-v166\.js/,
   'The focused release must stage and verify the fallback runtime');
 assert.match(indexHtml,/scripts\/05-social\.js\?v=20261207-native-lazy-youtube-iframe-v1/,
   'The social feed runtime must use a fresh cache key');
-assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.2-native-lazy-youtube-iframe-v1/,
+assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.3-standard-youtube-embed-v1/,
   'The player activation runtime must use a fresh cache key');
 assert.match(indexHtml,/scripts\/runtime-core-v166\.js\?v=166\.2-youtube-fallback-preserve/,
   'The fallback guard runtime must use a fresh cache key');
@@ -155,7 +157,7 @@ function createPatchContext(view,feedSelector,node){
 {
   const iframe={
     tagName:'IFRAME',
-    src:'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1',
+    src:'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0',
     getAttribute(name){return name==='src'?this.src:null},
     getBoundingClientRect(){return {top:1400,bottom:1800,left:30,right:750,width:720,height:400}}
   };
@@ -167,7 +169,7 @@ function createPatchContext(view,feedSelector,node){
   assert.equal(context.patchHomeRealtime(),true);
   assert.equal(card.isConnected,true,'Home refresh must retain the post if its row is temporarily absent');
   assert.equal(card.querySelectorAll()[0],iframe,'Home refresh must preserve the exact iframe node');
-  assert.equal(iframe.src,'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1','Home refresh must not change the iframe URL');
+  assert.equal(iframe.src,'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0','Home refresh must not change the iframe URL');
   assert.equal(patchDom.writes,0,'Home refresh must not replace the feed with its empty state');
 }
 // Ordinary stale cards without an initialized player remain removable.
@@ -184,7 +186,7 @@ function createPatchContext(view,feedSelector,node){
 {
   const iframe={
     tagName:'IFRAME',
-    src:'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1',
+    src:'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0',
     getAttribute(name){return name==='src'?this.src:null}
   };
   const {context,patchDom}=createPatchContext('circle-detail','#view .circle-home-feed',null);
@@ -199,7 +201,7 @@ function createPatchContext(view,feedSelector,node){
 
 // Same-route render protection remains active off-screen, while real navigation
 // still performs the normal page render.
-const iframe={tagName:'IFRAME',src:'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+const iframe={tagName:'IFRAME',src:'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0',
   getAttribute(name){return name==='src'?this.src:null}};
 const player={isConnected:true,querySelectorAll(){return [iframe]}};
 let mediaMounted=true,baseRenders=0,partialUpdates=0,badgeUpdates=0;
