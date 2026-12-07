@@ -52,4 +52,61 @@ UNION ALL SELECT 'PUSH_RPC_'||proname||'=EXISTS' FROM pg_proc p JOIN pg_namespac
 ORDER BY 1;" </dev/null
 command -v crontab >/dev/null 2>&1 && echo 'SYSTEM_CRONTAB_AVAILABLE=YES' || echo 'SYSTEM_CRONTAB_AVAILABLE=NO'
 echo "HOST_WEBPUSH_RETRY_CRON_INSTALLED=$( (crontab -l 2>/dev/null || true) | grep -Fc '# NEIS_WEBPUSH_RETRY_V1' || true)"
+
+echo "=== Filesystem growth attribution (read-only) ==="
+echo "=== Root filesystem top-level directories (bytes) ==="
+sudo -n du -x -B1 -d1 / 2>/dev/null | sort -nr | head -18 || true
+for root in /home/ubuntu /var/lib/docker /var/log /tmp; do
+  if sudo -n test -d "$root"; then
+    echo "=== Directory breakdown: $root (bytes, depth <= 2) ==="
+    sudo -n du -x -B1 -d2 "$root" 2>/dev/null | sort -nr | head -22 || true
+  fi
+done
+for root in /home/ubuntu/neis-frontend/releases /home/ubuntu/neis-backups; do
+  if sudo -n test -d "$root"; then
+    echo "=== Immutable releases / backups: $root (bytes) ==="
+    sudo -n du -x -B1 -d1 "$root" 2>/dev/null | sort -nr | head -30 || true
+  fi
+done
+echo "=== Largest container JSON log files (bytes) ==="
+{
+  ids=$(sudo -n /usr/bin/docker ps -aq 2>/dev/null || true)
+  if test -n "$ids"; then
+    sudo -n /usr/bin/docker inspect --format '{{.Name}}|{{.HostConfig.LogConfig.Type}}|{{.LogPath}}' $ids 2>/dev/null |
+    while IFS='|' read -r name driver logfile; do
+      test -n "$logfile" || continue
+      size=$(sudo -n stat -c '%s' "$logfile" 2>/dev/null || echo 0)
+      printf '%s|%s|%s|%s\n' "$size" "$name" "$driver" "$logfile"
+    done | sort -nr | head -18
+  fi
+}
+echo "=== Docker detailed usage (bounded) ==="
+sudo -n /usr/bin/docker system df -v 2>/dev/null | head -75 || true
+echo "=== systemd journal size ==="
+sudo -n journalctl --disk-usage 2>/dev/null || true
+echo "=== Deleted-but-open files (can hide used disk) ==="
+if command -v lsof >/dev/null 2>&1; then
+  sudo -n lsof -nP +L1 2>/dev/null | head -24 || true
+else
+  echo "LSOF_NOT_INSTALLED"
+fi
+echo "=== Largest individual files in likely write locations (bytes; no file contents) ==="
+for root in /home/ubuntu/neis-frontend /home/ubuntu/neis-backups /var/log /var/lib/docker/containers /tmp; do
+  if sudo -n test -d "$root"; then
+    echo "FILES_UNDER=$root"
+    sudo -n find "$root" -xdev -type f -printf '%s\t%p\n' 2>/dev/null | sort -nr | head -12 || true
+  fi
+done
+echo "=== PostgreSQL largest relations and monitoring sample volume ==="
+"\${DC[@]}" exec -T db psql -X -U postgres -d postgres -AtF '|' -c "
+SELECT schemaname||'.'||relname,pg_total_relation_size(relid),pg_size_pretty(pg_total_relation_size(relid)),n_live_tup
+FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 20;
+SELECT 'USAGE_SAMPLE_ROWS|'||count(*) FROM public.neis_private_server_usage_samples;
+SELECT 'USAGE_SAMPLE_BYTES|'||pg_total_relation_size('public.neis_private_server_usage_samples');
+SELECT 'USAGE_SAMPLE_1H|'||count(*) FROM public.neis_private_server_usage_samples WHERE collected_at>=now()-interval '1 hour';
+SELECT 'USAGE_SAMPLE_24H|'||count(*) FROM public.neis_private_server_usage_samples WHERE collected_at>=now()-interval '24 hours';
+" </dev/null 2>&1 | head -35 || true
+echo "=== Usage sampler recent execution cadence ==="
+sudo -n journalctl -u neis-server-usage-sample.service --since '24 hours ago' --no-pager 2>/dev/null | tail -30 || true
+
 echo 'PRIVATE_VALUES_LOGGED=NO'
