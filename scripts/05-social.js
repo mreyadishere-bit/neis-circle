@@ -1817,8 +1817,13 @@ function patchHomeRealtime(options={}){
   });
 
   let changed=false;
+  // Keep a loaded player post mounted when a refresh temporarily omits its
+  // row (or the active filter no longer includes it). Removing the card also
+  // destroys the cross-origin iframe and restarts the video from the beginning.
   for(const [id,node] of existing){
-    if(!wanted.has(id)){node.remove();existing.delete(id);changed=true}
+    if(!wanted.has(id)&&!neisMediaPlayingOrVisible(node)){
+      node.remove();existing.delete(id);changed=true;
+    }
   }
 
   posts.forEach((post,index)=>{
@@ -1854,7 +1859,8 @@ function patchHomeRealtime(options={}){
   });
 
   if(!posts.length){
-    if(!feed.querySelector('.empty')){
+    const retainedMedia=Array.from(existing.values()).some(neisMediaPlayingOrVisible);
+    if(!feed.querySelector('.empty')&&!retainedMedia){
       feed.innerHTML=emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Create the first meaningful post.','أنشئ أول منشور مفيد.'));
       changed=true;
     }
@@ -1904,8 +1910,13 @@ function patchCircleHomeRealtime(options={}){
   });
 
   let changed=false;
+  // Keep a loaded player post mounted when a refresh temporarily omits its
+  // row (or the active filter no longer includes it). Removing the card also
+  // destroys the cross-origin iframe and restarts the video from the beginning.
   for(const [id,node] of existing){
-    if(!wanted.has(id)){node.remove();existing.delete(id);changed=true}
+    if(!wanted.has(id)&&!neisMediaPlayingOrVisible(node)){
+      node.remove();existing.delete(id);changed=true;
+    }
   }
 
   posts.forEach((post,index)=>{
@@ -1941,7 +1952,8 @@ function patchCircleHomeRealtime(options={}){
   });
 
   if(!posts.length){
-    if(!feed.querySelector('.empty')){
+    const retainedMedia=Array.from(existing.values()).some(neisMediaPlayingOrVisible);
+    if(!feed.querySelector('.empty')&&!retainedMedia){
       feed.innerHTML=emptyState(t('No Circle posts yet','لا توجد منشورات بعد'),state.circleQuery?t('No posts match your search.','لا توجد منشورات مطابقة للبحث.'):t('Start the first discussion.','ابدأ أول نقاش.'));
       changed=true;
     }

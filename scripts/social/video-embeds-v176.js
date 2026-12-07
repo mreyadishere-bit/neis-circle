@@ -84,6 +84,7 @@
   function onPlayerIntent(event){
     if(delegatedTarget(event))preparePlayerConnections();
   }
+  // NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1
   function onPlayerClick(event){
     const button=delegatedTarget(event);
     if(!button)return;
@@ -93,18 +94,28 @@
     if(!source||!frame)return;
     event.preventDefault();
     event.stopPropagation();
-    const iframe=document.createElement('iframe');
-    iframe.src=source;
-    iframe.title=button.dataset.youtubeTitle||'Embedded YouTube video';
-    iframe.loading='eager';
-    iframe.referrerPolicy='strict-origin-when-cross-origin';
-    iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.allowFullscreen=true;
-    iframe.setAttribute('allowfullscreen','');
-    iframe.setAttribute('fetchpriority','high');
-    preparePlayerConnections();
-    frame.replaceChildren(iframe);
-    frame.classList.add('is-playing');
+    // Delegated click events can arrive twice (for example from rapid
+    // pointer activation). Never replace an iframe that has already mounted.
+    if(frame.dataset.neisYoutubePlayerState==='mounted'||frame.querySelector('iframe'))return;
+    frame.dataset.neisYoutubePlayerState='mounting';
+    try{
+      const iframe=document.createElement('iframe');
+      iframe.src=source;
+      iframe.title=button.dataset.youtubeTitle||'Embedded YouTube video';
+      iframe.loading='eager';
+      iframe.referrerPolicy='strict-origin-when-cross-origin';
+      iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen=true;
+      iframe.setAttribute('allowfullscreen','');
+      iframe.setAttribute('fetchpriority','high');
+      preparePlayerConnections();
+      frame.replaceChildren(iframe);
+      frame.dataset.neisYoutubePlayerState='mounted';
+      frame.classList.add('is-playing');
+    }catch(error){
+      delete frame.dataset.neisYoutubePlayerState;
+      throw error;
+    }
   }
   if(typeof document!=='undefined'&&document.addEventListener){
     document.addEventListener('pointerover',onPlayerIntent,{passive:true});

@@ -92,6 +92,19 @@
   function renderHomeFallback(error){
     console.error('[NEIS] Home render fallback activated',error);
     window.__neisLastRenderError=String(error?.stack||error?.message||error||'unknown');
+    // NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1
+    // The error fallback normally replaces the entire #view tree. That is a
+    // last-resort recovery path, but it must not unload an active cross-origin
+    // player after the regular render guard has deliberately preserved it.
+    if(state?.view==='home'&&window.NEISMediaPlaybackGuard?.isActive?.()){
+      try{window.NEISPatchHomeRealtime?.()}catch(patchError){
+        console.warn('[NEIS] Home fallback media-preserving patch failed',patchError);
+      }
+      window.__neisHomeFallbackDeferred=true;
+      console.warn('[NEIS] Home fallback deferred to preserve a mounted embedded player.');
+      return;
+    }
+    window.__neisHomeFallbackDeferred=false;
     const view=document.querySelector('#view');
     if(!view)return;
     const tr=(en,ar)=>typeof t==='function'?t(en,ar):(state.lang==='ar'?ar:en);
