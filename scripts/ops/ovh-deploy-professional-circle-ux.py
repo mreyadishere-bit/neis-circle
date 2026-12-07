@@ -27,7 +27,7 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-desktop-proximity-load-v1" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-youtube-near-viewport-load-v2" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-youtube-near-viewport-load-v2&home-filters-ar-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
