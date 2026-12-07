@@ -5,6 +5,9 @@ import vm from 'node:vm';
 const src=fs.readFileSync('scripts/05-social.js','utf8');
 const videoRuntime=fs.readFileSync('scripts/social/video-embeds-v176.js','utf8');
 const coreRuntime=fs.readFileSync('scripts/runtime-core-v166.js','utf8');
+const deployHelper=fs.readFileSync('scripts/ops/ovh-deploy-professional-circle-ux.py','utf8');
+const deployWorkflow=fs.readFileSync('.github/workflows/ovh-professional-circle-ux.yml','utf8');
+const indexHtml=fs.readFileSync('index.html','utf8');
 const helperStart=src.indexOf('function neisMediaPlayingOrVisible(post){');
 const helperEnd=src.indexOf('function patchHomeRealtime(options={}){',helperStart);
 const homePatchStart=helperEnd;
@@ -42,6 +45,22 @@ assert.match(coreRuntime,/window\.NEISPatchHomeRealtime\?\.\(\)/,
   'The fallback guard should still attempt narrow Home card updates');
 assert.match(videoRuntime,/frame\.dataset\.neisYoutubePlayerState==='mounted'\|\|frame\.querySelector\('iframe'\)/,
   'The YouTube activation handler must never create a second iframe in the same player');
+assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
+  'The focused OVH release must stage the guarded runtime-core asset');
+assert.match(deployHelper,/shutil\.copy2\(staged_runtime_core, temporary \/ RUNTIME_CORE_PATH\)/,
+  'The focused OVH release must include the guarded fallback runtime');
+assert.match(deployHelper,/LIVE_RUNTIME_CORE_HASH_MISMATCH/,
+  'The live runtime-core asset must be verified by SHA-256');
+assert.match(deployWorkflow,/node qa\/video-playback-stability\.test\.mjs/,
+  'The focused release must run the video lifecycle regression');
+assert.match(deployWorkflow,/scripts\/runtime-core-v166\.js/,
+  'The focused release must stage and verify the fallback runtime');
+assert.match(indexHtml,/scripts\/05-social\.js\?v=20261207-youtube-card-retention-v2/,
+  'The social feed runtime must use a fresh cache key');
+assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.2-idempotent-player-activation/,
+  'The player activation runtime must use a fresh cache key');
+assert.match(indexHtml,/scripts\/runtime-core-v166\.js\?v=166\.2-youtube-fallback-preserve/,
+  'The fallback guard runtime must use a fresh cache key');
 
 function createNode(id,feed,iframe){
   const node={
