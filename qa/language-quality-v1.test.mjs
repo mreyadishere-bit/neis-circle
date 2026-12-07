@@ -46,7 +46,7 @@ try{
   // Arabic→English and English→Arabic items at the same time.
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
   await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
-  await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='واجهة عربية: Admin'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
+  await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='الإدارة'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert.equal(await page.locator('section.page-title h1').innerText(),'مجلة الطلاب','Student Journal title uses the static Arabic fallback');
   assert.equal(await page.locator('section.page-title p').innerText(),'أفكار معمّقة وأدلة وتجارب ووجهات نظر يشاركها الطلاب.','Student Journal subtitle uses the static Arabic fallback');
@@ -56,7 +56,7 @@ try{
   assert.equal(await page.locator('.article-filters button').nth(2).innerText(),'الكل','All language filter uses the static Arabic fallback');
   assert.equal(await page.locator('.article-filters button').nth(3).innerText(),'الإنجليزية','English language label uses the static Arabic fallback');
   assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'ابحث في المقالات…','Article search placeholder uses the static Arabic fallback');
-  assert.equal(await page.locator('.badge-admin').innerText(),'واجهة عربية: Admin','admin badges are localized');
+  assert.equal(await page.locator('.badge-admin').innerText(),'الإدارة','admin badges use deterministic Arabic UI labels');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
   assert.equal(await page.locator('.person b').innerText(),'Student Full Name','user full names remain untouched beside localized badges');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name is never translated');
