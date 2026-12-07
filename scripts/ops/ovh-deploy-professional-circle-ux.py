@@ -35,7 +35,7 @@ JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1"
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
 APP_PATH = "styles/app.css"
-APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1">'
+APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1">'
 UI_PATH = "styles/ui-v14.css"
 UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
 STABILITY_PATH = "scripts/background-view-stability-v1.js"
