@@ -2,51 +2,36 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const source=fs.readFileSync(new URL('../scripts/background-view-stability-v1.js',import.meta.url),'utf8');
-let details,input,scroll,elements,modalInput,fullDomScans=0;
+const source=read('scripts/background-view-stability-v1.js');
+let details,homeInput,modalInput,scrollArea,viewElements=[],modalElements=[],allSelectorCalls=0;
 const document={activeElement:null};
-function makeDetails(open){return {id:'adminReports',tagName:'DETAILS',open,getAttribute(){return ''},querySelector(selector){return selector==='summary'?{textContent:'Reports'}:null}}}
-function makeInput(id,value){return {id,tagName:'INPUT',type:'text',value,selectionStart:1,selectionEnd:2,scrollTop:0,scrollLeft:0,isConnected:true,getAttribute(){return ''},setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end},focus(){document.activeElement=this}}}
-function makeScroll(top){return {id:'adminScroll',tagName:'DIV',className:'scroll-region',scrollTop:top,scrollLeft:0,getAttribute(){return ''}}}
-function replaceDom({open=false,value='',scrollTop=0,modalValue='modal draft'}={}){
-  details=makeDetails(open);input=makeInput('adminSearch',value);scroll=makeScroll(scrollTop);
-  modalInput=makeInput('modalSearch',modalValue);elements=[details,input,scroll];document.activeElement=null;
-}
-replaceDom({open:true,value:'draft stays',scrollTop:140,modalValue:'modal draft'});
-const root={id:'view',querySelectorAll(selector){if(selector==='details')return elements.filter(item=>item.tagName==='DETAILS');if(selector==='input,textarea,select,[contenteditable="true"]')return elements.filter(item=>item.tagName==='INPUT');if(selector==='*'){fullDomScans++;return elements.filter(item=>item.tagName==='DIV')}return []},contains(element){return elements.includes(element)}};
-const modal={id:'modalRoot',querySelectorAll(selector){return selector==='input,textarea,select,[contenteditable="true"]'?[modalInput]:[]},contains(element){return element===modalInput}};
-document.getElementById=id=>id==='view'?root:id==='modalRoot'?modal:null;
-document.activeElement=input;
-const location={hash:'#/admin'},state={view:'admin'};
-let windowScroll=[0,320];
-const window={state,location,document,get scrollX(){return windowScroll[0]},get scrollY(){return windowScroll[1]},scrollTo(x,y){windowScroll=[x,y]},requestAnimationFrame(callback){callback()},render(){replaceDom({open:false,value:'',scrollTop:0,modalValue:''});windowScroll=[0,0]}};
+function makeDetails(open){return {id:'',tagName:'DETAILS',open,getAttribute(){return ''}}}
+function makeInput(id,value){return {id,tagName:'INPUT',type:'text',value,selectionStart:1,selectionEnd:2,getAttribute(){return ''},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b},focus(){document.activeElement=this}}}
+function makeScroll(top){return {id:'',tagName:'DIV',scrollTop:top,scrollLeft:0,getAttribute(n){return n==='data-scroll-container'?'true':''}}}
+function replace({open=false,value='',modal='modal draft',scroll=0}={}){details=makeDetails(open);homeInput=makeInput('homeSearch',value);modalInput=makeInput('modalSearch',modal);scrollArea=makeScroll(scroll);viewElements=[details,homeInput,scrollArea];modalElements=[modalInput];document.activeElement=homeInput}
+replace({open:true,value:'unfinished search',modal:'modal draft',scroll:160});
+function query(elements,selector){if(selector==='*')allSelectorCalls++;if(selector==='details')return elements.filter(x=>x.tagName==='DETAILS');if(selector==='input,textarea,select,[contenteditable="true"]')return elements.filter(x=>x.tagName==='INPUT');if(selector==='[data-neis-preserve-scroll],[data-scroll-container],.neis-scroll-area')return elements.filter(x=>x.getAttribute('data-scroll-container'));return []}
+const view={id:'view',querySelectorAll:s=>query(viewElements,s),contains:x=>viewElements.includes(x)};
+const modal={id:'modalRoot',querySelectorAll:s=>query(modalElements,s),contains:x=>modalElements.includes(x)};
+document.getElementById=id=>id==='view'?view:id==='modalRoot'?modal:null;
+const state={view:'home'},location={hash:'#/home'};let pageScroll=[0,280];
+const window={state,location,scrollX:0,get scrollY(){return pageScroll[1]},scrollTo(x,y){pageScroll=[x,y]},requestAnimationFrame(fn){fn()},render(){replace({open:false,value:'',modal:'',scroll:0});pageScroll=[0,0]}};
 vm.runInNewContext(source,{window,document,state,console,setTimeout});
 window.render();
-const adminFullDomScans=fullDomScans;
-assert.ok(adminFullDomScans>0,'Admin background refresh retains the existing targeted state snapshot');
-assert.equal(details.open,true,'same-route repaint preserves the open Admin disclosure');
-assert.equal(input.value,'draft stays','same-route repaint preserves form drafts');
-assert.equal(input.selectionStart,1,'same-route repaint restores the text cursor');
-assert.equal(document.activeElement,input,'same-route repaint restores focus to the matching control');
-assert.equal(scroll.scrollTop,140,'same-route repaint preserves inner scroll position');
-assert.equal(modalInput.value,'modal draft','same-route repaint preserves modal form values');
-assert.deepEqual(windowScroll,[0,320],'same-route repaint preserves page scroll');
-location.hash='#/home';state.view='home';window.render();
-assert.equal(details.open,false,'explicit navigation does not restore the previous disclosure');
-assert.equal(input.value,'','explicit navigation does not restore the previous draft');
-assert.equal(modalInput.value,'','explicit navigation does not restore a previous modal draft');
-const scansAfterHomeNavigation=fullDomScans;
-window.render();
-assert.equal(fullDomScans,scansAfterHomeNavigation,'Home same-route updates must not scan the full page DOM');
-const focusedDeploy=read('scripts/ops/ovh-deploy-professional-circle-ux.py');
-const focusedWorkflow=read('.github/workflows/ovh-professional-circle-ux.yml');
-assert.ok(focusedDeploy.includes('STABILITY_PATH = "scripts/background-view-stability-v1.js"'));
-assert.ok(focusedDeploy.includes('shutil.copy2(staged_stability, temporary / STABILITY_PATH)'));
-assert.ok(focusedDeploy.includes('STABILITY_TAG'));
-assert.ok(focusedDeploy.includes('1.1-admin-only-state-preservation'));
-const stabilitySource=read('scripts/background-view-stability-v1.js');
-assert.ok(stabilitySource.includes("if(beforeView!=='admin')"),'full view snapshots must be scoped to Admin');
-assert.ok(stabilitySource.includes("if(beforeView!=='admin')"),'the Admin-only guard must be present in the deployed source');
-assert.ok(focusedWorkflow.includes('scripts/background-view-stability-v1.js'));
-assert.ok(focusedWorkflow.includes('node qa/background-view-stability.test.mjs'));
-console.log('Background view stability regression tests passed.');
+assert.equal(details.open,true,'same-route Home repaint preserves disclosure state');
+assert.equal(homeInput.value,'unfinished search','same-route Home repaint preserves form drafts');
+assert.equal(homeInput.selectionStart,1,'same-route Home repaint restores the cursor');
+assert.equal(document.activeElement,homeInput,'same-route Home repaint restores focus');
+assert.equal(modalInput.value,'modal draft','same-route repaint preserves modal drafts');
+assert.equal(scrollArea.scrollTop,160,'same-route repaint preserves explicitly marked scroll containers');
+assert.deepEqual(pageScroll,[0,280],'same-route repaint preserves page scroll');
+assert.equal(allSelectorCalls,0,'guard must not scan every DOM element');
+location.hash='#/circles';state.view='circles';window.render();
+assert.equal(details.open,false,'navigation must not restore previous route state');
+assert.equal(homeInput.value,'','navigation must not restore previous route drafts');
+assert.equal(window.__neisBackgroundViewStabilityV1,true,'guard remains installed');
+const script=read('scripts/background-view-stability-v1.js');
+assert.ok(script.includes('version:'1.2''));
+assert.ok(!script.includes("querySelectorAll('*')"));
+for(const path of ['scripts/ops/ovh-deploy-professional-circle-ux.py','.github/workflows/ovh-professional-circle-ux.yml','scripts/ops/ovh-deploy-public-pages-i18n-20261204.py','.github/workflows/ovh-public-pages-i18n-20261204.yml','index.html'])assert.ok(read(path).includes('1.2-sitewide-lightweight-state-preservation'),path+' must reference the new cache key');
+console.log('Sitewide lightweight view-stability tests passed.');
