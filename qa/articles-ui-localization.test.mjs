@@ -14,7 +14,12 @@ function section(source,startMarker,endMarker,label){
 }
 const uiText=base.match(/^const uiText=.*;$/m)?.[0];
 assert.ok(uiText,'The Articles renderer uses the shared page-language helper.');
+const postCard=section(base,'postCard=function(p){','\n\nfunction articleCard(', 'postCard');
 const card=section(base,'function articleCard(a){','\nfunction galleryCard(', 'articleCard');
+const galleryCard=section(base,'function galleryCard(g){','\n\nhome=function(){','galleryCard');
+const home=section(base,'home=function(){','\n\ndiscover=function(){','Home renderer');
+const discover=section(base,'discover=function(){','\n\ngallery=function(){','Discover renderer');
+const gallery=section(base,'gallery=function(){','\narticles=function(){','Gallery renderer');
 const articles=section(base,'articles=function(){','\n\nadmin=function(', 'Articles page renderer');
 
 const article={
@@ -27,10 +32,13 @@ const article={
 };
 const state={
   lang:'ar',articleLanguage:'ar',articleFilter:'All',articleLanguageFilter:'All',
-  articleAuthor:'',articleSearch:'',query:'',articles:[article],isAdmin:false
+  articleAuthor:'',articleSearch:'',query:'',articles:[article],isAdmin:false,
+  profile:{name:'Eyad Ahmed',grade:'Grade 11',branch:'El-Sadat'},posts:[],members:[],gallery:[],liked:[],saved:[],following:[],filter:'For you',galleryFilter:'All'
 };
 const context={
   state,window:{},authUser:{email:'mreyadishere@gmail.com',id:'student-1'},
+  L:{ar:{hero:'مكان يجمع الطلاب',sub:'شارك وتعلّم',compose:'اكتب منشورًا',forYou:'لك',latest:'الأحدث',questions:'الأسئلة',resources:'المصادر',people:'طلاب قد يهمك متابعتهم'},en:{hero:'A place for students',sub:'Share and learn',compose:'Write a post',forYou:'For you',latest:'Latest',questions:'Questions',resources:'Resources',people:'People you may know'}},
+  seed:{people:[]},NEIS_GALLERY_SEED:[],setupBanner:()=>'',icon:name=>'<i>'+name+'</i>',
   pageTitle:function(title,subtitle,action){
     return '<header class="page-title"><h1>'+title+'</h1><p>'+subtitle+'</p>'+(action||'')+'</header>';
   },
@@ -38,6 +46,9 @@ const context={
   isMine:item=>item.author_id==='student-1',
   authorName:person=>person?.full_name||'NEIS Student',
   authorMeta:person=>[person?.grade,person?.branch].filter(Boolean).join(' · ')||'NEIS Circle',
+  displayGrade:value=>context.window.NEISI18N.formatGrade(value,state.lang),
+  displayBranch:value=>context.window.NEISI18N.formatBranch(value,state.lang),
+  displayIdentityMeta:value=>context.window.NEISI18N.formatIdentityMeta(value,state.lang),
   initials:name=>String(name||'').split(/\s+/).map(x=>x[0]).join('').slice(0,2),
   avatar:person=>'<span class="avatar">'+(person.initials||'')+'</span>',
   formatDate:()=> '٦ أكتوبر ٢٠٢٦',
@@ -49,7 +60,45 @@ const context={
 };
 vm.createContext(context);
 vm.runInContext(formatter,context);
-vm.runInContext(uiText+'\n'+card+'\n'+articles+'\nthis.__articleCard=articleCard;this.__articles=articles;',context);
+vm.runInContext(uiText+'\n'+postCard+'\n'+card+'\n'+galleryCard+'\n'+home+'\n'+discover+'\n'+gallery+'\n'+articles+'\nthis.__postCard=postCard;this.__articleCard=articleCard;this.__galleryCard=galleryCard;this.__home=home;this.__discover=discover;this.__gallery=gallery;this.__articles=articles;',context);
+
+const homeHtml=context.__home();
+assert.match(homeHtml,/استكشف المعرض/,'Home hero gallery action is Arabic');
+assert.match(homeHtml,/اقرأ المقالات/,'Home hero articles action is Arabic');
+assert.match(homeHtml,/الطلاب في المجتمع/,'Home network counter label is Arabic');
+assert.match(homeHtml,/هويتك/,'Home identity label is Arabic');
+assert.match(homeHtml,/تانية ثانوي/,'Home grade display is Arabic');
+assert.match(homeHtml,/السادات/,'Home branch display is Arabic');
+assert.match(homeHtml,/مساحات إبداعية/,'Home creative spaces section is Arabic');
+assert.match(homeHtml,/معرض المجتمع/,'Home gallery link is Arabic');
+assert.match(homeHtml,/مجلة الطلاب/,'Home journal link is Arabic');
+const discoverHtml=context.__discover();
+assert.match(discoverHtml,/اكتشف الطلاب/,'Discover heading is Arabic');
+assert.match(discoverHtml,/ابحث عن الطلاب حسب الصف والفرع والاهتمامات والمهارات/,'Discover subtitle is Arabic');
+const galleryHtml=context.__gallery();
+assert.match(galleryHtml,/معرض المجتمع/,'Gallery heading is Arabic');
+assert.match(galleryHtml,/مشروعات وفعاليات وفنون ولحظات مميزة يشاركها الطلاب/,'Gallery subtitle is Arabic');
+assert.match(galleryHtml,/\+ أضف إلى المعرض/,'Gallery action is Arabic');
+assert.match(galleryHtml,/الكل/,'Gallery All filter is Arabic');
+assert.match(galleryHtml,/مميّز/,'Gallery Featured filter is Arabic');
+assert.match(galleryHtml,/مشاركاتي/,'Gallery Mine filter is Arabic');
+const corePost=context.__postCard({id:'post-1',user:'Student Author',meta:'Grade 11 · El-Sadat',time:'Now',kind:'Discussion',title:'Student-authored post title',body:'Student-authored post body.',tags:['Robotics'],likes:1,comments:0});
+assert.match(corePost,/تانية ثانوي · السادات/,'Home post grade and branch metadata are Arabic');
+assert.match(corePost,/نقاش/,'Home post kind uses the Arabic display label');
+assert.match(corePost,/مفيد/,'Home post Helpful action is Arabic');
+assert.match(corePost,/الردود/,'Home post Replies action is Arabic');
+assert.match(corePost,/حفظ/,'Home post Save action is Arabic');
+assert.match(corePost,/مشاركة/,'Home post Share action is Arabic');
+assert.match(corePost,/Student-authored post title/,'Student post title remains untouched');
+assert.match(corePost,/Student-authored post body/,'Student post body remains untouched');
+state.isAdmin=true;
+const galleryCardHtml=context.__galleryCard({id:'gallery-1',image_url:'/photo.webp',caption_en:'Student-written caption',caption_ar:'',author:{full_name:'Student Author',grade:'Grade 11',branch:'El-Sadat'},tags:[],approved:false,featured:false});
+assert.match(galleryCardHtml,/موافقة/,'Gallery moderation action is Arabic');
+assert.match(galleryCardHtml,/تمييز/,'Gallery feature action is Arabic');
+assert.match(galleryCardHtml,/Student-written caption/,'Student gallery caption is preserved');
+assert.match(galleryCardHtml,/Student Author/,'Student gallery author name is preserved');
+assert.match(galleryCardHtml,/تانية ثانوي · السادات/,'Gallery author grade and branch display are Arabic');
+state.isAdmin=false;
 
 let html=context.__articles();
 assert.match(html,/مجلة الطلاب/,'Student Journal heading is Arabic in Arabic mode');
