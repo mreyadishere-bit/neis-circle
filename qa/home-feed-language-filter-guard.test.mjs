@@ -21,6 +21,9 @@ const wrapperEnd=social.indexOf('\n};',wrapperStart);
 assert.ok(wrapperStart>=0&&wrapperEnd>wrapperStart,'wrapped render exists');
 const wrapper=social.slice(wrapperStart,wrapperEnd);
 assert.match(wrapper,/syncHomeChromePreservingFeed\(\)/,'media guard refreshes Home chrome');
+assert.match(wrapper,/lastMediaRenderLang!==state\.lang/,'detects language changes while media is active');
+assert.match(wrapper,/homePostsForRealtimePatch\(\)\.map\(post=>String\(post\.id\)\)/,'forces post text refresh when language changes');
+assert.match(social,/actionLabels=\{[\s\S]*?like:t\('Helpful','مفيد'\)[\s\S]*?comments:t\('Replies','الردود'\)[\s\S]*?share:t\('Share','مشاركة'/,'preserved cards update action labels to Arabic');
 assert.doesNotMatch(wrapper,/bindDynamic\(\)/,'media guard does not run the broad legacy binder');
 assert.match(wrapper,/button\.onclick=\(\)=>\{state\.filter=button\.dataset\.filter/,'new Home filter buttons are rebound directly');
 assert.match(wrapper,/patchHomeRealtime\(\)/,'media guard still patches the feed');
@@ -31,6 +34,7 @@ assert.ok(patchStart>=0&&patchEnd>patchStart,'Home realtime patch exists');
 const patch=social.slice(patchStart,patchEnd);
 assert.match(patch,/media-preserved-outside-filter/,'loaded media is hidden when excluded by a filter');
 assert.match(patch,/removeAttribute\('inert'\)/,'media cards are restored when they match again');
+assert.match(patch,/syncPostTextContent\(node,post\)/,'loaded media cards refresh labels without replacement');
 assert.match(patch,/aria-pressed/,'active filter state is accessible');
 assert.match(css,/#view \.feed > \.post\.media-preserved-outside-filter/,'excluded players remain mounted off-canvas');
 
