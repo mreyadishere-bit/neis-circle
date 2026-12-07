@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="/home/ubuntu/neis-supabase"
+STAGE="/home/ubuntu/.cache/neis-storage-retention"
 cd "$ROOT"
+test -d "$STAGE" || { echo "STORAGE_RETENTION=FAILED_STAGE_MISSING"; exit 1; }
 test -x /usr/sbin/logrotate || { echo "STORAGE_RETENTION=FAILED_LOGROTATE_MISSING"; exit 1; }
 sudo -n test -d /var/lib/docker/containers || { echo "STORAGE_RETENTION=FAILED_DOCKER_LOG_PATH_MISSING"; exit 1; }
 sudo -n test -d /home/ubuntu/neis-frontend/releases || { echo "STORAGE_RETENTION=FAILED_RELEASE_ROOT_MISSING"; exit 1; }
@@ -11,13 +13,13 @@ caddy_before=$(sudo -n /usr/bin/docker inspect supabase-caddy --format '{{range 
 test -n "$caddy_before" || { echo "STORAGE_RETENTION=FAILED_CADDY_MOUNT_MISSING"; exit 1; }
 
 sudo -n install -d -m 755 /etc/systemd/journald.conf.d
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-docker-logrotate.conf /etc/logrotate.d/neis-docker-json
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-docker-logrotate.service /etc/systemd/system/neis-docker-logrotate.service
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-docker-logrotate.timer /etc/systemd/system/neis-docker-logrotate.timer
-sudo -n install -m 755 /home/ubuntu/neis-supabase/scripts/ops/neis-frontend-release-retention.py /usr/local/sbin/neis-frontend-release-retention.py
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-frontend-release-retention.service /etc/systemd/system/neis-frontend-release-retention.service
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-frontend-release-retention.timer /etc/systemd/system/neis-frontend-release-retention.timer
-sudo -n install -m 644 /home/ubuntu/neis-supabase/scripts/ops/neis-journald-storage.conf /etc/systemd/journald.conf.d/60-neis-storage.conf
+sudo -n install -m 644 $STAGE/neis-docker-logrotate.conf /etc/logrotate.d/neis-docker-json
+sudo -n install -m 644 $STAGE/neis-docker-logrotate.service /etc/systemd/system/neis-docker-logrotate.service
+sudo -n install -m 644 $STAGE/neis-docker-logrotate.timer /etc/systemd/system/neis-docker-logrotate.timer
+sudo -n install -m 755 $STAGE/neis-frontend-release-retention.py /usr/local/sbin/neis-frontend-release-retention.py
+sudo -n install -m 644 $STAGE/neis-frontend-release-retention.service /etc/systemd/system/neis-frontend-release-retention.service
+sudo -n install -m 644 $STAGE/neis-frontend-release-retention.timer /etc/systemd/system/neis-frontend-release-retention.timer
+sudo -n install -m 644 $STAGE/neis-journald-storage.conf /etc/systemd/journald.conf.d/60-neis-storage.conf
 
 sudo -n /usr/local/sbin/neis-frontend-release-retention.py --dry-run --keep 60
 sudo -n /usr/sbin/logrotate -d /etc/logrotate.d/neis-docker-json >/dev/null 2>&1
