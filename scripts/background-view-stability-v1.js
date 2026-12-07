@@ -1,147 +1,104 @@
-/* NEIS Circle Background View Stability v1
-   Preserve transient UI state when background data repaints the same route.
+/* NEIS Circle Sitewide View Stability v1.2
+   Preserve transient UI state on same-route background repaints without
+   traversing every DOM node or delaying the feed/video rendering path.
 */
 (function(){
   'use strict';
   if(window.__neisBackgroundViewStabilityV1)return;
   const originalRender=window.render;
-  if(typeof originalRender!=='function'){
-    console.warn('[NEIS view stability] render is not ready; state guard was not installed.');
-    return;
-  }
+  if(typeof originalRender!=='function')return;
   const controlSelector='input,textarea,select,[contenteditable="true"]';
+  const scrollSelector='[data-neis-preserve-scroll],[data-scroll-container],.neis-scroll-area';
   const roots=()=>['view','modalRoot'].map(id=>document.getElementById(id)).filter(Boolean);
-  const currentView=()=>{
-    try{if(typeof state!=='undefined')return state?.view??null}catch(_){}
-    return window.state?.view??null;
-  };
+  const currentView=()=>{try{if(typeof state!=='undefined')return state?.view??null}catch(_){}return window.state?.view??null};
   const clean=value=>String(value||'').replace(/\s+/g,' ').trim();
-  const attribute=(element,name)=>{try{return element?.getAttribute?.(name)||''}catch(_){return ''}};
+  const attr=(element,name)=>{try{return element?.getAttribute?.(name)||''}catch(_){return ''}};
   const rootId=root=>root.id||'view';
-
-  function describe(element,index,kind){
-    if(element.id)return 'id:'+element.id;
-    const attributes=['data-state-key','data-admin-tab','data-admin-section','data-admin-panel','data-tab','data-profile-tab','data-circle-tab','data-st-action','name','aria-label'];
-    const identity=attributes.map(name=>{const value=attribute(element,name);return value?name+'='+value:''}).filter(Boolean).join('|');
-    if(identity)return kind+':'+identity;
-    if(kind==='details'){
-      const summary=element.querySelector?.('summary'),label=clean(summary?.textContent),parent=element.parentElement;
-      const parentIdentity=parent?.id?'#'+parent.id:(attribute(parent,'data-admin-section')||attribute(parent,'data-admin-panel'));
-      return 'details:'+label+'|parent:'+parentIdentity+'|index:'+index;
-    }
-    const tag=String(element.tagName||'element').toLowerCase();
-    const classes=clean(typeof element.className==='string'?element.className:'');
-    return kind+':'+tag+'|'+classes+'|index:'+index;
+  function key(element,index,kind){
+    const id=element.id;
+    if(id)return rootId(element.closest?.('#view,#modalRoot')||{id:'view'})+'|'+kind+'|id:'+id;
+    const attrs=['data-state-key','data-neis-state-key','data-tab','data-admin-tab','data-profile-tab','data-circle-tab','name','aria-label'];
+    const identity=attrs.map(name=>{const value=attr(element,name);return value?name+'='+value:''}).filter(Boolean).join('|');
+    return kind+'|'+(identity||String(element.tagName||'node').toLowerCase()+'|'+clean(typeof element.className==='string'?element.className:'')+'|'+index);
   }
-  function keyed(elements,root,kind){
+  function keyed(elements,kind){
     const seen=new Map();
     return elements.map((element,index)=>{
-      const base=rootId(root)+'|'+describe(element,index,kind),occurrence=seen.get(base)||0;
-      seen.set(base,occurrence+1);return {element,key:base+'|'+occurrence};
+      const base=key(element,index,kind),n=seen.get(base)||0;seen.set(base,n+1);
+      return {element,key:base+'|'+n};
     });
   }
   function captureControl(element){
     const type=String(element.type||'').toLowerCase();
     if(type==='file'||type==='password')return null;
-    const contentEditable=element.isContentEditable===true||attribute(element,'contenteditable')==='true';
-    const saved={type,contentEditable};
-    if(contentEditable)saved.html=element.innerHTML;
+    const editable=element.isContentEditable===true||attr(element,'contenteditable')==='true';
+    const saved={type,editable};
+    if(editable)saved.html=element.innerHTML;
     else if(type==='checkbox'||type==='radio')saved.checked=!!element.checked;
-    else if(element.tagName==='SELECT'&&element.multiple)saved.selectedValues=Array.from(element.options||[]).filter(option=>option.selected).map(option=>String(option.value));
+    else if(element.tagName==='SELECT'&&element.multiple)saved.selected=Array.from(element.options||[]).filter(o=>o.selected).map(o=>String(o.value));
     else if('value' in element)saved.value=element.value;
-    if(Number.isInteger(element.selectionStart))saved.selectionStart=element.selectionStart;
-    if(Number.isInteger(element.selectionEnd))saved.selectionEnd=element.selectionEnd;
-    if(Number.isFinite(element.scrollTop))saved.scrollTop=element.scrollTop;
-    if(Number.isFinite(element.scrollLeft))saved.scrollLeft=element.scrollLeft;
+    if(Number.isInteger(element.selectionStart))saved.start=element.selectionStart;
+    if(Number.isInteger(element.selectionEnd))saved.end=element.selectionEnd;
     return saved;
   }
-  function applyControl(element,saved){
+  function restoreControl(element,saved){
     if(!element||!saved)return;
     try{
-      if(saved.contentEditable)element.innerHTML=saved.html;
+      if(saved.editable)element.innerHTML=saved.html;
       else if(saved.type==='checkbox'||saved.type==='radio')element.checked=saved.checked;
-      else if(Array.isArray(saved.selectedValues)){
-        const selected=new Set(saved.selectedValues);
-        Array.from(element.options||[]).forEach(option=>{option.selected=selected.has(String(option.value))});
-      }else if('value' in saved)element.value=saved.value;
-      if(Number.isInteger(saved.selectionStart)&&Number.isInteger(saved.selectionEnd)&&typeof element.setSelectionRange==='function')element.setSelectionRange(saved.selectionStart,saved.selectionEnd);
-      if(Number.isFinite(saved.scrollTop))element.scrollTop=saved.scrollTop;
-      if(Number.isFinite(saved.scrollLeft))element.scrollLeft=saved.scrollLeft;
+      else if(Array.isArray(saved.selected)){const values=new Set(saved.selected);Array.from(element.options||[]).forEach(o=>o.selected=values.has(String(o.value)))}
+      else if('value' in saved)element.value=saved.value;
+      if(Number.isInteger(saved.start)&&Number.isInteger(saved.end)&&typeof element.setSelectionRange==='function')element.setSelectionRange(saved.start,saved.end);
     }catch(_){}
   }
   function capture(){
-    const snapshot={view:currentView(),hash:window.location?.hash||'',scrollX:Number(window.scrollX||0),scrollY:Number(window.scrollY||0),roots:[],focused:null};
+    const snapshot={view:currentView(),hash:window.location?.hash||'',x:Number(window.scrollX||0),y:Number(window.scrollY||0),roots:[],focus:null};
     for(const root of roots()){
-      const details=keyed(Array.from(root.querySelectorAll('details')),root,'details').map(({element,key})=>({key,open:!!element.open}));
-      const liveControls=Array.from(root.querySelectorAll(controlSelector));
-      const controls=keyed(liveControls,root,'control').map(({element,key})=>({key,state:captureControl(element)})).filter(item=>item.state);
-      const scrollables=keyed(Array.from(root.querySelectorAll('*')).filter(element=>Number(element.scrollTop||0)!==0||Number(element.scrollLeft||0)!==0),root,'scroll').map(({element,key})=>({key,top:Number(element.scrollTop||0),left:Number(element.scrollLeft||0)}));
+      const details=keyed(Array.from(root.querySelectorAll('details')),'details').map(x=>({key:x.key,open:!!x.element.open}));
+      const controls=keyed(Array.from(root.querySelectorAll(controlSelector)),'control').map(x=>({key:x.key,state:captureControl(x.element)})).filter(x=>x.state);
+      const scroll=keyed(Array.from(root.querySelectorAll(scrollSelector)),'scroll').map(x=>({key:x.key,top:Number(x.element.scrollTop||0),left:Number(x.element.scrollLeft||0)}));
       const active=document.activeElement;
       if(active&&root.contains?.(active)){
-        const activeItem=keyed(liveControls,root,'control').find(item=>item.element===active);
-        if(activeItem)snapshot.focused={root:rootId(root),key:activeItem.key};
+        const item=keyed(Array.from(root.querySelectorAll(controlSelector)),'control').find(x=>x.element===active);
+        if(item)snapshot.focus={root:rootId(root),key:item.key};
       }
-      snapshot.roots.push({id:rootId(root),details,controls,scrollables});
+      snapshot.roots.push({id:rootId(root),details,controls,scroll});
     }
     return snapshot;
   }
-  function savedControl(snapshot,focused){
-    const root=snapshot.roots.find(item=>item.id===focused.root);
-    return root?.controls.find(item=>item.key===focused.key)?.state||null;
-  }
   function restore(snapshot){
-    if(!snapshot)return;
     for(const savedRoot of snapshot.roots){
       const root=document.getElementById(savedRoot.id);if(!root)continue;
-      const detailMap=new Map(keyed(Array.from(root.querySelectorAll('details')),root,'details').map(item=>[item.key,item.element]));
-      for(const item of savedRoot.details){const target=detailMap.get(item.key);if(target)target.open=item.open}
-      const controlMap=new Map(keyed(Array.from(root.querySelectorAll(controlSelector)),root,'control').map(item=>[item.key,item.element]));
-      for(const item of savedRoot.controls)applyControl(controlMap.get(item.key),item.state);
-      const scrollMap=new Map(keyed(Array.from(root.querySelectorAll('*')),root,'scroll').map(item=>[item.key,item.element]));
-      for(const item of savedRoot.scrollables){const target=scrollMap.get(item.key);if(target){target.scrollTop=item.top;target.scrollLeft=item.left}}
+      const details=new Map(keyed(Array.from(root.querySelectorAll('details')),'details').map(x=>[x.key,x.element]));
+      for(const item of savedRoot.details){const target=details.get(item.key);if(target)target.open=item.open}
+      const controls=new Map(keyed(Array.from(root.querySelectorAll(controlSelector)),'control').map(x=>[x.key,x.element]));
+      for(const item of savedRoot.controls)restoreControl(controls.get(item.key),item.state);
+      const scroll=new Map(keyed(Array.from(root.querySelectorAll(scrollSelector)),'scroll').map(x=>[x.key,x.element]));
+      for(const item of savedRoot.scroll){const target=scroll.get(item.key);if(target){target.scrollTop=item.top;target.scrollLeft=item.left}}
     }
-    const schedule=callback=>{
-      if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(callback);
-      else setTimeout(callback,0);
-    };
+    const schedule=typeof window.requestAnimationFrame==='function'?window.requestAnimationFrame.bind(window):callback=>setTimeout(callback,0);
     schedule(()=>{
       if(snapshot.view!==currentView()||snapshot.hash!==(window.location?.hash||''))return;
-      try{window.scrollTo(snapshot.scrollX,snapshot.scrollY)}catch(_){}
-      if(snapshot.focused){
-        const root=document.getElementById(snapshot.focused.root);
-        if(root){
-          const target=keyed(Array.from(root.querySelectorAll(controlSelector)),root,'control').find(item=>item.key===snapshot.focused.key)?.element;
-          if(target){
-            try{target.focus({preventScroll:true})}catch(_){try{target.focus()}catch(__){}}
-            applyControl(target,savedControl(snapshot,snapshot.focused));
-          }
-        }
+      try{window.scrollTo(snapshot.x,snapshot.y)}catch(_){}
+      if(snapshot.focus){
+        const root=document.getElementById(snapshot.focus.root);
+        const target=root&&keyed(Array.from(root.querySelectorAll(controlSelector)),'control').find(x=>x.key===snapshot.focus.key)?.element;
+        if(target){try{target.focus({preventScroll:true})}catch(_){try{target.focus()}catch(__){}}}
       }
     });
   }
   let lastView=currentView(),lastHash=window.location?.hash||'';
-  function stableRender(){
-    const beforeView=currentView(),beforeHash=window.location?.hash||'';
-    // Admin refreshes are the only background repaints that need to preserve
-    // open panels, filters, drafts, and nested table scroll. Avoid walking the
-    // full Home/feed DOM on every same-route realtime update.
-    if(beforeView!=='admin'){
-      try{return originalRender.apply(this,arguments)}
-      finally{
-        lastView=currentView();
-        lastHash=window.location?.hash||'';
-      }
-    }
-    const snapshot=beforeView===lastView&&beforeHash===lastHash?capture():null;
+  window.render=function(){
+    const view=currentView(),hash=window.location?.hash||'';
+    const snapshot=view===lastView&&hash===lastHash?capture():null;
     let result;
     try{result=originalRender.apply(this,arguments);return result}
     finally{
-      const afterView=currentView(),afterHash=window.location?.hash||'';
-      if(snapshot&&beforeView===afterView&&beforeHash===afterHash)restore(snapshot);
-      lastView=afterView;lastHash=afterHash;
+      const nextView=currentView(),nextHash=window.location?.hash||'';
+      if(snapshot&&view===nextView&&hash===nextHash)restore(snapshot);
+      lastView=nextView;lastHash=nextHash;
     }
-  }
-  window.render=stableRender;
+  };
   window.__neisBackgroundViewStabilityV1=true;
-  window.NEISBackgroundViewStability={version:'1.0',snapshot:capture};
+  window.NEISBackgroundViewStability={version:'1.2',snapshot:capture};
 })();
