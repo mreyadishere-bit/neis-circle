@@ -59,76 +59,11 @@
     return null;
   }
 
-  function youtubePlayerUrl(id){
-    const value=clean(id);
-    if(!/^[A-Za-z0-9_-]{11}$/.test(value))return '';
-    return `https://www.youtube-nocookie.com/embed/${value}?autoplay=1&playsinline=1&rel=0`;
-  }
-
-  let connectionsPrepared=false;
-  function preparePlayerConnections(){
-    if(connectionsPrepared||typeof document==='undefined'||!document.head)return;
-    connectionsPrepared=true;
-    for(const host of ['https://www.youtube-nocookie.com','https://www.google.com']){
-      const link=document.createElement('link');
-      link.rel='preconnect';
-      link.href=host;
-      link.crossOrigin='anonymous';
-      link.dataset.neisYoutubePreconnect='true';
-      document.head.appendChild(link);
-    }
-  }
-  function delegatedTarget(event){
-    return event.target?.closest?.('[data-neis-youtube-load]')||null;
-  }
-  function onPlayerIntent(event){
-    if(delegatedTarget(event))preparePlayerConnections();
-  }
-  // NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1
-  function onPlayerClick(event){
-    const button=delegatedTarget(event);
-    if(!button)return;
-    const id=String(button.dataset.neisYoutubeLoad||'');
-    const source=youtubePlayerUrl(id);
-    const frame=button.closest('.post-youtube-lazy');
-    if(!source||!frame)return;
-    event.preventDefault();
-    event.stopPropagation();
-    // Delegated click events can arrive twice (for example from rapid
-    // pointer activation). Never replace an iframe that has already mounted.
-    if(frame.dataset.neisYoutubePlayerState==='mounted'||frame.querySelector('iframe'))return;
-    frame.dataset.neisYoutubePlayerState='mounting';
-    try{
-      const iframe=document.createElement('iframe');
-      iframe.src=source;
-      iframe.title=button.dataset.youtubeTitle||'Embedded YouTube video';
-      iframe.loading='eager';
-      iframe.referrerPolicy='strict-origin-when-cross-origin';
-      iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-      iframe.allowFullscreen=true;
-      iframe.setAttribute('allowfullscreen','');
-      iframe.setAttribute('fetchpriority','high');
-      preparePlayerConnections();
-      frame.replaceChildren(iframe);
-      frame.dataset.neisYoutubePlayerState='mounted';
-      frame.classList.add('is-playing');
-    }catch(error){
-      delete frame.dataset.neisYoutubePlayerState;
-      throw error;
-    }
-  }
-  if(typeof document!=='undefined'&&document.addEventListener){
-    document.addEventListener('pointerover',onPlayerIntent,{passive:true});
-    document.addEventListener('focusin',onPlayerIntent);
-    document.addEventListener('click',onPlayerClick,true);
-  }
-
   window.NEISVideoEmbeds={
-    version:'176.1',
+    version:'176.2',
     parse,
     isValid:value=>!!parse(value),
     youtubeVideoId,
-    youtubePlayerUrl,
     googleDriveFileId
   };
 })();
