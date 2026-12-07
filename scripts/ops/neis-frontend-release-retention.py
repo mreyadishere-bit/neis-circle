@@ -16,7 +16,7 @@ RELEASE_ROOT = Path("/home/ubuntu/neis-frontend/releases")
 COMPOSE_ROOT = Path("/home/ubuntu/neis-supabase")
 LOCK_PATH = Path("/run/lock/neis-frontend-release-retention.lock")
 BUILDING_GRACE_SECONDS = 48 * 60 * 60
-RELEASE_PATH_RE = re.compile(r"/home/ubuntu/neis-frontend/releases/[^\\s'\\\"<>]+")
+RELEASE_PATH_RE = re.compile(r"/home/ubuntu/neis-frontend/releases/[^\s'\"<>]+")
 
 
 def docker_command() -> list[str]:
@@ -45,7 +45,7 @@ def protected_releases(root: Path) -> set[Path]:
                 candidate = Path(source)
                 try:
                     resolved = candidate.resolve(strict=False)
-                    if resolved.parent == root or root in resolved.parents:
+                    if resolved == root or resolved.parent == root or root in resolved.parents:
                         protected.add(resolved)
                 except (OSError, RuntimeError):
                     raise RuntimeError("DOCKER_MOUNT_PATH_RESOLUTION_FAILED")
@@ -61,7 +61,7 @@ def protected_releases(root: Path) -> set[Path]:
                     path = Path(value.rstrip(","))
                     try:
                         resolved = path.resolve(strict=False)
-                        if resolved.parent == root or root in resolved.parents:
+                        if resolved == root or resolved.parent == root or root in resolved.parents:
                             protected.add(resolved)
                     except (OSError, RuntimeError):
                         raise RuntimeError("COMPOSE_REFERENCE_PATH_FAILED")
@@ -86,6 +86,7 @@ def directory_size(path: Path) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--keep", type=int, default=60)
+    parser.add_argument("--dry-run", action="store_true", help="show candidates without deleting; this is the default")
     parser.add_argument("--apply", action="store_true", help="delete only after all safety checks pass")
     args = parser.parse_args()
     if args.keep < 20 or args.keep > 500:
