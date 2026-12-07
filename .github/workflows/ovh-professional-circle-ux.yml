@@ -80,6 +80,11 @@ jobs:
           node qa/video-embeds.test.mjs
           node qa/video-desktop-proximity-loading.test.mjs
           node qa/video-playback-stability.test.mjs
+          npm install --no-audit --no-fund
+          npm run qa:unit
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node qa/language-quality-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
           grep -Fq 'scripts/02-content-admin.js?v=20261207-articles-ar-ui-v1' index.html
