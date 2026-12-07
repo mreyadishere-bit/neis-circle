@@ -1,0 +1,8 @@
+[Unit]
+Description=Rotate oversized Docker JSON logs without restarting containers
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/sbin/logrotate /etc/logrotate.d/neis-docker-json
