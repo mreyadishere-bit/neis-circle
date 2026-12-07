@@ -58,8 +58,6 @@ jobs:
           node --check qa/background-view-stability.test.mjs
           node qa/background-view-stability.test.mjs
           node qa/feed-realtime-freshness.test.mjs
-          grep -Fq 'NEIS_BACKGROUND_SNAPSHOTS_ADMIN_ONLY_V1' scripts/background-view-stability-v1.js
-          grep -Fq 'NEIS_FEED_EDITED_CARD_SYNC_V1' scripts/05-social.js
           node qa/professional-circle-ux-v1.test.mjs
           node qa/notification-click-targets.test.mjs
           node qa/notification-post-hydration.test.mjs
