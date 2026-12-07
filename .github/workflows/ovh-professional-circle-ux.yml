@@ -201,6 +201,7 @@ jobs:
                   assert social_status == 200 and b"data-neis-youtube-load" in social_body
                   video_status, video_body = get("/" + assets[6])
                   assert video_status == 200 and b"youtubePlayerUrl" in video_body
+                  assert b"NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1" in video_body
                   editor_status, editor_body = get("/" + assets[7])
                   assert editor_status == 200 and b"image_decode_timeout" in editor_body
                   stability_status, stability_body = get("/" + assets[8])
