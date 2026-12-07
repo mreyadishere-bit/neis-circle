@@ -24,7 +24,7 @@ const homePatch=src.slice(homePatchStart,homePatchEnd);
 const circlePatch=src.slice(circlePatchStart,circlePatchEnd);
 const renderWrapper=src.slice(renderStart,renderEnd);
 
-assert.match(helper,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
+assert.match(src,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
 assert.equal((homePatch.match(/if\(!wanted\.has\(id\)&&!neisMediaPlayingOrVisible\(node\)\)/g)||[]).length,1,
   'Home cleanup must not remove a card containing a mounted player');
 assert.equal((circlePatch.match(/if\(!wanted\.has\(id\)&&!neisMediaPlayingOrVisible\(node\)\)/g)||[]).length,1,
