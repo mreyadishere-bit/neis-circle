@@ -4950,3 +4950,18 @@ bdi.username-isolate {
   .circle-header-copy>.identity-line h1{font-size:21px}
   .circle-header-card .circle-header-actions button{flex-basis:108px;padding-inline:8px}
 }
+
+
+/* Loaded media excluded by a Home filter stays connected to preserve playback,
+   but moves off-canvas so it cannot appear in another filter's results. */
+#view .feed > .post.media-preserved-outside-filter{
+  position:fixed!important;
+  inset-inline-start:-200vw!important;
+  top:0!important;
+  width:min(900px,90vw)!important;
+  max-height:90vh!important;
+  overflow:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  z-index:-1!important;
+}

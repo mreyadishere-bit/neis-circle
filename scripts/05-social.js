@@ -490,6 +490,29 @@ function syncPostTextContent(node,post){
     });
     tagRow.replaceChildren(...chips);
   }
+
+  // Refresh language-dependent controls without replacing a protected player node.
+  const actionLabels={
+    like:t('Helpful','مفيد'),
+    comments:t('Replies','الردود'),
+    share:t('Share','مشاركة'),
+    save:state.saved.some(id=>same(id,post.id))?t('Saved','محفوظ'):t('Save','حفظ')
+  };
+  Object.entries(actionLabels).forEach(([action,label])=>{
+    const button=node.querySelector('[data-action="'+action+'"] span');
+    if(button)button.textContent=label;
+  });
+  const readMore=node.querySelector('.post-read-more');
+  if(readMore){
+    const expanded=readMore.getAttribute('aria-expanded')==='true';
+    readMore.textContent=expanded?t('Show less','عرض أقل'):t('Read more','اقرأ المزيد');
+  }
+  const edit=node.querySelector('[data-edit-post]');
+  if(edit)edit.setAttribute('aria-label',t('Edit post','تعديل المنشور'));
+  const remove=node.querySelector('[data-delete-post]');
+  if(remove)remove.setAttribute('aria-label',t('Delete post','حذف المنشور'));
+  const report=node.querySelector('[data-report-target="post"]');
+  if(report)report.setAttribute('aria-label',t('Report post','الإبلاغ عن المنشور'));
 }
 function patchVisiblePostState(postId,{force=false}={}){
   const id=String(postId||'');if(!id)return false;
@@ -1864,14 +1887,25 @@ function patchHomeRealtime(options={}){
   // row (or the active filter no longer includes it). Removing the card also
   // destroys the cross-origin iframe and restarts the video from the beginning.
   for(const [id,node] of existing){
-    if(!wanted.has(id)&&!neisMediaPlayingOrVisible(node)){
-      node.remove();existing.delete(id);changed=true;
+    if(!wanted.has(id)){
+      if(neisMediaPlayingOrVisible(node)){
+        node.classList.add('media-preserved-outside-filter');
+        node.setAttribute('aria-hidden','true');
+        node.setAttribute('inert','');
+      }else{
+        node.remove();existing.delete(id);changed=true;
+      }
     }
   }
 
   posts.forEach((post,index)=>{
     const id=String(post.id),version=postRealtimeVersion(post);
     let node=existing.get(id)||null;
+    if(node){
+      node.classList.remove('media-preserved-outside-filter');
+      node.removeAttribute('aria-hidden');
+      node.removeAttribute('inert');
+    }
     if(node&&(forceIds.has(id)||node.dataset.postVersion!==version)&&!neisMediaPlayingOrVisible(node)){
       const replacement=renderHomePostNode(post);
       if(replacement){
@@ -1881,6 +1915,7 @@ function patchHomeRealtime(options={}){
         changed=true;
       }
     }else if(node){
+      if(forceIds.has(id)&&neisMediaPlayingOrVisible(node))syncPostTextContent(node,post);
       syncHomePostEngagement(node,post,engagement);
     }
 
@@ -1902,14 +1937,25 @@ function patchHomeRealtime(options={}){
   });
 
   if(!posts.length){
-    const retainedMedia=Array.from(existing.values()).some(neisMediaPlayingOrVisible);
-    if(!feed.querySelector('.empty')&&!retainedMedia){
-      feed.innerHTML=emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Create the first meaningful post.','أنشئ أول منشور مفيد.'));
+    const emptyTemplate=document.createElement('template');
+    emptyTemplate.innerHTML=emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Create the first meaningful post.','أنشئ أول منشور مفيد.'));
+    const nextEmpty=emptyTemplate.content.firstElementChild;
+    const currentEmpty=feed.querySelector(':scope > .empty');
+    if(nextEmpty){
+      if(currentEmpty)currentEmpty.replaceWith(nextEmpty);
+      else feed.appendChild(nextEmpty);
       changed=true;
     }
   }else{
     feed.querySelectorAll(':scope > .empty').forEach(el=>{el.remove();changed=true});
   }
+
+  // Keep the visible selection synchronized with application state.
+  document.querySelectorAll('#view .dashboard .tabs [data-filter]').forEach(button=>{
+    const active=button.dataset.filter===state.filter;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
 
   if(changed){
     try{bindV6(feed)}catch(error){console.error('[NEIS realtime feed bind]',error)}
@@ -4718,12 +4764,13 @@ home=function(){
     }
   };
 
-  return `<section class="hero"><div class="hero-main"><p class="kicker"><i></i>${t('Welcome back','مرحبًا بعودتك')}، ${state.profile?.name?'<bdi data-user-content="true" dir="auto">'+esc(state.profile.name)+'</bdi>':t('Student','طالب')}</p><h1>${t('Learn together. Build what matters.','نتعلم معًا ونبني ما يستحق.')}</h1><p>${t('Your feed is connected to people you follow and Circles you joined.','المحتوى الظاهر لك مرتبط بمن تتابعهم والمجتمعات التي انضممت إليها.')}</p><style id="neis-home-actions-mobile">.hero-actions.home-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px}.hero-actions.home-hero-actions>*{box-sizing:border-box}@media(max-width:600px){.hero-actions.home-hero-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}.hero-actions.home-hero-actions .hero-explore-cta{grid-column:1;grid-row:1;width:100%;min-width:0;min-height:48px;padding-inline:8px;white-space:normal}.hero-actions.home-hero-actions .neis-home-appy-link{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:48px;padding-inline:8px}.hero-actions.home-hero-actions .hero-whatsapp-cta{grid-column:1 / -1;grid-row:2;width:100%;min-width:0;min-height:50px;padding-inline:14px;white-space:normal;gap:9px}.hero-actions.home-hero-actions .hero-whatsapp-cta span{text-align:center;line-height:1.25}}</style><div class="hero-actions home-hero-actions"><button class="primary hero-explore-cta" data-nav="circles">${t('Explore Circles','استكشف المجتمعات')}</button><a class="secondary hero-whatsapp-cta" href="https://chat.whatsapp.com/D1ElFXDnNebKCjVu640DTb" target="_blank" rel="noopener noreferrer" aria-label="${t('Join our WhatsApp Community','انضم لمجتمع واتساب')}" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;white-space:nowrap;font-weight:600"><img src="/assets/whatsapp-mark.png" alt="" aria-hidden="true" width="22" height="22" decoding="async" style="display:block;flex:0 0 22px;width:22px;height:22px;object-fit:contain"><span>${t('Join our WhatsApp Community','انضم لمجتمع واتساب')}</span></a><a class="primary neis-home-appy-link" href="https://appy.neiscircle.site/" target="_blank" rel="noopener noreferrer" aria-label="Open APPY in a new tab" style="display:inline-flex;align-items:center;justify-content:center;min-height:43px;box-sizing:border-box;text-decoration:none;white-space:nowrap;padding:0 16px;border:0;border-radius:13px;background:var(--accent,#2678b3);color:var(--accent-contrast,#fff);font-family:inherit;font-size:13px;font-weight:700;line-height:1.35">APPY</a></div></div><div class="hero-side"><div class="pulse"><div><strong>${membersSource.length}</strong><small>${t('real profiles','ملفات حقيقية')}</small></div><span class="pulse-orb"></span></div><div class="profile-meter"><div class="meter-row"><b>${t('Your identity','هويتك')}</b><strong>${esc(window.NEISI18N?.formatGrade(state.profile?.grade||t('Student','طالب'),state.lang)??state.profile?.grade??t('Student','طالب'))}</strong></div><small>${esc(window.NEISI18N?.formatBranch(state.profile?.branch||t('Add your branch','أضف فرعك'),state.lang)??state.profile?.branch??t('Add your branch','أضف فرعك'))}</small><div class="bar"><i style="width:${state.profile?.branch?'100':'55'}%"></i></div></div></div></section><section class="pwa-install-card" data-pwa-install-card><div><p class="kicker"><i></i>${t('App for iOS, Android & Windows','تطبيق لأجهزة iOS وAndroid وWindows')}</p><h2>${t('Install NEIS Circle','ثبّت NEIS Circle')}</h2><p>${t('Install the secure web app directly from your browser. No APK, no unknown-source permission, and updates arrive automatically.','ثبّت تطبيق الويب الآمن مباشرة من المتصفح. بدون APK أو صلاحية مصادر خارجية، والتحديثات تصل تلقائيًا.')}</p></div><div class="pwa-install-actions"><button class="primary" type="button" data-pwa-install>${t('Install app','تثبيت التطبيق')}</button><button class="secondary" type="button" data-pwa-enable-notifications>${t('Enable notifications','تفعيل الإشعارات')}</button></div></section>${latest.length?`<section style="margin-bottom:22px"><div class="page-title" style="margin-bottom:14px"><div><h2>${t('Latest articles','أحدث المقالات')}</h2></div><button class="secondary" data-nav="articles">${t('View all','عرض الكل')}</button></div><div class="article-grid">${latest.map(renderArticleSafe).join('')}</div></section>`:''}<div class="dashboard"><div class="main-column"><div class="composer-bar">${profileAvatar(profileData(authUser?.id))}<button data-action="compose">${t('Share something useful…','شارك شيئًا مفيدًا…')}</button><button class="compose" data-action="compose">+</button></div><div class="tabs">${[['For you',t('For you','لك')],['Latest',t('Latest','الأحدث')],['Questions',t('Questions','أسئلة')],['Resources',t('Resources','مصادر')]].map(([v,l])=>`<button class="${state.filter===v?'active':''}" data-filter="${v}">${l}</button>`).join('')}</div><div class="feed">${posts.length?posts.map(renderPostSafe).join(''):emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Create the first meaningful post.','أنشئ أول منشور مفيد.'))}</div></div><aside class="side-column"><section class="side-card"><h3>${t('Suggested people','أشخاص مقترحون')}</h3>${suggested.length?suggested.map(renderSuggestedSafe).join(''):blank(t('No suggestions','لا توجد اقتراحات'),t('Your network is up to date.','شبكتك محدثة.'))}</section><section class="side-card"><h3>${t('Your spaces','مساحاتك')}</h3><div class="account-menu"><button class="account-row" data-nav="gallery"><span>${t('Community gallery','معرض المجتمع')}</span><b>→</b></button><button class="account-row" data-nav="articles"><span>${t('Student journal','مجلة الطلاب')}</span><b>→</b></button></div></section></aside></div>`;
+  return `<section class="hero"><div class="hero-main"><p class="kicker"><i></i>${t('Welcome back','مرحبًا بعودتك')}، ${state.profile?.name?'<bdi data-user-content="true" dir="auto">'+esc(state.profile.name)+'</bdi>':t('Student','طالب')}</p><h1>${t('Learn together. Build what matters.','نتعلم معًا ونبني ما يستحق.')}</h1><p>${t('Your feed is connected to people you follow and Circles you joined.','المحتوى الظاهر لك مرتبط بمن تتابعهم والمجتمعات التي انضممت إليها.')}</p><style id="neis-home-actions-mobile">.hero-actions.home-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px}.hero-actions.home-hero-actions>*{box-sizing:border-box}@media(max-width:600px){.hero-actions.home-hero-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}.hero-actions.home-hero-actions .hero-explore-cta{grid-column:1;grid-row:1;width:100%;min-width:0;min-height:48px;padding-inline:8px;white-space:normal}.hero-actions.home-hero-actions .neis-home-appy-link{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:48px;padding-inline:8px}.hero-actions.home-hero-actions .hero-whatsapp-cta{grid-column:1 / -1;grid-row:2;width:100%;min-width:0;min-height:50px;padding-inline:14px;white-space:normal;gap:9px}.hero-actions.home-hero-actions .hero-whatsapp-cta span{text-align:center;line-height:1.25}}</style><div class="hero-actions home-hero-actions"><button class="primary hero-explore-cta" data-nav="circles">${t('Explore Circles','استكشف المجتمعات')}</button><a class="secondary hero-whatsapp-cta" href="https://chat.whatsapp.com/D1ElFXDnNebKCjVu640DTb" target="_blank" rel="noopener noreferrer" aria-label="${t('Join our WhatsApp Community','انضم لمجتمع واتساب')}" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;white-space:nowrap;font-weight:600"><img src="/assets/whatsapp-mark.png" alt="" aria-hidden="true" width="22" height="22" decoding="async" style="display:block;flex:0 0 22px;width:22px;height:22px;object-fit:contain"><span>${t('Join our WhatsApp Community','انضم لمجتمع واتساب')}</span></a><a class="primary neis-home-appy-link" href="https://appy.neiscircle.site/" target="_blank" rel="noopener noreferrer" aria-label="Open APPY in a new tab" style="display:inline-flex;align-items:center;justify-content:center;min-height:43px;box-sizing:border-box;text-decoration:none;white-space:nowrap;padding:0 16px;border:0;border-radius:13px;background:var(--accent,#2678b3);color:var(--accent-contrast,#fff);font-family:inherit;font-size:13px;font-weight:700;line-height:1.35">APPY</a></div></div><div class="hero-side"><div class="pulse"><div><strong>${membersSource.length}</strong><small>${t('real profiles','ملفات حقيقية')}</small></div><span class="pulse-orb"></span></div><div class="profile-meter"><div class="meter-row"><b>${t('Your identity','هويتك')}</b><strong>${esc(window.NEISI18N?.formatGrade(state.profile?.grade||t('Student','طالب'),state.lang)??state.profile?.grade??t('Student','طالب'))}</strong></div><small>${esc(window.NEISI18N?.formatBranch(state.profile?.branch||t('Add your branch','أضف فرعك'),state.lang)??state.profile?.branch??t('Add your branch','أضف فرعك'))}</small><div class="bar"><i style="width:${state.profile?.branch?'100':'55'}%"></i></div></div></div></section><section class="pwa-install-card" data-pwa-install-card><div><p class="kicker"><i></i>${t('App for iOS, Android & Windows','تطبيق لأجهزة iOS وAndroid وWindows')}</p><h2>${t('Install NEIS Circle','ثبّت NEIS Circle')}</h2><p>${t('Install the secure web app directly from your browser. No APK, no unknown-source permission, and updates arrive automatically.','ثبّت تطبيق الويب الآمن مباشرة من المتصفح. بدون APK أو صلاحية مصادر خارجية، والتحديثات تصل تلقائيًا.')}</p></div><div class="pwa-install-actions"><button class="primary" type="button" data-pwa-install>${t('Install app','تثبيت التطبيق')}</button><button class="secondary" type="button" data-pwa-enable-notifications>${t('Enable notifications','تفعيل الإشعارات')}</button></div></section>${latest.length?`<section class="home-featured-articles" style="margin-bottom:22px"><div class="page-title" style="margin-bottom:14px"><div><h2>${t('Latest articles','أحدث المقالات')}</h2></div><button class="secondary" data-nav="articles">${t('View all','عرض الكل')}</button></div><div class="article-grid">${latest.map(renderArticleSafe).join('')}</div></section>`:''}<div class="dashboard"><div class="main-column"><div class="composer-bar">${profileAvatar(profileData(authUser?.id))}<button data-action="compose">${t('Share something useful…','شارك شيئًا مفيدًا…')}</button><button class="compose" data-action="compose">+</button></div><div class="tabs">${[['For you',t('For you','لك')],['Latest',t('Latest','الأحدث')],['Questions',t('Questions','أسئلة')],['Resources',t('Resources','مصادر')]].map(([v,l])=>`<button type="button" class="${state.filter===v?'active':''}" data-filter="${v}" aria-pressed="${state.filter===v?'true':'false'}">${l}</button>`).join('')}</div><div class="feed">${posts.length?posts.map(renderPostSafe).join(''):emptyState(t('No posts yet','لا توجد منشورات بعد'),t('Create the first meaningful post.','أنشئ أول منشور مفيد.'))}</div></div><aside class="side-column"><section class="side-card"><h3>${t('Suggested people','أشخاص مقترحون')}</h3>${suggested.length?suggested.map(renderSuggestedSafe).join(''):blank(t('No suggestions','لا توجد اقتراحات'),t('Your network is up to date.','شبكتك محدثة.'))}</section><section class="side-card"><h3>${t('Your spaces','مساحاتك')}</h3><div class="account-menu"><button class="account-row" data-nav="gallery"><span>${t('Community gallery','معرض المجتمع')}</span><b>→</b></button><button class="account-row" data-nav="articles"><span>${t('Student journal','مجلة الطلاب')}</span><b>→</b></button></div></section></aside></div>`;
 };
 opportunities=function(){return `${pageTitle(t('Opportunities','الفرص'),t('Verified opportunities will appear here when publishing is enabled.','ستظهر الفرص الموثقة هنا عند تفعيل النشر.'))}${emptyState(t('No verified opportunities yet','لا توجد فرص موثقة بعد'),t('This page no longer displays demo events.','لم تعد هذه الصفحة تعرض فعاليات تجريبية.'))}`};
 
 const baseRender=render;
 let lastMediaRenderRoute=null;
+let lastMediaRenderLang=null;
 function bindEssentialArticleControls(root=document){
   root.querySelectorAll('[data-article-language-filter]').forEach(button=>{
     button.onclick=()=>{
@@ -4745,6 +4792,54 @@ function bindEssentialArticleControls(root=document){
   });
 }
 
+
+/* Refresh Home interface labels/layout while keeping the current feed and all
+   embedded media nodes connected. This is used when a loaded player blocks a full Home render. */
+function syncHomeChromePreservingFeed(){
+  if(state.view!=='home')return false;
+  const view=$('#view');
+  const currentDashboard=view?.querySelector(':scope > .dashboard');
+  const preservedFeed=currentDashboard?.querySelector('.main-column > .feed');
+  if(!view||!currentDashboard||!preservedFeed)return false;
+
+  const template=document.createElement('template');
+  template.innerHTML=home();
+  const nextDashboard=template.content.querySelector('.dashboard');
+  if(!nextDashboard||!nextDashboard.querySelector('.main-column > .feed'))return false;
+
+  const replaceTopLevel=selector=>{
+    const current=Array.from(view.children).find(node=>node.matches(selector))||null;
+    const next=Array.from(template.content.children).find(node=>node.matches(selector))||null;
+    if(current&&next)current.replaceWith(next);
+    else if(current)current.remove();
+    else if(next)view.insertBefore(next,currentDashboard);
+  };
+  replaceTopLevel('.hero');
+  replaceTopLevel('.pwa-install-card');
+  replaceTopLevel('.home-featured-articles');
+
+  const currentMain=currentDashboard.querySelector('.main-column');
+  const nextMain=nextDashboard.querySelector('.main-column');
+  const replaceMainChild=selector=>{
+    const current=currentMain?.querySelector(':scope > '+selector)||null;
+    const next=nextMain?.querySelector(':scope > '+selector)||null;
+    if(current&&next)current.replaceWith(next);
+    else if(current)current.remove();
+    else if(next)currentMain?.insertBefore(next,preservedFeed);
+  };
+  replaceMainChild('.composer-bar');
+  replaceMainChild('.tabs');
+
+  const currentSide=currentDashboard.querySelector('.side-column');
+  const nextSide=nextDashboard.querySelector('.side-column');
+  if(currentSide&&nextSide)currentSide.replaceWith(nextSide);
+  else if(currentSide)currentSide.remove();
+  else if(nextSide)currentDashboard.appendChild(nextSide);
+
+  // This exact feed node must remain mounted for YouTube/Drive playback.
+  return preservedFeed.isConnected&&preservedFeed===currentDashboard.querySelector('.main-column > .feed');
+}
+
 render=function(){
   const currentRoute=location.hash;
   // Keep the live Circle composer mounted while recording or previewing.
@@ -4758,12 +4853,27 @@ render=function(){
   // A same-route state refresh must not reset a playing/visible embedded
   // player. Explicit navigation changes route and still renders normally.
   if(lastMediaRenderRoute===currentRoute&&neisVisibleEmbeddedPlayer()){
-    if(state.view==='home')patchHomeRealtime();
-    else if(state.view==='circle-detail'&&state.circleTab==='home')patchCircleHomeRealtime();
+    const languageChanged=lastMediaRenderLang!==state.lang;
+    if(state.view==='home'){
+      const chromeUpdated=syncHomeChromePreservingFeed();
+      if(chromeUpdated){
+        // Bind only the newly rendered Home filters and suggested-people panel.
+        // Avoid running the broad legacy binder over unrelated site controls.
+        document.querySelectorAll('#view .dashboard .tabs [data-filter]').forEach(button=>{
+          button.onclick=()=>{state.filter=button.dataset.filter||'For you';render()};
+        });
+        const side=document.querySelector('#view .dashboard .side-column');
+        try{if(side&&typeof bindV6==='function')bindV6(side)}catch(error){console.error('[NEIS Home sidebar binding]',error)}
+      }
+      const forcePostIds=languageChanged?homePostsForRealtimePatch().map(post=>String(post.id)):[];
+      patchHomeRealtime({forcePostIds});
+    }else if(state.view==='circle-detail'&&state.circleTab==='home')patchCircleHomeRealtime();
+    lastMediaRenderLang=state.lang;
     updateBadges();
     return;
   }
   lastMediaRenderRoute=currentRoute;
+  lastMediaRenderLang=state.lang;
   if(!authUser||state.onboardingComplete!==true){baseRender();return}
   const custom={connections:connectionsView,search:searchView,notifications:notificationsView,'profile-detail':profileView,'circle-detail':circleView};
   if(typeof window.gallery==='function')custom.gallery=window.gallery;
