@@ -1,6 +1,6 @@
 name: NEIS Professional Circle UX — OVH Frontend Release
 # Release retrigger: Admin-only render snapshots and targeted feed freshness fix.
-# Focused release gate for mobile profile stats, post notification hydration and lazy YouTube playback and mounted-player stability.
+# Focused release gate for mobile profile stats, post notification hydration, lazy YouTube playback, and sitewide lightweight view-state stability.
 # Mobile profile composition is scoped to 760px and below; desktop profile geometry is frozen.
 
 on:
