@@ -182,7 +182,7 @@ jobs:
               assert actual==404,("public page must return 404",path,actual)
 
           assert "scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1" in html
-          assert "scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1" in html
+          assert "scripts/05-social.js?v=20261207-youtube-near-viewport-load-v2" in html
           assert "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5" in html
           assert "scripts/desktop-hover-rail-v1.js?v=20261129-nav-stability" in html
           magnus_css_ref=next((line.split('href="',1)[1].split('"',1)[0] for line in html.splitlines() if 'styles/magnus-neis-v1.css?v=' in line),None)
@@ -194,7 +194,7 @@ jobs:
           with urllib.request.urlopen(base+"/scripts/multi-school-v1.js?v=20261206-theme-message-icon-v1",timeout=15) as response:
               multi=response.read().decode("utf8","replace")
               assert response.status==200
-          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1",timeout=15) as response:
+          with urllib.request.urlopen(base+"/scripts/05-social.js?v=20261207-youtube-near-viewport-load-v2",timeout=15) as response:
               social_js=response.read().decode("utf8","replace")
               assert response.status==200
           with urllib.request.urlopen(base+"/scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",timeout=15) as response:
