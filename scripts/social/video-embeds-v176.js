@@ -44,7 +44,7 @@
         provider:'youtube',
         id:youtubeId,
         original,
-        embedUrl:\`https://www.youtube.com/embed/\${youtubeId}?playsinline=1&rel=0\`
+        embedUrl:`https://www.youtube.com/embed/${youtubeId}?playsinline=1&rel=0`
       };
     }
     const driveId=googleDriveFileId(original);
@@ -53,7 +53,7 @@
         provider:'google-drive',
         id:driveId,
         original,
-        embedUrl:\`https://drive.google.com/file/d/\${driveId}/preview\`
+        embedUrl:`https://drive.google.com/file/d/${driveId}/preview`
       };
     }
     return null;
