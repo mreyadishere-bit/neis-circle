@@ -285,7 +285,7 @@ if (!fs.existsSync(videoEmbedsPath)) {
   failures.push('Missing isolated video embed parser.');
 } else {
   const videoEmbedsSource = fs.readFileSync(videoEmbedsPath, 'utf8');
-  for (const token of ['youtubeVideoId','googleDriveFileId','drive.google.com','youtube-nocookie.com']) {
+  for (const token of ['youtubeVideoId','googleDriveFileId','drive.google.com','www.youtube.com/embed/']) {
     if (!videoEmbedsSource.includes(token)) failures.push('Video embed parser is missing expected support: ' + token);
   }
 }
