@@ -58,6 +58,16 @@ echo "=== Root filesystem top-level directories (bytes) ==="
 sudo -n du -x -B1 -d1 / 2>/dev/null | sort -nr | head -18 || true
 echo "=== Containerd storage breakdown (bytes, depth <= 3) ==="
 sudo -n du -x -B1 -d3 /var/lib/containerd 2>/dev/null | sort -nr | head -45 || true
+echo "=== Containerd content and snapshot sizes (bytes, depth <= 3) ==="
+sudo -n du -x -B1 -d3 /var/lib/containerd 2>/dev/null | sort -nr | head -55 || true
+echo "=== Docker image inventory ==="
+sudo -n /usr/bin/docker images --format "{{.Repository}}:{{.Tag}}|{{.ID}}|{{.Size}}|{{.CreatedSince}}" | head -35 || true
+echo "=== Active Caddy frontend release mount ==="
+sudo -n /usr/bin/docker inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}CADDY_LIVE_RELEASE={{.Source}}{{end}}{{end}}' 2>/dev/null || true
+echo "=== Immutable release count and oldest/newest names ==="
+printf "RELEASE_DIRECTORY_COUNT="; sudo -n find /home/ubuntu/neis-frontend/releases -mindepth 1 -maxdepth 1 -type d | wc -l
+sudo -n find /home/ubuntu/neis-frontend/releases -mindepth 1 -maxdepth 1 -type d -printf "%T@ %f\n" 2>/dev/null | sort -nr | head -12 || true
+sudo -n find /home/ubuntu/neis-frontend/releases -mindepth 1 -maxdepth 1 -type d -printf "%T@ %f\n" 2>/dev/null | sort -n | head -8 || true
 echo "=== /var and /opt breakdown (bytes, depth <= 2) ==="
 for root in /var /opt; do
   sudo -n du -x -B1 -d2 "$root" 2>/dev/null | sort -nr | head -35 || true
