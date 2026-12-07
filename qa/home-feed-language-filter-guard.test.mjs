@@ -30,7 +30,7 @@ assert.ok(protectedRefreshStart>=0&&protectedRefreshEnd>protectedRefreshStart,'p
 const protectedRefresh=wrapper.slice(protectedRefreshStart,protectedRefreshEnd);
 assert.doesNotMatch(protectedRefresh,/bindDynamic\(\)/,'media guard does not run the broad legacy binder');
 assert.match(protectedRefresh,/button\.onclick=\(\)=>\{state\.filter=button\.dataset\.filter/,'new Home filter buttons are rebound directly');
-assert.match(wrapper,/patchHomeRealtime\(\)/,'media guard still patches the feed');
+assert.match(protectedRefresh,/patchHomeRealtime\(\{forcePostIds\}\)/,'media guard still patches the feed while forcing localized post labels when needed');
 
 const patchStart=social.indexOf('function patchHomeRealtime(options={})');
 const patchEnd=social.indexOf('\nwindow.NEISPatchHomeRealtime=patchHomeRealtime;',patchStart);
