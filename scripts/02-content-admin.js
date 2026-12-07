@@ -1,9 +1,9 @@
 /* NEIS Circle v3 — roles, gallery, bilingual publishing and admin workspace. */
 const NEIS_ADMIN_ID="25b556a3-ec6f-49e7-ac6c-1b09720e3bfd";
 const uiText=(en,ar)=>state.lang==='ar'?ar:en;
-const displayGrade=value=>window.NEISI18N?.formatGrade(value,state.lang)||value||'';
-const displayBranch=value=>window.NEISI18N?.formatBranch(value,state.lang)||value||'';
-const displayIdentityMeta=value=>window.NEISI18N?.formatIdentityMeta(value,state.lang)||value||'';
+const displayGrade=value=>state.lang==='ar'&&/^student$/i.test(String(value||''))?'طالب':window.NEISI18N?.formatGrade(value,state.lang)||value||'';
+const displayBranch=value=>state.lang==='ar'&&/^main branch$/i.test(String(value||''))?'الفرع الرئيسي':window.NEISI18N?.formatBranch(value,state.lang)||value||'';
+const displayIdentityMeta=value=>state.lang==='ar'?String(window.NEISI18N?.formatIdentityMeta(value,state.lang)||value||'').replace(/\bStudent\b/gi,'طالب').replace(/\bMain Branch\b/gi,'الفرع الرئيسي'):String(value||'');
 const NEIS_BASE_BIND=bindDynamic,NEIS_TECH_SETUP=setup;
 const NEIS_ARTICLE_SEED=[];
 const NEIS_GALLERY_SEED=[];
@@ -31,7 +31,7 @@ function articleCard(a){
   const excerpt=(ar?a.excerpt_ar:a.excerpt_en)||a.excerpt_en||a.excerpt_ar||"";
   const editable=!String(a.id).startsWith('demo-')&&(isMine(a)||state.isAdmin);
   const articleLabel=state.lang==='ar'?(a.status==="published"?"مقال":"مسودة"):(a.status==="published"?"Article":"Draft");
-  const authorDetails=window.NEISI18N?.formatIdentityMeta(authorMeta(a.author),state.lang)||authorMeta(a.author);
+  const authorDetails=displayIdentityMeta(authorMeta(a.author));
   return `<article class="article-card"><div class="article-cover" style="background-image:${a.cover_url?`url('${esc(a.cover_url)}')`:mediaCardPlaceholder(title)}"></div><div class="article-copy"><div class="article-meta"><span class="post-kind">${articleLabel}</span><span>${formatDate(a.published_at||a.created_at)}</span></div><h3 dir="auto">${esc(title)}</h3><p dir="auto">${esc(excerpt)}</p><button class="author-link" data-author="${a.author_id}">${avatar({name:authorName(a.author),initials:initials(authorName(a.author))})}<span class="author-copy"><b>${esc(authorName(a.author))}</b><small>${esc(authorDetails)}</small></span></button><div class="article-actions"><button class="primary" data-read-article="${a.id}">${uiText("Read article","اقرأ المقال")}</button>${editable?`<button class="secondary" data-edit-article="${a.id}">${uiText("Edit","تعديل")}</button>`:""}</div></div></article>`;
 }
 function galleryCard(g){const cap=(state.lang==="ar"?g.caption_ar:g.caption_en)||g.caption_en||g.caption_ar||"Community moment";return `<article class="gallery-card"><img src="${esc(g.image_url)}" alt="${esc(cap)}" loading="lazy"><div class="gallery-tools">${g.featured?`<span class="status-pill live">${uiText("Featured","مميّز")}</span>`:""}${state.isAdmin&&!g.approved?`<button data-approve-gallery="${g.id}">${uiText("Approve","موافقة")}</button>`:""}${state.isAdmin?`<button data-feature-gallery="${g.id}">${g.featured?uiText("Unfeature","إلغاء التمييز"):uiText("Feature","تمييز")}</button>`:""}</div><div class="gallery-copy"><div class="tag-row">${(g.tags||[]).slice(0,3).map(t=>`<span>#${esc(t)}</span>`).join("")}</div><h3>${esc(cap)}</h3><p>${esc(authorName(g.author))} · ${esc(displayIdentityMeta(authorMeta(g.author)))}</p></div></article>`}
