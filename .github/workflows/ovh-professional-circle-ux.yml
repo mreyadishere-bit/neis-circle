@@ -72,7 +72,7 @@ jobs:
           grep -Fq 'scripts/social/video-embeds-v176.js?v=176.2-idempotent-player-activation' index.html
           grep -Fq 'scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
-          grep -Fq 'scripts/background-view-stability-v1.js?v=1.1-admin-only-state-preservation' index.html
+          grep -Fq 'scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
 
   deploy:
@@ -149,7 +149,7 @@ jobs:
               "scripts/05-social.js?v=20261207-youtube-card-retention-v2",
               "scripts/social/video-embeds-v176.js?v=176.2-idempotent-player-activation",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
-              "scripts/background-view-stability-v1.js?v=1.1-admin-only-state-preservation",
+              "scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation",
               "scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve",
           )
 
@@ -166,7 +166,7 @@ jobs:
                   status, page = get("/")
                   html = page.decode("utf-8", "replace")
                   assert status == 200 and "<title>NEIS Circle</title>" in html
-                  assert "scripts/background-view-stability-v1.js?v=1.1-admin-only-state-preservation" in html
+                  assert "scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation" in html
                   assert "scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve" in html
                   for asset in assets:
                       asset_status, asset_body = get("/" + asset)
