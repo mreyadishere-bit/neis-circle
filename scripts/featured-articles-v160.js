@@ -93,7 +93,7 @@
     const controlsMarker='<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px">';
     if(html.includes(controlsMarker)){
       html=html.replace(controlsMarker,filterTabs+controlsMarker);
-      html=html.replace(/<div class="tabs" style="margin:0"><button class="[^"]*" data-article-lang="en">English<\/button><button class="[^"]*" data-article-lang="ar">العربية<\/button>([\s\S]*?)<\/div>/,languageTabs);
+      html=html.replace(/<div class="tabs" style="margin:0"><button class="[^"]*" data-article-lang="en">(?:English|الإنجليزية)<\/button><button class="[^"]*" data-article-lang="ar">العربية<\/button>([\s\S]*?)<\/div>/,languageTabs);
     }
     else html=filterTabs+html;
 
