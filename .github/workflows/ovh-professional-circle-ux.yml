@@ -59,7 +59,7 @@ jobs:
           node --check qa/background-view-stability.test.mjs
           node qa/background-view-stability.test.mjs
           node qa/feed-realtime-freshness.test.mjs
-          grep -Fq "if(beforeView!=='admin')" scripts/background-view-stability-v1.js
+          grep -Fq "const scrollSelector='[data-neis-preserve-scroll],[data-scroll-container],.neis-scroll-area'" scripts/background-view-stability-v1.js
           grep -Fq 'function syncPostTextContent(node,post){' scripts/05-social.js
           node qa/professional-circle-ux-v1.test.mjs
           node qa/notification-click-targets.test.mjs
