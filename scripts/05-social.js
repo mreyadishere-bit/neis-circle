@@ -463,6 +463,7 @@ function postReactionCount(postId){
   for(const key of knownPostReactionKeys)if(String(key).split('|')[0]===id)count++;
   return count;
 }
+// NEIS_FEED_EDITED_CARD_SYNC_V1
 function syncPostTextContent(node,post){
   if(!node||!post)return;
   const author=node.querySelector('.post-person b');
