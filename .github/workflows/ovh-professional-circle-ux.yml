@@ -10,6 +10,7 @@ on:
       - 'scripts/background-view-stability-v1.js'
       - 'qa/background-view-stability.test.mjs'
       - 'scripts/05-social.js'
+      - 'scripts/runtime-core-v166.js'
       - 'scripts/social/video-embeds-v176.js'
       - 'qa/video-embeds.test.mjs'
       - 'qa/video-playback-stability.test.mjs'
@@ -48,6 +49,7 @@ jobs:
           node --check scripts/professional-circle-ux-v1.js
           node --check scripts/06-image-editor.js
           node --check scripts/05-social.js
+          node --check scripts/runtime-core-v166.js
           node --check scripts/social/video-embeds-v176.js
           node --check scripts/background-view-stability-v1.js
           node --check qa/background-view-stability.test.mjs
@@ -63,8 +65,8 @@ jobs:
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
-          grep -Fq 'scripts/05-social.js?v=20261207-youtube-player-lifecycle-v1' index.html
-          grep -Fq 'scripts/social/video-embeds-v176.js?v=176.1-lazy-youtube-intent' index.html
+          grep -Fq 'scripts/05-social.js?v=20261207-youtube-card-retention-v2' index.html
+          grep -Fq 'scripts/social/video-embeds-v176.js?v=176.2-idempotent-player-activation' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           grep -Fq 'scripts/background-view-stability-v1.js?v=1.0-same-route-state-preservation' index.html
           echo 'PROFESSIONAL_CIRCLE_UX_SOURCE=PASS'
@@ -104,6 +106,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$target:$stage/05-social.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/runtime-core-v166.js "$target:$stage/runtime-core-v166.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/video-embeds-v176.js "$target:$stage/video-embeds-v176.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/06-image-editor.js "$target:$stage/06-image-editor.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/background-view-stability-v1.js "$target:$stage/background-view-stability-v1.js"
@@ -139,10 +142,11 @@ jobs:
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
-              "scripts/05-social.js?v=20261206-notification-post-hydration-v1",
-              "scripts/social/video-embeds-v176.js?v=176.1-lazy-youtube-intent",
+              "scripts/05-social.js?v=20261207-youtube-card-retention-v2",
+              "scripts/social/video-embeds-v176.js?v=176.2-idempotent-player-activation",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
               "scripts/background-view-stability-v1.js?v=1.0-same-route-state-preservation",
+              "scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve",
           )
 
           def get(path):
@@ -200,6 +204,8 @@ jobs:
                   stability_status, stability_body = get("/" + assets[8])
                   assert stability_status == 200 and b"window.__neisBackgroundViewStabilityV1=true" in stability_body
                   assert b"selectionStart" in stability_body and b"details" in stability_body
+                  runtime_core_status, runtime_core_body = get("/" + assets[9])
+                  assert runtime_core_status == 200 and b"NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1" in runtime_core_body
                   assert b"encodeTimer" in editor_body and b"if(circleBanner)dispatchCropEvent()" in editor_body
                   assert b"protectStudyRoute" in get("/" + assets[4])[1]
                   print("PROFESSIONAL_CIRCLE_UX_PUBLIC_ASSETS=PASS")
