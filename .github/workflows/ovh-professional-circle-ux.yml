@@ -205,7 +205,7 @@ jobs:
                   assert article_status == 200 and "مجلة الطلاب".encode("utf-8") in article_body and "اقرأ المقال".encode("utf-8") in article_body
                   assert featured_status == 200 and "أفضل المقالات".encode("utf-8") in featured_body
                   assert language_status == 200 and b"STATIC_AR" in language_body and "ابحث في المقالات".encode("utf-8") in language_body
-                  css_status, css_body = get("/" + assets[4])
+                  css_status, css_body = get("/" + assets[6])
                   assert b'function avatar(p,large=false){p=p||{};' in core_body
                   assert b'--primary: var(--accent)' in css_body
                   assert b'--avatar-image-surface: #eef1f3' in css_body
