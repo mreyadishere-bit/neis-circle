@@ -105,7 +105,10 @@
         for(const entry of entries){
           if(!entry.isIntersecting)continue;
           if(entry.target?.isConnected)loadPlayer(entry.target);
-          else playerObserver?.unobserve(entry.target);
+          else{
+            playerObserver?.unobserve(entry.target);
+            if(entry.target?.dataset)delete entry.target.dataset.neisYoutubeQueued;
+          }
         }
       },{root:null,rootMargin,threshold:0});
     }
