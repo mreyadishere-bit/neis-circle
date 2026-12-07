@@ -144,7 +144,18 @@ function createPatchContext(view,feedSelector,node){
       if(selector==='#view')return feedRoot;
       return null;
     },
-    querySelectorAll(){return []}
+    querySelectorAll(){return []},
+    createElement(tag){
+      if(tag!=='template')throw new Error('Unexpected element type: '+tag);
+      const template={content:{firstElementChild:null}};
+      Object.defineProperty(template,'innerHTML',{set(value){
+        template.content.firstElementChild={
+          isConnected:false,
+          classList:{contains(name){return name==='empty'}}
+        };
+      }});
+      return template;
+    }
   };
   const patchDom=createFeed(node);
   const context={
