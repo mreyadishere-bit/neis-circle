@@ -75,13 +75,13 @@ function fixture({view='saved',circleId=null,mediaProtected=false,insideHome=fal
 {
   const f=fixture({view:'home',insideHome:true});
   f.window.patchVisiblePostState(42,{force:true});
-  assert.deepEqual(f.homeOptions.forcePostIds,['42'],'Home feed reconciliation remains the owner of Home card updates');
+  assert.equal(Array.from(f.homeOptions.forcePostIds).join(','),'42','Home feed reconciliation remains the owner of Home card updates');
   assert.equal(f.node.replacedWith,null);
 }
 {
   const f=fixture({view:'circle-detail',insideCircle:true});
   f.window.patchVisiblePostState(42,{force:true});
-  assert.deepEqual(f.circleOptions.forcePostIds,['42'],'Circle feed reconciliation remains the owner of Circle card updates');
+  assert.equal(Array.from(f.circleOptions.forcePostIds).join(','),'42','Circle feed reconciliation remains the owner of Circle card updates');
   assert.equal(f.node.replacedWith,null);
 }
 assert.ok(source.includes("patchVisiblePostState(id,{force:event==='UPDATE'})"),'Post UPDATE events must request an immediate visible-card patch');
