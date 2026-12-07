@@ -31,7 +31,7 @@ assert.equal(details.open,false,'navigation must not restore previous route stat
 assert.equal(homeInput.value,'','navigation must not restore previous route drafts');
 assert.equal(window.__neisBackgroundViewStabilityV1,true,'guard remains installed');
 const script=read('scripts/background-view-stability-v1.js');
-assert.ok(script.includes('version:'1.2''));
+assert.ok(script.includes("version:'1.2'"));
 assert.ok(!script.includes("querySelectorAll('*')"));
 for(const path of ['scripts/ops/ovh-deploy-professional-circle-ux.py','.github/workflows/ovh-professional-circle-ux.yml','scripts/ops/ovh-deploy-public-pages-i18n-20261204.py','.github/workflows/ovh-public-pages-i18n-20261204.yml','index.html'])assert.ok(read(path).includes('1.2-sitewide-lightweight-state-preservation'),path+' must reference the new cache key');
 console.log('Sitewide lightweight view-stability tests passed.');
