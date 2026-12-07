@@ -84,6 +84,7 @@
   function onPlayerIntent(event){
     if(delegatedTarget(event))preparePlayerConnections();
   }
+  // NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1
   function onPlayerClick(event){
     const button=delegatedTarget(event);
     if(!button)return;
