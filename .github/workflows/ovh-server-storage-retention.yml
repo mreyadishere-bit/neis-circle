@@ -39,9 +39,9 @@ jobs:
           test -s scripts/ops/neis-docker-logrotate.conf
       - name: Configure pinned OVH SSH
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
-          OVH_SSH_KEY: \${{ secrets.OVH_SSH_KEY }}
-          OVH_SSH_KNOWN_HOSTS: \${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+          OVH_SSH_KNOWN_HOSTS: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$OVH_HOST" && test -n "$OVH_SSH_KEY" && test -n "$OVH_SSH_KNOWN_HOSTS"
@@ -51,7 +51,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Apply bounded logs, journal and frontend release retention
         env:
-          OVH_HOST: \${{ secrets.OVH_HOST }}
+          OVH_HOST: ${{ secrets.OVH_HOST }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@$OVH_HOST" 'bash -s' < scripts/ops/ovh-apply-server-storage-retention.sh
