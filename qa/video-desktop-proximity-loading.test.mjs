@@ -9,7 +9,7 @@ const end=social.indexOf('\nasync function editOwnPost',start);
 assert.ok(start>=0&&end>start,'Video renderer must be present.');
 const markup=social.slice(start,end);
 assert.match(markup,/videoEmbeds\.shouldDeferYoutube\(\)/);
-assert.match(markup,/src=".*iframeSrc/s);
+assert.match(markup,/iframeSrc=deferYoutube\?'about:blank':parsed\.embedUrl/);
 assert.match(markup,/data-neis-youtube-src/);
 
 function makeFrame(source){
