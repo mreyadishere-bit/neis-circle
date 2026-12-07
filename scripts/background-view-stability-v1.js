@@ -1,4 +1,5 @@
-/* NEIS Circle Background View Stability v1
+/* NEIS_BACKGROUND_SNAPSHOTS_ADMIN_ONLY_V1
+   NEIS Circle Background View Stability v1
    Preserve transient UI state when background data repaints the same route.
 */
 (function(){
