@@ -63,7 +63,7 @@ assert.match(deployWorkflow,/scripts\/runtime-core-v166\.js/,
   'The focused release must stage and verify the fallback runtime');
 assert.match(indexHtml,/scripts\/05-social\.js\?v=20261207-native-lazy-youtube-iframe-v1/,
   'The social feed runtime must use a fresh cache key');
-assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.2-idempotent-player-activation/,
+assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.2-native-lazy-youtube-iframe-v1/,
   'The player activation runtime must use a fresh cache key');
 assert.match(indexHtml,/scripts\/runtime-core-v166\.js\?v=166\.2-youtube-fallback-preserve/,
   'The fallback guard runtime must use a fresh cache key');
