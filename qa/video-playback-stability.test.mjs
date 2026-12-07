@@ -43,6 +43,7 @@ assert.match(coreRuntime,/window\.NEISMediaPlaybackGuard\?\.isActive\?\.\(\)/,
   'The fallback guard must check for mounted media before replacing the page');
 assert.match(coreRuntime,/window\.NEISPatchHomeRealtime\?\.\(\)/,
   'The fallback guard should still attempt narrow Home card updates');
+assert.match(videoRuntime,/NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1/,'The click handler must be idempotent');
 assert.match(videoRuntime,/frame\.dataset\.neisYoutubePlayerState==='mounted'\|\|frame\.querySelector\('iframe'\)/,
   'The YouTube activation handler must never create a second iframe in the same player');
 assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
