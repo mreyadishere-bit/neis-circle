@@ -43,8 +43,14 @@ assert.match(coreRuntime,/window\.NEISMediaPlaybackGuard\?\.isActive\?\.\(\)/,
   'The fallback guard must check for mounted media before replacing the page');
 assert.match(coreRuntime,/window\.NEISPatchHomeRealtime\?\.\(\)/,
   'The fallback guard should still attempt narrow Home card updates');
-assert.match(videoRuntime,/NEIS_YOUTUBE_CLICK_ACTIVATION_IS_IDEMPOTENT_V1/,'The click handler must be idempotent');
-assert.match(videoRuntime,/frame\.dataset\.neisYoutubePlayerState==='mounted'\|\|frame\.querySelector\('iframe'\)/,
+const videoMarkupStart=src.indexOf('function videoEmbedMarkup(post){');
+const videoMarkupEnd=src.indexOf('\nasync function editOwnPost',videoMarkupStart);
+assert.ok(videoMarkupStart>=0&&videoMarkupEnd>videoMarkupStart,'The post video renderer must be present.');
+const videoMarkup=src.slice(videoMarkupStart,videoMarkupEnd);
+assert.match(videoMarkup,/parsed\.embedUrl/,'The original iframe URL must be used directly.');
+assert.match(videoMarkup,/loading="lazy"/,'Videos must use native browser lazy loading.');
+assert.doesNotMatch(videoMarkup,/post-youtube-lazy|data-neis-youtube-load|mqdefault\.jpg/,'The custom poster loader must not replace the original iframe player.');
+assert.match(videoRuntime,/version:'176\.2'/,'The parser runtime must be cache-versioned.');
   'The YouTube activation handler must never create a second iframe in the same player');
 assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
   'The focused OVH release must stage the guarded runtime-core asset');
