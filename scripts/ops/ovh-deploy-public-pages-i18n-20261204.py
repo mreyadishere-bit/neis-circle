@@ -426,7 +426,7 @@ def _deploy():
  target_index=(temp/'index.html').read_text()
  for marker in ('scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4',
                 'scripts/03-auth-i18n.js?v=20261205-general-circle-enrollment-v6',
-                'scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1',
+                'scripts/05-social.js?v=20261207-youtube-near-viewport-load-v2',
                 'scripts/articles-v27.js?v=20261204-theme-primary-avatars-v4',
                 'scripts/featured-articles-v160.js?v=20261104-home-best-removed',
                 'scripts/02-content-admin.js?v=20261204-theme-primary-avatars-v4',
