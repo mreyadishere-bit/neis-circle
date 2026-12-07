@@ -33,7 +33,7 @@ const article={
 const state={
   lang:'ar',articleLanguage:'ar',articleFilter:'All',articleLanguageFilter:'All',
   articleAuthor:'',articleSearch:'',query:'',articles:[article],isAdmin:false,
-  profile:{name:'Eyad Ahmed',grade:'Grade 11',branch:'El-Sadat'},posts:[],members:[],gallery:[],liked:[],saved:[],following:[],filter:'For you',galleryFilter:'All'
+  profile:{name:'Eyad Ahmed',grade:'Grade 11',branch:'El-Sadat'},posts:[],members:[{id:'student-2',full_name:'Another Student',avatar_url:'',grade:'Grade 11',branch:'El-Sadat',interests:['Robotics','AI']}],gallery:[],liked:[],saved:[],following:[],filter:'For you',galleryFilter:'All'
 };
 const context={
   state,window:{},authUser:{email:'mreyadishere@gmail.com',id:'student-1'},
@@ -75,6 +75,8 @@ assert.match(homeHtml,/مجلة الطلاب/,'Home journal link is Arabic');
 const discoverHtml=context.__discover();
 assert.match(discoverHtml,/اكتشف الطلاب/,'Discover heading is Arabic');
 assert.match(discoverHtml,/ابحث عن الطلاب حسب الصف والفرع والاهتمامات والمهارات/,'Discover subtitle is Arabic');
+assert.match(discoverHtml,/تانية ثانوي/,'Discover student grade is Arabic');
+assert.match(discoverHtml,/السادات/,'Discover student branch is Arabic');
 const galleryHtml=context.__gallery();
 assert.match(galleryHtml,/معرض المجتمع/,'Gallery heading is Arabic');
 assert.match(galleryHtml,/مشروعات وفعاليات وفنون ولحظات مميزة يشاركها الطلاب/,'Gallery subtitle is Arabic');
