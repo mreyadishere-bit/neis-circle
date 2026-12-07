@@ -9,12 +9,13 @@ vm.createContext(context);
 vm.runInContext(source,context,{filename:'video-embeds-v176.js'});
 
 const api=context.NEISVideoEmbeds;
-assert.equal(api.version,'176.2');
+assert.equal(api.version,'176.3');
 
 const yt=api.parse('https://youtu.be/dQw4w9WgXcQ');
 assert.equal(yt.provider,'youtube');
 assert.equal(yt.id,'dQw4w9WgXcQ');
-assert.equal(yt.embedUrl,'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+assert.equal(yt.embedUrl,'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0');
+assert.ok(!source.includes('youtube-nocookie.com/embed/'),'The active player must use the standard YouTube embed host.');
 
 const drive=api.parse('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_12345/view?usp=sharing');
 assert.equal(drive.provider,'google-drive');
