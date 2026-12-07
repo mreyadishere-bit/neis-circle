@@ -2,9 +2,9 @@
 set -Eeuo pipefail
 ROOT="/home/ubuntu/neis-supabase"
 cd "$ROOT"
-command -v logrotate >/dev/null 2>&1 || { echo "STORAGE_RETENTION=FAILED_LOGROTATE_MISSING"; exit 1; }
-test -d /var/lib/docker/containers || { echo "STORAGE_RETENTION=FAILED_DOCKER_LOG_PATH_MISSING"; exit 1; }
-test -d /home/ubuntu/neis-frontend/releases || { echo "STORAGE_RETENTION=FAILED_RELEASE_ROOT_MISSING"; exit 1; }
+test -x /usr/sbin/logrotate || { echo "STORAGE_RETENTION=FAILED_LOGROTATE_MISSING"; exit 1; }
+sudo -n test -d /var/lib/docker/containers || { echo "STORAGE_RETENTION=FAILED_DOCKER_LOG_PATH_MISSING"; exit 1; }
+sudo -n test -d /home/ubuntu/neis-frontend/releases || { echo "STORAGE_RETENTION=FAILED_RELEASE_ROOT_MISSING"; exit 1; }
 
 docker_before=$(sudo -n /usr/bin/docker ps -q | sort)
 caddy_before=$(sudo -n /usr/bin/docker inspect supabase-caddy --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}')
