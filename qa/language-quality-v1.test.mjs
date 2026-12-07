@@ -20,6 +20,7 @@ try{
    '<nav><button>Home</button><button>العلاقات</button></nav>',
    '<div class="page-title"><h1>Settings</h1><p>Appearance and language</p></div>',
    '<section class="page-title"><h1>Student journal</h1><p>Long-form ideas, guides, experiences and student perspectives.</p><button>+ Write article</button></section>',
+   '<section class="side-card"><h3>Creative spaces</h3><button>Community gallery</button><div class="person"><div><b>Student Full Name</b></div></div></section>',
    '<div class="tabs"><button>Open</button><button>Save</button></div>',
    '<div class="tabs article-filters"><button>All Articles</button><button>★ Best Articles</button><button>All</button><button>English</button></div>',
    '<input id="articleSearch" placeholder="Search articles…">',
@@ -56,6 +57,9 @@ try{
   assert.equal(await page.locator('.article-filters button').nth(2).innerText(),'الكل','All language filter uses the static Arabic fallback');
   assert.equal(await page.locator('.article-filters button').nth(3).innerText(),'الإنجليزية','English language label uses the static Arabic fallback');
   assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'ابحث في المقالات…','Article search placeholder uses the static Arabic fallback');
+  assert.equal(await page.locator('.side-card h3').innerText(),'مساحات إبداعية','sidebar section heading is translated');
+  assert.equal(await page.locator('.side-card button').innerText(),'معرض المجتمع','sidebar navigation action is translated');
+  assert.equal(await page.locator('.side-card .person b').innerText(),'Student Full Name','student identity inside the sidebar remains unchanged');
   assert.equal(await page.locator('.badge-admin').innerText(),'الإدارة','admin badges use deterministic Arabic UI labels');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
   assert.equal(await page.locator('.person b').innerText(),'Student Full Name','user full names remain untouched beside localized badges');
