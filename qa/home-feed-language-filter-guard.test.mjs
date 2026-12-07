@@ -21,6 +21,8 @@ const wrapperEnd=social.indexOf('\n};',wrapperStart);
 assert.ok(wrapperStart>=0&&wrapperEnd>wrapperStart,'wrapped render exists');
 const wrapper=social.slice(wrapperStart,wrapperEnd);
 assert.match(wrapper,/syncHomeChromePreservingFeed\(\)/,'media guard refreshes Home chrome');
+assert.doesNotMatch(wrapper,/bindDynamic\(\)/,'media guard does not run the broad legacy binder');
+assert.match(wrapper,/button\.onclick=\(\)=>\{state\.filter=button\.dataset\.filter/,'new Home filter buttons are rebound directly');
 assert.match(wrapper,/patchHomeRealtime\(\)/,'media guard still patches the feed');
 
 const patchStart=social.indexOf('function patchHomeRealtime(options={})');
