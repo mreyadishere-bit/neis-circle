@@ -46,6 +46,7 @@ assert.ok(focusedDeploy.includes('STABILITY_TAG'));
 assert.ok(focusedDeploy.includes('1.1-admin-only-state-preservation'));
 const stabilitySource=read('scripts/background-view-stability-v1.js');
 assert.ok(stabilitySource.includes("if(beforeView!=='admin')"),'full view snapshots must be scoped to Admin');
+assert.ok(stabilitySource.includes("if(beforeView!=='admin')"),'the Admin-only guard must be present in the deployed source');
 assert.ok(focusedWorkflow.includes('scripts/background-view-stability-v1.js'));
 assert.ok(focusedWorkflow.includes('node qa/background-view-stability.test.mjs'));
 console.log('Background view stability regression tests passed.');
