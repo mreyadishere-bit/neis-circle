@@ -84,6 +84,6 @@ function fixture({view='saved',circleId=null,mediaProtected=false,insideHome=fal
   assert.equal(Array.from(f.circleOptions.forcePostIds).join(','),'42','Circle feed reconciliation remains the owner of Circle card updates');
   assert.equal(f.node.replacedWith,null);
 }
-assert.ok(source.includes('NEIS_FEED_EDITED_CARD_SYNC_V1'),'the in-place feed freshness patch has a stable deployment marker');
+assert.ok(source.includes('function syncPostTextContent(node,post){'),'the in-place feed freshness helper must exist in the deployed source');
 assert.ok(source.includes("patchVisiblePostState(id,{force:event==='UPDATE'})"),'Post UPDATE events must request an immediate visible-card patch');
 console.log('Feed realtime freshness tests passed.');
