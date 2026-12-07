@@ -131,10 +131,12 @@
     }
   }
 
-  if(document?.readyState==='loading'){
-    document.addEventListener('DOMContentLoaded',startViewportLoading,{once:true});
-  }else{
-    startViewportLoading();
+  if(typeof document!=='undefined'){
+    if(document.readyState==='loading'){
+      document.addEventListener('DOMContentLoaded',startViewportLoading,{once:true});
+    }else{
+      startViewportLoading();
+    }
   }
 
   window.NEISVideoEmbeds={
