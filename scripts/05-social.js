@@ -1597,9 +1597,7 @@ function videoEmbedMarkup(post){
   if(parsed.provider==='google-drive'){
     return `<div class="post-youtube post-drive-video"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`;
   }
-  const videoId=esc(parsed.id);
-  const playLabel=esc(t('Play video','تشغيل الفيديو')+': '+title);
-  return `<div class="post-youtube post-youtube-lazy"><button type="button" class="post-youtube-preview" data-neis-youtube-load="${videoId}" data-youtube-title="${esc(title)}" aria-label="${playLabel}"><img src="https://i.ytimg.com/vi/${videoId}/mqdefault.jpg" alt="" loading="lazy" decoding="async" fetchpriority="low"><span class="post-youtube-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5.5c0-.8.9-1.3 1.6-.9l10.1 6c.7.4.7 1.4 0 1.8l-10.1 6c-.7.4-1.6-.1-1.6-.9z"></path></svg></span><span class="post-youtube-caption">${esc(title)}</span></button></div>`;
+  return `<div class="post-youtube"><iframe src="${esc(parsed.embedUrl)}" title="${esc(title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
 }
 async function editOwnPost(postId){
   const post=state.posts.find(item=>same(item.id,postId));
