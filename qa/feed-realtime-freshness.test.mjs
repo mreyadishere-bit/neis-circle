@@ -42,6 +42,7 @@ function fixture({view='saved',circleId=null,mediaProtected=false,insideHome=fal
     renderHomePostNode(value){homeRenders++;return {type:'home-post',post:value}},
     renderCirclePostNode(value){circleRenders++;return {type:'circle-post',post:value}},
     syncHomePostEngagement(element,value){engagement.push({element,value})},
+    t:(english)=>english,
     console,Array
   };
   vm.runInNewContext('(function(){'+subject+';window.patchVisiblePostState=patchVisiblePostState})()',context);
