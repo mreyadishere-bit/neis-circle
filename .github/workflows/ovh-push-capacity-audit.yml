@@ -1,4 +1,5 @@
 # Read-only capacity snapshot requested 2026-12-05.
+# Expanded read-only disk attribution: directory, Docker logs, journal, release and PostgreSQL sizes.
 name: OVH Push and Capacity Audit
 on:
   workflow_dispatch:
