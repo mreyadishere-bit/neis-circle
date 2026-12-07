@@ -4831,8 +4831,13 @@ render=function(){
     if(state.view==='home'){
       const chromeUpdated=syncHomeChromePreservingFeed();
       if(chromeUpdated){
-        try{if(typeof bindDynamic==='function')bindDynamic()}catch(error){console.error('[NEIS Home chrome binding]',error)}
-        try{if(typeof bindV6==='function')bindV6()}catch(error){console.error('[NEIS Home shared binding]',error)}
+        // Bind only the newly rendered Home filters and suggested-people panel.
+        // Avoid running the broad legacy binder over unrelated site controls.
+        document.querySelectorAll('#view .dashboard .tabs [data-filter]').forEach(button=>{
+          button.onclick=()=>{state.filter=button.dataset.filter||'For you';render()};
+        });
+        const side=document.querySelector('#view .dashboard .side-column');
+        try{if(side&&typeof bindV6==='function')bindV6(side)}catch(error){console.error('[NEIS Home sidebar binding]',error)}
       }
       patchHomeRealtime();
     }else if(state.view==='circle-detail'&&state.circleTab==='home')patchCircleHomeRealtime();
