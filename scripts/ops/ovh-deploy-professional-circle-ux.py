@@ -133,7 +133,7 @@ def deploy():
     need("#view .luxury-profile-hero .profile-showcase-main" in staged_css.read_text() and "display: contents !important;" in staged_css.read_text() and "grid-template-columns: 72px minmax(0, 1fr) !important;" in staged_css.read_text() and "grid-template-columns: repeat(6, minmax(0, 1fr)) !important;" in staged_css.read_text(), "STAGED_MOBILE_PROFILE_GRID_MISSING")
     need("protectStudyRoute" in staged_js.read_text(), "STAGED_JS_CONTRACT_MISSING")
     stability_source = staged_stability.read_text()
-    need("window.__neisBackgroundViewStabilityV1=true" in stability_source and "selectionStart" in stability_source and "details" in stability_source and "if(beforeView!=='admin')" in stability_source, "STAGED_VIEW_STABILITY_CONTRACT_MISSING")
+    need("window.__neisBackgroundViewStabilityV1=true" in stability_source and "selectionStart" in stability_source and "details" in stability_source and "const scrollSelector=" in stability_source, "STAGED_VIEW_STABILITY_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
     need("data-neis-youtube-load" in staged_social.read_text(), "STAGED_LAZY_YOUTUBE_RENDERER_MISSING")
     need("NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1" in staged_social.read_text(), "STAGED_YOUTUBE_PLAYER_STABILITY_MISSING")
