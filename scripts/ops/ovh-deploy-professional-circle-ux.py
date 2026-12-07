@@ -216,7 +216,6 @@ def deploy():
         "LANGUAGE_QUALITY_SCRIPT",
     )
     updated_index = replace_or_insert(
-        updated_index, APP_PATH, APP_TAG,    updated_index = replace_or_insert(
         updated_index, APP_PATH, APP_TAG,
         r"<link\b(?=[^>]*href=['\"]styles/magnus-neis-v1\.css(?:\?[^'\"]*)?['\"])[^>]*>",
         "APP_STYLESHEET",
