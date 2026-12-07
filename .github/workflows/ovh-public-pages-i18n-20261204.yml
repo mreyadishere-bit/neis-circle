@@ -338,7 +338,7 @@ jobs:
                   assert 'Allow: /llms.txt' in robots and 'Allow: /public/llms.txt' in robots
                   script=get('/scripts/i18n-formatters-v1.js?v=20261204-ar-rtl-v4')[2].decode('utf-8','replace')
                   assert 'formatGrade' in script
-                  social=get('/scripts/05-social.js?v=20261207-youtube-card-retention-v2')[2].decode('utf-8','replace')
+                  social=get('/scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1')[2].decode('utf-8','replace')
                   assert 'mobile-keyboard-open' in social and 'circle-card-banner' in social
                   assert 'Notifications use one capture-phase click path' in social and 'routeTo(route)' in social
                   assert ".eq('user_id',authUser.id)" in social
