@@ -105,7 +105,9 @@ assert.match(publicDeploy, /scripts\/runtime-core-v166\.js/, 'The immutable rele
 assert.match(publicDeploy, /scripts\/main-admin-auth-studio-v5\.js/, 'The immutable release must include Admin Studio initials.');
 assert.match(html, /scripts\/multi-school-v1\.js\?v=20261206-theme-message-icon-v1/, 'The multi-school avatar module must use a fresh cache version.');
 assert.match(html, /scripts\/search-result-avatars-v1\.js\?v=20261204-theme-primary-avatars-v3/, 'The search avatar module must use a fresh cache version.');
-assert.match(html, /scripts\\/runtime-core-v166\\.js\\?v=166\.2-youtube-fallback-preserve/, 'The guarded Home fallback module must use a fresh cache version.');
+assert.match(html, /scripts\/runtime-core-v166\.js\?v=166\.2-youtube-fallback-preserve/, 'The guarded Home fallback module must use a fresh cache version.');
+assert.match(runtimeCore, /NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1/, 'The Home fallback must preserve a mounted video player.');
+assert.ok(circleDeploy.includes('RUNTIME_CORE_TAG =') && circleDeploy.includes('166.2-youtube-fallback-preserve'), 'The focused release must publish the guarded Home fallback runtime.');
 assert.match(runtimeCore, /NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1/, 'The Home fallback must preserve a mounted video player.');
 assert.match(html, /scripts\/main-admin-auth-studio-v5\.js\?v=20261205-main-owner-only-lazy-v2/, 'The Admin Studio avatar module must use a fresh cache version.');
 assert.match(publicDeploy, /styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1/, 'The deployment contract must validate the navbar stylesheet version.');
