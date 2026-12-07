@@ -51,6 +51,10 @@ assert.match(videoMarkup,/parsed\.embedUrl/,'The original iframe URL must be use
 assert.match(videoMarkup,/loading="lazy"/,'Videos must use native browser lazy loading.');
 assert.doesNotMatch(videoMarkup,/post-youtube-lazy|data-neis-youtube-load|mqdefault\.jpg/,'The custom poster loader must not replace the original iframe player.');
 assert.match(videoRuntime,/version:'176\.4'/,'The parser runtime must be cache-versioned.');
+assert.match(videoRuntime,/rootMargin:'520px 0px'/,'Desktop YouTube players must load only near the viewport.');
+assert.match(videoRuntime,/IntersectionObserver/,'Desktop YouTube requests must be gated by viewport proximity.');
+assert.match(videoRuntime,/MutationObserver/,'Newly-rendered feed players must also be deferred.');
+assert.match(videoMarkup,/data-neis-youtube-src/,'Desktop iframe sources must remain deferred before entering the proximity window.');
 assert.match(videoRuntime,/www\.youtube\.com\/embed\//,'The standard YouTube player endpoint must be used.');
 assert.doesNotMatch(videoRuntime,/youtube-nocookie\.com\/embed\//,'The old privacy-host endpoint must not remain in the active parser.');
 assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
