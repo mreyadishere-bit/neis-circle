@@ -5,6 +5,95 @@ if(window.__NEIS_LANGUAGE_AI_V2)return;window.__NEIS_LANGUAGE_AI_V2=true;
 const ENDPOINT=String(window.NEIS_CONFIG?.supabaseUrl||'https://supabase.neiscircle.site').replace(/\/$/,'')+'/functions/v1/ui-translation';
 const CACHE_KEY='neis-ai-ui-localization-v2',BATCH=35,LIMIT=1800;
 const UI='button,option,label.field,nav,.badge,.badge-admin,.role-pill,.filter-chip,.post-kind,.reply-body,.article-comment-body,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,[role="button"]';
+const STATIC_AR=Object.freeze({
+ 'Student journal':'مجلة الطلاب',
+ 'Articles by this writer':'مقالات هذا الكاتب',
+ 'Long-form ideas, guides, experiences and student perspectives.':'أفكار معمّقة وأدلة وتجارب ووجهات نظر يشاركها الطلاب.',
+ 'Write article':'اكتب مقالًا',
+ '+ Write article':'+ اكتب مقالًا',
+ 'Search articles…':'ابحث في المقالات…',
+ 'Search articles...':'ابحث في المقالات…',
+ 'All Articles':'كل المقالات',
+ 'Best Articles':'أفضل المقالات',
+ '★ Best Articles':'★ أفضل المقالات',
+ 'All':'الكل',
+ 'English':'الإنجليزية',
+ 'Article':'مقال',
+ 'ARTICLE':'مقال',
+ 'Draft':'مسودة',
+ 'Read article':'اقرأ المقال',
+ 'Edit':'تعديل',
+ 'Delete':'حذف',
+ 'All writers ×':'كل الكتّاب ×',
+ 'No articles match':'لا توجد مقالات تطابق بحثك',
+ 'No articles yet':'لا توجد مقالات بعد',
+ 'Try another title, writer, or phrase.':'جرّب عنوانًا أو اسم كاتب أو عبارة أخرى.',
+ 'Publish the first complete student article.':'انشر أول مقال طلابي متكامل.',
+ 'Discover people':'اكتشف الطلاب',
+ 'Find students by grade, branch, interests and skills.':'ابحث عن الطلاب حسب الصف والفرع والاهتمامات والمهارات.',
+ 'Follow student':'تابع الطالب',
+ 'Following ✓':'تتابع ✓',
+ 'Community gallery':'معرض المجتمع',
+ 'Projects, events, art and memorable moments—shared by students.':'مشروعات وفعاليات وفنون ولحظات مميزة يشاركها الطلاب.',
+ '+ Add to gallery':'+ أضف إلى المعرض',
+ 'The gallery is ready for its first story':'المعرض جاهز لاستقبال أول مشاركة',
+ 'Upload a meaningful photo with context—not just another image.':'ارفع صورة لها معنى مع توضيح سياقها، وليس مجرد صورة أخرى.',
+ 'Featured':'مميّز',
+ 'Mine':'مشاركاتي',
+ 'Editorial':'محتوى تحريري',
+ 'Latest articles':'أحدث المقالات',
+ 'View all':'عرض الكل',
+ 'Creative spaces':'مساحات إبداعية',
+ 'Private workspace':'مساحة خاصة',
+ 'This area is available only to the platform administrator.':'هذه المساحة متاحة لمسؤول المنصة فقط.',
+ 'Moderation queue':'قائمة المراجعة',
+ 'Only you can see and approve pending gallery submissions.':'يمكنك وحدك رؤية مشاركات المعرض المعلّقة والموافقة عليها.',
+ 'Queue cleared':'لا توجد مشاركات معلّقة',
+ 'No gallery submissions are waiting.':'لا توجد مشاركات في انتظار المراجعة.',
+ 'Members & branches':'الأعضاء والفروع',
+ 'Draft articles':'مسودات المقالات',
+ 'Admin only':'للإدارة فقط',
+ 'Your private control room.':'مساحة الإدارة الخاصة بك.',
+ 'Moderate submissions, manage editorial quality and keep technical settings away from student accounts.':'راجع المشاركات، وأدر جودة المحتوى، وأبقِ الإعدادات التقنية بعيدة عن حسابات الطلاب.',
+ 'Write in English, Arabic, or both. Preview before publishing.':'اكتب بالإنجليزية أو العربية أو باللغتين. عاين المقال قبل نشره.',
+ 'English title':'العنوان بالإنجليزية',
+ 'English excerpt':'الملخص بالإنجليزية',
+ 'Cover image':'صورة الغلاف',
+ 'English editor':'المحرر الإنجليزي',
+ 'Arabic editor':'المحرر العربي',
+ 'Preview':'معاينة',
+ 'Save draft':'حفظ كمسودة',
+ 'Publish article':'نشر المقال',
+ 'Submit to gallery':'إرسال إلى المعرض',
+ 'Cancel':'إلغاء',
+ 'Close':'إغلاق',
+ 'Search':'بحث',
+ 'Settings':'الإعدادات',
+ 'Appearance':'المظهر',
+ 'Language':'اللغة',
+ 'Notifications':'الإشعارات',
+ 'Sign out':'تسجيل الخروج',
+ 'More':'المزيد',
+ 'Home':'الرئيسية',
+ 'Discover':'اكتشف',
+ 'Circles':'المجتمعات',
+ 'Messages':'الرسائل',
+ 'Saved':'المحفوظات',
+ 'Opportunities':'الفرص',
+ 'Gallery':'المعرض',
+ 'Articles':'المقالات',
+ 'Study':'الدراسة',
+ 'Timetable':'الجدول',
+ 'Admin':'الإدارة'
+});
+function staticTranslation(value,target){
+ if(target!=='ar')return null;
+ const raw=String(value||''),trimmed=raw.trim().replace(/\s+/g,' ');
+ const translated=STATIC_AR[trimmed];
+ if(!translated)return null;
+ const leading=(raw.match(/^\s*/)||[''])[0],trailing=(raw.match(/\s*$/)||[''])[0];
+ return leading+translated+trailing;
+}
 const PROTECTED='[data-user-content],.username-isolate,.reply-body,.article-comment-body,.article-comment-identity > b,.multi-school-profile-meta,.institution-name,.account-row > div:first-child,.account-row > div:first-child *,.post h3,.post > p,.post-person,.message-text,.chat-message,.bubble,.reader-body,.article-reader-body,.rich-editor,.gallery-copy h3,.gallery-copy > p,.article-copy h3,.article-copy > p,.thread-list .thread,.chat-head,.person > div,.person > div *,.person-card-copy h3,.person-card-copy .person-handle,.person-interests,.suggested-person-copy b,.profile-hero h1,.profile-bio,.user-bio,.member-row,.profile-name,.user-name,.author-copy,.author-link,.article-share-person,.neis-connect,.ttai-bubble,.neis-chat-game-card,[contenteditable="true"],textarea,script,style,noscript';
 const nodes=new WeakMap(),attrs=new WeakMap(),queue=[],queued=new Set(),failed=new Map();
 let cache={};try{cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')}catch(_){}
@@ -40,13 +129,16 @@ function add(r,apply){
  const unique=id+'|'+item.to;if(queued.has(unique))return;
  queued.add(unique);queue.push({id,unique,item,apply});if(!timer)timer=setTimeout(flush,80);
 }
-function setNode(n,v,r){if(n.nodeValue!==v){r.last=v;n.nodeValue=v}}
+function setNode(n,v,r){r.last=v;r.applied=true;if(n.nodeValue!==v)n.nodeValue=v}
 function textNode(n){
  const el=n.parentElement,raw=n.nodeValue||'';
  if(!el||excluded(el)||!boxFor(el)||!raw.trim()||raw.trim().length<2||!/[A-Za-z\u0600-\u06ff]/.test(raw))return;
  let r=nodes.get(n);
- if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,last:raw,to:''};nodes.set(n,r)}
- r.to=lang();
+ if(r&&raw===r.last){if(r.to===lang()&&r.applied)return}
+ else{r={source:raw,last:raw,to:'',applied:false};nodes.set(n,r)}
+ r.to=lang();r.applied=false;
+ const local=staticTranslation(r.source,r.to);
+ if(local!==null){setNode(n,local,r);return}
  // Mixed-script labels are localized as a whole in either direction.
  if(!needsTranslation(r.source,r.to)){setNode(n,r.source,r);return}
  add({...r,from:r.to==='ar'?'en':'ar',context:context(el,'text')},v=>setNode(n,v,r));
@@ -56,10 +148,13 @@ function attr(el,name,kind){
  if(raw==null||!raw.trim()||raw.length>220||!/[A-Za-z\u0600-\u06ff]/.test(raw))return;
  let map=attrs.get(el);if(!map){map=new Map();attrs.set(el,map)}
  let r=map.get(name);
- if(r&&raw===r.last){if(r.to===lang())return}else{r={source:raw,last:raw,to:''};map.set(name,r)}
- r.to=lang();
- if(!needsTranslation(r.source,r.to)){if(raw!==r.source){r.last=r.source;el.setAttribute(name,r.source)}return}
- add({...r,from:r.to==='ar'?'en':'ar',context:context(el,kind)},v=>{if(el.isConnected&&el.getAttribute(name)===r.last){r.last=v;el.setAttribute(name,v)}});
+ if(r&&raw===r.last){if(r.to===lang()&&r.applied)return}
+ else{r={source:raw,last:raw,to:'',applied:false};map.set(name,r)}
+ r.to=lang();r.applied=false;
+ const local=staticTranslation(r.source,r.to);
+ if(local!==null){r.last=local;r.applied=true;if(el.getAttribute(name)!==local)el.setAttribute(name,local);return}
+ if(!needsTranslation(r.source,r.to)){r.last=r.source;r.applied=true;if(raw!==r.source)el.setAttribute(name,r.source);return}
+ add({...r,from:r.to==='ar'?'en':'ar',context:context(el,kind)},v=>{if(el.isConnected&&el.getAttribute(name)===r.last){r.last=v;r.applied=true;el.setAttribute(name,v)}})
 }
 function element(el){
  if(!(el instanceof Element))return;
