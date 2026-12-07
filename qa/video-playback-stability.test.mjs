@@ -25,18 +25,22 @@ const circlePatch=src.slice(circlePatchStart,circlePatchEnd);
 const renderWrapper=src.slice(renderStart,renderEnd);
 
 assert.match(src,/NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1/,'player lifecycle guard must be viewport-independent');
-assert.equal((homePatch.match(/if\(!wanted\.has\(id\)&&!neisMediaPlayingOrVisible\(node\)\)/g)||[]).length,1,
-  'Home cleanup must not remove a card containing a mounted player');
+assert.equal((homePatch.match(/if\(!wanted\.has\(id\)\)/g)||[]).length,1,
+  'Home cleanup must explicitly handle posts excluded by the active filter or stale snapshot');
+assert.match(homePatch,/if\(neisMediaPlayingOrVisible\(node\)\)[\s\S]*media-preserved-outside-filter[\s\S]*else\{\s*node\.remove\(\)/,
+  'Home cleanup must keep mounted media connected but hide it from filtered results');
 assert.equal((circlePatch.match(/if\(!wanted\.has\(id\)&&!neisMediaPlayingOrVisible\(node\)\)/g)||[]).length,1,
   'Circle cleanup must not remove a card containing a mounted player');
-assert.equal((homePatch.match(/retainedMedia=Array\.from\(existing\.values\(\)\)\.some\(neisMediaPlayingOrVisible\)/g)||[]).length,1,
-  'Home empty state must not replace a retained video card');
+assert.match(homePatch,/if\(!posts\.length\)\{[\s\S]*emptyTemplate\.innerHTML=emptyState/,
+  'Home empty state must be updated without replacing the feed node');
 assert.equal((circlePatch.match(/retainedMedia=Array\.from\(existing\.values\(\)\)\.some\(neisMediaPlayingOrVisible\)/g)||[]).length,1,
   'Circle empty state must not replace a retained video card');
 assert.match(renderWrapper,/lastMediaRenderRoute===currentRoute&&neisVisibleEmbeddedPlayer\(\)/,
   'Same-route render must protect media');
-assert.match(renderWrapper,/if\(state\.view==='home'\)patchHomeRealtime\(\)/,
-  'Other Home posts can still update without deleting player');
+assert.match(renderWrapper,/patchHomeRealtime\(\{forcePostIds\}\)/,
+  'Home posts can still update without deleting player');
+assert.match(renderWrapper,/lastMediaRenderLang!==state\.lang/,
+  'A language change must be detected while an embedded player is mounted');
 assert.match(coreRuntime,/NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1/,
   'The direct Home fallback path must also preserve an active embedded player');
 assert.match(coreRuntime,/window\.NEISMediaPlaybackGuard\?\.isActive\?\.\(\)/,
@@ -78,7 +82,15 @@ function createNode(id,feed,iframe){
   const node={
     isConnected:true,
     dataset:{post:String(id),postVersion:'old'},
-    classList:{contains(name){return name==='post'},toggle(){}},
+    classList:{
+      contains(name){return name==='post'},
+      toggle(){},
+      add(){},
+      remove(){}
+    },
+    attributes:{},
+    setAttribute(name,value){this.attributes[name]=value},
+    removeAttribute(name){delete this.attributes[name]},
     querySelectorAll(){return iframe?[iframe]:[]},
     querySelector(){return null},
     remove(){
@@ -131,7 +143,8 @@ function createPatchContext(view,feedSelector,node){
       if(selector===feedSelector)return patchDom.feed;
       if(selector==='#view')return feedRoot;
       return null;
-    }
+    },
+    querySelectorAll(){return []}
   };
   const patchDom=createFeed(node);
   const context={
@@ -175,6 +188,8 @@ function createPatchContext(view,feedSelector,node){
   assert.equal(card.querySelectorAll()[0],iframe,'Home refresh must preserve the exact iframe node');
   assert.equal(iframe.src,'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0','Home refresh must not change the iframe URL');
   assert.equal(patchDom.writes,0,'Home refresh must not replace the feed with its empty state');
+  assert.equal(card.attributes['aria-hidden'],'true','A filtered-out mounted player must be removed from the visible result set');
+  assert.ok(patchDom.feed.children.some(node=>node.classList?.contains('empty')),'A filtered result with no visible posts should show its empty state');
 }
 // Ordinary stale cards without an initialized player remain removable.
 {
@@ -184,7 +199,8 @@ function createPatchContext(view,feedSelector,node){
   card.isConnected=true;
   context.patchHomeRealtime();
   assert.equal(card.isConnected,false,'A stale ordinary card should still be removed');
-  assert.equal(patchDom.writes,1,'An actually empty feed should still show its empty state');
+  assert.equal(patchDom.writes,0,'Empty-state updates must not clear and rebuild the feed container');
+  assert.ok(patchDom.feed.children.some(node=>node.classList?.contains('empty')),'An actually empty feed should still show its empty state');
 }
 // The same protection applies to Circle Home feeds.
 {
@@ -212,13 +228,18 @@ let mediaMounted=true,baseRenders=0,partialUpdates=0,badgeUpdates=0;
 const context={
   window:{innerHeight:900,innerWidth:1440,NEISPublicPolls:{}},
   location:{hash:'#/home'},
-  document:{querySelector(selector){
-    if(selector==='#view')return {querySelectorAll(){return mediaMounted?[player]:[]}};
-    return null;
-  }},
-  state:{view:'home',onboardingComplete:true},
+  document:{
+    querySelector(selector){
+      if(selector==='#view')return {querySelectorAll(){return mediaMounted?[player]:[]}};
+      return null;
+    },
+    querySelectorAll(){return []}
+  },
+  state:{view:'home',onboardingComplete:true,lang:'en'},
   authUser:{id:'student'},
   render(){baseRenders++},
+  syncHomeChromePreservingFeed(){return false},
+  homePostsForRealtimePatch(){return []},
   patchHomeRealtime(){partialUpdates++},
   patchCircleHomeRealtime(){partialUpdates++},
   updateBadges(){badgeUpdates++},
