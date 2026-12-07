@@ -46,7 +46,7 @@ try{
   // Switch before the 80 ms batch window closes. The queue now contains
   // Arabic→English and English→Arabic items at the same time.
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
-  await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
+  await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='فتح');
   await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='الإدارة'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert.equal(await page.locator('section.page-title h1').innerText(),'مجلة الطلاب','Student Journal title uses the static Arabic fallback');
