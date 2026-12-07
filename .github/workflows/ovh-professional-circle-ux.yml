@@ -71,7 +71,7 @@ jobs:
           node qa/video-playback-stability.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
-          grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1' index.html
+          grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1' index.html
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
@@ -149,7 +149,7 @@ jobs:
           root = "https://neiscircle.site"
           assets = (
               "scripts/01-core.js?v=159.20-theme-primary-avatars-v1",
-              "styles/app.css?v=20261204-theme-primary-avatars-v1",
+              "styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1",
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
