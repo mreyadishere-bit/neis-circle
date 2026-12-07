@@ -34,6 +34,12 @@ CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profi
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
+ARTICLE_CORE_PATH = "scripts/02-content-admin.js"
+ARTICLE_CORE_TAG = '<script src="' + ARTICLE_CORE_PATH + '?v=20261207-articles-ar-ui-v1" defer></script>'
+FEATURED_ARTICLES_PATH = "scripts/featured-articles-v160.js"
+FEATURED_ARTICLES_TAG = '<script src="' + FEATURED_ARTICLES_PATH + '?v=20261207-articles-ar-ui-v1" defer></script>'
+LANGUAGE_QUALITY_PATH = "scripts/language-quality-v1.js"
+LANGUAGE_QUALITY_TAG = '<script src="' + LANGUAGE_QUALITY_PATH + '?v=20261207-static-ui-ar-v1" defer></script>'
 APP_PATH = "styles/app.css"
 APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1">'
 UI_PATH = "styles/ui-v14.css"
@@ -120,11 +126,14 @@ def deploy():
     staged_video = STAGE / "video-embeds-v176.js"
     staged_editor = STAGE / "06-image-editor.js"
     staged_core = STAGE / "01-core.js"
+    staged_article_core = STAGE / "02-content-admin.js"
+    staged_featured_articles = STAGE / "featured-articles-v160.js"
+    staged_language_quality = STAGE / "language-quality-v1.js"
     staged_app = STAGE / "app.css"
     staged_ui = STAGE / "ui-v14.css"
     staged_stability = STAGE / "background-view-stability-v1.js"
     staged_runtime_core = STAGE / "runtime-core-v166.js"
-    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING"),(staged_stability,"STAGED_VIEW_STABILITY_MISSING"),(staged_runtime_core,"STAGED_RUNTIME_CORE_MISSING")):
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_article_core,"STAGED_ARTICLE_CORE_MISSING"),(staged_featured_articles,"STAGED_FEATURED_ARTICLES_MISSING"),(staged_language_quality,"STAGED_LANGUAGE_QUALITY_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING"),(staged_stability,"STAGED_VIEW_STABILITY_MISSING"),(staged_runtime_core,"STAGED_RUNTIME_CORE_MISSING")):
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
@@ -135,6 +144,12 @@ def deploy():
     stability_source = staged_stability.read_text()
     need("window.__neisBackgroundViewStabilityV1=true" in stability_source and "selectionStart" in stability_source and "details" in stability_source and "const scrollSelector=" in stability_source, "STAGED_VIEW_STABILITY_CONTRACT_MISSING")
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
+    article_core_source = staged_article_core.read_text()
+    featured_articles_source = staged_featured_articles.read_text()
+    language_quality_source = staged_language_quality.read_text()
+    need("const uiText=" in article_core_source and "مجلة الطلاب" in article_core_source and "أفكار معمّقة" in article_core_source, "STAGED_ARTICLES_ARABIC_RENDERER_MISSING")
+    need("كل المقالات" in featured_articles_source and "أفضل المقالات" in featured_articles_source, "STAGED_FEATURED_ARTICLES_ARABIC_MISSING")
+    need("const STATIC_AR=" in language_quality_source and "function staticTranslation(" in language_quality_source and "ابحث في المقالات" in language_quality_source, "STAGED_STATIC_ARABIC_UI_FALLBACK_MISSING")
     social_source = staged_social.read_text()
     video_source = staged_video.read_text()
     need("function videoEmbedMarkup(post){" in social_source and "parsed.embedUrl" in social_source and 'loading="lazy"' in social_source and "data-neis-youtube-src" in social_source and "videoEmbeds.shouldDeferYoutube()" in social_source and "data-neis-youtube-load" not in social_source and "post-youtube-lazy" not in social_source, "STAGED_DESKTOP_PROXIMITY_YOUTUBE_IFRAME_MISSING")
@@ -186,6 +201,21 @@ def deploy():
         "CORE_SCRIPT",
     )
     updated_index = replace_or_insert(
+        updated_index, ARTICLE_CORE_PATH, ARTICLE_CORE_TAG,
+        r"""<script\b(?=[^>]*src=['"]scripts/03-auth-i18n\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>""",
+        "ARTICLE_CORE_SCRIPT",
+    )
+    updated_index = replace_or_insert(
+        updated_index, FEATURED_ARTICLES_PATH, FEATURED_ARTICLES_TAG,
+        r"""<script\b(?=[^>]*src=['"]scripts/articles-v27\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>""",
+        "FEATURED_ARTICLES_SCRIPT",
+    )
+    updated_index = replace_or_insert(
+        updated_index, LANGUAGE_QUALITY_PATH, LANGUAGE_QUALITY_TAG,
+        r"""<script\b(?=[^>]*src=['"]scripts/admin-members-directory-v1\.js(?:\?[^'"]*)?['"])[^>]*>\s*</script>""",
+        "LANGUAGE_QUALITY_SCRIPT",
+    )
+    updated_index = replace_or_insert(
         updated_index, APP_PATH, APP_TAG,
         r"<link\b(?=[^>]*href=['\"]styles/magnus-neis-v1\.css(?:\?[^'\"]*)?['\"])[^>]*>",
         "APP_STYLESHEET",
@@ -216,12 +246,15 @@ def deploy():
     shutil.copy2(staged_video, temporary / VIDEO_PATH)
     shutil.copy2(staged_editor, temporary / IMAGE_EDITOR_PATH)
     shutil.copy2(staged_core, temporary / CORE_PATH)
+    shutil.copy2(staged_article_core, temporary / ARTICLE_CORE_PATH)
+    shutil.copy2(staged_featured_articles, temporary / FEATURED_ARTICLES_PATH)
+    shutil.copy2(staged_language_quality, temporary / LANGUAGE_QUALITY_PATH)
     shutil.copy2(staged_app, temporary / APP_PATH)
     shutil.copy2(staged_ui, temporary / UI_PATH)
     shutil.copy2(staged_stability, temporary / STABILITY_PATH)
     shutil.copy2(staged_runtime_core, temporary / RUNTIME_CORE_PATH)
     (temporary / "index.html").write_text(updated_index)
-    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file() and (temporary / STABILITY_PATH).is_file() and (temporary / RUNTIME_CORE_PATH).is_file(),
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file() and (temporary / ARTICLE_CORE_PATH).is_file() and (temporary / FEATURED_ARTICLES_PATH).is_file() and (temporary / LANGUAGE_QUALITY_PATH).is_file() and (temporary / STABILITY_PATH).is_file() and (temporary / RUNTIME_CORE_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
     need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
          "RELEASE_CSS_REFERENCE_INVALID")
@@ -231,7 +264,7 @@ def deploy():
          "RELEASE_SOCIAL_REFERENCE_INVALID")
     need((temporary / "index.html").read_text().count(VIDEO_TAG) == 1,
          "RELEASE_VIDEO_REFERENCE_INVALID")
-    for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID"),(STABILITY_TAG,"RELEASE_VIEW_STABILITY_REFERENCE_INVALID"),(RUNTIME_CORE_TAG,"RELEASE_RUNTIME_CORE_REFERENCE_INVALID")):
+    for tag, code in ((CORE_TAG,"RELEASE_CORE_REFERENCE_INVALID"),(ARTICLE_CORE_TAG,"RELEASE_ARTICLE_CORE_REFERENCE_INVALID"),(FEATURED_ARTICLES_TAG,"RELEASE_FEATURED_ARTICLES_REFERENCE_INVALID"),(LANGUAGE_QUALITY_TAG,"RELEASE_LANGUAGE_QUALITY_REFERENCE_INVALID"),(APP_TAG,"RELEASE_APP_REFERENCE_INVALID"),(UI_TAG,"RELEASE_UI_REFERENCE_INVALID"),(STABILITY_TAG,"RELEASE_VIEW_STABILITY_REFERENCE_INVALID"),(RUNTIME_CORE_TAG,"RELEASE_RUNTIME_CORE_REFERENCE_INVALID")):
         need((temporary / "index.html").read_text().count(tag) == 1, code)
 
     # Confirm every pre-existing asset remains byte-identical, apart from index.html.
@@ -239,7 +272,7 @@ def deploy():
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, APP_PATH, UI_PATH, STABILITY_PATH, RUNTIME_CORE_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, ARTICLE_CORE_PATH, FEATURED_ARTICLES_PATH, LANGUAGE_QUALITY_PATH, APP_PATH, UI_PATH, STABILITY_PATH, RUNTIME_CORE_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -262,7 +295,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,APP_TAG,UI_TAG,STABILITY_TAG,RUNTIME_CORE_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,ARTICLE_CORE_TAG,FEATURED_ARTICLES_TAG,LANGUAGE_QUALITY_TAG,APP_TAG,UI_TAG,STABILITY_TAG,RUNTIME_CORE_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -283,7 +316,7 @@ def deploy():
         live_video_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + VIDEO_PATH], timeout=30).split()[0]
         need(live_video_hash == digest(staged_video), "LIVE_VIDEO_EMBEDS_HASH_MISMATCH")
         need(live_editor_hash == digest(staged_editor), "LIVE_IMAGE_EDITOR_HASH_MISMATCH")
-        for rel, staged in ((CORE_PATH,staged_core),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
+        for rel, staged in ((CORE_PATH,staged_core),(ARTICLE_CORE_PATH,staged_article_core),(FEATURED_ARTICLES_PATH,staged_featured_articles),(LANGUAGE_QUALITY_PATH,staged_language_quality),(APP_PATH,staged_app),(UI_PATH,staged_ui)):
             live_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + rel],timeout=30).split()[0]
             need(live_hash == digest(staged), "LIVE_ASSET_HASH_MISMATCH_" + rel)
         live_stability_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + STABILITY_PATH], timeout=30).split()[0]

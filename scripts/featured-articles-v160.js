@@ -12,6 +12,8 @@
   if(typeof window==='undefined'||typeof state==='undefined')return;
   if(typeof articleCard!=='function'||typeof articles!=='function'||typeof home!=='function'||typeof bindDynamic!=='function')return;
 
+  const tr=(en,ar)=>state.lang==='ar'?ar:en;
+
   if(!state.articleFilter)state.articleFilter='All';
   if(!state.articleLanguageFilter)state.articleLanguageFilter='All';
 
@@ -50,7 +52,8 @@
     if(!article||typeof html!=='string')return html;
 
     if(canFeatureArticle()&&article.status==='published'){
-      const star='<button type="button" class="article-feature-star '+(article.featured?'active':'')+'" data-feature-article="'+String(article.id)+'" aria-pressed="'+(article.featured?'true':'false')+'" title="'+(article.featured?'Remove from Best Articles':'Feature as Best Article')+'" aria-label="'+(article.featured?'Remove from Best Articles':'Feature as Best Article')+'">'+(article.featured?'★':'☆')+'</button>';
+      const label=article.featured?tr('Remove from Best Articles','إزالة من أفضل المقالات'):tr('Feature as Best Article','إضافة إلى أفضل المقالات');
+      const star='<button type="button" class="article-feature-star '+(article.featured?'active':'')+'" data-feature-article="'+String(article.id)+'" aria-pressed="'+(article.featured?'true':'false')+'" title="'+label+'" aria-label="'+label+'">'+(article.featured?'★':'☆')+'</button>';
       html=html.replace('<div class="article-copy">','<div class="article-copy">'+star);
     }
 
@@ -77,29 +80,37 @@
     if(typeof html!=='string')return html;
 
     const languageTabs='<div class="tabs article-language-tabs" style="margin:0">'+
-      '<button class="'+(languageFilter==='All'?'active':'')+'" data-article-language-filter="All">All</button>'+ 
-      '<button class="'+(languageFilter==='en'?'active':'')+'" data-article-language-filter="en">English</button>'+ 
+      '<button class="'+(languageFilter==='All'?'active':'')+'" data-article-language-filter="All">'+tr('All','الكل')+'</button>'+ 
+      '<button class="'+(languageFilter==='en'?'active':'')+'" data-article-language-filter="en">'+tr('English','الإنجليزية')+'</button>'+ 
       '<button class="'+(languageFilter==='ar'?'active':'')+'" data-article-language-filter="ar">العربية</button>'+ 
       '</div>';
 
     const filterTabs='<div class="tabs best-articles-tabs" style="margin:0 0 14px 0">'+
-      '<button class="'+(filter==='All'?'active':'')+'" data-article-feature-filter="All">All Articles</button>'+
-      '<button class="'+(filter==='Best'?'active':'')+'" data-article-feature-filter="Best">★ Best Articles</button>'+
+      '<button class="'+(filter==='All'?'active':'')+'" data-article-feature-filter="All">'+tr('All Articles','كل المقالات')+'</button>'+
+      '<button class="'+(filter==='Best'?'active':'')+'" data-article-feature-filter="Best">★ '+tr('Best Articles','أفضل المقالات')+'</button>'+
       '</div>';
 
     const controlsMarker='<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px">';
     if(html.includes(controlsMarker)){
       html=html.replace(controlsMarker,filterTabs+controlsMarker);
-      html=html.replace(/<div class="tabs" style="margin:0"><button class="[^"]*" data-article-lang="en">English<\/button><button class="[^"]*" data-article-lang="ar">العربية<\/button>([\s\S]*?)<\/div>/,languageTabs);
+      html=html.replace(/<div class="tabs" style="margin:0"><button class="[^"]*" data-article-lang="en">(?:English|الإنجليزية)<\/button><button class="[^"]*" data-article-lang="ar">العربية<\/button>([\s\S]*?)<\/div>/,languageTabs);
     }
     else html=filterTabs+html;
 
     if(filter==='Best'&&!featuredArticles().filter(article=>languageFilter==='All'||hasLanguageContent(article,languageFilter)).length){
-      html=html
-        .replace('<b>No articles yet</b>','<b>No featured articles yet</b>')
-        .replace('<b>No articles match</b>','<b>No featured articles match</b>')
-        .replace('<span>Publish the first complete student article.</span>','<span>Featured articles in this language will appear here.</span>')
-        .replace('<span>Try another title, writer, or phrase.</span>','<span>Try another search or language.</span>');
+      if(state.lang==='ar'){
+        html=html
+          .replace('<b>لا توجد مقالات بعد</b>','<b>لا توجد مقالات مميّزة بعد</b>')
+          .replace('<b>لا توجد مقالات تطابق بحثك</b>','<b>لا توجد مقالات مميّزة تطابق بحثك</b>')
+          .replace('<span>انشر أول مقال طلابي متكامل.</span>','<span>ستظهر هنا المقالات المميّزة المتاحة بهذه اللغة.</span>')
+          .replace('<span>جرّب عنوانًا أو اسم كاتب أو عبارة أخرى.</span>','<span>جرّب كلمات بحث أخرى أو اختر لغة مختلفة.</span>');
+      }else{
+        html=html
+          .replace('<b>No articles yet</b>','<b>No featured articles yet</b>')
+          .replace('<b>No articles match</b>','<b>No featured articles match</b>')
+          .replace('<span>Publish the first complete student article.</span>','<span>Featured articles in this language will appear here.</span>')
+          .replace('<span>Try another title, writer, or phrase.</span>','<span>Try another search or language.</span>');
+      }
     }
 
     return html;

@@ -23,6 +23,12 @@ on:
       - 'styles/professional-circle-ux-v1.css'
       - 'scripts/professional-circle-ux-v1.js'
       - 'scripts/01-core.js'
+      - 'scripts/02-content-admin.js'
+      - 'scripts/featured-articles-v160.js'
+      - 'scripts/language-quality-v1.js'
+      - 'qa/articles-ui-localization.test.mjs'
+      - 'qa/language-quality-v1.test.mjs'
+      - 'index.html'
       - 'styles/app.css'
       - 'styles/ui-v14.css'
       - 'scripts/ops/ovh-deploy-professional-circle-ux.py'
@@ -52,6 +58,10 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/01-core.js
+          node --check scripts/02-content-admin.js
+          node --check scripts/featured-articles-v160.js
+          node --check scripts/language-quality-v1.js
+          node --check qa/articles-ui-localization.test.mjs
           node --check scripts/professional-circle-ux-v1.js
           node --check scripts/06-image-editor.js
           node --check scripts/05-social.js
@@ -64,13 +74,22 @@ jobs:
           grep -Fq "const scrollSelector='[data-neis-preserve-scroll],[data-scroll-container],.neis-scroll-area'" scripts/background-view-stability-v1.js
           grep -Fq 'function syncPostTextContent(node,post){' scripts/05-social.js
           node qa/professional-circle-ux-v1.test.mjs
+          node qa/articles-ui-localization.test.mjs
           node qa/notification-click-targets.test.mjs
           node qa/notification-post-hydration.test.mjs
           node qa/video-embeds.test.mjs
           node qa/video-desktop-proximity-loading.test.mjs
           node qa/video-playback-stability.test.mjs
+          npm install --no-audit --no-fund
+          npm run qa:unit
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node qa/language-quality-v1.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-professional-circle-ux.py
           grep -Fq 'scripts/01-core.js?v=159.20-theme-primary-avatars-v1' index.html
+          grep -Fq 'scripts/02-content-admin.js?v=20261207-articles-ar-ui-v1' index.html
+          grep -Fq 'scripts/featured-articles-v160.js?v=20261207-articles-ar-ui-v1' index.html
+          grep -Fq 'scripts/language-quality-v1.js?v=20261207-static-ui-ar-v1' index.html
           grep -Fq 'styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1' index.html
           grep -Fq 'styles/ui-v14.css?v=20261204-theme-primary-avatars-v1' index.html
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5' index.html
@@ -122,6 +141,9 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/06-image-editor.js "$target:$stage/06-image-editor.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/background-view-stability-v1.js "$target:$stage/background-view-stability-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/01-core.js "$target:$stage/01-core.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/02-content-admin.js "$target:$stage/02-content-admin.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/featured-articles-v160.js "$target:$stage/featured-articles-v160.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/language-quality-v1.js "$target:$stage/language-quality-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/app.css "$target:$stage/app.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/ui-v14.css "$target:$stage/ui-v14.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/ops/ovh-deploy-professional-circle-ux.py "$target:$stage/deploy.py"
@@ -149,6 +171,9 @@ jobs:
           root = "https://neiscircle.site"
           assets = (
               "scripts/01-core.js?v=159.20-theme-primary-avatars-v1",
+              "scripts/02-content-admin.js?v=20261207-articles-ar-ui-v1",
+              "scripts/featured-articles-v160.js?v=20261207-articles-ar-ui-v1",
+              "scripts/language-quality-v1.js?v=20261207-static-ui-ar-v1",
               "styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1",
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5",
@@ -179,7 +204,13 @@ jobs:
                       asset_status, asset_body = get("/" + asset)
                       assert asset_status == 200 and len(asset_body) > 1000, "Asset not live: " + asset
                   core_status, core_body = get("/" + assets[0])
-                  css_status, css_body = get("/" + assets[3])
+                  article_status, article_body = get("/" + assets[1])
+                  featured_status, featured_body = get("/" + assets[2])
+                  language_status, language_body = get("/" + assets[3])
+                  assert article_status == 200 and "مجلة الطلاب".encode("utf-8") in article_body and "اقرأ المقال".encode("utf-8") in article_body
+                  assert featured_status == 200 and "أفضل المقالات".encode("utf-8") in featured_body
+                  assert language_status == 200 and b"STATIC_AR" in language_body and "ابحث في المقالات".encode("utf-8") in language_body
+                  css_status, css_body = get("/" + assets[6])
                   assert b'function avatar(p,large=false){p=p||{};' in core_body
                   assert b'--primary: var(--accent)' in css_body
                   assert b'--avatar-image-surface: #eef1f3' in css_body
@@ -207,20 +238,20 @@ jobs:
                   assert b".post-youtube-lazy .post-youtube-preview" in css_body
                   assert b"@media (max-width: 760px)" in css_body
                   assert b".luxury-profile-hero{" in css_body and b"grid-template-columns:104px minmax(0,1fr) auto!important;" in css_body
-                  social_status, social_body = get("/" + assets[5])
+                  social_status, social_body = get("/" + assets[8])
                   assert social_status == 200 and b"parsed.embedUrl" in social_body and b'loading="lazy"' in social_body and b"data-neis-youtube-src" in social_body and b"videoEmbeds.shouldDeferYoutube()" in social_body and b"data-neis-youtube-load" not in social_body
-                  video_status, video_body = get("/" + assets[6])
+                  video_status, video_body = get("/" + assets[9])
                   assert video_status == 200 and b"version:'176.4'" in video_body and b"www.youtube.com/embed/" in video_body and b"rootMargin:'520px 0px'" in video_body and b"IntersectionObserver" in video_body and b"MutationObserver" in video_body
                   assert b"onPlayerClick" not in video_body
-                  editor_status, editor_body = get("/" + assets[7])
+                  editor_status, editor_body = get("/" + assets[10])
                   assert editor_status == 200 and b"image_decode_timeout" in editor_body
-                  stability_status, stability_body = get("/" + assets[8])
+                  stability_status, stability_body = get("/" + assets[11])
                   assert stability_status == 200 and b"window.__neisBackgroundViewStabilityV1=true" in stability_body
                   assert b"selectionStart" in stability_body and b"details" in stability_body
-                  runtime_core_status, runtime_core_body = get("/" + assets[9])
+                  runtime_core_status, runtime_core_body = get("/" + assets[12])
                   assert runtime_core_status == 200 and b"NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1" in runtime_core_body
                   assert b"encodeTimer" in editor_body and b"if(circleBanner)dispatchCropEvent()" in editor_body
-                  assert b"protectStudyRoute" in get("/" + assets[4])[1]
+                  assert b"protectStudyRoute" in get("/" + assets[7])[1]
                   print("PROFESSIONAL_CIRCLE_UX_PUBLIC_ASSETS=PASS")
                   break
               except Exception as error:

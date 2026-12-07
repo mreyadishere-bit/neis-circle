@@ -75,6 +75,8 @@ jobs:
           sleep 2
       - name: Run browser smoke
         run: npm run qa:smoke
+      - name: Verify Arabic UI fallback on mobile, tablet and desktop
+        run: node qa/language-quality-v1.test.mjs
       - name: Print server log on failure
         if: failure()
         run: cat /tmp/neis-http.log || true

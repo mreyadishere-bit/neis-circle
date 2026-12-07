@@ -19,7 +19,11 @@ try{
    '<!doctype html><html lang="en" dir="ltr"><body><main id="view">',
    '<nav><button>Home</button><button>العلاقات</button></nav>',
    '<div class="page-title"><h1>Settings</h1><p>Appearance and language</p></div>',
+   '<section class="page-title"><h1>Student journal</h1><p>Long-form ideas, guides, experiences and student perspectives.</p><button>+ Write article</button></section>',
+   '<section class="side-card"><h3>Creative spaces</h3><button>Community gallery</button><div class="person"><div><b>Student Full Name</b></div></div></section>',
    '<div class="tabs"><button>Open</button><button>Save</button></div>',
+   '<div class="tabs article-filters"><button>All Articles</button><button>★ Best Articles</button><button>All</button><button>English</button></div>',
+   '<input id="articleSearch" placeholder="Search articles…">',
    '<label class="field multi-school-choice-field">School / University<select id="obSchool" data-multi-school-choice="obSchool"><option data-user-content="true" value="Mansoura National University">Mansoura National University</option><option data-user-content="true" value="Faculty of Electronic Engineering">كلية Monufia Faculty of Electronic Engineering</option><option data-user-content="true" value="NEIS">NEIS</option></select></label>',
    '<div class="account-row"><div><b>Eyad Ahmed</b><small>Grade 11 · El-Sadat</small></div><button>Settings</button></div>',
     '<span class="badge-admin">Admin</span><div class="person"><div><b>Student Full Name</b><span class="role-pill">Moderator</span></div></div>',
@@ -42,10 +46,21 @@ try{
   // Switch before the 80 ms batch window closes. The queue now contains
   // Arabic→English and English→Arabic items at the same time.
   await page.evaluate(()=>{state.lang='ar';applyPrefs();render()});
-  await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='واجهة عربية: Open');
-  await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='واجهة عربية: Admin'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
+  await page.waitForFunction(()=>document.querySelector('.tabs button')?.textContent==='فتح');
+  await page.waitForFunction(()=>document.querySelector('.badge-admin')?.textContent==='الإدارة'&&document.querySelector('.role-pill')?.textContent==='واجهة عربية: Moderator');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
-  assert.equal(await page.locator('.badge-admin').innerText(),'واجهة عربية: Admin','admin badges are localized');
+  assert.equal(await page.locator('section.page-title h1').innerText(),'مجلة الطلاب','Student Journal title uses the static Arabic fallback');
+  assert.equal(await page.locator('section.page-title p').innerText(),'أفكار معمّقة وأدلة وتجارب ووجهات نظر يشاركها الطلاب.','Student Journal subtitle uses the static Arabic fallback');
+  assert.equal(await page.locator('section.page-title button').innerText(),'+ اكتب مقالًا','Write Article action uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(0).innerText(),'كل المقالات','All Articles filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(1).innerText(),'★ أفضل المقالات','Best Articles filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(2).innerText(),'الكل','All language filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(3).innerText(),'الإنجليزية','English language label uses the static Arabic fallback');
+  assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'ابحث في المقالات…','Article search placeholder uses the static Arabic fallback');
+  assert.equal(await page.locator('.side-card h3').innerText(),'مساحات إبداعية','sidebar section heading is translated');
+  assert.equal(await page.locator('.side-card button').innerText(),'معرض المجتمع','sidebar navigation action is translated');
+  assert.equal(await page.locator('.side-card .person b').innerText(),'Student Full Name','student identity inside the sidebar remains unchanged');
+  assert.equal(await page.locator('.badge-admin').innerText(),'الإدارة','admin badges use deterministic Arabic UI labels');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
   assert.equal(await page.locator('.person b').innerText(),'Student Full Name','user full names remain untouched beside localized badges');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name is never translated');
@@ -69,6 +84,11 @@ try{
   assert.ok(sent.every(b=>b.items.every(i=>!i.text.includes('student-written')&&!i.text.includes('student title')&&!i.text.includes('Eyad Ahmed')&&!i.text.includes('Grade 11'))),'posts and profile identity never reach AI');
   await page.evaluate(()=>{state.lang='en';applyPrefs();render()});
   await page.waitForFunction(()=>document.querySelector('nav button:nth-child(2)')?.textContent==='English UI: العلاقات');
+  await page.waitForFunction(()=>document.querySelector('section.page-title h1')?.textContent==='Student journal');
+  assert.equal(await page.locator('section.page-title h1').innerText(),'Student journal','static Arabic labels restore English when the language changes back');
+  assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'Search articles…','Article search placeholder restores English');
+  assert.equal(await page.locator('.article-filters button').nth(0).innerText(),'All Articles','All Articles filter restores English');
+  assert.equal(await page.locator('.article-filters button').nth(1).innerText(),'★ Best Articles','Best Articles filter restores English');
   assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name remains exact when English returns');
   assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'كلية Monufia Faculty of Electronic Engineering','mixed custom institution value remains unchanged in both languages');
