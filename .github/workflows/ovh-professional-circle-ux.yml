@@ -31,6 +31,7 @@ on:
 permissions:
   contents: read
 
+# Final release gate: keep the full frontend bundle (including realtime feed patches) in one verified Caddy release.
 concurrency:
   group: ovh-frontend-caddy-release
   cancel-in-progress: false
