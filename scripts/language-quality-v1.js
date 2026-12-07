@@ -4,7 +4,7 @@
 if(window.__NEIS_LANGUAGE_AI_V2)return;window.__NEIS_LANGUAGE_AI_V2=true;
 const ENDPOINT=String(window.NEIS_CONFIG?.supabaseUrl||'https://supabase.neiscircle.site').replace(/\/$/,'')+'/functions/v1/ui-translation';
 const CACHE_KEY='neis-ai-ui-localization-v2',BATCH=35,LIMIT=1800;
-const UI='button,option,label.field,nav,.badge,.badge-admin,.role-pill,.filter-chip,.post-kind,.reply-body,.article-comment-body,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,[role="button"]';
+const UI='button,option,label.field,nav,.badge,.badge-admin,.role-pill,.filter-chip,.post-kind,.reply-body,.article-comment-body,.page-title,.modal-head,.tabs,.empty,.account-row,.status-pill,.kicker,.post-actions,.thread-head,.chat-form,.module-meta,th,.admin-section-title,.section-heading,.side-card,.composer-bar,.search-page-tools,.article-meta,.gallery-tools,.modal-actions,.field,.admin-hero,.stat-grid,.stat,.settings-section,.error-state,.article-comments-head,[role="button"]';
 const STATIC_AR=Object.freeze({
  'Student journal':'مجلة الطلاب',
  'Articles by this writer':'مقالات هذا الكاتب',
