@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily cleanup of unreferenced old NEIS frontend releases
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+Unit=neis-frontend-release-retention.service
+
+[Install]
+WantedBy=timers.target
