@@ -1,0 +1,9 @@
+[Unit]
+Description=Retain only recent immutable NEIS frontend releases
+After=docker.service
+ConditionPathIsDirectory=/home/ubuntu/neis-frontend/releases
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/neis-frontend-release-retention.py --apply --keep 60
