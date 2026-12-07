@@ -56,6 +56,8 @@ echo "HOST_WEBPUSH_RETRY_CRON_INSTALLED=$( (crontab -l 2>/dev/null || true) | gr
 echo "=== Filesystem growth attribution (read-only) ==="
 echo "=== Root filesystem top-level directories (bytes) ==="
 sudo -n du -x -B1 -d1 / 2>/dev/null | sort -nr | head -18 || true
+echo "=== Containerd storage breakdown (bytes, depth <= 3) ==="
+sudo -n du -x -B1 -d3 /var/lib/containerd 2>/dev/null | sort -nr | head -45 || true
 echo "=== /var and /opt breakdown (bytes, depth <= 2) ==="
 for root in /var /opt; do
   sudo -n du -x -B1 -d2 "$root" 2>/dev/null | sort -nr | head -35 || true
@@ -106,7 +108,7 @@ for root in /home/ubuntu/neis-frontend /home/ubuntu/neis-backups /var/log /var/l
   fi
 done
 echo "=== PostgreSQL largest relations and monitoring sample volume ==="
-"\${DC[@]}" exec -T db psql -X -U postgres -d postgres -AtF '|' -c "
+"${DC[@]}" exec -T db psql -X -U postgres -d postgres -AtF '|' -c "
 SELECT schemaname||'.'||relname,pg_total_relation_size(relid),pg_size_pretty(pg_total_relation_size(relid)),n_live_tup
 FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 20;
 SELECT 'USAGE_SAMPLE_ROWS|'||count(*) FROM public.neis_private_server_usage_samples;
