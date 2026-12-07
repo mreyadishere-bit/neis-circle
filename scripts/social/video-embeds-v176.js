@@ -44,7 +44,7 @@
         provider:'youtube',
         id:youtubeId,
         original,
-        embedUrl:`https://www.youtube-nocookie.com/embed/${youtubeId}`
+        embedUrl:`https://www.youtube.com/embed/${youtubeId}?playsinline=1&rel=0`
       };
     }
     const driveId=googleDriveFileId(original);
@@ -60,7 +60,7 @@
   }
 
   window.NEISVideoEmbeds={
-    version:'176.2',
+    version:'176.3',
     parse,
     isValid:value=>!!parse(value),
     youtubeVideoId,

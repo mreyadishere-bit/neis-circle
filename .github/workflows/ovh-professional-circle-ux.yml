@@ -74,7 +74,7 @@ jobs:
           grep -Fq 'styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5' index.html
           grep -Fq 'scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1' index.html
           grep -Fq 'scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1' index.html
-          grep -Fq 'scripts/social/video-embeds-v176.js?v=176.2-native-lazy-youtube-iframe-v1' index.html
+          grep -Fq 'scripts/social/video-embeds-v176.js?v=176.3-standard-youtube-embed-v1' index.html
           grep -Fq 'scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve' index.html
           grep -Fq 'scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1' index.html
           grep -Fq 'scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation' index.html
@@ -152,7 +152,7 @@ jobs:
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
               "scripts/05-social.js?v=20261207-native-lazy-youtube-iframe-v1",
-              "scripts/social/video-embeds-v176.js?v=176.2-native-lazy-youtube-iframe-v1",
+              "scripts/social/video-embeds-v176.js?v=176.3-standard-youtube-embed-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
               "scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation",
               "scripts/runtime-core-v166.js?v=166.2-youtube-fallback-preserve",
@@ -208,7 +208,7 @@ jobs:
                   social_status, social_body = get("/" + assets[5])
                   assert social_status == 200 and b"parsed.embedUrl" in social_body and b'loading="lazy"' in social_body and b"data-neis-youtube-load" not in social_body
                   video_status, video_body = get("/" + assets[6])
-                  assert video_status == 200 and b"version:'176.2'" in video_body and b"youtube-nocookie.com/embed/" in video_body
+                  assert video_status == 200 and b"version:'176.3'" in video_body and b"www.youtube.com/embed/" in video_body
                   assert b"onPlayerClick" not in video_body
                   editor_status, editor_body = get("/" + assets[7])
                   assert editor_status == 200 and b"image_decode_timeout" in editor_body
