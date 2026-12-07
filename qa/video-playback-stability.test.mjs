@@ -51,7 +51,6 @@ assert.match(videoMarkup,/parsed\.embedUrl/,'The original iframe URL must be use
 assert.match(videoMarkup,/loading="lazy"/,'Videos must use native browser lazy loading.');
 assert.doesNotMatch(videoMarkup,/post-youtube-lazy|data-neis-youtube-load|mqdefault\.jpg/,'The custom poster loader must not replace the original iframe player.');
 assert.match(videoRuntime,/version:'176\.2'/,'The parser runtime must be cache-versioned.');
-  'The YouTube activation handler must never create a second iframe in the same player');
 assert.match(deployHelper,/staged_runtime_core = STAGE \/ "runtime-core-v166\.js"/,
   'The focused OVH release must stage the guarded runtime-core asset');
 assert.match(deployHelper,/shutil\.copy2\(staged_runtime_core, temporary \/ RUNTIME_CORE_PATH\)/,
@@ -62,7 +61,7 @@ assert.match(deployWorkflow,/node qa\/video-playback-stability\.test\.mjs/,
   'The focused release must run the video lifecycle regression');
 assert.match(deployWorkflow,/scripts\/runtime-core-v166\.js/,
   'The focused release must stage and verify the fallback runtime');
-assert.match(indexHtml,/scripts\/05-social\.js\?v=20261207-youtube-card-retention-v2/,
+assert.match(indexHtml,/scripts\/05-social\.js\?v=20261207-native-lazy-youtube-iframe-v1/,
   'The social feed runtime must use a fresh cache key');
 assert.match(indexHtml,/scripts\/social\/video-embeds-v176\.js\?v=176\.2-idempotent-player-activation/,
   'The player activation runtime must use a fresh cache key');
