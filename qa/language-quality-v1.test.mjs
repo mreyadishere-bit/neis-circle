@@ -20,7 +20,8 @@ try{
    '<nav><button>Home</button><button>العلاقات</button></nav>',
    '<div class="page-title"><h1>Settings</h1><p>Appearance and language</p></div>',
    '<section class="page-title"><h1>Student journal</h1><p>Long-form ideas, guides, experiences and student perspectives.</p><button>+ Write article</button></section>',
-   '<div class="tabs"><button>Open</button><button>Save</button><button>All Articles</button><button>★ Best Articles</button><button>All</button><button>English</button></div>',
+   '<div class="tabs"><button>Open</button><button>Save</button></div>',
+   '<div class="tabs article-filters"><button>All Articles</button><button>★ Best Articles</button><button>All</button><button>English</button></div>',
    '<input id="articleSearch" placeholder="Search articles…">',
    '<label class="field multi-school-choice-field">School / University<select id="obSchool" data-multi-school-choice="obSchool"><option data-user-content="true" value="Mansoura National University">Mansoura National University</option><option data-user-content="true" value="Faculty of Electronic Engineering">كلية Monufia Faculty of Electronic Engineering</option><option data-user-content="true" value="NEIS">NEIS</option></select></label>',
    '<div class="account-row"><div><b>Eyad Ahmed</b><small>Grade 11 · El-Sadat</small></div><button>Settings</button></div>',
@@ -50,10 +51,10 @@ try{
   assert.equal(await page.locator('section.page-title h1').innerText(),'مجلة الطلاب','Student Journal title uses the static Arabic fallback');
   assert.equal(await page.locator('section.page-title p').innerText(),'أفكار معمّقة وأدلة وتجارب ووجهات نظر يشاركها الطلاب.','Student Journal subtitle uses the static Arabic fallback');
   assert.equal(await page.locator('section.page-title button').innerText(),'+ اكتب مقالًا','Write Article action uses the static Arabic fallback');
-  assert.equal(await page.locator('.tabs button').nth(2).innerText(),'كل المقالات','All Articles filter uses the static Arabic fallback');
-  assert.equal(await page.locator('.tabs button').nth(3).innerText(),'★ أفضل المقالات','Best Articles filter uses the static Arabic fallback');
-  assert.equal(await page.locator('.tabs button').nth(4).innerText(),'الكل','All language filter uses the static Arabic fallback');
-  assert.equal(await page.locator('.tabs button').nth(5).innerText(),'الإنجليزية','English language label uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(0).innerText(),'كل المقالات','All Articles filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(1).innerText(),'★ أفضل المقالات','Best Articles filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(2).innerText(),'الكل','All language filter uses the static Arabic fallback');
+  assert.equal(await page.locator('.article-filters button').nth(3).innerText(),'الإنجليزية','English language label uses the static Arabic fallback');
   assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'ابحث في المقالات…','Article search placeholder uses the static Arabic fallback');
   assert.equal(await page.locator('.badge-admin').innerText(),'واجهة عربية: Admin','admin badges are localized');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
@@ -82,6 +83,8 @@ try{
   await page.waitForFunction(()=>document.querySelector('section.page-title h1')?.textContent==='Student journal');
   assert.equal(await page.locator('section.page-title h1').innerText(),'Student journal','static Arabic labels restore English when the language changes back');
   assert.equal(await page.locator('#articleSearch').getAttribute('placeholder'),'Search articles…','Article search placeholder restores English');
+  assert.equal(await page.locator('.article-filters button').nth(0).innerText(),'All Articles','All Articles filter restores English');
+  assert.equal(await page.locator('.article-filters button').nth(1).innerText(),'★ Best Articles','Best Articles filter restores English');
   assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name remains exact when English returns');
   assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'كلية Monufia Faculty of Electronic Engineering','mixed custom institution value remains unchanged in both languages');
