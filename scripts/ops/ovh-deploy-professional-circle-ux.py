@@ -26,7 +26,7 @@ CSS_PATH = "styles/professional-circle-ux-v1.css"
 JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
-VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.3-standard-youtube-embed-v1" defer></script>'
+VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-viewport-lazy-youtube-v1" defer></script>'
 SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-native-lazy-youtube-iframe-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
@@ -137,11 +137,11 @@ def deploy():
     need("profile-showcase-stats" in staged_social.read_text(), "STAGED_PROFILE_STATS_RENDERER_MISSING")
     social_source = staged_social.read_text()
     video_source = staged_video.read_text()
-    need("function videoEmbedMarkup(post){" in social_source and "parsed.embedUrl" in social_source and 'loading="lazy"' in social_source and "data-neis-youtube-load" not in social_source and "post-youtube-lazy" not in social_source, "STAGED_NATIVE_LAZY_YOUTUBE_IFRAME_MISSING")
+    need("function videoEmbedMarkup(post){" in social_source and "data-neis-youtube-src=" in social_source and 'loading="lazy"' in social_source and "data-neis-youtube-load" not in social_source and "post-youtube-lazy" not in social_source, "STAGED_VIEWPORT_LAZY_YOUTUBE_IFRAME_MISSING")
     need("NEIS_YOUTUBE_IFRAME_STAYS_MOUNTED_OFFSCREEN_V1" in staged_social.read_text(), "STAGED_YOUTUBE_PLAYER_STABILITY_MISSING")
     need("function syncPostTextContent(node,post){" in staged_social.read_text() and "syncPostTextContent(node,post)" in staged_social.read_text(), "STAGED_FEED_EDITED_CARD_SYNC_MISSING")
     need("NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1" in staged_runtime_core.read_text(), "STAGED_YOUTUBE_FALLBACK_PROTECTION_MISSING")
-    need("version:'176.3'" in video_source and "www.youtube.com/embed/" in video_source and "onPlayerClick" not in video_source, "STAGED_VIDEO_EMBED_PARSER_MISSING")
+    need("version:'176.4'" in video_source and "www.youtube.com/embed/" in video_source and "NEIS_DESKTOP_YOUTUBE_VIEWPORT_LOAD_V1" in video_source and "rootMargin=desktopMode" in video_source and "onPlayerClick" not in video_source, "STAGED_VIDEO_EMBED_PARSER_MISSING")
 
     need("post-youtube-lazy" in staged_css.read_text() and "Mobile profile counters: preserve the desktop inline text style" in staged_css.read_text(), "STAGED_MOBILE_INLINE_PROFILE_STATS_MISSING")
     editor_source = staged_editor.read_text()
