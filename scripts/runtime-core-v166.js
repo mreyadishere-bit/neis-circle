@@ -92,6 +92,7 @@
   function renderHomeFallback(error){
     console.error('[NEIS] Home render fallback activated',error);
     window.__neisLastRenderError=String(error?.stack||error?.message||error||'unknown');
+    // NEIS_HOME_FALLBACK_PRESERVES_EMBEDDED_MEDIA_V1
     // The error fallback normally replaces the entire #view tree. That is a
     // last-resort recovery path, but it must not unload an active cross-origin
     // player after the regular render guard has deliberately preserved it.
