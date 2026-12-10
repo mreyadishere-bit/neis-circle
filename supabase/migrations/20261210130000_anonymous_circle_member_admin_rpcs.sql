@@ -1,5 +1,33 @@
 begin;
 
+-- Member-management RPCs are stricter than the presentation layer: only the
+-- Circle owner or an ACTIVE Circle admin may list, promote, demote, or remove
+-- members. A muted admin must not retain management access through direct RPCs.
+create or replace function public.neis_anonymous_actor_is_active_manager()
+returns boolean
+language sql
+stable
+security definer
+set search_path=pg_catalog,public,auth
+as $function$
+  select auth.uid() is not null and (
+    exists(
+      select 1 from public.circles c
+      where c.id=public.neis_anonymous_circle_id()
+        and c.owner_id=auth.uid()
+    )
+    or exists(
+      select 1 from public.circle_members cm
+      where cm.circle_id=public.neis_anonymous_circle_id()
+        and cm.user_id=auth.uid()
+        and cm.status='active'
+        and cm.role in ('owner','admin')
+    )
+  );
+$function$;
+
+revoke all on function public.neis_anonymous_actor_is_active_manager() from public,anon,authenticated;
+
 create or replace function public.neis_anonymous_member_directory()
 returns table(anonymous_id text, role text, status text, joined_at timestamptz, is_protected boolean)
 language plpgsql stable security definer
@@ -9,7 +37,7 @@ declare target_circle uuid;
 begin
   if auth.uid() is null then raise exception 'authentication_required' using errcode='42501'; end if;
   target_circle:=public.neis_anonymous_circle_id();
-  if coalesce(public.circle_role(target_circle),'') not in ('owner','admin') then
+  if not public.neis_anonymous_actor_is_active_manager() then
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
   return query
@@ -45,7 +73,7 @@ begin
     raise exception 'invalid_anonymous_member_action' using errcode='22023';
   end if;
   target_circle:=public.neis_anonymous_circle_id();
-  if coalesce(public.circle_role(target_circle),'') not in ('owner','admin') then
+  if not public.neis_anonymous_actor_is_active_manager() then
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
 
@@ -87,7 +115,7 @@ begin
     raise exception 'invalid_anonymous_id' using errcode='22023';
   end if;
   target_circle:=public.neis_anonymous_circle_id();
-  if coalesce(public.circle_role(target_circle),'') not in ('owner','admin') then
+  if not public.neis_anonymous_actor_is_active_manager() then
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
 
