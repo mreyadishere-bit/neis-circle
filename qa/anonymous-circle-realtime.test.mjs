@@ -79,6 +79,9 @@ assert.match(notificationGuard,/reactions_enqueue_author_like_email[\s\S]*?when 
 assert.match(notificationGuard,/comment_likes_notify[\s\S]*?when \(not public\.neis_is_anonymous_comment\(new\.comment_id\)\)[\s\S]*?execute function public\.notify_comment_like_interaction\(\)/i,'Comment-like notifications must be suppressed for Anonymous comments.');
 assert.match(notificationGuard,/comment_creator_hearts_notify[\s\S]*?when \(not public\.neis_is_anonymous_comment\(new\.comment_id\)\)[\s\S]*?execute function public\.notify_comment_creator_heart_interaction\(\)/i,'Creator-heart notifications must be suppressed for Anonymous comments.');
 
+
+assert.match(notificationGuard,/circles_broadcast_new_content[\s\S]*?when \(coalesce\(lower\(btrim\(new\.name\)\),'\'\) <> 'anonymous'\)[\s\S]*?execute function public\.broadcast_new_circle\(\)/i,'Creating the reserved Anonymous Circle must not broadcast its owner identity.');
+assert.match(notificationGuard,/circle_meetings_broadcast_new_content[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.broadcast_new_meeting\(\)/i,'Meeting broadcasts must not run for Anonymous.');
 console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
 console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
 console.log('ANONYMOUS_RAW_READ_SCOPE_AND_MIGRATION_VERSIONS=PASS');
