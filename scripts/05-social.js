@@ -396,7 +396,7 @@ function applyRoute(){
     state.view=['home','discover','circles','messages','library','opportunities','gallery','articles','study','timetable','admin','notifications'].includes(head)?head:'home';
     if(head==='gallery'&&parts[1])state.galleryCategory=parts[1]==='art'?'art':'photograph';
   }
-  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))stopAnonymousChatRealtime();
+  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))window.NEISAnonymousChatLifecycle?.stop?.();
   render();
   Promise.resolve(window.NEISSecondaryData?.ensureForView?.(state.view)).catch(error=>console.warn('[NEIS secondary route]',error));
   if(head==='post'&&parts[1]&&!new URLSearchParams(queryPart).get('comment')){
@@ -2631,6 +2631,8 @@ function stopAnonymousChatRealtime(){
  anonymousChatRealtimeSubscribed=false;
  if(channel&&sb)Promise.resolve(sb.removeChannel(channel)).catch(error=>console.warn('[NEIS Anonymous Realtime close]',error));
 }
+window.NEISAnonymousChatLifecycle=window.NEISAnonymousChatLifecycle||{};
+window.NEISAnonymousChatLifecycle.stop=stopAnonymousChatRealtime;
 function startAnonymousChatFallbackPolling(){
  if(anonymousChatPollTimer||anonymousChatRealtimeSubscribed)return;
  anonymousChatPollTimer=setInterval(()=>{
