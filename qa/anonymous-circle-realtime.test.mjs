@@ -11,6 +11,8 @@ const privacy=fs.readFileSync(privacyPath,'utf8');
 const social=fs.readFileSync(socialPath,'utf8');
 const safeChatPath=pathModule.join(root,'supabase','migrations','20261210170000_anonymous_circle_safe_chat_api.sql');
 const safeChat=fs.readFileSync(safeChatPath,'utf8');
+const membershipGuardPath=pathModule.join(root,'supabase','migrations','20261210203000_anonymous_circle_membership_notifications.sql');
+const membershipGuard=fs.readFileSync(membershipGuardPath,'utf8');
 
 assert.match(migration,/to_regclass\('realtime\.messages'\)/,'Migration must verify the managed Realtime table before creating policies.');
 assert.match(migration,/to_regprocedure\('realtime\.send\(jsonb,text,text,boolean\)'\)/,'Migration must verify the expected private Broadcast function signature.');
@@ -60,6 +62,13 @@ assert.match(safeChat,/neis_anonymous_chat_delete[\s\S]*?if not public\.is_admin
 assert.match(safeChat,/neis_anonymous_chat_toggle_reaction[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Reactions require an active member with an assigned alias.');
 assert.match(safeChat,/neis_anonymous_chat_pin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Pin privileges require an active aliased Circle admin.');
 assert.match(safeChat,/neis_anonymous_chat_unpin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Unpin privileges require an active aliased Circle admin.');
+
+
+assert.match(membershipGuard,/after insert on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership insert must not generate identity-bearing membership requests.');
+assert.match(membershipGuard,/after update of status on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership status changes must not generate legacy notifications.');
+assert.match(membershipGuard,/after delete on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(old\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership removal must not generate legacy notifications.');
+assert.match(privacy,/delete from public\.email_notification_outbox e[\s\S]*?e\.event_key='notification:'[\s\S]*?n\.entity_id=public\.neis_anonymous_circle_id\(\)::text[\s\S]*?e\.status in \('pending','failed','sending'\)/i,'Queued membership emails for Anonymous must be removed without deleting delivered email history.');
+assert.match(privacy,/n\.entity_type='circle'[\s\S]*?n\.entity_id=public\.neis_anonymous_circle_id\(\)::text[\s\S]*?n\.type in \('membership_request','membership_accepted','membership_updated','membership_rejected'\)/i,'Legacy in-app membership notifications for Anonymous must be purged.');
 
 console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
 console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
