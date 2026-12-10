@@ -1,5 +1,10 @@
 begin;
 
+-- Exactly one Circle may own the reserved Anonymous identity namespace.
+create unique index if not exists circles_one_anonymous_circle_name
+on public.circles ((lower(btrim(name))))
+where lower(btrim(name))='anonymous';
+
 -- Permanent, private identity mapping for the single Circle named "Anonymous".
 -- The mapping intentionally survives leave/rejoin and is never readable directly
 -- by authenticated clients. All reads/writes go through narrow SECURITY DEFINER RPCs.
