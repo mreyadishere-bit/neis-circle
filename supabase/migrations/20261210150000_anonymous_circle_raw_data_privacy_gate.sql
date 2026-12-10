@@ -239,7 +239,15 @@ create policy circle_messages_select_non_anonymous
 on public.circle_messages for select to authenticated
 using (
   not public.neis_is_anonymous_circle(circle_id)
-  and (public.circle_role(circle_id) is not null or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid()) or public.is_admin())
+  and (
+    exists(
+      select 1 from public.circle_members cm
+      where cm.circle_id=circle_messages.circle_id
+        and cm.user_id=auth.uid() and cm.status in ('active','muted')
+    )
+    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
+    or public.is_admin()
+  )
 );
 
 create policy circle_messages_insert_non_anonymous
@@ -258,38 +266,10 @@ with check (
   )
 );
 
-create policy circle_messages_update_non_anonymous
-on public.circle_messages for update to authenticated
-using (
-  not public.neis_is_anonymous_circle(circle_id)
-  and (
-    sender_id=auth.uid()
-    or public.circle_role(circle_id) in ('owner','admin','moderator')
-    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
-    or public.is_admin()
-  )
-)
-with check (
-  not public.neis_is_anonymous_circle(circle_id)
-  and (
-    sender_id=auth.uid()
-    or public.circle_role(circle_id) in ('owner','admin','moderator')
-    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
-    or public.is_admin()
-  )
-);
-
-create policy circle_messages_delete_non_anonymous
-on public.circle_messages for delete to authenticated
-using (
-  not public.neis_is_anonymous_circle(circle_id)
-  and (
-    sender_id=auth.uid()
-    or public.circle_role(circle_id) in ('owner','admin','moderator')
-    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
-    or public.is_admin()
-  )
-);
+-- Do not expose direct row UPDATE or DELETE for Circle messages. The existing
+-- security-definer edit/delete/pin RPCs enforce their own author/moderator rules
+-- and return the full composite row only on ordinary Circles. This also prevents
+-- direct attempts to alter sender_id or move a message to another Circle.
 
 -- Anonymous has no meetings tab; keep raw creator UUIDs out of direct meeting APIs.
 alter table public.circle_meetings enable row level security;
@@ -400,7 +380,11 @@ using (
     select 1 from public.circle_messages m
     where m.id=message_reactions.circle_message_id
       and not public.neis_is_anonymous_circle(m.circle_id)
-      and (public.circle_role(m.circle_id) is not null or exists(select 1 from public.circles c where c.id=m.circle_id and c.owner_id=auth.uid()) or public.is_admin())
+      and exists(
+        select 1 from public.circle_members cm
+        where cm.circle_id=m.circle_id
+          and cm.user_id=auth.uid() and cm.status in ('active','muted')
+      )
   )
 );
 create policy "participants react to dm messages"
@@ -422,7 +406,11 @@ with check (
     select 1 from public.circle_messages m
     where m.id=message_reactions.circle_message_id
       and not public.neis_is_anonymous_circle(m.circle_id)
-      and (public.circle_role(m.circle_id) is not null or exists(select 1 from public.circles c where c.id=m.circle_id and c.owner_id=auth.uid()) or public.is_admin())
+      and exists(
+        select 1 from public.circle_members cm
+        where cm.circle_id=m.circle_id
+          and cm.user_id=auth.uid() and cm.status='active'
+      )
   )
 );
 create policy "users remove own message reactions"
