@@ -375,23 +375,13 @@ create policy "comment likes insert own"
 on public.comment_likes for insert to authenticated
 with check (
   user_id=auth.uid()
-  and not exists(
-    select 1 from public.comments cm
-    join public.posts p on p.id=cm.post_id
-    where cm.id=comment_likes.comment_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
+  and not public.neis_is_anonymous_comment(comment_id)
 );
 create policy "comment likes delete own"
 on public.comment_likes for delete to authenticated
 using (
   user_id=auth.uid()
-  and not exists(
-    select 1 from public.comments cm
-    join public.posts p on p.id=cm.post_id
-    where cm.id=comment_likes.comment_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
+  and not public.neis_is_anonymous_comment(comment_id)
 );
 
 commit;
