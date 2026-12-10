@@ -154,18 +154,32 @@ begin
     perform pg_advisory_xact_lock(hashtextextended('neis.anonymous.identity:'||target_circle::text,0));
 
     if (
-      select count(distinct cm.user_id)
-      from public.circle_members cm
-      where cm.circle_id=target_circle and cm.status in ('active','muted')
+      select count(*)
+      from (
+        select cm.user_id
+        from public.circle_members cm
+        where cm.circle_id=target_circle and cm.status in ('active','muted')
+        union
+        select c.owner_id
+        from public.circles c
+        where c.id=target_circle and c.owner_id is not null
+      ) all_circle_members
     )>1000 then
       raise exception 'anonymous_id_capacity_reached';
     end if;
 
     for member_row in
-      select distinct cm.user_id
-      from public.circle_members cm
-      where cm.circle_id=target_circle and cm.status in ('active','muted')
-      order by cm.user_id
+      select all_circle_members.user_id
+      from (
+        select cm.user_id
+        from public.circle_members cm
+        where cm.circle_id=target_circle and cm.status in ('active','muted')
+        union
+        select c.owner_id
+        from public.circles c
+        where c.id=target_circle and c.owner_id is not null
+      ) all_circle_members
+      order by all_circle_members.user_id
     loop
       if not exists(
         select 1 from public.circle_anonymous_identities i
