@@ -83,6 +83,7 @@ declare
   actor uuid:=auth.uid();
   target_circle uuid;
   owner_user uuid;
+  member_status text;
 begin
   if actor is null then raise exception 'authentication_required' using errcode='42501'; end if;
   if not public.account_is_allowed(actor) then raise exception 'account_access_disabled' using errcode='42501'; end if;
@@ -91,7 +92,13 @@ begin
 
   insert into public.circle_members(circle_id,user_id,role,status)
   values(target_circle,actor,case when owner_user=actor then 'owner' else 'member' end,'active')
-  on conflict(circle_id,user_id) do update set status='active';
+  on conflict(circle_id,user_id) do nothing;
+
+  select m.status::text into member_status
+  from public.circle_members m where m.circle_id=target_circle and m.user_id=actor;
+  if member_status not in ('active','muted') then
+    raise exception 'anonymous_membership_not_allowed' using errcode='42501';
+  end if;
 
   return query select m.circle_id,m.role::text,m.status::text,m.joined_at,i.anonymous_id
     from public.circle_members m
