@@ -16,7 +16,7 @@ assert.match(migration,/anonymous_circle_members_only/);
 assert.match(migration,/on conflict\(circle_id,user_id\) do nothing/);
 assert.match(migration,/anonymous_id_capacity_reached/);
 assert.match(migration,/from public\.circle_members cm[\s\S]*?cm\.status in \('active','muted'\)/);
-assert.match(migration,/select distinct cm\.user_id[\s\S]*?order by cm\.user_id/);
+assert.match(migration,/select all_circle_members\.user_id[\s\S]*?union[\s\S]*?select c\.owner_id[\s\S]*?order by all_circle_members\.user_id/);
 assert.doesNotMatch(migration,/grant select on public\.circle_anonymous_identities/);
 console.log('Anonymous Circle identity foundation checks passed.');
 
