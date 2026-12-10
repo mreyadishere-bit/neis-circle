@@ -145,6 +145,31 @@ as $function$
   ) active_members;
 $function$;
 
+create or replace function public.neis_anonymous_circle_info()
+returns table(
+  id uuid,
+  name text,
+  description text,
+  category text,
+  privacy text,
+  banner_url text,
+  created_at timestamptz,
+  is_owner boolean,
+  member_count integer
+)
+language sql stable security definer
+set search_path=pg_catalog,public,auth
+as $function$
+  select c.id,c.name,c.description,c.category,c.privacy,c.banner_url,c.created_at,
+    (c.owner_id=auth.uid()),
+    public.neis_anonymous_member_count()
+  from public.circles c
+  where c.id=public.neis_anonymous_circle_id();
+$function$;
+
+revoke all on function public.neis_anonymous_circle_info() from public,anon;
+grant execute on function public.neis_anonymous_circle_info() to authenticated;
+
 revoke all on function public.neis_anonymous_my_membership() from public,anon;
 revoke all on function public.neis_anonymous_join() from public,anon;
 revoke all on function public.neis_anonymous_leave() from public,anon;
@@ -153,6 +178,13 @@ grant execute on function public.neis_anonymous_my_membership() to authenticated
 grant execute on function public.neis_anonymous_join() to authenticated;
 grant execute on function public.neis_anonymous_leave() to authenticated;
 grant execute on function public.neis_anonymous_member_count() to authenticated;
+
+-- Do not expose circles.owner_id for Anonymous through the ordinary table API.
+alter table public.circles enable row level security;
+drop policy if exists circles_block_anonymous_identity on public.circles;
+create policy circles_block_anonymous_identity
+on public.circles as restrictive for select to anon,authenticated
+using (not public.neis_is_anonymous_circle(id));
 
 -- No raw membership row from Anonymous may be selected, even by a platform
 -- administrator. The alias-only directory is the sole member-list endpoint.
