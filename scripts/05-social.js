@@ -5234,7 +5234,7 @@ render=function(){
     updateBadges();
     return;
   }
-  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))stopAnonymousChatRealtime();
+  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))window.NEISAnonymousChatLifecycle?.stop?.();
   window.__NEISCircleVoiceRenderPending=false;
   // A same-route state refresh must not reset a playing/visible embedded
   // player. Explicit navigation changes route and still renders normally.
