@@ -13,12 +13,17 @@ begin
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
   return query
-    select i.anonymous_id,cm.role,cm.status,cm.joined_at
-    from public.circle_members cm
-    join public.circle_anonymous_identities i
-      on i.circle_id=cm.circle_id and i.user_id=cm.user_id
-    where cm.circle_id=target_circle and cm.status in ('active','muted')
-    order by cm.joined_at asc nulls last,i.anonymous_id;
+    select i.anonymous_id,
+      coalesce(cm.role,'owner'),
+      coalesce(cm.status,'active'),
+      coalesce(cm.joined_at,c.created_at)
+    from public.circle_anonymous_identities i
+    join public.circles c on c.id=i.circle_id
+    left join public.circle_members cm
+      on cm.circle_id=i.circle_id and cm.user_id=i.user_id
+    where i.circle_id=target_circle
+      and (cm.status in ('active','muted') or i.user_id=c.owner_id)
+    order by coalesce(cm.joined_at,c.created_at) asc nulls last,i.anonymous_id;
 end;
 $function$;
 
@@ -48,16 +53,16 @@ begin
     where i.circle_id=target_circle and i.anonymous_id=p_anonymous_id;
   if target_user is null then raise exception 'anonymous_id_not_found' using errcode='P0002'; end if;
 
+  if target_user=owner_user or public.neis_account_is_protected_admin(target_user,null) then
+    raise exception 'protected_member_role' using errcode='42501';
+  end if;
+
   select cm.role into current_role from public.circle_members cm
     where cm.circle_id=target_circle and cm.user_id=target_user
       and cm.status in ('active','muted')
     for update;
   if current_role is null then raise exception 'anonymous_member_not_active' using errcode='P0002'; end if;
-
-  if current_role='owner' or target_user=owner_user
-     or public.neis_account_is_protected_admin(target_user,null) then
-    raise exception 'protected_member_role' using errcode='42501';
-  end if;
+  if current_role='owner' then raise exception 'protected_member_role' using errcode='42501'; end if;
 
   update public.circle_members set role=p_role
     where circle_id=target_circle and user_id=target_user;
@@ -90,16 +95,16 @@ begin
     where i.circle_id=target_circle and i.anonymous_id=p_anonymous_id;
   if target_user is null then raise exception 'anonymous_id_not_found' using errcode='P0002'; end if;
 
+  if target_user=owner_user or public.neis_account_is_protected_admin(target_user,null) then
+    raise exception 'protected_member_role' using errcode='42501';
+  end if;
+
   select cm.role into current_role from public.circle_members cm
     where cm.circle_id=target_circle and cm.user_id=target_user
       and cm.status in ('active','muted')
     for update;
   if current_role is null then raise exception 'anonymous_member_not_active' using errcode='P0002'; end if;
-
-  if current_role='owner' or target_user=owner_user
-     or public.neis_account_is_protected_admin(target_user,null) then
-    raise exception 'protected_member_role' using errcode='42501';
-  end if;
+  if current_role='owner' then raise exception 'protected_member_role' using errcode='42501'; end if;
 
   -- Keep the identity mapping; leave/rejoin must restore the same alias.
   delete from public.circle_members where circle_id=target_circle and user_id=target_user;
