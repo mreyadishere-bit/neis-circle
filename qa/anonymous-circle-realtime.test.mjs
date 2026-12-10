@@ -86,6 +86,15 @@ assert.match(notificationGuard,/comment_creator_hearts_notify[\s\S]*?when \(not 
 
 assert.match(notificationGuard,/circles_broadcast_new_content[\s\S]*?when \(coalesce\(lower\(btrim\(new\.name\)\),''\) <> 'anonymous'\)[\s\S]*?execute function public\.broadcast_new_circle\(\)/i,'Creating the reserved Anonymous Circle must not broadcast its owner identity.');
 assert.match(notificationGuard,/circle_meetings_broadcast_new_content[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.broadcast_new_meeting\(\)/i,'Meeting broadcasts must not run for Anonymous.');
+
+assert.match(safeChat,/create or replace function public\.neis_anonymous_my_membership\(\)[\s\S]*?actor uuid:=auth\.uid\(\)[\s\S]*?cm\.user_id=actor[\s\S]*?cm\.status in \('active','muted'\)[\s\S]*?'is_member',true[\s\S]*?'status',member_status[\s\S]*?'anonymous_id',own_alias/i,'Membership heartbeat must expose only the authenticated caller’s own status and alias.');
+assert.match(safeChat,/revoke all on function public\.neis_anonymous_my_membership\(\) from public,anon[\s\S]*?grant execute on function public\.neis_anonymous_my_membership\(\) to authenticated/i,'Self-membership check must be authenticated-only.');
+assert.match(social,/function refreshAnonymousOwnMembership\(\)[\s\S]*?sb\.rpc\('neis_anonymous_my_membership'\)[\s\S]*?own\?\.is_member!==true[\s\S]*?clearAnonymousChatAccess\(circleId\)/i,'Open Anonymous chat must revalidate membership through the self-only RPC and clear itself when removed.');
+assert.match(social,/function startAnonymousChatMembershipHeartbeat\(\)[\s\S]*?setInterval\([\s\S]*?25000/i,'Open Anonymous chat must revalidate its own membership periodically.');
+assert.match(social,/function clearAnonymousChatAccess\([\s\S]*?state\.anonymousChatMessages=\[\][\s\S]*?state\.anonymousIdentityId='[\s\S]*?stopAnonymousChatRealtime\(\)/i,'Revoked access must clear cached messages, the local alias and the private Realtime channel.');
+assert.match(social,/if\(state\.anonymousChatAccessDenied\)return blank/i,'A removed member must not see a stale message list in the still-open Circle view.');
+assert.match(social,/if\(!\(state\.view==='circle-detail'&&state\.circleTab==='chat'&&activeAnonymousCircle\(\)\)\)stopAnonymousChatRealtime\(\)/i,'The private channel and membership heartbeat must stop when navigating away from Anonymous chat.');
+
 console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
 console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
 console.log('ANONYMOUS_RAW_READ_SCOPE_AND_MIGRATION_VERSIONS=PASS');
