@@ -13,7 +13,7 @@ as $function$
   ),false);
 $function$;
 revoke all on function public.neis_is_anonymous_circle(uuid) from public,anon;
-grant execute on function public.neis_is_anonymous_circle(uuid) to authenticated;
+grant execute on function public.neis_is_anonymous_circle(uuid) to anon,authenticated;
 
 create or replace function public.neis_is_anonymous_post(p_post_id uuid)
 returns boolean language sql stable security definer
@@ -49,8 +49,8 @@ $function$;
 revoke all on function public.neis_is_anonymous_post(uuid) from public,anon;
 revoke all on function public.neis_is_anonymous_comment(uuid) from public,anon;
 revoke all on function public.neis_is_anonymous_circle_message(bigint) from public,anon;
-grant execute on function public.neis_is_anonymous_post(uuid) to authenticated;
-grant execute on function public.neis_is_anonymous_comment(uuid) to authenticated;
+grant execute on function public.neis_is_anonymous_post(uuid) to anon,authenticated;
+grant execute on function public.neis_is_anonymous_comment(uuid) to anon,authenticated;
 grant execute on function public.neis_is_anonymous_circle_message(bigint) to authenticated;
 
 -- A member can retrieve only their own Anonymous membership metadata without
@@ -253,7 +253,7 @@ end
 $drop_post_policies$;
 
 create policy posts_select_non_anonymous
-on public.posts for select to authenticated
+on public.posts for select to anon,authenticated
 using (not public.neis_is_anonymous_circle(circle_id));
 create policy posts_insert_non_anonymous
 on public.posts for insert to authenticated
@@ -288,7 +288,7 @@ end
 $drop_comment_policies$;
 
 create policy comments_select_non_anonymous
-on public.comments for select to authenticated
+on public.comments for select to anon,authenticated
 using (not public.neis_is_anonymous_post(post_id));
 create policy comments_insert_non_anonymous
 on public.comments for insert to authenticated
@@ -382,7 +382,7 @@ drop policy if exists "comment likes read" on public.comment_likes;
 drop policy if exists "comment likes insert own" on public.comment_likes;
 drop policy if exists "comment likes delete own" on public.comment_likes;
 create policy "comment likes read"
-on public.comment_likes for select to authenticated
+on public.comment_likes for select to anon,authenticated
 using (
   not public.neis_is_anonymous_comment(comment_id)
 );
