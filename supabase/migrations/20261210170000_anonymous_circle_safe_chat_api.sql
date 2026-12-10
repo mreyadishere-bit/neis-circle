@@ -355,6 +355,53 @@ begin
 end;
 $function$;
 
+create or replace function public.neis_anonymous_my_membership()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=pg_catalog,public,auth
+as $function$
+declare
+  actor uuid:=auth.uid();
+  target_circle uuid;
+  member_status text;
+  own_alias text;
+begin
+  if actor is null then
+    raise exception 'authentication_required' using errcode='42501';
+  end if;
+
+  target_circle:=public.neis_anonymous_circle_id();
+
+  select cm.status,i.anonymous_id
+    into member_status,own_alias
+  from public.circle_members cm
+  join public.circle_anonymous_identities i
+    on i.circle_id=cm.circle_id and i.user_id=cm.user_id
+  where cm.circle_id=target_circle
+    and cm.user_id=actor
+    and cm.status in ('active','muted');
+
+  if member_status is null or own_alias is null then
+    return jsonb_build_object(
+      'is_member',false,
+      'status',null,
+      'anonymous_id',null
+    );
+  end if;
+
+  return jsonb_build_object(
+    'is_member',true,
+    'status',member_status,
+    'anonymous_id',own_alias
+  );
+end;
+$function$;
+
+revoke all on function public.neis_anonymous_my_membership() from public,anon;
+grant execute on function public.neis_anonymous_my_membership() to authenticated;
+
 revoke all on function public.neis_anonymous_chat_read(integer) from public,anon;
 revoke all on function public.neis_anonymous_chat_send(text,bigint) from public,anon;
 revoke all on function public.neis_anonymous_chat_edit(bigint,text) from public,anon;
