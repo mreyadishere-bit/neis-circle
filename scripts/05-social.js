@@ -3106,13 +3106,13 @@ async function openAnonymousIdentityPicker(circleId){
   const title=t(isExisting?'Your permanent Anonymous ID':'Choose your Anonymous ID','اختَر معرّفك المستعار');
   const copy=t(isExisting?'This ID stays yours even if you leave and rejoin.':'Choose one ID. It cannot be changed later, even after leaving and rejoining.','سيظل هذا المعرّف خاصًا بك حتى لو غادرت وعدت للانضمام. ولا يمكن تغييره لاحقًا.');
   openModal('<div class="modal-head"><div><h2>'+esc(title)+'</h2><p>'+esc(copy)+'</p></div><button class="close" data-anonymous-id-cancel>×</button></div><div class="anonymous-id-choice-grid">'+buttons+'</div>');
-  $('[data-anonymous-id-cancel]').forEach(button=>button.onclick=()=>{closeModal();state.anonymousIdentityPickerPending=false;anonymousIdentityPickerCircle=''});
-  $('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
+  $$('[data-anonymous-id-cancel]').forEach(button=>button.onclick=()=>{closeModal();state.anonymousIdentityPickerPending=false;anonymousIdentityPickerCircle=''});
+  $$('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
     const id=button.getAttribute('data-anonymous-id-choice');
-    $('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
+    $$('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
     const {data:chosen,error:chooseError}=await sb.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
     if(chooseError||!chosen){
-      $('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
+      $$('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
       toast(chooseError?safeError(chooseError,'save anonymous ID'):t('That ID is no longer available. Refresh your choices.','هذا المعرّف لم يعد متاحًا. حدّث الاختيارات.'));
       return;
     }
