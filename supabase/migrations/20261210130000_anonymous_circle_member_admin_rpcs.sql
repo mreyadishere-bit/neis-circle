@@ -1,7 +1,7 @@
 begin;
 
 create or replace function public.neis_anonymous_member_directory()
-returns table(anonymous_id text, role text, status text, joined_at timestamptz)
+returns table(anonymous_id text, role text, status text, joined_at timestamptz, is_protected boolean)
 language plpgsql stable security definer
 set search_path=pg_catalog,public,auth
 as $function$
@@ -16,7 +16,8 @@ begin
     select i.anonymous_id,
       coalesce(cm.role,'owner'),
       coalesce(cm.status,'active'),
-      coalesce(cm.joined_at,c.created_at)
+      coalesce(cm.joined_at,c.created_at),
+      (i.user_id=c.owner_id or public.neis_account_is_protected_admin(i.user_id,null))
     from public.circle_anonymous_identities i
     join public.circles c on c.id=i.circle_id
     left join public.circle_members cm
