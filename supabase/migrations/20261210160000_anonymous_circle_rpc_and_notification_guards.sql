@@ -169,6 +169,45 @@ for each row
 when (new.dm_message_id is not null or not public.neis_is_anonymous_circle_message(new.circle_message_id))
 execute function public.notify_message_reaction();
 
+-- Preserve the original delete behavior for DMs and ordinary Circles. The
+-- reaction notification function deletes the matching inbox item on DELETE.
+drop trigger if exists message_reactions_notify_owner_delete on public.message_reactions;
+create trigger message_reactions_notify_owner_delete
+after delete on public.message_reactions
+for each row
+when (old.dm_message_id is not null or not public.neis_is_anonymous_circle_message(old.circle_message_id))
+execute function public.notify_message_reaction();
+
+-- Other interaction triggers also resolve actor UUIDs to profile names. Keep
+-- them intact for ordinary content while suppressing events for Anonymous.
+drop trigger if exists reactions_notify_post_owner on public.reactions;
+create trigger reactions_notify_post_owner
+after insert on public.reactions
+for each row
+when (not public.neis_is_anonymous_post(new.post_id))
+execute function public.notify_post_reaction();
+
+drop trigger if exists reactions_enqueue_author_like_email on public.reactions;
+create trigger reactions_enqueue_author_like_email
+after insert on public.reactions
+for each row
+when (not public.neis_is_anonymous_post(new.post_id))
+execute function public.enqueue_public_post_like_email();
+
+drop trigger if exists comment_likes_notify on public.comment_likes;
+create trigger comment_likes_notify
+after insert on public.comment_likes
+for each row
+when (not public.neis_is_anonymous_comment(new.comment_id))
+execute function public.notify_comment_like_interaction();
+
+drop trigger if exists comment_creator_hearts_notify on public.comment_creator_hearts;
+create trigger comment_creator_hearts_notify
+after insert on public.comment_creator_hearts
+for each row
+when (not public.neis_is_anonymous_comment(new.comment_id))
+execute function public.notify_comment_creator_heart_interaction();
+
 drop trigger if exists posts_broadcast_new_content on public.posts;
 create trigger posts_broadcast_new_content
 after insert on public.posts
