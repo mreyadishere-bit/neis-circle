@@ -3083,7 +3083,7 @@ function circleView(){
     visibleMemberCount=anonymousCircle?Number(state.anonymousCircleMemberCount||members.length):members.length,
     memberWord=visibleMemberCount===1?t('member','عضو'):t('members','أعضاء');
   const anonymousManager=!!(anonymousCircle&&mine?.status==='active'&&canManageCircle(c.id));
-  const tabs=[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]].filter(([key])=>key!=='members'||!anonymousCircle||anonymousManager||isMainAdminUser());
+  const tabs=anonymousCircle?[['chat',t('Chat','الدردشة')],...((anonymousManager||isMainAdminUser())?[['members',t('Members','الأعضاء')]]:[])]:[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]];
   const isCreator=isCircleOwner(c.id,authUser?.id);
   const canEditBanner=!!(state.isAdmin||isCreator);
   const circleInitials=(c.name||'NC').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'NC';
