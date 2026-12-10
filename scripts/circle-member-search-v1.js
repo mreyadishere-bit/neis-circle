@@ -92,3 +92,22 @@
   document.addEventListener('DOMContentLoaded', syncMembersTab, {once:true});
   syncMembersTab();
 })();
+
+
+/* Remove additional obvious identity surfaces from the Anonymous Circle UI.
+   This is defense-in-depth only; it does not redact identifiers from API payloads. */
+(function () {
+  'use strict';
+  const prior = circleTabContent;
+  circleTabContent = function (circle, mine, members) {
+    let html = prior.apply(this, arguments);
+    if (!circle || String(circle.name || '').trim().toLocaleLowerCase() !== 'anonymous') return html;
+    if (state.circleTab === 'home') {
+      html = html.replace(/<aside class="side-card circle-members-side-card">[\s\S]*?<\/aside>/, '');
+    }
+    if (state.circleTab !== 'members') {
+      html = html.replace(/<div class="circle-fact"><dt>Owner<\/dt><dd>[\s\S]*?<\/dd><\/div>/, '');
+    }
+    return html;
+  };
+})();
