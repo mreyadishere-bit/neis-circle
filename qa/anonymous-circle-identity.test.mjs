@@ -34,8 +34,8 @@ const adminRpcs=fs.readFileSync('supabase/migrations/20261210130000_anonymous_ci
 assert.ok(adminRpcs.includes('function public.neis_anonymous_actor_is_active_manager()'));
 assert.ok(adminRpcs.includes("cm.status='active'"));
 assert.ok(adminRpcs.includes("cm.role in ('owner','admin')"));
-assert.equal((adminRpcs.match(/if not public\\.neis_anonymous_actor_is_active_manager\\(\\) then/g)||[]).length,3);
-assert.doesNotMatch(adminRpcs,/public\\.circle_role\\(target_circle\\)/);
+assert.equal((adminRpcs.match(/if not public\.neis_anonymous_actor_is_active_manager\(\) then/g)||[]).length,3);
+assert.doesNotMatch(adminRpcs,/public\.circle_role\(target_circle\)/);
 assert.ok(adminRpcs.includes('function public.neis_anonymous_member_directory()'));
 assert.ok(adminRpcs.includes('returns table('));
 assert.ok(adminRpcs.includes('anonymous_id text,'));
