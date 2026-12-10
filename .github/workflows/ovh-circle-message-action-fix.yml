@@ -30,6 +30,7 @@ jobs:
           node qa/messages-state.test.mjs
           python3 -m py_compile scripts/ops/ovh-deploy-circle-message-actions-20261103.py
   dry-run:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
     environment: ovh-staging
