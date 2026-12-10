@@ -4,3 +4,5 @@
 #view .circle-member-search:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent)}
 #view .result-row[hidden]{display:none!important}
 #view .circle-member-search-empty{margin:8px 0}
+
+#view .anonymous-member-id{display:grid;place-items:center;min-width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--soft);color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.04em}
