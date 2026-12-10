@@ -5271,8 +5271,49 @@ function bindV6(root=document){
   root.querySelectorAll('[data-delete-message]').forEach(el=>el.onclick=()=>deleteDirectMessage(el.dataset.deleteMessage));
   root.querySelectorAll('[data-delete-chat]').forEach(el=>el.onclick=()=>deleteConversation(el.dataset.deleteChat));
   root.querySelectorAll('[data-delete-circle-message]').forEach(el=>el.onclick=()=>deleteCircleMessage(el.dataset.deleteCircleMessage));
-  root.querySelectorAll('[data-v6-circle-join]').forEach(el=>el.onclick=async()=>{const c=byId(state.circleRows,el.dataset.v6CircleJoin);if(!c)return;if(c.privacy==='private'){if(typeof window.openPrivateCircleJoin==='function'){window.openPrivateCircleJoin(c.name);return}toast(t('Use the Circle name and key to join this private Circle.','استخدم اسم المجتمع والمفتاح للانضمام إلى هذا المجتمع الخاص.'));return}const {data,error}=await sb.from('circle_members').insert({circle_id:c.id,user_id:authUser.id,role:'member',status:'active'}).select('circle_id,user_id,role,status,joined_at').single();if(error||!data){toast(error?safeError(error,'join this Circle'):t('Could not join this Circle.','تعذر الانضمام إلى المجتمع.'));return}await handleCircleMemberRealtime({eventType:'INSERT',new:data});toast(t('Joined the Circle.','تم الانضمام للمجتمع.'));if(String(c.name||'').trim().toLocaleLowerCase()==='anonymous')await openAnonymousIdentityPicker(c.id)});
-  root.querySelectorAll('[data-v6-circle-leave]').forEach(el=>el.onclick=async()=>{const circleId=el.dataset.v6CircleLeave,m=membership(circleId);if(m?.role==='owner'){toast(t('Transfer ownership before leaving.','انقل الملكية قبل المغادرة.'));return}if(!m||!await confirmAction(t('Leave this Circle?','مغادرة المجتمع؟'),t('You can join again later if it is public.','يمكنك الانضمام مرة أخرى لاحقًا إذا كان عامًا.')))return;const {error}=await sb.from('circle_members').delete().match({circle_id:circleId,user_id:authUser.id});if(error){toast(safeError(error,'leave this Circle'));return}await handleCircleMemberRealtime({eventType:'DELETE',old:m});toast(t('Left the Circle.','تمت مغادرة المجتمع.'))});
+  root.querySelectorAll('[data-v6-circle-join]').forEach(el=>el.onclick=async()=>{
+    const circle=byId(state.circleRows,el.dataset.v6CircleJoin);if(!circle)return;
+    if(circle.privacy==='private'){
+      if(typeof window.openPrivateCircleJoin==='function'){window.openPrivateCircleJoin(circle.name);return}
+      toast(t('Use the Circle name and key to join this private Circle.','استخدم اسم المجتمع والمفتاح للانضمام إلى هذا المجتمع الخاص.'));return;
+    }
+    if(String(circle.name||'').trim().toLocaleLowerCase()==='anonymous'){
+      const {data,error}=await sb.rpc('neis_anonymous_join');
+      const row=Array.isArray(data)?data[0]:data;
+      if(error||!row){toast(error?safeError(error,'join Anonymous'):t('Could not join Anonymous.','تعذر الانضمام إلى Anonymous.'));return}
+      const local={circle_id:row.circle_id,user_id:authUser.id,role:row.role,status:row.status,joined_at:row.joined_at,is_pinned:false,is_anonymous:true,anonymous_id:row.anonymous_id||null,profile:null};
+      state.circleMembers=state.circleMembers.filter(m=>!(same(m.circle_id,circle.id)&&same(m.user_id,authUser.id))).concat(local);
+      if(row.anonymous_id){
+        state.anonymousIdentityId=String(row.anonymous_id);
+        state.anonymousIdentityReadyCircleId=String(circle.id);
+        state.anonymousIdentityReadyUserId=String(authUser.id);
+      }
+      toast(t('Joined Anonymous.','تم الانضمام إلى Anonymous.'));
+      await openAnonymousIdentityPicker(circle.id);
+      render();
+      return;
+    }
+    const {data,error}=await sb.from('circle_members').insert({circle_id:circle.id,user_id:authUser.id,role:'member',status:'active'}).select('circle_id,user_id,role,status,joined_at').single();
+    if(error||!data){toast(error?safeError(error,'join this Circle'):t('Could not join this Circle.','تعذر الانضمام إلى المجتمع.'));return}
+    await handleCircleMemberRealtime({eventType:'INSERT',new:data});
+    toast(t('Joined the Circle.','تم الانضمام للمجتمع.'));
+  });
+  root.querySelectorAll('[data-v6-circle-leave]').forEach(el=>el.onclick=async()=>{
+    const circleId=el.dataset.v6CircleLeave,m=membership(circleId),circle=byId(state.circleRows,circleId);
+    if(m?.role==='owner'){toast(t('Transfer ownership before leaving.','انقل الملكية قبل المغادرة.'));return}
+    if(!m||!await confirmAction(t('Leave this Circle?','مغادرة المجتمع؟'),t('You can join again later if it is public.','يمكنك الانضمام مرة أخرى لاحقًا إذا كان عامًا.')))return;
+    if(String(circle?.name||'').trim().toLocaleLowerCase()==='anonymous'){
+      const {error}=await sb.rpc('neis_anonymous_leave');
+      if(error){toast(safeError(error,'leave Anonymous'));return}
+      state.circleMembers=state.circleMembers.filter(row=>!(same(row.circle_id,circleId)&&same(row.user_id,authUser.id)));
+      toast(t('Left Anonymous. Your ID is still reserved.','غادرت Anonymous، لكن معرّفك سيظل محفوظًا.'));
+      render();return;
+    }
+    const {error}=await sb.from('circle_members').delete().match({circle_id:circleId,user_id:authUser.id});
+    if(error){toast(safeError(error,'leave this Circle'));return}
+    await handleCircleMemberRealtime({eventType:'DELETE',old:m});
+    toast(t('Left the Circle.','تمت مغادرة المجتمع.'));
+  });
   root.querySelectorAll('[data-circle-banner-edit]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();root.querySelector('#circleBannerInput')?.click()});
   root.querySelectorAll('[data-share-circle]').forEach(el=>el.onclick=async()=>{await navigator.clipboard.writeText(`${location.origin}${location.pathname}#/circles/${el.dataset.shareCircle}/home`);toast(t('Circle link copied.','تم نسخ رابط المجتمع.'))});
   root.querySelectorAll('[data-search-tab]').forEach(el=>el.onclick=()=>{state.searchTab=el.dataset.searchTab;render()});
