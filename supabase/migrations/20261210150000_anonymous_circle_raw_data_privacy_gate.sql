@@ -15,6 +15,44 @@ $function$;
 revoke all on function public.neis_is_anonymous_circle(uuid) from public,anon;
 grant execute on function public.neis_is_anonymous_circle(uuid) to authenticated;
 
+create or replace function public.neis_is_anonymous_post(p_post_id uuid)
+returns boolean language sql stable security definer
+set search_path=pg_catalog,public
+as $function$
+  select coalesce(exists(
+    select 1 from public.posts p
+    where p.id=p_post_id and public.neis_is_anonymous_circle(p.circle_id)
+  ),false);
+$function$;
+
+create or replace function public.neis_is_anonymous_comment(p_comment_id uuid)
+returns boolean language sql stable security definer
+set search_path=pg_catalog,public
+as $function$
+  select coalesce(exists(
+    select 1 from public.comments cm
+    join public.posts p on p.id=cm.post_id
+    where cm.id=p_comment_id and public.neis_is_anonymous_circle(p.circle_id)
+  ),false);
+$function$;
+
+create or replace function public.neis_is_anonymous_circle_message(p_message_id bigint)
+returns boolean language sql stable security definer
+set search_path=pg_catalog,public
+as $function$
+  select coalesce(exists(
+    select 1 from public.circle_messages m
+    where m.id=p_message_id and public.neis_is_anonymous_circle(m.circle_id)
+  ),false);
+$function$;
+
+revoke all on function public.neis_is_anonymous_post(uuid) from public,anon;
+revoke all on function public.neis_is_anonymous_comment(uuid) from public,anon;
+revoke all on function public.neis_is_anonymous_circle_message(bigint) from public,anon;
+grant execute on function public.neis_is_anonymous_post(uuid) to authenticated;
+grant execute on function public.neis_is_anonymous_comment(uuid) to authenticated;
+grant execute on function public.neis_is_anonymous_circle_message(bigint) to authenticated;
+
 -- A member can retrieve only their own Anonymous membership metadata without
 -- receiving any other member's user_id or profile.
 create or replace function public.neis_anonymous_my_membership()
@@ -148,7 +186,7 @@ create policy circle_messages_select_non_anonymous
 on public.circle_messages for select to authenticated
 using (
   not public.neis_is_anonymous_circle(circle_id)
-  and public.circle_role(circle_id) is not null
+  and (public.circle_role(circle_id) is not null or public.is_admin())
 );
 
 create policy circle_messages_insert_non_anonymous
@@ -156,7 +194,7 @@ on public.circle_messages for insert to authenticated
 with check (
   not public.neis_is_anonymous_circle(circle_id)
   and sender_id=auth.uid()
-  and public.circle_role(circle_id) is not null
+  and (public.circle_role(circle_id) is not null or public.is_admin())
 );
 
 create policy circle_messages_update_non_anonymous
@@ -236,49 +274,18 @@ $drop_comment_policies$;
 
 create policy comments_select_non_anonymous
 on public.comments for select to authenticated
-using (
-  not exists(
-    select 1 from public.posts p
-    where p.id=comments.post_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
-);
+using (not public.neis_is_anonymous_post(post_id));
 create policy comments_insert_non_anonymous
 on public.comments for insert to authenticated
-with check (
-  author_id=auth.uid()
-  and not exists(
-    select 1 from public.posts p
-    where p.id=comments.post_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
-);
+with check (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id));
 create policy comments_update_non_anonymous
 on public.comments for update to authenticated
-using (
-  author_id=auth.uid()
-  and not exists(
-    select 1 from public.posts p
-    where p.id=comments.post_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
-)
-with check (
-  author_id=auth.uid()
-  and not exists(
-    select 1 from public.posts p
-    where p.id=comments.post_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
-);
+using (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id))
+with check (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id));
 create policy comments_delete_non_anonymous
 on public.comments for delete to authenticated
 using (
-  not exists(
-    select 1 from public.posts p
-    where p.id=comments.post_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
+  not public.neis_is_anonymous_post(post_id)
   and (
     author_id=auth.uid()
     or public.is_admin()
@@ -349,11 +356,7 @@ using (
   user_id=auth.uid()
   and (
     dm_message_id is not null
-    or not exists(
-      select 1 from public.circle_messages m
-      where m.id=message_reactions.circle_message_id
-        and public.neis_is_anonymous_circle(m.circle_id)
-    )
+    or not public.neis_is_anonymous_circle_message(circle_message_id)
   )
 );
 
@@ -366,12 +369,7 @@ drop policy if exists "comment likes delete own" on public.comment_likes;
 create policy "comment likes read"
 on public.comment_likes for select to authenticated
 using (
-  not exists(
-    select 1 from public.comments cm
-    join public.posts p on p.id=cm.post_id
-    where cm.id=comment_likes.comment_id
-      and public.neis_is_anonymous_circle(p.circle_id)
-  )
+  not public.neis_is_anonymous_comment(comment_id)
 );
 create policy "comment likes insert own"
 on public.comment_likes for insert to authenticated
