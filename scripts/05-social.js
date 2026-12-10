@@ -1319,6 +1319,7 @@ async function setupV6Realtime(uid){
   });
 }
 async function stopRealtimeRuntime(){
+  stopAnonymousChatRealtime();
   socialRealtimeSubscribedOnce=false;
   chatRealtimeRecoveryPromise=null;
   lastChatRealtimeRecoveryAt=0;
@@ -2598,8 +2599,64 @@ window.startCircleReply=setCircleReplyTarget;
 
 
 
-let anonymousChatPollTimer=null,anonymousChatReadBusy=false;
+let anonymousChatPollTimer=null,anonymousChatReadBusy=false,anonymousChatRefreshQueued=false;
+let anonymousChatRealtimeChannel=null,anonymousChatRealtimeTopic='',anonymousChatRealtimeSubscribed=false;
 function activeAnonymousCircle(){const c=byId(state.circleRows,state.activeCircleId);return c&&String(c.name||'').trim().toLocaleLowerCase()==='anonymous'?c:null}
+function stopAnonymousChatRealtime(){
+ if(anonymousChatPollTimer){clearInterval(anonymousChatPollTimer);anonymousChatPollTimer=null}
+ const channel=anonymousChatRealtimeChannel;
+ anonymousChatRealtimeChannel=null;
+ anonymousChatRealtimeTopic='';
+ anonymousChatRealtimeSubscribed=false;
+ if(channel&&sb)Promise.resolve(sb.removeChannel(channel)).catch(error=>console.warn('[NEIS Anonymous Realtime close]',error));
+}
+function startAnonymousChatFallbackPolling(){
+ if(anonymousChatPollTimer||anonymousChatRealtimeSubscribed)return;
+ anonymousChatPollTimer=setInterval(()=>{
+  if(activeAnonymousCircle()&&state.view==='circle-detail'&&state.circleTab==='chat'){
+   loadAnonymousChatHistory(true).catch(console.warn);
+  }else stopAnonymousChatRealtime();
+ },15000);
+}
+async function refreshAnonymousMemberCount(){
+ if(!sb||!authUser||!activeAnonymousCircle())return;
+ const {data,error}=await sb.rpc('neis_anonymous_member_count');
+ if(error)return;
+ state.anonymousCircleMemberCount=Number(data)||0;
+ const small=document.querySelector('#view .anonymous-circle-chat .circle-chat-title small');
+ if(small)small.textContent=state.anonymousCircleMemberCount+' '+t('members','أعضاء')+' · '+t('Your ID','معرّفك')+' #'+String(state.anonymousIdentityId||'???');
+}
+function startAnonymousChatRealtime(){
+ const circle=activeAnonymousCircle();
+ if(!sb||!authUser||!circle||!state.anonymousIdentityId||state.view!=='circle-detail'||state.circleTab!=='chat')return;
+ const topic='neis:anonymous-circle:'+String(circle.id);
+ if(anonymousChatRealtimeChannel&&anonymousChatRealtimeTopic===topic)return;
+ stopAnonymousChatRealtime();
+ const channel=sb.channel(topic,{config:{private:true}});
+ anonymousChatRealtimeChannel=channel;
+ anonymousChatRealtimeTopic=topic;
+ anonymousChatRealtimeSubscribed=false;
+ channel.on('broadcast',{event:'anonymous_chat_changed'},()=>{
+  if(anonymousChatRealtimeChannel!==channel||state.view!=='circle-detail'||state.circleTab!=='chat'||!activeAnonymousCircle())return;
+  loadAnonymousChatHistory(true).catch(console.warn);
+  refreshAnonymousMemberCount().catch(console.warn);
+ });
+ channel.subscribe(status=>{
+  if(anonymousChatRealtimeChannel!==channel)return;
+  if(status==='SUBSCRIBED'){
+   anonymousChatRealtimeSubscribed=true;
+   if(anonymousChatPollTimer){clearInterval(anonymousChatPollTimer);anonymousChatPollTimer=null}
+   loadAnonymousChatHistory(true).catch(console.warn);
+   refreshAnonymousMemberCount().catch(console.warn);
+  }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+   anonymousChatRealtimeSubscribed=false;
+   startAnonymousChatFallbackPolling();
+  }
+ });
+ // Keep a low-frequency fallback only until the private WebSocket subscription
+ // is confirmed, or while the channel is unavailable.
+ startAnonymousChatFallbackPolling();
+}
 function anonymousChatReplyMarkup(){
  const id=state.anonymousChatReplyTo,m=(state.anonymousChatMessages||[]).find(x=>String(x.id)===String(id));
  return m?'<div class="dm-reply-preview circle-reply-preview anonymous-reply-preview"><div><b>#'+esc(m.anonymous_id||'???')+'</b><span>'+esc(m.deleted_at?t('Message deleted','تم حذف الرسالة'):m.body||'')+'</span></div><button type="button" data-anonymous-chat-cancel-reply>×</button></div>':'';
@@ -2621,22 +2678,48 @@ function patchAnonymousChatFlow(forceBottom=false){
  bindV6(flow);requestAnimationFrame(()=>{if(near||forceBottom)flow.scrollTop=flow.scrollHeight});
 }
 async function loadAnonymousChatHistory(force=false){
- if(!sb||!authUser||!state.anonymousIdentityId||!activeAnonymousCircle()||anonymousChatReadBusy)return;
+ if(!sb||!authUser||!state.anonymousIdentityId||!activeAnonymousCircle())return;
  if(!force&&Date.now()-Number(state.anonymousChatLoadedAt||0)<6500)return;
+ if(anonymousChatReadBusy){if(force)anonymousChatRefreshQueued=true;return}
  anonymousChatReadBusy=true;
- try{const {data,error}=await sb.rpc('neis_anonymous_chat_read',{p_limit:200});if(error){console.warn('[NEIS Anonymous chat]',error);return}state.anonymousChatMessages=Array.isArray(data)?data:[];state.anonymousChatLoadedAt=Date.now();patchAnonymousChatFlow()}
- finally{anonymousChatReadBusy=false}
-}
-function startAnonymousChatPolling(){
- if(anonymousChatPollTimer)return;
- anonymousChatPollTimer=setInterval(()=>{if(activeAnonymousCircle()&&state.view==='circle-detail'&&state.circleTab==='chat')loadAnonymousChatHistory(true).catch(console.warn);else{clearInterval(anonymousChatPollTimer);anonymousChatPollTimer=null}},8000);
+ try{
+  const {data,error}=await sb.rpc('neis_anonymous_chat_read',{p_limit:200});
+  if(error){
+   console.warn('[NEIS Anonymous chat]',error);
+   if(/anonymous_identity_required|anonymous_active_member_required/.test(String(error.message||''))){
+    state.anonymousChatMessages=[];
+    state.anonymousChatLoadedAt=0;
+    state.anonymousChatAccessDenied=true;
+    state.anonymousIdentityId='';
+    state.anonymousIdentityReadyCircleId='';
+    state.anonymousIdentityReadyUserId='';
+    state.circleMembers=(state.circleMembers||[]).filter(member=>!(member.is_anonymous&&same(member.circle_id,state.activeCircleId)&&same(member.user_id,authUser.id)));
+    state.anonymousChatCanManage=false;
+    state.anonymousChatCanModerate=false;
+    stopAnonymousChatRealtime();
+    patchAnonymousChatFlow();
+    if(state.view==='circle-detail'&&activeAnonymousCircle())setTimeout(()=>render(),0);
+   }
+   return;
+  }
+  state.anonymousChatAccessDenied=false;
+  state.anonymousChatMessages=Array.isArray(data)?data:[];
+  state.anonymousChatLoadedAt=Date.now();
+  patchAnonymousChatFlow();
+ }finally{
+  anonymousChatReadBusy=false;
+  if(anonymousChatRefreshQueued){
+   anonymousChatRefreshQueued=false;
+   if(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle())loadAnonymousChatHistory(true).catch(console.warn);
+  }
+ }
 }
 function renderAnonymousChatView(c,mine,members){
  state.anonymousChatCanManage=!!(mine?.status==='active'&&canManageCircle(c.id));
  state.anonymousChatCanModerate=!!(mine?.status==='active'&&canModerateCircle(c.id));
  const msgs=state.anonymousChatMessages||[],pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
  const pinHtml=pins.map(m=>'<div class="circle-pinned-item anonymous-pinned-item"><span>📌</span><span><b>#'+esc(m.pinned_by_anonymous_id||m.anonymous_id||'???')+'</b><small>'+esc(m.body||'')+'</small></span></div>').join('');
- setTimeout(()=>{loadAnonymousChatHistory().catch(console.warn);startAnonymousChatPolling()},0);
+ setTimeout(()=>{loadAnonymousChatHistory().catch(console.warn);startAnonymousChatRealtime()},0);
  return '<section class="circle-panel circle-chat dm-like-circle-chat anonymous-circle-chat"><div class="chat-head circle-chat-head"><div class="circle-chat-mark">A</div><div class="circle-chat-title"><b>Anonymous</b><small>'+Number(state.anonymousCircleMemberCount||members.length)+' '+t('members','أعضاء')+' · '+t('Your ID','معرّفك')+' #'+esc(state.anonymousIdentityId||'???')+'</small></div></div><div class="circle-pinned-panel '+(pinHtml?'':'hidden')+'" id="anonymousPinnedMessages">'+pinHtml+'</div><div class="chat-flow" id="anonymousChatFlow">'+(msgs.length?msgs.map((m,i)=>anonymousChatMessageMarkup(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first anonymous message.','أرسل أول رسالة مجهولة.')) )+'</div>'+anonymousChatReplyMarkup()+(mine?.status==='active'?'<form class="chat-form" id="circleChatForm"><textarea id="circleChatInput" rows="1" required maxlength="4000" autocomplete="off" placeholder="'+t('Write anonymously…','اكتب برسالة مجهولة…')+'" dir="auto"></textarea><button type="submit" data-chat-send>→</button></form>':'<div class="empty"><b>'+t('Read-only access','وضع القراءة فقط')+'</b></div>')+'</section>';
 }
 if(!window.__NEISAnonymousChatActionsBound){
@@ -3180,6 +3263,7 @@ async function openAnonymousIdentityPicker(circleId){
       return;
     }
     state.anonymousIdentityId=String(chosen);
+    state.anonymousChatAccessDenied=false;
     state.anonymousIdentityReadyCircleId=String(circleId);
     state.anonymousIdentityReadyUserId=String(authUser.id);
     state.anonymousIdentityPickerPending=false;
@@ -5105,6 +5189,7 @@ render=function(){
     updateBadges();
     return;
   }
+  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))stopAnonymousChatRealtime();
   window.__NEISCircleVoiceRenderPending=false;
   // A same-route state refresh must not reset a playing/visible embedded
   // player. Explicit navigation changes route and still renders normally.
