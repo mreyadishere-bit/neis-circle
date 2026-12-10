@@ -384,5 +384,72 @@ using (
   and not public.neis_is_anonymous_comment(comment_id)
 );
 
+
+-- Ordinary post reactions include user_id. Do not allow this side table to
+-- become an identity side-channel for an Anonymous post.
+alter table public.reactions enable row level security;
+do $drop_post_reaction_policies$
+declare p record;
+begin
+  for p in select policyname from pg_policies
+    where schemaname='public' and tablename='reactions'
+      and cmd in ('SELECT','INSERT','UPDATE','DELETE','ALL')
+  loop
+    execute format('drop policy %I on public.reactions',p.policyname);
+  end loop;
+end
+$drop_post_reaction_policies$;
+
+create policy reactions_select_non_anonymous
+on public.reactions for select to authenticated
+using (not public.neis_is_anonymous_post(post_id));
+
+create policy reactions_insert_non_anonymous
+on public.reactions for insert to authenticated
+with check (
+  user_id=auth.uid()
+  and not public.neis_is_anonymous_post(post_id)
+);
+
+create policy reactions_delete_non_anonymous
+on public.reactions for delete to authenticated
+using (
+  user_id=auth.uid()
+  and not public.neis_is_anonymous_post(post_id)
+);
+
+-- Creator hearts also reveal the post author's real identity via creator_id.
+alter table public.comment_creator_hearts enable row level security;
+do $drop_creator_heart_policies$
+declare p record;
+begin
+  for p in select policyname from pg_policies
+    where schemaname='public' and tablename='comment_creator_hearts'
+      and cmd in ('SELECT','INSERT','UPDATE','DELETE','ALL')
+  loop
+    execute format('drop policy %I on public.comment_creator_hearts',p.policyname);
+  end loop;
+end
+$drop_creator_heart_policies$;
+
+create policy comment_creator_hearts_select_non_anonymous
+on public.comment_creator_hearts for select to authenticated
+using (not public.neis_is_anonymous_comment(comment_id));
+
+create policy comment_creator_hearts_insert_non_anonymous
+on public.comment_creator_hearts for insert to authenticated
+with check (
+  creator_id=auth.uid()
+  and not public.neis_is_anonymous_comment(comment_id)
+);
+
+create policy comment_creator_hearts_delete_non_anonymous
+on public.comment_creator_hearts for delete to authenticated
+using (
+  creator_id=auth.uid()
+  and not public.neis_is_anonymous_comment(comment_id)
+);
+
+
 commit;
 notify pgrst,'reload schema';
