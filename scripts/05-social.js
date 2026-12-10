@@ -3077,6 +3077,7 @@ async function loadAnonymousCircleDirectory(circleId){
     if(error){
       state.anonymousCircleDirectoryError=error;
       state.anonymousCircleDirectory=[];
+      state.anonymousCircleDirectoryCircleId=String(circleId);
       console.warn('[NEIS Anonymous member directory]',error);
     }else{
       state.anonymousCircleDirectory=data||[];
