@@ -53,6 +53,10 @@ begin
       select 1 from public.circle_anonymous_identities i
       where i.circle_id=target_circle and i.anonymous_id=lpad(n::text,3,'0')
     )
+    and not exists(
+      select 1 from public.circle_anonymous_identity_options o
+      where o.circle_id=target_circle and o.anonymous_id=lpad(n::text,3,'0')
+    )
     order by random()
     limit 6
   ) available;
