@@ -396,6 +396,7 @@ function applyRoute(){
     state.view=['home','discover','circles','messages','library','opportunities','gallery','articles','study','timetable','admin','notifications'].includes(head)?head:'home';
     if(head==='gallery'&&parts[1])state.galleryCategory=parts[1]==='art'?'art':'photograph';
   }
+  if(!(state.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle()))stopAnonymousChatRealtime();
   render();
   Promise.resolve(window.NEISSecondaryData?.ensureForView?.(state.view)).catch(error=>console.warn('[NEIS secondary route]',error));
   if(head==='post'&&parts[1]&&!new URLSearchParams(queryPart).get('comment')){
@@ -5479,6 +5480,7 @@ function bindV6(root=document){
       state.circleMembers=state.circleMembers.filter(m=>!(same(m.circle_id,circle.id)&&same(m.user_id,authUser.id))).concat(local);
       if(row.anonymous_id){
         state.anonymousIdentityId=String(row.anonymous_id);
+        state.anonymousChatAccessDenied=false;
         state.anonymousIdentityReadyCircleId=String(circle.id);
         state.anonymousIdentityReadyUserId=String(authUser.id);
       }
@@ -5500,6 +5502,9 @@ function bindV6(root=document){
     if(String(circle?.name||'').trim().toLocaleLowerCase()==='anonymous'){
       const {error}=await sb.rpc('neis_anonymous_leave');
       if(error){toast(safeError(error,'leave Anonymous'));return}
+      stopAnonymousChatRealtime();
+      state.anonymousChatMessages=[];state.anonymousChatLoadedAt=0;state.anonymousChatReplyTo=null;
+      state.anonymousIdentityId='';state.anonymousIdentityReadyCircleId='';state.anonymousIdentityReadyUserId='';state.anonymousChatAccessDenied=false;
       state.circleMembers=state.circleMembers.filter(row=>!(same(row.circle_id,circleId)&&same(row.user_id,authUser.id)));
       const {data:memberCount}=await sb.rpc('neis_anonymous_member_count');if(memberCount!==null&&memberCount!==undefined)state.anonymousCircleMemberCount=Number(memberCount)||0;
       toast(t('Left Anonymous. Your ID is still reserved.','غادرت Anonymous، لكن معرّفك سيظل محفوظًا.'));
