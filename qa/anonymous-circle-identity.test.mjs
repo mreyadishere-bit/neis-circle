@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration=fs.readFileSync('supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql','utf8');
+assert.match(migration,/create table if not exists public\.circle_anonymous_identities/);
+assert.match(migration,/primary key \(circle_id,user_id\)/);
+assert.match(migration,/unique \(circle_id,anonymous_id\)/);
+assert.match(migration,/anonymous_id ~ '\^\[0-9\]\{3\}\$'/);
+assert.match(migration,/alter table public\.circle_anonymous_identities enable row level security/);
+assert.match(migration,/revoke all on public\.circle_anonymous_identities from public,anon,authenticated/);
+assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\('neis\.anonymous\.identity:'/);
+assert.match(migration,/function public\.neis_anonymous_identity_options\(\)/);
+assert.match(migration,/limit 6/);
+assert.match(migration,/function public\.neis_anonymous_identity_choose\(p_anonymous_id text\)/);
+assert.match(migration,/anonymous_circle_members_only/);
+assert.match(migration,/on conflict\(circle_id,user_id\) do nothing/);
+assert.match(migration,/anonymous_id_capacity_reached/);
+assert.match(migration,/from public\.circle_members cm[\s\S]*?cm\.status in \('active','muted'\)/);
+assert.match(migration,/select distinct cm\.user_id[\s\S]*?order by cm\.user_id/);
+assert.doesNotMatch(migration,/grant select on public\.circle_anonymous_identities/);
+console.log('Anonymous Circle identity foundation checks passed.');
