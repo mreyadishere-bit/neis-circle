@@ -1,0 +1,10 @@
+/* NEIS Circle — targeted contrast correction for Minimal Dark student-card actions. */
+html[data-theme="dark"][data-style-theme="minimal"] #view .discover-connections-grid > .student-card .profile-actions button,
+html[data-theme="dark"][data-style-theme="minimal"] #view .connections-people-grid > .student-card .profile-actions button {
+  color: #09090B !important;
+}
+html[data-theme="dark"][data-style-theme="minimal"] #view .discover-connections-grid > .student-card .profile-actions button svg,
+html[data-theme="dark"][data-style-theme="minimal"] #view .connections-people-grid > .student-card .profile-actions button svg {
+  color: #09090B !important;
+  stroke: currentColor !important;
+}
