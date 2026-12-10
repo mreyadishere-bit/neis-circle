@@ -63,6 +63,7 @@ jobs:
           node qa/neis-quiz-studio-invites-browser.test.mjs
           node qa/neis-circles-fast-play-responsive.test.mjs
   preflight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: browser
     runs-on: ubuntu-24.04
     environment: ovh-staging
