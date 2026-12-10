@@ -26,7 +26,7 @@ declare
   target_id uuid;
   matches integer;
 begin
-  select count(*),min(c.id) into matches,target_id
+  select count(*),(array_agg(c.id))[1] into matches,target_id
   from public.circles c
   where lower(btrim(c.name))='anonymous';
   if matches=0 then raise exception 'anonymous_circle_not_found'; end if;
@@ -114,9 +114,9 @@ begin
   where i.circle_id=target_circle and i.user_id=actor;
   if existing_id is not null then return existing_id; end if;
 
-  if not exists(
-    select 1 from unnest(public.neis_anonymous_identity_options()) option
-    where option=p_anonymous_id
+  if exists(
+    select 1 from public.circle_anonymous_identities i
+    where i.circle_id=target_circle and i.anonymous_id=p_anonymous_id
   ) then raise exception 'anonymous_id_unavailable'; end if;
 
   insert into public.circle_anonymous_identities(circle_id,user_id,anonymous_id)
@@ -145,7 +145,7 @@ declare
   member_row record;
   candidate text;
 begin
-  select count(*),min(c.id) into circle_count,target_circle
+  select count(*),(array_agg(c.id))[1] into circle_count,target_circle
   from public.circles c
   where lower(btrim(c.name))='anonymous';
 
