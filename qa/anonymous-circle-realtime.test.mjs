@@ -31,6 +31,11 @@ assert.match(privacy,/create policy posts_select_non_anonymous\s+on public\.post
 assert.match(privacy,/create policy comments_select_non_anonymous\s+on public\.comments for select to authenticated/i,'Comments must preserve authenticated-only reading.');
 assert.match(privacy,/create policy "comment likes read"\s+on public\.comment_likes for select to authenticated/i,'Comment-like reads must not be expanded to anon.');
 assert.match(privacy,/comments_update_non_anonymous[\s\S]*?using \(\(author_id=auth\.uid\(\) or public\.is_admin\(\)\)/i,'Ordinary-circle admin comment editing must remain available.');
+assert.match(privacy,/circle_messages_select_non_anonymous[\s\S]*?cm\.status in \('active','muted'\)/i,'Ordinary Circle message reads must remain scoped to active or muted members.');
+assert.doesNotMatch(privacy,/create policy circle_messages_update_non_anonymous/i,'Raw Circle message updates must go through the existing permission-checking RPCs.');
+assert.doesNotMatch(privacy,/create policy circle_messages_delete_non_anonymous/i,'Raw Circle message deletes must go through the existing soft-delete RPC.');
+assert.match(privacy,/create policy "circle members read message reactions"[\s\S]*?cm\.status in \('active','muted'\)/i,'Reaction reads must preserve the original active/muted membership rule.');
+assert.match(privacy,/create policy "circle members react to messages"[\s\S]*?cm\.status='active'/i,'Reaction writes must preserve the original active-member rule.');
 
 assert.match(social,/sb\.channel\(topic,\{config:\{private:true\}\}\)/,'Anonymous chat must subscribe to a private channel.');
 assert.match(social,/\.on\('broadcast',\{event:'anonymous_chat_changed'\}/,'Anonymous chat must listen only for the generic refresh event.');
