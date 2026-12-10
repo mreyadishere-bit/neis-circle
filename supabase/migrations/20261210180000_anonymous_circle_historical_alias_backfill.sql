@@ -137,12 +137,15 @@ do $anonymous_email_cleanup$
 begin
   if to_regclass('public.email_notification_outbox') is not null then
     delete from public.email_notification_outbox o
-    where o.action_path like '%/circles/'||public.neis_anonymous_circle_id()::text||'/%'
-       or exists(
-         select 1 from public.posts p
-         where p.circle_id=public.neis_anonymous_circle_id()
-           and o.action_path like '%'||p.id::text||'%'
-       );
+    where (
+      o.action_path like '%/circles/'||public.neis_anonymous_circle_id()::text||'/%'
+      or exists(
+        select 1 from public.posts p
+        where p.circle_id=public.neis_anonymous_circle_id()
+          and o.action_path like '%'||p.id::text||'%'
+      )
+    )
+      and o.status in ('pending','failed','sending');
   end if;
 end;
 $anonymous_email_cleanup$;
