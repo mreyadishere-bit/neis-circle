@@ -22,7 +22,7 @@ assert.ok(social.includes("if(String(c.name||'').trim().toLocaleLowerCase()==='a
 assert.ok(social.includes('data-circle-member-search'));
 assert.ok(!searchShim.includes('circleTabContent'));
 assert.ok(!searchShim.includes('state.activeCircleId'));
-assert.ok(adminSql.includes('returns table(anonymous_id text, role text, status text, joined_at timestamptz)'));
+assert.ok(adminSql.includes('returns table(anonymous_id text, role text, status text, joined_at timestamptz, is_protected boolean)'));
 assert.ok(!adminSql.includes('returns table(user_id uuid'));
 assert.ok(adminSql.includes('public.neis_account_is_protected_admin(target_user,null)'));
 assert.ok(adminSql.includes("p_role not in ('member','admin')"));
