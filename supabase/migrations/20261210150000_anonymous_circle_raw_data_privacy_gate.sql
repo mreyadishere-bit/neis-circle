@@ -174,6 +174,14 @@ using (
   and (user_id=auth.uid() or public.neis_circle_can_read_members(circle_id))
 );
 
+-- Restrictive policy ANDs with every existing write policy, preventing direct
+-- UUID-based membership mutations for Anonymous while preserving other Circles.
+drop policy if exists circle_members_block_anonymous_direct_writes on public.circle_members;
+create policy circle_members_block_anonymous_direct_writes
+on public.circle_members as restrictive for all to authenticated
+using (not public.neis_is_anonymous_circle(circle_id))
+with check (not public.neis_is_anonymous_circle(circle_id));
+
 -- Raw Circle messages are available only for ordinary Circles. Anonymous
 -- messages must use the future alias-projected RPC; realtime row payloads are
 -- blocked by the same RLS rule.
