@@ -1379,7 +1379,7 @@ async function loadCirclesFast(force=false){
   }finally{
    if(same(authUser?.id,userId)){
     state.circlesLoading=false;
-    if(state.view==='circles'&&!document.getElementById('neisPlayRoot'))render();
+    if((state.view==='circles'||state.view==='circle-detail')&&!document.getElementById('neisPlayRoot'))render();
    }
   }
  })();
