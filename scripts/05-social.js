@@ -3073,7 +3073,8 @@ function circleView(){
     roleLabel={owner:t('Owner','المالك'),admin:t('Admin','مشرف'),moderator:t('Moderator','منسق'),member:t('Member','عضو'),visitor:t('Visitor','زائر')}[role]||role,
     visibleMemberCount=anonymousCircle?Number(state.anonymousCircleMemberCount||members.length):members.length,
     memberWord=visibleMemberCount===1?t('member','عضو'):t('members','أعضاء');
-  const tabs=[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]].filter(([key])=>key!=='members'||!anonymousCircle||canManageCircle(c.id));
+  const anonymousManager=!!(anonymousCircle&&mine?.status==='active'&&['owner','admin'].includes(mine.role));
+  const tabs=[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]].filter(([key])=>key!=='members'||!anonymousCircle||anonymousManager);
   const isCreator=isCircleOwner(c.id,authUser?.id);
   const canEditBanner=!!(state.isAdmin||isCreator);
   const circleInitials=(c.name||'NC').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'NC';
@@ -3243,7 +3244,9 @@ function circleTabContent(c,mine,members){
   const anonymousCircle=String(c?.name||'').trim().toLocaleLowerCase()==='anonymous';
   const allPosts=state.posts.filter(p=>same(p.circle_id,c.id)),posts=allPosts,filteredMembers=members;
   if(anonymousCircle){
-    if(state.circleTab==='members'&&canManageCircle(c.id)){
+    const anonymousManager=!!(mine?.status==='active'&&['owner','admin'].includes(mine.role));
+    if(!mine||!['active','muted'].includes(mine.status))return blank(t('Join Anonymous first','انضم إلى Anonymous أولًا'),t('Join this Circle to receive your permanent three-digit ID.','انضم إلى المجتمع لتحصل على معرّفك الدائم المكوّن من ثلاثة أرقام.'));
+    if(state.circleTab==='members'&&anonymousManager){
       if(String(state.anonymousCircleDirectoryCircleId||'')!==String(c.id)&&!state.anonymousCircleDirectoryLoading){setTimeout(()=>loadAnonymousCircleDirectory(c.id),0);}
       const rows=String(state.anonymousCircleDirectoryCircleId||'')===String(c.id)?(state.anonymousCircleDirectory||[]):[];
       const anonymousSearchInput=`<div class="circle-member-search-wrap"><input type="search" class="circle-member-search" data-circle-member-search autocomplete="off" placeholder="${t('Search by ID…','ابحث بالمعرّف…')}" aria-label="${t('Search by ID','ابحث بالمعرّف')}"></div>`;
