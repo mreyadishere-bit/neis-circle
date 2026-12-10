@@ -3136,7 +3136,7 @@ function circleView(){
     roleLabel={owner:t('Owner','المالك'),admin:t('Admin','مشرف'),moderator:t('Moderator','منسق'),member:t('Member','عضو'),visitor:t('Visitor','زائر')}[role]||role,
     visibleMemberCount=anonymousCircle?Number(state.anonymousCircleMemberCount||members.length):members.length,
     memberWord=visibleMemberCount===1?t('member','عضو'):t('members','أعضاء');
-  const anonymousManager=!!(anonymousCircle&&mine?.status==='active'&&canManageCircle(c.id));
+  const anonymousManager=!!(anonymousCircle&&mine?.status==='active'&&(mine.role==='owner'||mine.role==='admin'));
   const tabs=anonymousCircle?[['chat',t('Chat','الدردشة')],...((anonymousManager||isMainAdminUser())?[['members',t('Members','الأعضاء')]]:[])]:[['home',t('Home','الرئيسية')],['chat',t('Chat','الدردشة')],['meetings',t('Meetings','الاجتماعات')],['members',t('Members','الأعضاء')],['about',t('About','حول')]];
   const isCreator=isCircleOwner(c.id,authUser?.id);
   const canEditBanner=!!(state.isAdmin||isCreator);
