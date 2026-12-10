@@ -6,6 +6,7 @@ const guards=fs.readFileSync('supabase/migrations/20261210160000_anonymous_circl
 const audio=fs.readFileSync('supabase/migrations/20261210190000_anonymous_circle_audio_privacy_gate.sql','utf8');
 const circleRpc=fs.readFileSync('supabase/migrations/20261210200000_anonymous_circle_safe_circle_rpc_guards.sql','utf8');
 const reportPrivacy=fs.readFileSync('supabase/migrations/20261210190000_anonymous_circle_profile_and_report_privacy.sql','utf8');
+const pollPrivacy=fs.readFileSync('supabase/migrations/20261210200000_anonymous_circle_poll_identity_privacy.sql','utf8');
 
 assert.ok(gate.includes('function public.neis_is_anonymous_circle(p_circle_id uuid)'));
 assert.ok(gate.includes('function public.neis_is_anonymous_post(p_post_id uuid)'));
@@ -48,4 +49,8 @@ assert.ok(reportPrivacy.includes('public.neis_is_anonymous_report_target(r.targe
 assert.ok(reportPrivacy.includes('not public.neis_is_main_admin()'));
 assert.ok(reportPrivacy.includes('case when public.neis_is_anonymous_report_target(r.target_type,r.target_id)'));
 assert.ok(reportPrivacy.includes('public.neis_is_main_admin()'));
+assert.ok(pollPrivacy.includes('function public.neis_is_anonymous_poll(p_poll_id uuid)'));
+assert.ok(pollPrivacy.includes('circle_poll_votes_block_anonymous_direct_access'));
+assert.ok(pollPrivacy.includes('circle_poll_options_block_anonymous_direct_access'));
+assert.ok(pollPrivacy.includes("raise exception 'anonymous_safe_api_required'"));
 console.log('Anonymous raw-data RLS and legacy RPC/notification guards passed.');
