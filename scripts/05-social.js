@@ -3138,6 +3138,36 @@ async function refreshAnonymousCircleDirectory(){
   state.anonymousCircleDirectoryCircleId='';
   await loadAnonymousCircleDirectory(circleId);
 }
+if(!window.__NEISAnonymousMainLookupBound){
+  window.__NEISAnonymousMainLookupBound=true;
+  document.addEventListener('click',async event=>{
+    const button=event.target?.closest?.('[data-anonymous-main-lookup]');
+    if(!button||!isMainAdminUser())return;
+    const input=document.querySelector('[data-anonymous-main-lookup-id]');
+    const result=document.querySelector('[data-anonymous-main-lookup-result]');
+    const id=String(input?.value||'').trim();
+    if(!/^[0-9]{3}$/.test(id)){toast(t('Enter a three-digit ID.','أدخل معرّفًا من ثلاثة أرقام.'));return;}
+    button.disabled=true;
+    const {data,error}=await sb.rpc('neis_main_admin_lookup_anonymous_id',{p_anonymous_id:id});
+    button.disabled=false;
+    if(error||!data){
+      if(result)result.innerHTML='<div class="empty">'+esc(t('No account was found for this ID.','لم يتم العثور على حساب لهذا المعرّف.'))+'</div>';
+      if(error)console.warn('[NEIS Anonymous main-admin lookup]',error);
+      return;
+    }
+    const profile=data.profile||{};
+    const fields=[
+      [t('Name','الاسم'),profile.full_name],
+      [t('Username','اسم المستخدم'),profile.username?('@'+profile.username):''],
+      [t('Email','البريد الإلكتروني'),data.email],
+      [t('Grade','الصف'),profile.grade],
+      [t('Branch','الفرع'),profile.branch],
+      [t('Campus','المدرسة'),profile.campus],
+      [t('Account ID','معرّف الحساب'),data.user_id]
+    ].filter(item=>item[1]);
+    if(result)result.innerHTML='<div class="anonymous-lookup-result">'+fields.map(item=>'<div><small>'+esc(item[0])+'</small><b>'+esc(String(item[1]))+'</b></div>').join('')+'</div>';
+  });
+}
 if(!window.__NEISAnonymousMemberActionsBound){
   window.__NEISAnonymousMemberActionsBound=true;
   document.addEventListener('change',async event=>{
@@ -3199,7 +3229,7 @@ function circleTabContent(c,mine,members){
       const rows=String(state.anonymousCircleDirectoryCircleId||'')===String(c.id)?(state.anonymousCircleDirectory||[]):[];
       const anonymousSearchInput=`<div class="circle-member-search-wrap"><input type="search" class="circle-member-search" data-circle-member-search autocomplete="off" placeholder="${t('Search by ID…','ابحث بالمعرّف…')}" aria-label="${t('Search by ID','ابحث بالمعرّف')}"></div>`;
       const list=rows.length?rows.map(row=>`<div class="result-row"><div class="anonymous-member-id">${esc(row.anonymous_id)}</div><div><h3>${esc(row.anonymous_id)}</h3><p>${esc(row.status||'active')}</p></div><div class="identity-line"><span class="role-pill ${esc(row.role)}">${esc(row.role)}</span>${row.is_protected?'':`<select data-anonymous-member-role="${esc(row.anonymous_id)}"><option value="member" ${row.role==='member'?'selected':''}>Member</option><option value="admin" ${row.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-anonymous-member-remove="${esc(row.anonymous_id)}">${t('Remove','إزالة')}</button>`}</div></div>`).join(''):state.anonymousCircleDirectoryLoading?blank(t('Loading members…','جارٍ تحميل الأعضاء…'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.')):blank(t('No members found','لا يوجد أعضاء'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.'));
-      return `<div class="page-title"><div><h2>${t('Members','الأعضاء')}</h2><p>${rows.length} ${t('active members','عضو نشط')}</p></div></div>${anonymousSearchInput}<div class="result-list">${list}</div>`;
+      const lookupPanel=isMainAdminUser()?`<section class="anonymous-main-lookup"><h3>${t('Main admin lookup','بحث الأدمن الرئيسي')}</h3><div class="anonymous-main-lookup-form"><input type="text" inputmode="numeric" maxlength="3" data-anonymous-main-lookup-id placeholder="${t('Three-digit ID','المعرّف المكوّن من 3 أرقام')}" aria-label="${t('Anonymous ID','المعرّف المستعار')}"><button class="secondary" data-anonymous-main-lookup>${t('Look up','بحث')}</button></div><div data-anonymous-main-lookup-result></div></section>`:'';\n      return `<div class="page-title"><div><h2>${t('Members','الأعضاء')}</h2><p>${rows.length} ${t('active members','عضو نشط')}</p></div></div>${anonymousSearchInput}<div class="result-list">${list}</div>${lookupPanel}`;
     }
     if(!same(state.anonymousIdentityReadyCircleId,c.id)||!same(state.anonymousIdentityReadyUserId,authUser?.id)){
       if(!state.anonymousIdentityPickerPending)setTimeout(()=>openAnonymousIdentityPicker(c.id),0);
