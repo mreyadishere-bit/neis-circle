@@ -120,6 +120,7 @@ assert.match(cardHtml,/Adolescence &amp; Belonging|Adolescence & Belonging/,'Stu
 assert.match(cardHtml,/Eyad Ahmed/,'Student name is preserved');
 assert.match(cardHtml,/How can adolescents overcome the dilemma of belonging/,'Student-authored excerpt is not machine-translated');
 
+state.isAdmin=true;
 vm.runInNewContext(featured,context);
 html=context.__articles();
 assert.match(html,/data-article-lang="ar">العربية/,'Arabic language tab is rendered in Arabic');
