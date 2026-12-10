@@ -8,6 +8,8 @@ const adminSql=fs.readFileSync('supabase/migrations/20261210130000_anonymous_cir
 assert.ok(social.includes("const anonymousCircle=String(c.name||'').trim().toLocaleLowerCase()==='anonymous'"));
 assert.ok(social.includes("key!=='members'||!anonymousCircle||canManageCircle(c.id)"));
 assert.ok(social.includes("Anonymous privacy is being secured"));
+assert.ok(social.includes("Temporarily unavailable"));
+assert.ok(social.includes("filter(([key])=>key!=='members'||!anonymousCircle||canManageCircle(c.id))"));
 assert.ok(social.includes("data-anonymous-member-role"));
 assert.ok(social.includes("data-anonymous-member-remove"));
 assert.ok(social.includes("sb.rpc('neis_anonymous_member_directory')"));
