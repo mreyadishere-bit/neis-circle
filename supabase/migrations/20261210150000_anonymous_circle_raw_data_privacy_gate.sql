@@ -239,7 +239,7 @@ create policy circle_messages_select_non_anonymous
 on public.circle_messages for select to authenticated
 using (
   not public.neis_is_anonymous_circle(circle_id)
-  and (public.circle_role(circle_id) is not null or public.is_admin())
+  and (public.circle_role(circle_id) is not null or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid()) or public.is_admin())
 );
 
 create policy circle_messages_insert_non_anonymous
@@ -247,7 +247,7 @@ on public.circle_messages for insert to authenticated
 with check (
   not public.neis_is_anonymous_circle(circle_id)
   and sender_id=auth.uid()
-  and (public.circle_role(circle_id) is not null or public.is_admin())
+  and (public.circle_role(circle_id) is not null or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid()) or public.is_admin())
 );
 
 create policy circle_messages_update_non_anonymous
@@ -257,6 +257,7 @@ using (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
     or public.is_admin()
   )
 )
@@ -265,6 +266,7 @@ with check (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
     or public.is_admin()
   )
 );
@@ -276,6 +278,7 @@ using (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
     or public.is_admin()
   )
 );
