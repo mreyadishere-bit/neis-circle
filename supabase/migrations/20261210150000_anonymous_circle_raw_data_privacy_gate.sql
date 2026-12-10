@@ -257,6 +257,7 @@ using (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or public.is_admin()
   )
 )
 with check (
@@ -264,6 +265,7 @@ with check (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or public.is_admin()
   )
 );
 
@@ -274,6 +276,7 @@ using (
   and (
     sender_id=auth.uid()
     or public.circle_role(circle_id) in ('owner','admin','moderator')
+    or public.is_admin()
   )
 );
 
