@@ -514,6 +514,17 @@ using (
 );
 
 
+-- Remove queued emails created from older membership notifications for
+-- Anonymous. Keep delivered mail history; the matching inbox/push rows below
+-- are cleaned separately.
+delete from public.email_notification_outbox e
+using public.notifications n
+where e.event_key='notification:'||n.id::text||':'||n.user_id::text
+  and n.entity_type='circle'
+  and n.entity_id=public.neis_anonymous_circle_id()::text
+  and n.type in ('membership_request','membership_accepted','membership_updated','membership_rejected')
+  and e.status in ('pending','failed','sending');
+
 -- Remove already queued in-app notifications that carried real sender names,
 -- UUIDs, or previews for content in this Circle.
 delete from public.notifications n
@@ -537,7 +548,10 @@ where
     join public.posts p on p.id=cm.post_id
     where cm.id=public.try_uuid(n.entity_id)
       and public.neis_is_anonymous_circle(p.circle_id)
-  ));
+  ))
+  or (n.entity_type='circle'
+    and n.entity_id=public.neis_anonymous_circle_id()::text
+    and n.type in ('membership_request','membership_accepted','membership_updated','membership_rejected'));
 
 -- Remove queued email previews/routes for Anonymous posts and replies.
 delete from public.email_notification_outbox e
