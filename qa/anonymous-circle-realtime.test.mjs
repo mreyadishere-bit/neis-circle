@@ -95,6 +95,7 @@ assert.match(social,/function clearAnonymousChatAccess\([\s\S]*?state\.anonymous
 assert.match(social,/if\(state\.anonymousChatAccessDenied\)return blank/i,'A removed member must not see a stale message list in the still-open Circle view.');
 assert.match(social,/if\(!\(state\.view==='circle-detail'&&state.circleTab==='chat'&&activeAnonymousCircle\(\)\)\)window\.NEISAnonymousChatLifecycle\?\.stop\?\.\(\)/i,'The private channel and membership heartbeat must stop when navigating away from Anonymous chat.');
 assert.match(social,/window\.NEISAnonymousChatLifecycle\.stop=stopAnonymousChatRealtime/i,'The route cleanup hook must be bound to the actual Anonymous channel lifecycle.');
+assert.match(social,/render=function\(\)[\s\S]*?window\.NEISAnonymousChatLifecycle\?\.stop\?\.\(\)/i,'The full render wrapper must use the optional lifecycle hook for isolated browser tests.');
 
 console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
 console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
