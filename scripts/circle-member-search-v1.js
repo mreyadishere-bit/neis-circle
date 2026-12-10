@@ -43,3 +43,57 @@
     } else if (empty) empty.remove();
   });
 })();
+
+
+/* Anonymous Circle: keep the Members entry out of ordinary members' UI.
+   This is presentation-only; database/API privacy is a separate required layer. */
+(function () {
+  'use strict';
+  if (window.__NEIS_ANONYMOUS_MEMBERS_TAB_V1) return;
+  window.__NEIS_ANONYMOUS_MEMBERS_TAB_V1 = true;
+
+  function activeCircle() {
+    const id = state && state.activeCircleId;
+    return (Array.isArray(state && state.circleRows) ? state.circleRows : [])
+      .find(circle => String(circle.id) === String(id));
+  }
+  function isAnonymousCircle(circle) {
+    return !!circle && String(circle.name || '').trim().toLocaleLowerCase() === 'anonymous';
+  }
+  function mayManageAnonymous(circle) {
+    return !!(circle && typeof canManageCircle === 'function' && canManageCircle(circle.id));
+  }
+  const previousTabContent = circleTabContent;
+  circleTabContent = function (circle, mine, members) {
+    if (isAnonymousCircle(circle) && state.circleTab === 'members' && !mayManageAnonymous(circle)) {
+      return '<div class="empty"><b>Members are private</b><span>This Circle does not show its member list.</span></div>';
+    }
+    return previousTabContent.apply(this, arguments);
+  };
+
+  function syncMembersTab() {
+    const circle = activeCircle();
+    const shouldHide = isAnonymousCircle(circle) && !mayManageAnonymous(circle);
+    document.querySelectorAll('#view [data-circle-tab="members"]').forEach(button => {
+      button.hidden = shouldHide;
+      button.setAttribute('aria-hidden', shouldHide ? 'true' : 'false');
+    });
+    if (shouldHide && state.circleTab === 'members') {
+      state.circleTab = 'home';
+      if (typeof render === 'function') render();
+    }
+  }
+  document.addEventListener('click', function (event) {
+    const button = event.target && event.target.closest('#view [data-circle-tab="members"]');
+    const circle = activeCircle();
+    if (button && isAnonymousCircle(circle) && !mayManageAnonymous(circle)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      syncMembersTab();
+    }
+  }, true);
+  const observer = new MutationObserver(syncMembersTab);
+  observer.observe(document.getElementById('view') || document.body, {childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded', syncMembersTab, {once:true});
+  syncMembersTab();
+})();
