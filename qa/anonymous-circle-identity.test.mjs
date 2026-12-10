@@ -48,3 +48,12 @@ assert.ok(adminRpcs.includes('The identity mapping is permanent'));
 assert.ok(!adminRpcs.includes('returns table(\n  user_id uuid'));
 assert.ok(adminRpcs.includes('revoke all on function public.neis_anonymous_member_directory() from public,anon'));
 console.log('Anonymous Circle alias-only admin directory and moderation checks passed.');
+
+const choices=fs.readFileSync('supabase/migrations/20261210140000_anonymous_circle_choice_tokens.sql','utf8');
+assert.ok(choices.includes('circle_anonymous_identity_options'));
+assert.ok(choices.includes('anonymous_id_not_offered_or_expired'));
+assert.ok(choices.includes("o.issued_at>now()-interval '15 minutes'"));
+assert.ok(choices.includes('pg_advisory_xact_lock'));
+assert.ok(choices.includes('anonymous_id_immutable'));
+assert.ok(choices.includes('delete from public.circle_anonymous_identity_options'));
+console.log('Anonymous Circle issued-choice enforcement checks passed.');
