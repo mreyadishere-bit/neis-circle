@@ -100,12 +100,18 @@ begin
 
   if target_circle is not null
      and public.neis_is_anonymous_circle(target_circle) then
-    perform realtime.send(
-      jsonb_build_object('kind','refresh'),
-      'anonymous_chat_changed',
-      'neis:anonymous-circle:'||target_circle::text,
-      true
-    );
+    begin
+      perform realtime.send(
+        payload => jsonb_build_object('kind','refresh'),
+        event => 'anonymous_chat_changed',
+        topic => 'neis:anonymous-circle:'||target_circle::text,
+        private => true
+      );
+    exception when others then
+      -- Realtime is an acceleration layer, not a dependency for message writes.
+      -- The client keeps a low-frequency RPC fallback if the broadcast is unavailable.
+      raise warning 'Anonymous private Realtime broadcast unavailable: %',sqlerrm;
+    end;
   end if;
 
   if tg_op='DELETE' then return old; end if;
