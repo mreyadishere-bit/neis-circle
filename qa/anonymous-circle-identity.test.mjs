@@ -19,3 +19,13 @@ assert.match(migration,/from public\.circle_members cm[\s\S]*?cm\.status in \('a
 assert.match(migration,/select distinct cm\.user_id[\s\S]*?order by cm\.user_id/);
 assert.doesNotMatch(migration,/grant select on public\.circle_anonymous_identities/);
 console.log('Anonymous Circle identity foundation checks passed.');
+
+const lookup=fs.readFileSync('supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql','utf8');
+assert.match(lookup,/function public\\.neis_main_admin_lookup_anonymous_id\\(p_anonymous_id text\\)/);
+assert.match(lookup,/main_admin_required/);
+assert.match(lookup,/lower\\(u\\.email\\)='mreyadishere@gmail\\.com'/);
+assert.match(lookup,/u\\.id='25b556a3-ec6f-49e7-ac6c-1b09720e3bfd'::uuid/);
+assert.match(lookup,/p\\.role='admin'/);
+assert.match(lookup,/revoke all on function public\\.neis_main_admin_lookup_anonymous_id\\(text\\) from public,anon/);
+assert.match(lookup,/grant execute on function public\\.neis_main_admin_lookup_anonymous_id\\(text\\) to authenticated/);
+console.log('Anonymous Circle main-admin lookup checks passed.');
