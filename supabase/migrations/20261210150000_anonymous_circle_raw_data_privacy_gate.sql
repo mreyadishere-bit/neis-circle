@@ -516,10 +516,36 @@ where
     select 1 from public.circle_messages m
     where m.id=n.entity_id::bigint and public.neis_is_anonymous_circle(m.circle_id)
   ))
-  or (n.entity_type='message_reaction' and exists(
+  or (n.entity_type='message_reaction' and n.entity_id ~ '^[0-9]+
+  or (n.entity_type='post' and exists(
+    select 1 from public.posts p
+    where p.id=public.try_uuid(n.entity_id)
+      and public.neis_is_anonymous_circle(p.circle_id)
+  ))
+  or (n.entity_type='comment' and exists(
+    select 1 from public.comments cm
+    join public.posts p on p.id=cm.post_id
+    where cm.id=public.try_uuid(n.entity_id)
+      and public.neis_is_anonymous_circle(p.circle_id)
+  ));
+
+-- Remove queued email previews/routes for Anonymous posts and replies.
+delete from public.email_notification_outbox e
+where
+  (e.event_type='new_circle_post'
+    and e.action_path like '%circles/'||public.neis_anonymous_circle_id()::text||'/%')
+  or exists(
+    select 1 from public.posts p
+    where public.neis_is_anonymous_circle(p.circle_id)
+      and position(p.id::text in coalesce(e.action_path,''))>0
+  );
+
+commit;
+notify pgrst,'reload schema';
+ and exists(
     select 1 from public.message_reactions mr
     join public.circle_messages m on m.id=mr.circle_message_id
-    where mr.id=public.try_uuid(n.entity_id)
+    where mr.id=n.entity_id::bigint
       and public.neis_is_anonymous_circle(m.circle_id)
   ))
   or (n.entity_type='post' and exists(
