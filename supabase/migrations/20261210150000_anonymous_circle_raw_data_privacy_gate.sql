@@ -283,6 +283,14 @@ using (
   )
 );
 
+-- Anonymous has no meetings tab; keep raw creator UUIDs out of direct meeting APIs.
+alter table public.circle_meetings enable row level security;
+drop policy if exists circle_meetings_block_anonymous_direct_access on public.circle_meetings;
+create policy circle_meetings_block_anonymous_direct_access
+on public.circle_meetings as restrictive for all to authenticated
+using (not public.neis_is_anonymous_circle(circle_id))
+with check (not public.neis_is_anonymous_circle(circle_id));
+
 -- Hide Anonymous posts/comments from every direct PostgREST query.
 alter table public.posts enable row level security;
 do $drop_post_policies$
