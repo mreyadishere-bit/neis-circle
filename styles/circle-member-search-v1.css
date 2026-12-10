@@ -15,3 +15,12 @@
 #modalRoot .anonymous-id-choice:hover{transform:translateY(-2px);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--soft))}
 #modalRoot .anonymous-id-choice:disabled{opacity:.55;cursor:wait}
 @media(max-width:480px){#modalRoot .anonymous-id-choice-grid{gap:8px}#modalRoot .anonymous-id-choice{font-size:19px}}
+
+#view .anonymous-main-lookup{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+#view .anonymous-main-lookup h3{margin:0 0 10px;font-size:14px}
+#view .anonymous-main-lookup-form{display:flex;gap:8px;align-items:center}
+#view .anonymous-main-lookup-form input{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit}
+#view .anonymous-lookup-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+#view .anonymous-lookup-result>div{display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);min-width:0}
+#view .anonymous-lookup-result small{color:var(--muted);font-size:10px}
+#view .anonymous-lookup-result b{overflow-wrap:anywhere;font-size:12px}
