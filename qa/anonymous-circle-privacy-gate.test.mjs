@@ -20,6 +20,7 @@ assert.ok(gate.includes('function public.neis_anonymous_circle_info()'));
 assert.ok(gate.includes('delete from public.notifications'));
 assert.ok(gate.includes('delete from public.email_notification_outbox'));
 assert.ok(gate.includes('circle_messages_select_non_anonymous'));
+assert.ok(gate.includes('circle_meetings_block_anonymous_direct_access'));
 assert.ok(gate.includes('circle_messages_insert_non_anonymous'));
 assert.ok(gate.includes('posts_select_non_anonymous'));
 assert.ok(gate.includes('comments_select_non_anonymous'));
