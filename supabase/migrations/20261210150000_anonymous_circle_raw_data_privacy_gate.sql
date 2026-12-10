@@ -384,7 +384,7 @@ using (
     select 1 from public.circle_messages m
     where m.id=message_reactions.circle_message_id
       and not public.neis_is_anonymous_circle(m.circle_id)
-      and public.circle_role(m.circle_id) is not null
+      and (public.circle_role(m.circle_id) is not null or exists(select 1 from public.circles c where c.id=m.circle_id and c.owner_id=auth.uid()) or public.is_admin())
   )
 );
 create policy "participants react to dm messages"
@@ -406,7 +406,7 @@ with check (
     select 1 from public.circle_messages m
     where m.id=message_reactions.circle_message_id
       and not public.neis_is_anonymous_circle(m.circle_id)
-      and public.circle_role(m.circle_id) is not null
+      and (public.circle_role(m.circle_id) is not null or exists(select 1 from public.circles c where c.id=m.circle_id and c.owner_id=auth.uid()) or public.is_admin())
   )
 );
 create policy "users remove own message reactions"
