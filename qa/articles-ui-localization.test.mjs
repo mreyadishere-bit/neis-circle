@@ -65,7 +65,7 @@ vm.runInContext(uiText+'\n'+postCard+'\n'+card+'\n'+galleryCard+'\n'+home+'\n'+d
 const homeHtml=context.__home();
 assert.match(homeHtml,/استكشف المعرض/,'Home hero gallery action is Arabic');
 assert.match(homeHtml,/اقرأ المقالات/,'Home hero articles action is Arabic');
-assert.match(homeHtml,/الطلاب في المجتمع/,'Home network counter label is Arabic');
+assert.match(homeHtml,/طالب في المجتمع/,'Home network counter label is Arabic');
 assert.match(homeHtml,/هويتك/,'Home identity label is Arabic');
 assert.match(homeHtml,/تانية ثانوي/,'Home grade display is Arabic');
 assert.match(homeHtml,/السادات/,'Home branch display is Arabic');
