@@ -29,3 +29,17 @@ assert.match(lookup,/p\\.role='admin'/);
 assert.match(lookup,/revoke all on function public\\.neis_main_admin_lookup_anonymous_id\\(text\\) from public,anon/);
 assert.match(lookup,/grant execute on function public\\.neis_main_admin_lookup_anonymous_id\\(text\\) to authenticated/);
 console.log('Anonymous Circle main-admin lookup checks passed.');
+
+const adminRpcs=fs.readFileSync('supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql','utf8');
+assert.match(adminRpcs,/function public\\.neis_anonymous_member_directory\\(\)/);
+assert.match(adminRpcs,/returns table\\([\\s\\S]*?anonymous_id text,[\\s\\S]*?role text,[\\s\\S]*?status text,[\\s\\S]*?joined_at timestamptz/);
+assert.match(adminRpcs,/circle_admin_required/);
+assert.match(adminRpcs,/function public\\.neis_anonymous_member_set_role\\(/);
+assert.match(adminRpcs,/function public\\.neis_anonymous_member_remove\\(/);
+assert.match(adminRpcs,/p_role not in \\('member','admin'\\)/);
+assert.match(adminRpcs,/protected_member_role/);
+assert.match(adminRpcs,/neis_account_is_protected_admin/);
+assert.match(adminRpcs,/delete from public\\.circle_members[\\s\\S]*?The identity mapping is permanent/);
+assert.doesNotMatch(adminRpcs,/returns table\\([\\s\\S]*?user_id uuid/);
+assert.match(adminRpcs,/revoke all on function public\\.neis_anonymous_member_directory\\(\\) from public,anon/);
+console.log('Anonymous Circle alias-only admin directory and moderation checks passed.');
