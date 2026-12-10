@@ -551,7 +551,12 @@ where
   ))
   or (n.entity_type='circle'
     and n.entity_id=public.neis_anonymous_circle_id()::text
-    and n.type in ('membership_request','membership_accepted','membership_updated','membership_rejected'));
+    and n.type in ('membership_request','membership_accepted','membership_updated','membership_rejected','new_circle'))
+  or (n.entity_type='meeting' and exists(
+    select 1 from public.circle_meetings m
+    where m.id=public.try_uuid(n.entity_id)
+      and public.neis_is_anonymous_circle(m.circle_id)
+  ));
 
 -- Remove queued email previews/routes for Anonymous posts and replies.
 delete from public.email_notification_outbox e
