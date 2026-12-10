@@ -26,7 +26,7 @@ assert.match(migration,/create policy neis_anonymous_chat_broadcast_read[\s\S]*?
 assert.match(migration,/cm\.status in \('active','muted'\)/,'Realtime authorization must require an active or muted member row.');
 assert.match(migration,/i\.circle_id=c\.id and i\.user_id=auth\.uid\(\)/,'Realtime authorization must require the caller’s assigned alias.');
 assert.match(migration,/realtime\.send\([\s\S]*?jsonb_build_object\('kind','refresh'\)[\s\S]*?'anonymous_chat_changed'[\s\S]*?'neis:anonymous-circle:'[\s\S]*?true[\s\S]*?\)/,'Database triggers must send a private, generic refresh signal.');
-const payload=migration.match(/realtime\.send\(([\s\S]*?)\);/i)?.[1]||'';
+const payload=migration.match(/perform\s+realtime\.send\(([\s\S]*?)\);/i)?.[1]||'';
 assert.ok(payload,'Private Broadcast payload must be present.');
 assert.doesNotMatch(payload,/sender_id|user_id|profile|anonymous_id/i,'Realtime payload must never contain identity fields or alias mappings.');
 assert.match(migration,/after insert or update or delete on public\.circle_messages/i,'Message changes must trigger the generic Broadcast.');
