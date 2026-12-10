@@ -96,7 +96,7 @@ begin
 
   select m.status::text into member_status
   from public.circle_members m where m.circle_id=target_circle and m.user_id=actor;
-  if member_status not in ('active','muted') then
+  if member_status is null or member_status not in ('active','muted') then
     raise exception 'anonymous_membership_not_allowed' using errcode='42501';
   end if;
 
