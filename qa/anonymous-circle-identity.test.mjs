@@ -55,5 +55,7 @@ assert.ok(choices.includes('anonymous_id_not_offered_or_expired'));
 assert.ok(choices.includes("o.issued_at>now()-interval '15 minutes'"));
 assert.ok(choices.includes('pg_advisory_xact_lock'));
 assert.ok(choices.includes('anonymous_id_immutable'));
+assert.ok(choices.includes('unique(circle_id,anonymous_id)'));
+assert.ok(choices.includes('issued_at<=now()-interval \'15 minutes\''));
 assert.ok(choices.includes('delete from public.circle_anonymous_identity_options'));
 console.log('Anonymous Circle issued-choice enforcement checks passed.');
