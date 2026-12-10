@@ -161,14 +161,13 @@ when (not public.neis_is_anonymous_circle(new.circle_id))
 execute function public.notify_circle_chat_message();
 
 drop trigger if exists message_reactions_notify_owner on public.message_reactions;
+drop trigger if exists message_reactions_notify_owner_insert on public.message_reactions;
+drop trigger if exists message_reactions_notify_owner_delete on public.message_reactions;
 create trigger message_reactions_notify_owner_insert
 after insert on public.message_reactions
 for each row
 when (new.dm_message_id is not null or not public.neis_is_anonymous_circle_message(new.circle_message_id))
 execute function public.notify_message_reaction();
-create trigger message_reactions_notify_owner_delete
-after delete on public.message_reactions
-for each row execute function public.notify_message_reaction();
 
 drop trigger if exists posts_broadcast_new_content on public.posts;
 create trigger posts_broadcast_new_content
