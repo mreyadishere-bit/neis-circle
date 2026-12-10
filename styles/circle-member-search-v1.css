@@ -1,0 +1,6 @@
+/* Compact, theme-aware Circle member search. */
+#view .circle-member-search-wrap{display:flex;justify-content:flex-end;margin:0 0 12px}
+#view .circle-member-search{width:min(100%,320px);height:40px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:12px;outline:0}
+#view .circle-member-search:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent)}
+#view .result-row[hidden]{display:none!important}
+#view .circle-member-search-empty{margin:8px 0}
