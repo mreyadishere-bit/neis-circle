@@ -44,7 +44,7 @@ assert.ok(adminRpcs.includes("p_role not in ('member','admin')"));
 assert.ok(adminRpcs.includes('protected_member_role'));
 assert.ok(adminRpcs.includes('neis_account_is_protected_admin'));
 assert.ok(adminRpcs.includes('delete from public.circle_members'));
-assert.ok(adminRpcs.includes('The identity mapping is permanent'));
+assert.ok(adminRpcs.includes('Keep the identity mapping; leave/rejoin must restore the same alias.'));
 assert.ok(!adminRpcs.includes('returns table(\n  user_id uuid'));
 assert.ok(adminRpcs.includes('revoke all on function public.neis_anonymous_member_directory() from public,anon'));
 console.log('Anonymous Circle alias-only admin directory and moderation checks passed.');
