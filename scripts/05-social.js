@@ -3244,7 +3244,7 @@ function circleTabContent(c,mine,members){
   const anonymousCircle=String(c?.name||'').trim().toLocaleLowerCase()==='anonymous';
   const allPosts=state.posts.filter(p=>same(p.circle_id,c.id)),posts=allPosts,filteredMembers=members;
   if(anonymousCircle){
-    const anonymousManager=!!(mine?.status==='active'&&['owner','admin'].includes(mine.role));
+    const anonymousManager=!!(mine?.status==='active'&&(mine.role==='owner'||mine.role==='admin'));
     const canViewAnonymousAdmin=anonymousManager||isMainAdminUser();
     if(state.circleTab==='members'&&canViewAnonymousAdmin){
       if(anonymousManager&&String(state.anonymousCircleDirectoryCircleId||'')!==String(c.id)&&!state.anonymousCircleDirectoryLoading){setTimeout(()=>loadAnonymousCircleDirectory(c.id),0);}
