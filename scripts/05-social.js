@@ -2407,10 +2407,8 @@ function keepChatComposerFocused(input){
   if(!input?.isConnected)return;
   try{
     if(dismissSoftKeyboardOnSend())input.blur();
-    if(!dismissSoftKeyboardOnSend()&&input.isConnected){
-      input.focus({preventScroll:true});
-      input.setSelectionRange(input.value.length,input.value.length);
-    }
+    if(!dismissSoftKeyboardOnSend()&&input.isConnected)input.focus({preventScroll:true});
+    if(!dismissSoftKeyboardOnSend()&&input.isConnected)input.setSelectionRange(input.value.length,input.value.length);
   }catch(_){
     if(!dismissSoftKeyboardOnSend()&&input.isConnected){try{input.focus()}catch(__){}}
   }
