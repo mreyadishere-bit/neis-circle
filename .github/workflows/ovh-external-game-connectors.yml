@@ -80,6 +80,7 @@ jobs:
       - run: timeout --signal=TERM --kill-after=15s 150s node qa/timetable-ai-speech.browser.test.mjs
       - run: timeout --signal=TERM --kill-after=15s 150s node qa/admin-dark-responsive.browser.test.mjs
   preflight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: browser
     runs-on: ubuntu-24.04
     environment: ovh-staging
