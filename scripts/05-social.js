@@ -5292,6 +5292,7 @@ function bindV6(root=document){
         state.anonymousIdentityReadyCircleId=String(circle.id);
         state.anonymousIdentityReadyUserId=String(authUser.id);
       }
+      const {data:memberCount}=await sb.rpc('neis_anonymous_member_count');if(memberCount!==null&&memberCount!==undefined)state.anonymousCircleMemberCount=Number(memberCount)||0;
       toast(t('Joined Anonymous.','تم الانضمام إلى Anonymous.'));
       await openAnonymousIdentityPicker(circle.id);
       render();
@@ -5310,6 +5311,7 @@ function bindV6(root=document){
       const {error}=await sb.rpc('neis_anonymous_leave');
       if(error){toast(safeError(error,'leave Anonymous'));return}
       state.circleMembers=state.circleMembers.filter(row=>!(same(row.circle_id,circleId)&&same(row.user_id,authUser.id)));
+      const {data:memberCount}=await sb.rpc('neis_anonymous_member_count');if(memberCount!==null&&memberCount!==undefined)state.anonymousCircleMemberCount=Number(memberCount)||0;
       toast(t('Left Anonymous. Your ID is still reserved.','غادرت Anonymous، لكن معرّفك سيظل محفوظًا.'));
       render();return;
     }
