@@ -15,6 +15,8 @@ const membershipGuardPath=pathModule.join(root,'supabase','migrations','20261210
 const membershipGuard=fs.readFileSync(membershipGuardPath,'utf8');
 const notificationGuardPath=pathModule.join(root,'supabase','migrations','20261210160000_anonymous_circle_rpc_and_notification_guards.sql');
 const notificationGuard=fs.readFileSync(notificationGuardPath,'utf8');
+const backfillPath=pathModule.join(root,'supabase','migrations','20261210180000_anonymous_circle_historical_alias_backfill.sql');
+const backfill=fs.readFileSync(backfillPath,'utf8');
 
 assert.match(migration,/to_regclass\('realtime\.messages'\)/,'Migration must verify the managed Realtime table before creating policies.');
 assert.match(migration,/to_regprocedure\('realtime\.send\(jsonb,text,text,boolean\)'\)/,'Migration must verify the expected private Broadcast function signature.');
@@ -70,7 +72,9 @@ assert.match(membershipGuard,/after insert on public\.circle_members[\s\S]*?when
 assert.match(membershipGuard,/after update of status on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership status changes must not generate legacy notifications.');
 assert.match(membershipGuard,/after delete on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(old\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership removal must not generate legacy notifications.');
 assert.match(privacy,/delete from public\.email_notification_outbox e[\s\S]*?e\.event_key='notification:'[\s\S]*?n\.entity_id=public\.neis_anonymous_circle_id\(\)::text[\s\S]*?e\.status in \('pending','failed','sending'\)/i,'Queued membership emails for Anonymous must be removed without deleting delivered email history.');
-assert.match(privacy,/n\.entity_type='circle'[\s\S]*?n\.entity_id=public\.neis_anonymous_circle_id\(\)::text[\s\S]*?n\.type in \('membership_request','membership_accepted','membership_updated','membership_rejected'\)/i,'Legacy in-app membership notifications for Anonymous must be purged.');
+assert.match(privacy,/n\.entity_type='circle'[\s\S]*?n\.entity_id=public\.neis_anonymous_circle_id\(\)::text[\s\S]*?n\.type in \('membership_request','membership_accepted','membership_updated','membership_rejected','new_circle'\)/i,'Legacy in-app membership and new-Circle notifications for Anonymous must be purged.');
+assert.match(privacy,/n\.entity_type='meeting'[\s\S]*?from public\.circle_meetings m[\s\S]*?public\.neis_is_anonymous_circle\(m\.circle_id\)/i,'Legacy meeting notifications for Anonymous must be purged.');
+assert.match(backfill,/o\.status in \('pending','failed','sending'\)/i,'Anonymous cleanup must preserve delivered email history.');
 
 
 assert.match(notificationGuard,/message_reactions_notify_owner_delete[\s\S]*?after delete on public\.message_reactions[\s\S]*?old\.dm_message_id is not null or not public\.neis_is_anonymous_circle_message\(old\.circle_message_id\)[\s\S]*?execute function public\.notify_message_reaction\(\)/i,'Reaction removal notifications must keep working in DMs and ordinary Circles while skipping Anonymous.');
