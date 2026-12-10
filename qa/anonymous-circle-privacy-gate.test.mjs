@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const gate=fs.readFileSync('supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql','utf8');
 const guards=fs.readFileSync('supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql','utf8');
-const audio=fs.readFileSync('supabase/migrations/20261210170000_anonymous_circle_audio_privacy_gate.sql','utf8');
+const audio=fs.readFileSync('supabase/migrations/20261210190000_anonymous_circle_audio_privacy_gate.sql','utf8');
 const circleRpc=fs.readFileSync('supabase/migrations/20261210180000_anonymous_circle_safe_circle_rpc_guards.sql','utf8');
 
 assert.ok(gate.includes('function public.neis_is_anonymous_circle(p_circle_id uuid)'));
