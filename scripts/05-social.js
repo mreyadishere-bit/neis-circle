@@ -2397,10 +2397,23 @@ function bindMobileKeyboardNavigation(){
   document.addEventListener('focusout',()=>setTimeout(sync,80),true);
   sync();
 }
+function dismissSoftKeyboardOnSend(){
+  const root=document.documentElement;
+  return window.matchMedia('(max-width:760px)').matches
+    ||window.matchMedia('(hover:none) and (pointer:coarse)').matches
+    ||root.classList.contains('neis-native-app');
+}
 function keepChatComposerFocused(input){
   if(!input?.isConnected)return;
-  try{input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length)}
-  catch(_){try{input.focus()}catch(__){}}
+  try{
+    if(dismissSoftKeyboardOnSend())input.blur();
+    if(!dismissSoftKeyboardOnSend()&&input.isConnected){
+      input.focus({preventScroll:true});
+      input.setSelectionRange(input.value.length,input.value.length);
+    }
+  }catch(_){
+    if(!dismissSoftKeyboardOnSend()&&input.isConnected){try{input.focus()}catch(__){}}
+  }
 }
 function bindChatSendFocus(form){
   const button=form?.querySelector('[data-chat-send]');
