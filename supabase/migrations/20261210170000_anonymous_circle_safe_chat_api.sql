@@ -56,7 +56,7 @@ begin
     'id',msg.id,
     'anonymous_id',sender_alias,
     'is_mine',msg.sender_id=auth.uid(),
-    'body',msg.body,
+    'body',case when position('[[NEIS_CIRCLE_VOICE_V1]]' in coalesce(msg.body,''))=1 then 'Voice message (audio playback is unavailable in Anonymous)' else msg.body end,
     'reply_to_id',msg.reply_to_id,
     'created_at',msg.created_at,
     'edited_at',msg.edited_at,
