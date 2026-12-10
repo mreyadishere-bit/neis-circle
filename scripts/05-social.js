@@ -1369,6 +1369,7 @@ async function loadCirclesFast(force=false){
       if(info?.id){
         const safeCircle={id:info.id,name:info.name,description:info.description,category:info.category,privacy:info.privacy,banner_url:info.banner_url,created_at:info.created_at,owner_id:info.is_owner?userId:null,is_anonymous:true,anonymous_member_count:Number(info.member_count)||0};
         state.circleRows=state.circleRows.filter(circle=>!same(circle.id,info.id)).concat(safeCircle);
+        state.anonymousCircleMemberCount=Number(info.member_count)||0;
       }
     }else console.warn('[NEIS Anonymous Circle info]',anonymousInfoError);
     state.dataErrors.circles=null;
