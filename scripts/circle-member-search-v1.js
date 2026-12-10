@@ -45,8 +45,8 @@
 })();
 
 
-/* Anonymous Circle: keep the Members entry out of ordinary members' UI.
-   This is presentation-only; database/API privacy is a separate required layer. */
+/* Anonymous Circle: do not expose real member identities while the
+   server-side anonymous ID directory is not yet installed and verified. */
 (function () {
   'use strict';
   if (window.__NEIS_ANONYMOUS_MEMBERS_TAB_V1) return;
@@ -60,20 +60,16 @@
   function isAnonymousCircle(circle) {
     return !!circle && String(circle.name || '').trim().toLocaleLowerCase() === 'anonymous';
   }
-  function mayManageAnonymous(circle) {
-    return !!(circle && typeof canManageCircle === 'function' && canManageCircle(circle.id));
-  }
   const previousTabContent = circleTabContent;
   circleTabContent = function (circle, mine, members) {
-    if (isAnonymousCircle(circle) && state.circleTab === 'members' && !mayManageAnonymous(circle)) {
-      return '<div class="empty"><b>Members are private</b><span>This Circle does not show its member list.</span></div>';
+    if (isAnonymousCircle(circle) && state.circleTab === 'members') {
+      return '<div class="empty"><b>Anonymous member directory is being secured</b><span>Member identities stay hidden until anonymous IDs and server-side access controls are active.</span></div>';
     }
     return previousTabContent.apply(this, arguments);
   };
 
   function syncMembersTab() {
-    const circle = activeCircle();
-    const shouldHide = isAnonymousCircle(circle) && !mayManageAnonymous(circle);
+    const shouldHide = isAnonymousCircle(activeCircle());
     document.querySelectorAll('#view [data-circle-tab="members"]').forEach(button => {
       button.hidden = shouldHide;
       button.setAttribute('aria-hidden', shouldHide ? 'true' : 'false');
@@ -85,8 +81,7 @@
   }
   document.addEventListener('click', function (event) {
     const button = event.target && event.target.closest('#view [data-circle-tab="members"]');
-    const circle = activeCircle();
-    if (button && isAnonymousCircle(circle) && !mayManageAnonymous(circle)) {
+    if (button && isAnonymousCircle(activeCircle())) {
       event.preventDefault();
       event.stopImmediatePropagation();
       syncMembersTab();
