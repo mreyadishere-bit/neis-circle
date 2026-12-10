@@ -186,6 +186,12 @@ create policy circles_block_anonymous_identity
 on public.circles as restrictive for select to anon,authenticated
 using (not public.neis_is_anonymous_circle(id));
 
+drop policy if exists circles_block_anonymous_direct_writes on public.circles;
+create policy circles_block_anonymous_direct_writes
+on public.circles as restrictive for all to authenticated
+using (not public.neis_is_anonymous_circle(id))
+with check (not public.neis_is_anonymous_circle(id));
+
 -- No raw membership row from Anonymous may be selected, even by a platform
 -- administrator. The alias-only directory is the sole member-list endpoint.
 alter table public.circle_members enable row level security;
