@@ -122,6 +122,8 @@ assert.match(cardHtml,/How can adolescents overcome the dilemma of belonging/,'S
 
 state.isAdmin=true;
 vm.runInNewContext(featured,context);
+// The feature module wraps the global articleCard; refresh the captured test reference.
+context.__articleCard=context.articleCard;
 html=context.__articles();
 assert.match(html,/data-article-lang="ar">العربية/,'Arabic language tab is rendered in Arabic');
 assert.match(html,/data-article-lang="en">الإنجليزية/,'English language tab is rendered in Arabic');
