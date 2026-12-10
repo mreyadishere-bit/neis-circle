@@ -9,6 +9,8 @@ const socialPath=pathModule.join(root,'scripts','05-social.js');
 const migration=fs.readFileSync(migrationPath,'utf8');
 const privacy=fs.readFileSync(privacyPath,'utf8');
 const social=fs.readFileSync(socialPath,'utf8');
+const safeChatPath=pathModule.join(root,'supabase','migrations','20261210170000_anonymous_circle_safe_chat_api.sql');
+const safeChat=fs.readFileSync(safeChatPath,'utf8');
 
 assert.match(migration,/to_regclass\('realtime\.messages'\)/,'Migration must verify the managed Realtime table before creating policies.');
 assert.match(migration,/to_regprocedure\('realtime\.send\(jsonb,text,text,boolean\)'\)/,'Migration must verify the expected private Broadcast function signature.');
@@ -52,6 +54,12 @@ for(const name of migrations){
 }
 const duplicates=[...versions.entries()].filter(([,files])=>files.length>1);
 assert.deepEqual(duplicates,[],'Every Supabase migration must have a unique numeric version.');
+
+
+assert.match(safeChat,/neis_anonymous_chat_delete[\s\S]*?if not public\.is_admin\(\) and not exists\([\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status in \('active','muted'\)/i,'Removed non-admin members must not retain Anonymous message delete privileges.');
+assert.match(safeChat,/neis_anonymous_chat_toggle_reaction[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Reactions require an active member with an assigned alias.');
+assert.match(safeChat,/neis_anonymous_chat_pin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Pin privileges require an active aliased Circle admin.');
+assert.match(safeChat,/neis_anonymous_chat_unpin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Unpin privileges require an active aliased Circle admin.');
 
 console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
 console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
