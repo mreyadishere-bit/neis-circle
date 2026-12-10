@@ -247,7 +247,15 @@ on public.circle_messages for insert to authenticated
 with check (
   not public.neis_is_anonymous_circle(circle_id)
   and sender_id=auth.uid()
-  and (public.circle_role(circle_id) is not null or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid()) or public.is_admin())
+  and (
+    exists(
+      select 1 from public.circle_members cm
+      where cm.circle_id=circle_messages.circle_id
+        and cm.user_id=auth.uid() and cm.status='active'
+    )
+    or exists(select 1 from public.circles c where c.id=circle_messages.circle_id and c.owner_id=auth.uid())
+    or public.is_admin()
+  )
 );
 
 create policy circle_messages_update_non_anonymous
