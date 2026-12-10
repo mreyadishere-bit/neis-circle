@@ -18,6 +18,8 @@ assert.ok(social.includes("sb.rpc('neis_anonymous_identity_options')"));
 assert.ok(social.includes("sb.rpc('neis_anonymous_join')"));
 assert.ok(social.includes("sb.rpc('neis_anonymous_leave')"));
 assert.ok(social.includes("sb.rpc('neis_anonymous_my_membership')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_circle_info')"));
+assert.ok(social.includes('owner_id:info.is_owner?userId:null'));
 assert.ok(social.includes("sb.rpc('neis_anonymous_identity_choose'"));
 assert.ok(social.includes("sb.rpc('neis_main_admin_lookup_anonymous_id'"));
 assert.ok(social.includes("if(!button||!isMainAdminUser())return"));
