@@ -9,6 +9,8 @@ assert.ok(gate.includes('function public.neis_is_anonymous_post(p_post_id uuid)'
 assert.ok(gate.includes('function public.neis_is_anonymous_comment(p_comment_id uuid)'));
 assert.ok(gate.includes('function public.neis_is_anonymous_circle_message(p_message_id bigint)'));
 assert.ok(gate.includes('circle_members_select_non_anonymous'));
+assert.ok(gate.includes('circle_members_block_anonymous_direct_writes'));
+assert.ok(gate.includes('as restrictive for all to authenticated'));
 assert.ok(gate.includes('circles_block_anonymous_identity'));
 assert.ok(gate.includes('circles_block_anonymous_direct_writes'));
 assert.ok(gate.includes('function public.neis_anonymous_circle_info()'));
