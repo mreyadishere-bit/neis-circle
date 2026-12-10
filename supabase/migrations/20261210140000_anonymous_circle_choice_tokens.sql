@@ -7,7 +7,8 @@ create table if not exists public.circle_anonymous_identity_options (
   user_id uuid not null,
   anonymous_id text not null check (anonymous_id ~ '^[0-9]{3}$'),
   issued_at timestamptz not null default now(),
-  primary key(circle_id,user_id,anonymous_id)
+  primary key(circle_id,user_id,anonymous_id),
+  unique(circle_id,anonymous_id)
 );
 alter table public.circle_anonymous_identity_options enable row level security;
 revoke all on public.circle_anonymous_identity_options from public,anon,authenticated;
@@ -39,6 +40,8 @@ begin
   where i.circle_id=target_circle and i.user_id=actor;
   if existing_id is not null then return array[existing_id]; end if;
 
+  delete from public.circle_anonymous_identity_options
+  where issued_at<=now()-interval '15 minutes';
   delete from public.circle_anonymous_identity_options
   where circle_id=target_circle and user_id=actor;
 
