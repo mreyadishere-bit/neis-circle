@@ -3064,9 +3064,53 @@ function circleView(){
   const bannerControls=canEditBanner
     ?`<button type="button" class="circle-banner-edit" data-circle-banner-edit="${esc(c.id)}" aria-label="${t(c.banner_url?'Change Circle banner':'Add Circle banner',c.banner_url?'تغيير غلاف المجتمع':'إضافة غلاف المجتمع')}" title="${t(c.banner_url?'Change banner':'Add banner',c.banner_url?'تغيير الغلاف':'إضافة غلاف')}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="circleBannerInput" class="hidden" type="file" accept="image/*" data-circle-id="${esc(c.id)}"><img id="circleBannerPreview" class="hidden" alt="">`
     :'';
-  return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${members.length}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${mine?.status==='active'?(anonymousCircle?'':circlePinControl(c.id)):''}${mine?.status==='active'?(role==='owner'&&(!anonymousCircle||canManageCircle(c.id))?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):anonymousCircle?`<button class="secondary" disabled>${t('Temporarily unavailable','غير متاح مؤقتًا')}</button>`:`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
+  return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${members.length}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${mine?.status==='active'?(anonymousCircle?'':circlePinControl(c.id)):''}${mine?.status==='active'?(role==='owner'&&(!anonymousCircle||canManageCircle(c.id))?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
 }
 
+let anonymousIdentityPickerCircle='';
+async function openAnonymousIdentityPicker(circleId){
+  if(!circleId||!sb||!authUser)return;
+  if(anonymousIdentityPickerCircle===String(circleId))return;
+  anonymousIdentityPickerCircle=String(circleId);
+  state.anonymousIdentityPickerPending=true;
+  const {data,error}=await sb.rpc('neis_anonymous_identity_options');
+  if(error||!Array.isArray(data)||!data.length){
+    state.anonymousIdentityPickerPending=false;
+    anonymousIdentityPickerCircle='';
+    toast(error?safeError(error,'load anonymous ID choices'):t('No anonymous IDs are available.','لا توجد معرّفات مستعارة متاحة.'));
+    return;
+  }
+  const choices=data.slice(0,6);
+  const isExisting=choices.length===1;
+  const buttons=choices.map(id=>'<button type="button" class="anonymous-id-choice" data-anonymous-id-choice="'+esc(id)+'"><span>'+esc(id)+'</span></button>').join('');
+  const title=t(isExisting?'Your permanent Anonymous ID':'Choose your Anonymous ID','اختَر معرّفك المستعار');
+  const copy=t(isExisting?'This ID stays yours even if you leave and rejoin.':'Choose one ID. It cannot be changed later, even after leaving and rejoining.','سيظل هذا المعرّف خاصًا بك حتى لو غادرت وعدت للانضمام. ولا يمكن تغييره لاحقًا.');
+  openModal('<div class="modal-head"><div><h2>'+esc(title)+'</h2><p>'+esc(copy)+'</p></div><button class="close" data-anonymous-id-cancel>×</button></div><div class="anonymous-id-choice-grid">'+buttons+'</div>');
+  $('[data-anonymous-id-cancel]').forEach(button=>button.onclick=()=>{closeModal();state.anonymousIdentityPickerPending=false;anonymousIdentityPickerCircle=''});
+  $('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
+    const id=button.getAttribute('data-anonymous-id-choice');
+    $('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
+    const {data:chosen,error:chooseError}=await sb.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
+    if(chooseError||!chosen){
+      $('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
+      toast(chooseError?safeError(chooseError,'save anonymous ID'):t('That ID is no longer available. Refresh your choices.','هذا المعرّف لم يعد متاحًا. حدّث الاختيارات.'));
+      return;
+    }
+    state.anonymousIdentityId=String(chosen);
+    state.anonymousIdentityReadyCircleId=String(circleId);
+    state.anonymousIdentityReadyUserId=String(authUser.id);
+    state.anonymousIdentityPickerPending=false;
+    anonymousIdentityPickerCircle='';
+    closeModal();
+    render();
+  });
+}
+document.addEventListener('click',event=>{
+  const button=event.target?.closest?.('[data-anonymous-identity-start]');
+  if(!button)return;
+  event.preventDefault();
+  void openAnonymousIdentityPicker(button.getAttribute('data-anonymous-identity-start'));
+});
 let anonymousDirectoryLoadPromise=null;
 async function loadAnonymousCircleDirectory(circleId){
   if(!circleId||!sb||!authUser)return;
@@ -3157,7 +3201,11 @@ function circleTabContent(c,mine,members){
       const list=rows.length?rows.map(row=>`<div class="result-row"><div class="anonymous-member-id">${esc(row.anonymous_id)}</div><div><h3>${esc(row.anonymous_id)}</h3><p>${esc(row.status||'active')}</p></div><div class="identity-line"><span class="role-pill ${esc(row.role)}">${esc(row.role)}</span><select data-anonymous-member-role="${esc(row.anonymous_id)}"><option value="member" ${row.role==='member'?'selected':''}>Member</option><option value="admin" ${row.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-anonymous-member-remove="${esc(row.anonymous_id)}">${t('Remove','إزالة')}</button></div></div>`).join(''):state.anonymousCircleDirectoryLoading?blank(t('Loading members…','جارٍ تحميل الأعضاء…'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.')):blank(t('No members found','لا يوجد أعضاء'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.'));
       return `<div class="page-title"><div><h2>${t('Members','الأعضاء')}</h2><p>${rows.length} ${t('active members','عضو نشط')}</p></div></div>${anonymousSearchInput}<div class="result-list">${list}</div>`;
     }
-    return blank(t('Anonymous privacy is being secured','جارٍ تأمين خصوصية Anonymous'),t('Content will appear here after message, post, comment and live-update identity protection is complete.','سيظهر المحتوى هنا بعد اكتمال حماية هوية الرسائل والمنشورات والتعليقات والتحديثات المباشرة.'));
+    if(!same(state.anonymousIdentityReadyCircleId,c.id)||!same(state.anonymousIdentityReadyUserId,authUser?.id)){
+      if(!state.anonymousIdentityPickerPending)setTimeout(()=>openAnonymousIdentityPicker(c.id),0);
+      return '<section class="circle-panel anonymous-identity-setup"><h2>'+t('Choose your Anonymous ID','اختَر معرّفك المستعار')+'</h2><p>'+t('Your three-digit ID is permanent and cannot be changed.','معرّفك المكوّن من ثلاثة أرقام دائم ولا يمكن تغييره.')+'</p><button class="primary" data-anonymous-identity-start="'+esc(c.id)+'">'+t('Show my ID choices','اعرض اختيارات المعرّف')+'</button></section>';
+    }
+    return blank(t('Anonymous privacy is being secured','جارٍ تأمين خصوصية Anonymous'),t('Your ID is ','معرّفك هو ')+String(state.anonymousIdentityId||'')+'. '+t('Content will appear after message, post, comment and live-update identity protection is complete.','سيظهر المحتوى بعد اكتمال حماية هوية الرسائل والمنشورات والتعليقات والتحديثات المباشرة.'));
   }
 
   if(state.circleTab==='home'){setTimeout(()=>loadCirclePolls(c.id,{rerender:!circlePollStore.loaded||!same(circlePollStore.circleId,c.id)}),0);return `<div class="circle-home-dashboard"><div class="circle-home-main"><div class="composer-bar">${profileAvatar(profileData(authUser.id))}<button ${mine?.status==='active'?'data-circle-compose':''}>${mine?.status==='active'?t('Start a discussion or poll in this Circle…','ابدأ نقاشًا أو تصويتًا في هذا المجتمع…'):t('Join to participate','انضم للمشاركة')}</button>${mine?.status==='active'?'<button class="compose" data-circle-compose aria-label="'+t('Create post','إنشاء منشور')+'">+</button>':''}</div><div class="feed circle-home-feed" style="margin-top:16px">${posts.length?posts.map(circlePostCard).join(''):emptyState(t('No Circle posts yet','لا توجد منشورات بعد'),mine?.status==='active'?t('Start the first discussion.','ابدأ أول نقاش.'):t('Join to follow the conversation.','انضم لمتابعة النقاش.'))}</div></div><aside class="side-card circle-members-side-card"><h3>${t('Circle members','أعضاء المجتمع')}</h3><div class="circle-members-side-list">${members.length?members.map(circleMemberSideItem).join(''):blank(t('No members yet','لا يوجد أعضاء بعد'),t('Members will appear here.','سيظهر الأعضاء هنا.'))}</div></aside></div>`;}
@@ -5173,7 +5221,7 @@ function bindV6(root=document){
   root.querySelectorAll('[data-delete-message]').forEach(el=>el.onclick=()=>deleteDirectMessage(el.dataset.deleteMessage));
   root.querySelectorAll('[data-delete-chat]').forEach(el=>el.onclick=()=>deleteConversation(el.dataset.deleteChat));
   root.querySelectorAll('[data-delete-circle-message]').forEach(el=>el.onclick=()=>deleteCircleMessage(el.dataset.deleteCircleMessage));
-  root.querySelectorAll('[data-v6-circle-join]').forEach(el=>el.onclick=async()=>{const c=byId(state.circleRows,el.dataset.v6CircleJoin);if(!c)return;if(c.privacy==='private'){if(typeof window.openPrivateCircleJoin==='function'){window.openPrivateCircleJoin(c.name);return}toast(t('Use the Circle name and key to join this private Circle.','استخدم اسم المجتمع والمفتاح للانضمام إلى هذا المجتمع الخاص.'));return}const {data,error}=await sb.from('circle_members').insert({circle_id:c.id,user_id:authUser.id,role:'member',status:'active'}).select('circle_id,user_id,role,status,joined_at').single();if(error||!data){toast(error?safeError(error,'join this Circle'):t('Could not join this Circle.','تعذر الانضمام إلى المجتمع.'));return}await handleCircleMemberRealtime({eventType:'INSERT',new:data});toast(t('Joined the Circle.','تم الانضمام للمجتمع.'))});
+  root.querySelectorAll('[data-v6-circle-join]').forEach(el=>el.onclick=async()=>{const c=byId(state.circleRows,el.dataset.v6CircleJoin);if(!c)return;if(c.privacy==='private'){if(typeof window.openPrivateCircleJoin==='function'){window.openPrivateCircleJoin(c.name);return}toast(t('Use the Circle name and key to join this private Circle.','استخدم اسم المجتمع والمفتاح للانضمام إلى هذا المجتمع الخاص.'));return}const {data,error}=await sb.from('circle_members').insert({circle_id:c.id,user_id:authUser.id,role:'member',status:'active'}).select('circle_id,user_id,role,status,joined_at').single();if(error||!data){toast(error?safeError(error,'join this Circle'):t('Could not join this Circle.','تعذر الانضمام إلى المجتمع.'));return}await handleCircleMemberRealtime({eventType:'INSERT',new:data});toast(t('Joined the Circle.','تم الانضمام للمجتمع.'));if(String(c.name||'').trim().toLocaleLowerCase()==='anonymous')await openAnonymousIdentityPicker(c.id)});
   root.querySelectorAll('[data-v6-circle-leave]').forEach(el=>el.onclick=async()=>{const circleId=el.dataset.v6CircleLeave,m=membership(circleId);if(m?.role==='owner'){toast(t('Transfer ownership before leaving.','انقل الملكية قبل المغادرة.'));return}if(!m||!await confirmAction(t('Leave this Circle?','مغادرة المجتمع؟'),t('You can join again later if it is public.','يمكنك الانضمام مرة أخرى لاحقًا إذا كان عامًا.')))return;const {error}=await sb.from('circle_members').delete().match({circle_id:circleId,user_id:authUser.id});if(error){toast(safeError(error,'leave this Circle'));return}await handleCircleMemberRealtime({eventType:'DELETE',old:m});toast(t('Left the Circle.','تمت مغادرة المجتمع.'))});
   root.querySelectorAll('[data-circle-banner-edit]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();root.querySelector('#circleBannerInput')?.click()});
   root.querySelectorAll('[data-share-circle]').forEach(el=>el.onclick=async()=>{await navigator.clipboard.writeText(`${location.origin}${location.pathname}#/circles/${el.dataset.shareCircle}/home`);toast(t('Circle link copied.','تم نسخ رابط المجتمع.'))});
