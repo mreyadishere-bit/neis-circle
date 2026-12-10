@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import pathModule from 'node:path';
+
+const root=process.cwd();
+const migrationPath=pathModule.join(root,'supabase','migrations','20261210202000_anonymous_circle_private_realtime.sql');
+const privacyPath=pathModule.join(root,'supabase','migrations','20261210150000_anonymous_circle_raw_data_privacy_gate.sql');
+const socialPath=pathModule.join(root,'scripts','05-social.js');
+const migration=fs.readFileSync(migrationPath,'utf8');
+const privacy=fs.readFileSync(privacyPath,'utf8');
+const social=fs.readFileSync(socialPath,'utf8');
+
+assert.match(migration,/to_regclass\('realtime\.messages'\)/,'Migration must verify the managed Realtime table before creating policies.');
+assert.match(migration,/to_regprocedure\('realtime\.send\(jsonb,text,text,boolean\)'\)/,'Migration must verify the expected private Broadcast function signature.');
+assert.match(migration,/create policy neis_anonymous_chat_topics_require_membership[\s\S]*?as restrictive[\s\S]*?for select to authenticated/i,'A restrictive topic guard must prevent other permissive Realtime policies from opening Anonymous topics.');
+assert.match(migration,/realtime\.topic\(\) not like 'neis:anonymous-circle:%'/,'The restrictive guard must be limited to the reserved Anonymous topic namespace.');
+assert.match(migration,/create policy neis_anonymous_chat_broadcast_read[\s\S]*?extension='broadcast'[\s\S]*?neis_anonymous_chat_realtime_allowed\(\)/i,'Only eligible members may receive Anonymous Broadcast events.');
+assert.match(migration,/cm\.status in \('active','muted'\)/,'Realtime authorization must require an active or muted member row.');
+assert.match(migration,/i\.circle_id=c\.id and i\.user_id=auth\.uid\(\)/,'Realtime authorization must require the caller’s assigned alias.');
+assert.match(migration,/realtime\.send\([\s\S]*?jsonb_build_object\('kind','refresh'\)[\s\S]*?'anonymous_chat_changed'[\s\S]*?'neis:anonymous-circle:'[\s\S]*?true[\s\S]*?\)/,'Database triggers must send a private, generic refresh signal.');
+const payload=migration.match(/realtime\.send\(([\s\S]*?)\);/i)?.[1]||'';
+assert.ok(payload,'Private Broadcast payload must be present.');
+assert.doesNotMatch(payload,/sender_id|user_id|profile|anonymous_id/i,'Realtime payload must never contain identity fields or alias mappings.');
+assert.match(migration,/after insert or update or delete on public\.circle_messages/i,'Message changes must trigger the generic Broadcast.');
+assert.match(migration,/after insert or delete on public\.message_reactions/i,'Reaction changes must trigger the generic Broadcast.');
+assert.match(migration,/after insert or update or delete on public\.circle_members/i,'Membership changes must trigger the generic Broadcast.');
+assert.match(migration,/after insert or delete on public\.circle_anonymous_identities/i,'Identity assignment/removal must refresh subscribed members.');
+assert.doesNotMatch(migration,/alter table\s+realtime\.messages\s+enable row level security/i,'Supabase manages RLS on realtime.messages; do not alter it.');
+
+assert.match(privacy,/create policy posts_select_non_anonymous\s+on public\.posts for select to authenticated/i,'Posts must preserve authenticated-only reading.');
+assert.match(privacy,/create policy comments_select_non_anonymous\s+on public\.comments for select to authenticated/i,'Comments must preserve authenticated-only reading.');
+assert.match(privacy,/create policy "comment likes read"\s+on public\.comment_likes for select to authenticated/i,'Comment-like reads must not be expanded to anon.');
+assert.match(privacy,/comments_update_non_anonymous[\s\S]*?using \(\(author_id=auth\.uid\(\) or public\.is_admin\(\)\)/i,'Ordinary-circle admin comment editing must remain available.');
+
+assert.match(social,/sb\.channel\(topic,\{config:\{private:true\}\}\)/,'Anonymous chat must subscribe to a private channel.');
+assert.match(social,/\.on\('broadcast',\{event:'anonymous_chat_changed'\}/,'Anonymous chat must listen only for the generic refresh event.');
+assert.match(social,/loadAnonymousChatHistory\(true\)/,'Realtime notifications must refresh through the alias-projected RPC.');
+assert.match(social,/anonymousChatPollTimer=setInterval\([\s\S]*?15000\)/,'Polling must remain a low-frequency fallback while private Realtime is unavailable.');
+assert.match(social,/function stopAnonymousChatRealtime\(\)/,'Anonymous Realtime must have an explicit lifecycle cleanup.');
+assert.doesNotMatch(social,/startAnonymousChatPolling|anonymousChatPollTimer=setInterval\([\s\S]*?8000\)/,'Anonymous chat must not retain the old 8-second always-on polling loop.');
+
+const migrations=fs.readdirSync(pathModule.join(root,'supabase','migrations')).filter(name=>/^\d+_.+\.sql$/.test(name));
+const versions=new Map();
+for(const name of migrations){
+ const version=name.split('_',1)[0];
+ versions.set(version,[...(versions.get(version)||[]),name]);
+}
+const duplicates=[...versions.entries()].filter(([,files])=>files.length>1);
+assert.deepEqual(duplicates,[],'Every Supabase migration must have a unique numeric version.');
+
+console.log('ANONYMOUS_PRIVATE_REALTIME_AUTHORIZATION=PASS');
+console.log('ANONYMOUS_REALTIME_PAYLOAD_CONTAINS_NO_IDENTITY=PASS');
+console.log('ANONYMOUS_RAW_READ_SCOPE_AND_MIGRATION_VERSIONS=PASS');
