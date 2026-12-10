@@ -176,6 +176,8 @@ begin
   if target_sender<>actor then raise exception 'message_edit_not_allowed' using errcode='42501'; end if;
   if not exists(
     select 1 from public.circle_members cm
+    join public.circle_anonymous_identities i
+      on i.circle_id=cm.circle_id and i.user_id=cm.user_id
     where cm.circle_id=target_circle and cm.user_id=actor and cm.status='active'
   ) then raise exception 'anonymous_active_member_required' using errcode='42501'; end if;
 
@@ -208,6 +210,16 @@ begin
   where m.id=p_message_id and m.circle_id=target_circle
   for update;
   if target_sender is null then raise exception 'message_not_found' using errcode='P0002'; end if;
+
+  if not public.is_admin() and not exists(
+    select 1 from public.circle_members cm
+    join public.circle_anonymous_identities i
+      on i.circle_id=cm.circle_id and i.user_id=cm.user_id
+    where cm.circle_id=target_circle and cm.user_id=actor
+      and cm.status in ('active','muted')
+  ) then
+    raise exception 'anonymous_active_member_required' using errcode='42501';
+  end if;
 
   actor_role:=public.circle_role(target_circle);
   if target_sender<>actor
@@ -245,6 +257,8 @@ begin
 
   if not exists(
     select 1 from public.circle_members cm
+    join public.circle_anonymous_identities i
+      on i.circle_id=cm.circle_id and i.user_id=cm.user_id
     where cm.circle_id=target_circle and cm.user_id=actor and cm.status='active'
   ) then raise exception 'anonymous_active_member_required' using errcode='42501'; end if;
 
@@ -284,7 +298,14 @@ begin
   if actor is null then raise exception 'authentication_required' using errcode='42501'; end if;
   target_circle:=public.neis_anonymous_circle_id();
   actor_role:=public.circle_role(target_circle);
-  if coalesce(actor_role,'') not in ('owner','admin') then
+  if coalesce(actor_role,'') not in ('owner','admin')
+     or not exists(
+       select 1 from public.circle_members cm
+       join public.circle_anonymous_identities i
+         on i.circle_id=cm.circle_id and i.user_id=cm.user_id
+       where cm.circle_id=target_circle and cm.user_id=actor
+         and cm.status='active' and cm.role in ('owner','admin')
+     ) then
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
   if p_duration_minutes is not null and p_duration_minutes not between 5 and 43200 then
@@ -316,7 +337,14 @@ begin
   if actor is null then raise exception 'authentication_required' using errcode='42501'; end if;
   target_circle:=public.neis_anonymous_circle_id();
   actor_role:=public.circle_role(target_circle);
-  if coalesce(actor_role,'') not in ('owner','admin') then
+  if coalesce(actor_role,'') not in ('owner','admin')
+     or not exists(
+       select 1 from public.circle_members cm
+       join public.circle_anonymous_identities i
+         on i.circle_id=cm.circle_id and i.user_id=cm.user_id
+       where cm.circle_id=target_circle and cm.user_id=actor
+         and cm.status='active' and cm.role in ('owner','admin')
+     ) then
     raise exception 'circle_admin_required' using errcode='42501';
   end if;
   update public.circle_messages
