@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const gate=fs.readFileSync('supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql','utf8');
 const guards=fs.readFileSync('supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql','utf8');
 const audio=fs.readFileSync('supabase/migrations/20261210170000_anonymous_circle_audio_privacy_gate.sql','utf8');
+const circleRpc=fs.readFileSync('supabase/migrations/20261210180000_anonymous_circle_safe_circle_rpc_guards.sql','utf8');
 
 assert.ok(gate.includes('function public.neis_is_anonymous_circle(p_circle_id uuid)'));
 assert.ok(gate.includes('function public.neis_is_anonymous_post(p_post_id uuid)'));
@@ -36,4 +37,7 @@ assert.ok(guards.includes('not public.neis_is_anonymous_circle_message(new.circl
 assert.ok(audio.includes('on public.objects as restrictive for all to authenticated'));
 assert.ok(audio.includes("bucket_id<>'circle-audio'"));
 assert.ok(audio.includes("split_part(name,'/',2)"));
+assert.ok(circleRpc.includes('function public.update_circle_banner('));
+assert.ok(circleRpc.includes("if public.neis_is_anonymous_circle(v_circle.id) then"));
+assert.ok(circleRpc.includes("raise exception 'anonymous_safe_api_required'"));
 console.log('Anonymous raw-data RLS and legacy RPC/notification guards passed.');
