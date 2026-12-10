@@ -215,6 +215,22 @@ for each row
 when (new.circle_id is null or not public.neis_is_anonymous_circle(new.circle_id))
 execute function public.broadcast_new_post();
 
+-- The reserved Anonymous Circle is not a public Circle announcement, and its
+-- meetings are disabled. Suppress both notification/email fan-outs at source.
+drop trigger if exists circles_broadcast_new_content on public.circles;
+create trigger circles_broadcast_new_content
+after insert on public.circles
+for each row
+when (coalesce(lower(btrim(new.name)),'') <> 'anonymous')
+execute function public.broadcast_new_circle();
+
+drop trigger if exists circle_meetings_broadcast_new_content on public.circle_meetings;
+create trigger circle_meetings_broadcast_new_content
+after insert on public.circle_meetings
+for each row
+when (not public.neis_is_anonymous_circle(new.circle_id))
+execute function public.broadcast_new_meeting();
+
 drop trigger if exists posts_notify_new on public.posts;
 
 drop trigger if exists comments_notify_reply on public.comments;
