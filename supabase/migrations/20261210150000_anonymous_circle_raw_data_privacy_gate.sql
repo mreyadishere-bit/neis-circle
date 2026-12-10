@@ -313,7 +313,7 @@ end
 $drop_post_policies$;
 
 create policy posts_select_non_anonymous
-on public.posts for select to anon,authenticated
+on public.posts for select to authenticated
 using (not public.neis_is_anonymous_circle(circle_id));
 create policy posts_insert_non_anonymous
 on public.posts for insert to authenticated
@@ -322,17 +322,17 @@ create policy posts_update_non_anonymous
 on public.posts for update to authenticated
 using (
   not public.neis_is_anonymous_circle(circle_id)
-  and (author_id=auth.uid() or public.is_admin())
+  and author_id=auth.uid()
 )
 with check (
   not public.neis_is_anonymous_circle(circle_id)
-  and (author_id=auth.uid() or public.is_admin())
+  and author_id=auth.uid()
 );
 create policy posts_delete_non_anonymous
 on public.posts for delete to authenticated
 using (
   not public.neis_is_anonymous_circle(circle_id)
-  and (author_id=auth.uid() or public.is_admin())
+  and author_id=auth.uid()
 );
 
 alter table public.comments enable row level security;
@@ -348,15 +348,15 @@ end
 $drop_comment_policies$;
 
 create policy comments_select_non_anonymous
-on public.comments for select to anon,authenticated
+on public.comments for select to authenticated
 using (not public.neis_is_anonymous_post(post_id));
 create policy comments_insert_non_anonymous
 on public.comments for insert to authenticated
 with check (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id));
 create policy comments_update_non_anonymous
 on public.comments for update to authenticated
-using (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id))
-with check (author_id=auth.uid() and not public.neis_is_anonymous_post(post_id));
+using ((author_id=auth.uid() or public.is_admin()) and not public.neis_is_anonymous_post(post_id))
+with check ((author_id=auth.uid() or public.is_admin()) and not public.neis_is_anonymous_post(post_id));
 create policy comments_delete_non_anonymous
 on public.comments for delete to authenticated
 using (
@@ -442,7 +442,7 @@ drop policy if exists "comment likes read" on public.comment_likes;
 drop policy if exists "comment likes insert own" on public.comment_likes;
 drop policy if exists "comment likes delete own" on public.comment_likes;
 create policy "comment likes read"
-on public.comment_likes for select to anon,authenticated
+on public.comment_likes for select to authenticated
 using (
   not public.neis_is_anonymous_comment(comment_id)
 );
