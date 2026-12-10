@@ -66,8 +66,8 @@ assert.ok(choices.includes('delete from public.circle_anonymous_identity_options
 const socialWorkflow=fs.readFileSync('.github/workflows/ovh-social-fast-v1.yml','utf8');
 const messageWorkflow=fs.readFileSync('.github/workflows/ovh-circle-message-action-fix.yml','utf8');
 const gameWorkflow=fs.readFileSync('.github/workflows/ovh-external-game-connectors.yml','utf8');
-assert.match(socialWorkflow,/preflight:\\s+if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'/);
-assert.match(messageWorkflow,/dry-run:\\s+if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'/);
-assert.match(gameWorkflow,/preflight:\\s+if: github\\.event_name == 'push' && github\\.ref == 'refs\\/heads\\/main'/);
+assert.match(socialWorkflow,/preflight:\s+if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+assert.match(messageWorkflow,/dry-run:\s+if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+assert.match(gameWorkflow,/preflight:\s+if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
 console.log('Anonymous PR workflow isolation checks passed.');
 console.log('Anonymous Circle issued-choice enforcement checks passed.');
