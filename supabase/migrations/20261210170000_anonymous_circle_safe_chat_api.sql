@@ -221,7 +221,7 @@ begin
     raise exception 'anonymous_active_member_required' using errcode='42501';
   end if;
 
-  actor_role:=public.circle_role(target_circle);
+  actor_role:=public.neis_anonymous_circle_current_role(target_circle);
   if target_sender<>actor
      and coalesce(actor_role,'') not in ('owner','admin','moderator')
      and not public.is_admin() then
@@ -297,7 +297,7 @@ declare
 begin
   if actor is null then raise exception 'authentication_required' using errcode='42501'; end if;
   target_circle:=public.neis_anonymous_circle_id();
-  actor_role:=public.circle_role(target_circle);
+  actor_role:=public.neis_anonymous_circle_current_role(target_circle);
   if coalesce(actor_role,'') not in ('owner','admin')
      or not exists(
        select 1 from public.circle_members cm
@@ -336,7 +336,7 @@ declare
 begin
   if actor is null then raise exception 'authentication_required' using errcode='42501'; end if;
   target_circle:=public.neis_anonymous_circle_id();
-  actor_role:=public.circle_role(target_circle);
+  actor_role:=public.neis_anonymous_circle_current_role(target_circle);
   if coalesce(actor_role,'') not in ('owner','admin')
      or not exists(
        select 1 from public.circle_members cm
