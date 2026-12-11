@@ -260,21 +260,34 @@ def database_shape_preflight():
         "public.admin_allowlist", "storage.objects", "realtime.messages",
         "auth.users"
     ]
-    missing = " OR ".join(f"to_regclass('{name}') IS NULL" for name in required_tables)
+    required_functions = [
+        "auth.uid()", "realtime.topic()",
+        "realtime.send(jsonb,text,text,boolean)", "public.is_admin()",
+        "public.circle_role(uuid)",
+        "public.neis_account_is_protected_admin(uuid,text)"
+    ]
+    table_values = ",".join("('" + name + "')" for name in required_tables)
+    function_values = ",".join("('" + signature + "')" for signature in required_functions)
     sql = f"""
-    SELECT CASE WHEN
-      NOT ({missing})
-      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon')
-      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated')
-      AND to_regprocedure('auth.uid()') IS NOT NULL
-      AND to_regprocedure('realtime.topic()') IS NOT NULL
-      AND to_regprocedure('realtime.send(jsonb,text,text,boolean)') IS NOT NULL
-      AND to_regprocedure('public.is_admin()') IS NOT NULL
-      AND to_regprocedure('public.circle_role(uuid)') IS NOT NULL
-      AND to_regprocedure('public.neis_account_is_protected_admin(uuid,text)') IS NOT NULL
-    THEN 'PASS' ELSE 'FAIL' END;
+    SELECT COALESCE(string_agg(failure,';'),'PASS')
+    FROM (
+      SELECT 'table:' || required.name AS failure
+      FROM (VALUES {table_values}) AS required(name)
+      WHERE to_regclass(required.name) IS NULL
+      UNION ALL
+      SELECT 'role:' || required.name AS failure
+      FROM (VALUES ('anon'),('authenticated')) AS required(name)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM pg_roles WHERE rolname=required.name
+      )
+      UNION ALL
+      SELECT 'function:' || required.signature AS failure
+      FROM (VALUES {function_values}) AS required(signature)
+      WHERE to_regprocedure(required.signature) IS NULL
+    ) AS missing;
     """
     result = db(sql, timeout=45).stdout.strip()
+    print("ANONYMOUS_OVH_PREFLIGHT_DIAGNOSTIC=" + result)
     ensure(result == "PASS", "OVH_SELFHOSTED_DATABASE_PREREQUISITES_FAILED")
 
 
