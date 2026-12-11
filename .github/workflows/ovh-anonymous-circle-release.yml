@@ -8,7 +8,13 @@ on:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
       - 'scripts/05-social.js'
+      - 'scripts/anonymous-circle-members-search-v1.js'
+      - 'scripts/anonymous-circle-membership-v1.js'
+      - 'scripts/anonymous-circle-info-v1.js'
+      - 'scripts/anonymous-circle-identity-v1.js'
+      - 'scripts/anonymous-circle-directory-v1.js'
       - 'scripts/circle-member-search-v1.js'
+      - 'styles/anonymous-circle-v1.css'
       - 'styles/circle-member-search-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
@@ -18,7 +24,14 @@ on:
     paths:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
+      - 'scripts/05-social.js'
+      - 'scripts/anonymous-circle-members-search-v1.js'
+      - 'scripts/anonymous-circle-membership-v1.js'
+      - 'scripts/anonymous-circle-info-v1.js'
+      - 'scripts/anonymous-circle-identity-v1.js'
+      - 'scripts/anonymous-circle-directory-v1.js'
       - 'scripts/circle-member-search-v1.js'
+      - 'styles/anonymous-circle-v1.css'
       - 'styles/circle-member-search-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
@@ -46,6 +59,11 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/05-social.js
+          node --check scripts/anonymous-circle-members-search-v1.js
+          node --check scripts/anonymous-circle-membership-v1.js
+          node --check scripts/anonymous-circle-info-v1.js
+          node --check scripts/anonymous-circle-identity-v1.js
+          node --check scripts/anonymous-circle-directory-v1.js
           node --check scripts/circle-member-search-v1.js
           node --check scripts/professional-circle-ux-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-anonymous-circle.py
@@ -66,9 +84,15 @@ jobs:
           html=Path('index.html').read_text()
           required=[
             'scripts/05-social.js',
+            'scripts/anonymous-circle-members-search-v1.js',
+            'scripts/anonymous-circle-membership-v1.js',
+            'scripts/anonymous-circle-info-v1.js',
+            'scripts/anonymous-circle-identity-v1.js',
+            'scripts/anonymous-circle-directory-v1.js',
             'scripts/circle-member-search-v1.js',
             'scripts/professional-circle-ux-v1.js',
             'styles/professional-circle-ux-v1.css',
+            'styles/anonymous-circle-v1.css',
             'styles/circle-member-search-v1.css',
           ]
           missing=[item for item in required if item not in html]
@@ -121,10 +145,17 @@ jobs:
           stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html "$target:$stage/index.html"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            scripts/05-social.js scripts/circle-member-search-v1.js scripts/professional-circle-ux-v1.js \
+            scripts/05-social.js \
+            scripts/anonymous-circle-members-search-v1.js \
+            scripts/anonymous-circle-membership-v1.js \
+            scripts/anonymous-circle-info-v1.js \
+            scripts/anonymous-circle-identity-v1.js \
+            scripts/anonymous-circle-directory-v1.js \
+            scripts/circle-member-search-v1.js \
+            scripts/professional-circle-ux-v1.js \
             "$target:$stage/release-files/scripts/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            styles/circle-member-search-v1.css \
+            styles/anonymous-circle-v1.css styles/circle-member-search-v1.css \
             "$target:$stage/release-files/styles/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql\
@@ -207,8 +238,14 @@ jobs:
           version='anonymous-'+revision
           assets=[
             'scripts/05-social.js',
+            'scripts/anonymous-circle-members-search-v1.js',
+            'scripts/anonymous-circle-membership-v1.js',
+            'scripts/anonymous-circle-info-v1.js',
+            'scripts/anonymous-circle-identity-v1.js',
+            'scripts/anonymous-circle-directory-v1.js',
             'scripts/circle-member-search-v1.js',
             'scripts/professional-circle-ux-v1.js',
+            'styles/anonymous-circle-v1.css',
             'styles/circle-member-search-v1.css',
           ]
           def get(url):
@@ -235,6 +272,18 @@ jobs:
               assert 'neis_anonymous_chat_read' in body and 'anonymous_chat_changed' in body
             if path.endswith('professional-circle-ux-v1.js'):
               assert 'anonymousCircle' in body
+            if path.endswith('anonymous-circle-members-search-v1.js'):
+              assert 'NEISAnonymousCircleMembersSearch' in body
+            if path.endswith('anonymous-circle-membership-v1.js'):
+              assert 'NEISAnonymousCircleMembershipModule' in body
+            if path.endswith('anonymous-circle-info-v1.js'):
+              assert 'NEISAnonymousCircleInfoModule' in body
+            if path.endswith('anonymous-circle-identity-v1.js'):
+              assert 'NEISAnonymousCircleIdentityModule' in body
+            if path.endswith('anonymous-circle-directory-v1.js'):
+              assert 'NEISAnonymousCircleDirectoryModule' in body
+            if path.endswith('anonymous-circle-v1.css'):
+              assert '.anonymous-circle-member-search-wrap' in body
             if path.endswith('circle-member-search-v1.css'):
               assert '.circle-member-search' in body
           for path in assets:
