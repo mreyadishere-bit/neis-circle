@@ -35,4 +35,26 @@ assert.ok(!adminSql.includes('returns table(user_id uuid'));
 assert.ok(adminSql.includes('public.neis_account_is_protected_admin(target_user,null)'));
 assert.ok(adminSql.includes("p_role not in ('member','admin')"));
 assert.ok(adminSql.includes('delete from public.circle_members'));
-console.log('Anonymous Circle UI privacy and admin directory checks passed.');
+
+const anonymousMarkup=social.slice(social.indexOf('function anonymousChatMessageMarkup(m,previous){'),social.indexOf('function patchAnonymousChatFlow',social.indexOf('function anonymousChatMessageMarkup(m,previous){')));
+assert.match(anonymousMarkup,/class="chat-message circle-message anonymous-chat-message/);
+assert.match(anonymousMarkup,/class="avatar anonymous-circle-message-avatar"/);
+assert.match(anonymousMarkup,/class="circle-message-stack"/);
+assert.match(anonymousMarkup,/class="bubble /);
+assert.match(anonymousMarkup,/class="message-actions-trigger"/);
+assert.doesNotMatch(anonymousMarkup,/anonymous-message-avatar|anonymous-message-actions|anonymous-quick-reactions/);
+assert.match(social,/window\.NEISAnonymousChatActionBridge=/);
+assert.match(social,/const isAnonymous=!!row\.closest\('#anonymousChatFlow'\)/);
+assert.match(social,/actionBridge\?\.replyMessage\?\.\(scope,messageId\)/);
+assert.match(social,/circleMemberSearchMarkup\(placeholder,label\)/);
+assert.match(social,/data-circle-member-search-form/);
+assert.match(social,/data-circle-member-search-results/);
+assert.match(social,/addEventListener\('submit'/);
+assert.match(social,/function applyCircleMemberDirectorySearch\(form\)/);
+const anonymousReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-anonymous-circle-release.yml','utf8');
+const professionalReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-professional-circle-ux.yml','utf8');
+const anonymousPush=anonymousReleaseWorkflow.split('\n  push:\n')[1]?.split('\n  workflow_dispatch:')[0]||'';
+assert.doesNotMatch(anonymousPush,/scripts\/05-social\.js|\.github\/workflows\/ovh-anonymous-circle-release\.yml/,'Frontend-only chat edits must not trigger the DB migration release on push.');
+assert.match(professionalReleaseWorkflow,/scripts\/05-social\.js/,'The frontend-only OVH release must publish the updated Circle chat runtime.');
+
+console.log('Anonymous Circle UI privacy, unified chat markup, and member search checks passed.');
