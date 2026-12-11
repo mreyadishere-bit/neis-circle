@@ -51,6 +51,7 @@ MIGRATIONS = [
     "20261210130000_anonymous_circle_member_admin_rpcs.sql",
     "20261210140000_anonymous_circle_choice_tokens.sql",
     "20261210150000_anonymous_circle_raw_data_privacy_gate.sql",
+    "20261210154000_repair_notification_broadcast_settings.sql",
     "20261210155000_repair_missing_post_broadcast_function.sql",
     "20261210160000_anonymous_circle_rpc_and_notification_guards.sql",
     "20261210170000_anonymous_circle_safe_chat_api.sql",
@@ -190,6 +191,13 @@ def database_verify():
     SELECT CASE WHEN
       to_regclass('public.circle_anonymous_identities') IS NOT NULL
       AND to_regclass('public.circle_anonymous_identity_options') IS NOT NULL
+      AND to_regclass('public.notification_broadcast_settings') IS NOT NULL
+      AND to_regprocedure('public.get_notification_broadcast_settings()') IS NOT NULL
+      AND to_regprocedure('public.set_notification_broadcast_setting(text,boolean,boolean)') IS NOT NULL
+      AND has_function_privilege('authenticated','public.get_notification_broadcast_settings()','EXECUTE')
+      AND NOT has_function_privilege('anon','public.get_notification_broadcast_settings()','EXECUTE')
+      AND has_function_privilege('authenticated','public.set_notification_broadcast_setting(text,boolean,boolean)','EXECUTE')
+      AND NOT has_function_privilege('anon','public.set_notification_broadcast_setting(text,boolean,boolean)','EXECUTE')
       AND to_regprocedure('public.broadcast_new_post()') IS NOT NULL
       AND to_regprocedure('public.broadcast_new_circle()') IS NOT NULL
       AND to_regprocedure('public.broadcast_new_meeting()') IS NOT NULL
@@ -262,7 +270,6 @@ def database_shape_preflight():
         "public.messages", "public.message_reactions", "public.reactions",
         "public.comment_likes", "public.comment_creator_hearts",
         "public.circle_meetings", "public.notifications",
-        "public.notification_broadcast_settings",
         "public.email_notification_outbox", "public.private_user_identities",
         "public.reports", "public.circle_polls", "public.circle_poll_options",
         "public.circle_poll_votes", "public.neis_super_admins",
