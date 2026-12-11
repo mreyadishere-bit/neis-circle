@@ -87,7 +87,7 @@ assert.ok(deploy.includes("to_regclass('public.notification_broadcast_settings')
 assert.ok(deploy.includes("to_regprocedure('public.get_notification_broadcast_settings()')"));
 assert.ok(deploy.includes("to_regprocedure('public.set_notification_broadcast_setting(text,boolean,boolean)')"));
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_post()')"));
-assert.ok(deploy.includes('"public.notification_broadcast_settings"'));
+assert.ok(deploy.includes("to_regclass('public.notification_broadcast_settings')"));
 assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
 assert.doesNotMatch(deploy, /ROLLBACK;/);
 assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);
