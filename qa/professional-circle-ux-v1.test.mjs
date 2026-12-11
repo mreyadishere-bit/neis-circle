@@ -23,6 +23,7 @@ const authStudio = read('scripts/main-admin-auth-studio-v5.js');
 const publicDeploy = read('scripts/ops/ovh-deploy-public-pages-i18n-20261204.py');
 const publicWorkflow = read('.github/workflows/ovh-public-pages-i18n-20261204.yml');
 const circleWorkflow = read('.github/workflows/ovh-professional-circle-ux.yml');
+const anonymousReleaseWorkflow = read('.github/workflows/ovh-anonymous-circle-release.yml');
 const circleDeploy = read('scripts/ops/ovh-deploy-professional-circle-ux.py');
 const css = read('styles/professional-circle-ux-v1.css');
 const galleryCss = read('styles/gallery-pinterest-v1.css');
@@ -129,6 +130,7 @@ assert.match(social, /event==='SIGNED_OUT'/, 'A new login after signing out must
 assert.match(social, /generalCircleAuthGeneration/, 'An older in-flight session check must not mark a newly changed session as enrolled.');
 assert.match(social, /creatorInitials=.*initials\(name\)/, 'Circle creator fallback initials must use the same shared initials helper as profile avatars.');
 assert.match(js, /circle-chat-fullscreen-shell/, 'Fullscreen Circle Chat must use a dedicated fixed overlay shell.');
+assert.match(js, /if \(anonymousCircle\) shell\.classList\.add\('anonymous-circle-chat-fullscreen'\)/, 'Only Anonymous Fullscreen must receive the full-width layout modifier.');
 assert.match(js, /installRenderStabilityGuard/, 'Fullscreen Circle Chat must survive realtime or focus-triggered render calls.');
 assert.match(js, /return '<button type="button" class="circle-fullscreen-member" data-member-id=/, 'Fullscreen Circle members must be real keyboard-accessible buttons.');
 assert.match(js, /window\.routeTo\(destination\)/, 'Selecting a Circle member must navigate to that profile.');
@@ -150,9 +152,10 @@ assert.match(enrollmentSql, /public\.account_is_allowed\(p\.id\)/, 'Backfill mus
 assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release must stage the shared renderer.');
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261212-anonymous-chat-fullscreen-v1/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
+assert.ok(circleWorkflow.includes('scripts/professional-circle-ux-v1.js?v=20261212-anonymous-chat-fullscreen-v1'), 'The focused workflow must verify the matching fullscreen script.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
-assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1">/, 'The secondary release must update the base styles.');
+assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261211-anonymous-circle-ui-v1">/, 'The frontend release must publish the latest Circle UI stylesheet.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
 assert.match(circleDeploy, /LIVE_ASSET_HASH_MISMATCH_/, 'The secondary release must verify each added asset hash.');
 
@@ -209,14 +212,17 @@ assert.match(css, /\.circle-discovery-grid \.circle-card-content > \.circle-open
 assert.match(galleryScript, /bindControls:bindGalleryControls/, 'Gallery must expose a scoped control binder.');
 assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/, 'The custom route renderer must call the Gallery binder without crossing IIFE scope.');
 assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The public deploy helper must verify the flagship theme stylesheet version.');
-assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261206-mobile-profile-stats-grid-v5/, 'The focused release must publish the flagship theme stylesheet.');
-assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261207-youtube-near-viewport-load-v2'), 'The focused release must publish the current social runtime.');
+assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261212-anonymous-chat-fullscreen-v1/, 'The focused release must publish the flagship theme stylesheet.');
+assert.match(circleDeploy, /JS_TAG = '[\s\S]*?20261212-anonymous-chat-fullscreen-v1/, 'The focused release must publish the matching fullscreen script cache key.');
+assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261211-direct-post-target-hydration-v1'), 'The focused release must publish the current social runtime.');
+assert.ok(circleDeploy.includes('HASH_ROUTE_TAG =') && circleDeploy.includes('20261211-nested-deep-routes-v1'), 'The focused release must publish Circle tab/query deep links.');
+assert.ok(circleDeploy.includes('original_index.replace(unrelated_discover_tag, "")'), 'Restore the unrelated Discover-only CSS reference to the pre-Anonymous baseline.');
 assert.ok(css.includes('grid-template-columns: repeat(6, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(56px, auto))') && css.includes('grid-column: 2 / span 2 !important') && css.includes('grid-column: 4 / span 2 !important'), 'Mobile profile metrics must form two balanced rows of three positions, with the last two centered.');
 assert.ok(css.includes('display: contents !important') && css.includes('grid-column: 1 / -1 !important') && css.includes('grid-template-columns: repeat(3, minmax(0, 1fr)) !important'), 'Mobile profile content, metrics and actions must use the full card grid without negative-margin overflow.');
 assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
 assert.match(circleDeploy, /LIVE_IMAGE_EDITOR_HASH_MISMATCH/, 'The focused release must verify the live image editor hash.');
 assert.match(circleWorkflow, /scripts\/06-image-editor\.js/, 'The focused workflow must stage and verify the Circle image editor.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The focused workflow must verify the flagship theme stylesheet.');
+assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261212-anonymous-chat-fullscreen-v1/, 'The focused workflow must verify the flagship theme stylesheet.');
 
 
 
@@ -250,5 +256,30 @@ assert.ok(mobileInlineStats.includes('width: 100% !important;'));
 assert.ok(mobileInlineStats.includes('max-width: 100% !important;'));
 assert.ok(mobileInlineStats.includes('min-width: 0 !important;'));
 assert.ok(mobileInlineStats.includes('.profile-showcase-main .profile-showcase-stats > button'));
+
+
+const anonymousTriggerSection=anonymousReleaseWorkflow.slice(anonymousReleaseWorkflow.indexOf('on:'),anonymousReleaseWorkflow.indexOf('permissions:'));
+assert.ok(!anonymousTriggerSection.includes('scripts/professional-circle-ux-v1.js'), 'Frontend-only fullscreen changes must not trigger the Anonymous database workflow.');
+const publicTriggerSection=publicWorkflow.slice(publicWorkflow.indexOf('on:'),publicWorkflow.indexOf('workflow_dispatch:'));
+assert.ok(!publicTriggerSection.includes('scripts/professional-circle-ux-v1.js') && !publicTriggerSection.includes('styles/professional-circle-ux-v1.css'), 'Circle fullscreen assets must not trigger the public-pages release.');
+const anonymousFullscreenStyles=css.slice(css.indexOf('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {'));
+assert.ok(anonymousFullscreenStyles.startsWith('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {') && anonymousFullscreenStyles.slice(0,180).includes('grid-template-columns: minmax(0, 1fr) !important;'), 'Anonymous Fullscreen must use the whole viewport instead of an empty member column.');
+assert.ok(css.includes('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen #circleChatForm .neis-circle-voice-trigger {') && css.includes('width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;flex:0 0 36px !important;') && css.includes('color:var(--muted,#65758a) !important;'), 'Anonymous Fullscreen microphone must reuse the normal Circle recorder appearance.');
+assert.ok(voiceCss.includes('#view #circleChatForm .neis-circle-voice-trigger{'), 'The original Circle microphone rules must remain unchanged outside Fullscreen.');
+
+const liveDataBlock=social.slice(social.indexOf('loadLiveData=async function(){'),social.indexOf('async function refreshCircleMeetingsOnly'));
+assert.doesNotMatch(liveDataBlock,/neis_anonymous_(?:circle_info|my_membership|member_count)/,'Anonymous RPCs must not delay Profile, Home, or global user data.');
+const circlesBootstrap=social.slice(social.indexOf('async function loadCirclesFast(force=false){'),social.indexOf("document.addEventListener('click',event=>{",social.indexOf('async function loadCirclesFast(force=false){')));
+assert.doesNotMatch(circlesBootstrap,/neis_anonymous_circle_info/,'The global circles bootstrap must not fetch Anonymous metadata.');
+assert.ok(social.includes('function ensureAnonymousCircleInfo()')&&social.includes('function ensureAnonymousCircleMembership(circleId,force=false)'),'Anonymous context must be loaded lazily on Circle routes.');
+const anonymousInfoModule=fs.readFileSync('scripts/anonymous-circle-info-v1.js','utf8');
+const anonymousMembershipModule=fs.readFileSync('scripts/anonymous-circle-membership-v1.js','utf8');
+assert.ok(anonymousInfoModule.includes('window.NEISAnonymousCircleInfoModule={ensure}'),'Anonymous metadata is lazily loaded by its own module.');
+assert.ok(anonymousMembershipModule.includes('window.NEISAnonymousCircleMembershipModule={ensure}'),'Anonymous membership is lazily loaded by its own module.');
+assert.ok(social.includes('void ensureAnonymousCircleMembership(c.id);'),'Anonymous membership is requested only from the Circle route.');
+assert.ok(social.includes("const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';"),'Circle Share preserves the selected chat tab.');
+assert.ok(social.includes("tab==='chat'&&state.circleMessageTarget"),'Shared Circle chat links preserve message deep links.');
+assert.ok(js.includes('requestAnimationFrame(()=>window.NEISCircleVoiceRecorderV4?.scan?.())'),'Fullscreen moves must wake the existing V4 microphone scanner.');
+assert.ok(css.includes('visibility:visible !important;opacity:1 !important;pointer-events:auto !important;'),'Fullscreen microphone must remain visible and clickable.');
 
 console.log('Professional Circle UX contract passed.');
