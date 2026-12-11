@@ -1,7 +1,7 @@
 /* Anonymous Circle identity picker — isolated from the shared Circle UI. */
 (function(){
   'use strict';
-  let activeCircle='';
+  let activeKey='';
 
   async function open(circleId, deps={}){
     const {
@@ -12,14 +12,20 @@
     const userId=String(getUserId?.()||'');
     const client=getClient?.();
     if(!targetId||!userId||!client)return false;
-    if(activeCircle===targetId)return false;
+    const requestKey=userId+'|'+targetId;
+    if(activeKey===requestKey)return false;
 
-    activeCircle=targetId;
+    activeKey=requestKey;
     state.anonymousIdentityPickerPending=true;
     const {data,error}=await client.rpc('neis_anonymous_identity_options');
+    if(String(getUserId?.()||'')!==userId){
+      if(activeKey===requestKey)activeKey='';
+      state.anonymousIdentityPickerPending=false;
+      return false;
+    }
     if(error||!Array.isArray(data)||!data.length){
       state.anonymousIdentityPickerPending=false;
-      activeCircle='';
+      activeKey='';
       toast(error?safeError(error,'load anonymous ID choices'):t('No anonymous IDs are available.','لا توجد معرّفات مستعارة متاحة.'));
       return false;
     }
@@ -34,12 +40,18 @@
     queryAll('[data-anonymous-id-cancel]').forEach(button=>button.onclick=()=>{
       closeModal();
       state.anonymousIdentityPickerPending=false;
-      activeCircle='';
+      activeKey='';
     });
     queryAll('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
       const id=button.getAttribute('data-anonymous-id-choice');
       queryAll('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
       const {data:chosen,error:chooseError}=await client.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
+      if(String(getUserId?.()||'')!==userId){
+        if(activeKey===requestKey)activeKey='';
+        state.anonymousIdentityPickerPending=false;
+        closeModal();
+        return;
+      }
       if(chooseError||!chosen){
         queryAll('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
         toast(chooseError?safeError(chooseError,'save anonymous ID'):t('That ID is no longer available. Refresh your choices.','هذا المعرّف لم يعد متاحًا. حدّث الاختيارات.'));
@@ -51,7 +63,7 @@
       state.anonymousIdentityReadyCircleId=targetId;
       state.anonymousIdentityReadyUserId=userId;
       state.anonymousIdentityPickerPending=false;
-      activeCircle='';
+      activeKey='';
       closeModal();
       render();
     });
