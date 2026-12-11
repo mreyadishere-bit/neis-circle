@@ -106,6 +106,28 @@ begin
     raise exception 'authenticated role has direct access to private alias tables';
   end if;
 
+  -- Direct writes that would let a client impersonate a member or inject a UUID
+  -- must fail; mutations are available only through permission-checking RPCs.
+  begin
+    insert into public.circle_messages(circle_id,sender_id,body)
+    values('20000000-0000-4000-8000-000000000001',auth.uid(),'raw insert attempt');
+    raise exception 'direct Anonymous circle_messages insert was accepted';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.circle_members set role='admin'
+    where circle_id='20000000-0000-4000-8000-000000000001'
+      and user_id='10000000-0000-4000-8000-000000000005';
+    raise exception 'direct Anonymous circle_members role update was accepted';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.circle_messages
+    where circle_id='20000000-0000-4000-8000-000000000001' and id=1001;
+    raise exception 'direct Anonymous circle_messages delete was accepted';
+  exception when insufficient_privilege then null;
+  end;
+
   history:=public.neis_anonymous_chat_read(50);
   if jsonb_typeof(history)<>'array' or jsonb_array_length(history)<1 then
     raise exception 'alias-projected chat history is empty';
