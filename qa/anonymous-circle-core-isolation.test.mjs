@@ -6,6 +6,7 @@ const index = fs.readFileSync("index.html", "utf8");
 const styles = fs.readFileSync("styles/anonymous-circle-v1.css", "utf8");
 const search = fs.readFileSync("scripts/anonymous-circle-members-search-v1.js", "utf8");
 const membershipModule = fs.readFileSync("scripts/anonymous-circle-membership-v1.js", "utf8");
+const infoModule = fs.readFileSync("scripts/anonymous-circle-info-v1.js", "utf8");
 
 const memberTabStart = social.indexOf("if(state.circleTab==='members')return");
 assert.notEqual(memberTabStart, -1, "The original ordinary Circle member tab must remain present.");
@@ -40,6 +41,17 @@ assert.ok(membershipModule.includes("state.anonymousCircleMembership=null"));
 assert.ok(!membershipModule.includes("state.circleMembers"));
 assert.ok(index.includes("scripts/anonymous-circle-membership-v1.js"));
 assert.ok(index.indexOf("scripts/05-social.js")<index.indexOf("scripts/anonymous-circle-membership-v1.js"));
+assert.ok(social.includes("window.NEISAnonymousCircleInfoModule"));
+const infoWrapperStart=social.indexOf("function ensureAnonymousCircleInfo(");
+const infoWrapperEnd=social.indexOf("\nfunction ensureAnonymousCircleMembership(",infoWrapperStart);
+assert.ok(infoWrapperStart>=0&&infoWrapperEnd>infoWrapperStart);
+const infoWrapper=social.slice(infoWrapperStart,infoWrapperEnd);
+assert.doesNotMatch(infoWrapper,/\.rpc\(/,"The core must delegate safe Anonymous metadata RPCs.");
+assert.ok(infoModule.includes("client.rpc('neis_anonymous_circle_info')"));
+assert.ok(infoModule.includes("state.anonymousCircleInfoRecord=safeCircle"));
+assert.ok(!infoModule.includes("state.circleMembers"));
+assert.ok(index.includes("scripts/anonymous-circle-info-v1.js"));
+assert.ok(index.indexOf("scripts/anonymous-circle-membership-v1.js")<index.indexOf("scripts/anonymous-circle-info-v1.js"));
 
 assert.match(social, /const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/);
 const anonymousRenderStart = social.indexOf("function renderAnonymousChatView(");
