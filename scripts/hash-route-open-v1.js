@@ -29,6 +29,19 @@
   }
   function clearRemembered(){try{sessionStorage.removeItem(REMEMBER)}catch(_){}}
   function apply(){
+    const raw=location.hash.replace(/^#\\/?/,'');
+    const circleMatch=/^circles\\/([^/?#]+)\\/(home|chat|members|meetings)(?:\\?.*)?$/.exec(raw);
+    if(circleMatch){
+      if(!document.body.classList.contains('app-ready'))return;
+      if(typeof state==='undefined'||!window.NEISAppNavigation?.navigate)return;
+      const target='circles/'+decodeURIComponent(circleMatch[1])+'/'+circleMatch[2];
+      if(lastApplied!==target){
+        window.NEISAppNavigation.navigate(target);
+        lastApplied=target;
+        clearRemembered();
+      }
+      return;
+    }
     const slug=section()||getRemembered();
     if(!slug||slug===lastApplied)return;
     if(!document.body.classList.contains('app-ready'))return;
