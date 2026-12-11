@@ -51,6 +51,7 @@ MIGRATIONS = [
     "20261210130000_anonymous_circle_member_admin_rpcs.sql",
     "20261210140000_anonymous_circle_choice_tokens.sql",
     "20261210150000_anonymous_circle_raw_data_privacy_gate.sql",
+    "20261210155000_repair_missing_post_broadcast_function.sql",
     "20261210160000_anonymous_circle_rpc_and_notification_guards.sql",
     "20261210170000_anonymous_circle_safe_chat_api.sql",
     "20261210180000_anonymous_circle_historical_alias_backfill.sql",
@@ -189,6 +190,9 @@ def database_verify():
     SELECT CASE WHEN
       to_regclass('public.circle_anonymous_identities') IS NOT NULL
       AND to_regclass('public.circle_anonymous_identity_options') IS NOT NULL
+      AND to_regprocedure('public.broadcast_new_post()') IS NOT NULL
+      AND to_regprocedure('public.broadcast_new_circle()') IS NOT NULL
+      AND to_regprocedure('public.broadcast_new_meeting()') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_circle_current_role(uuid)') IS NOT NULL
       AND has_function_privilege('authenticated','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
       AND NOT has_function_privilege('anon','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
@@ -258,6 +262,7 @@ def database_shape_preflight():
         "public.messages", "public.message_reactions", "public.reactions",
         "public.comment_likes", "public.comment_creator_hearts",
         "public.circle_meetings", "public.notifications",
+        "public.notification_broadcast_settings",
         "public.email_notification_outbox", "public.private_user_identities",
         "public.reports", "public.circle_polls", "public.circle_poll_options",
         "public.circle_poll_votes", "public.neis_super_admins",
@@ -302,7 +307,7 @@ def preflight():
     validate_stage()
     verify_compose_and_live_mount()
     # Read-only checks only. The disposable PostgreSQL CI job already applies
-    # all 14 migrations; never take DDL locks on the live DB for a dry-run.
+    # all staged migrations; never take DDL locks on the live DB for a dry-run.
     database_shape_preflight()
     print("ANONYMOUS_OVH_DATABASE_SHAPE_PREFLIGHT=PASS")
     print("ANONYMOUS_OVH_FRONTEND_STAGING=PASS")

@@ -159,9 +159,19 @@ create table public.circle_meetings (
 create table public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid,
+  actor_id uuid,
+  type text,
+  title text,
+  body text,
   entity_type text,
   entity_id text,
-  type text
+  route text
+);
+
+create table public.notification_broadcast_settings (
+  event_key text primary key,
+  site_enabled boolean not null default false,
+  email_enabled boolean not null default false
 );
 
 create table public.email_notification_outbox (

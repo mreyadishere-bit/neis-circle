@@ -7,6 +7,7 @@ const socialWorkflow = fs.readFileSync(".github/workflows/ovh-social-fast-v1.yml
 const messageWorkflow = fs.readFileSync(".github/workflows/ovh-circle-message-action-fix.yml", "utf8");
 const gameWorkflow = fs.readFileSync(".github/workflows/ovh-external-game-connectors.yml", "utf8");
 const roleRepair = fs.readFileSync("supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql", "utf8");
+const broadcastRepair = fs.readFileSync("supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql", "utf8");
 
 const migrations = [
   "20261210105000_anonymous_circle_role_helper_repair.sql",
@@ -15,6 +16,7 @@ const migrations = [
   "20261210130000_anonymous_circle_member_admin_rpcs.sql",
   "20261210140000_anonymous_circle_choice_tokens.sql",
   "20261210150000_anonymous_circle_raw_data_privacy_gate.sql",
+  "20261210155000_repair_missing_post_broadcast_function.sql",
   "20261210160000_anonymous_circle_rpc_and_notification_guards.sql",
   "20261210170000_anonymous_circle_safe_chat_api.sql",
   "20261210180000_anonymous_circle_historical_alias_backfill.sql",
@@ -66,6 +68,17 @@ assert.match(roleRepair, /create or replace function public\.neis_anonymous_circ
 assert.match(roleRepair, /cm\.status in \('active','muted'\)/);
 assert.match(roleRepair, /revoke all on function public\.neis_anonymous_circle_current_role\(uuid\) from public,anon/);
 assert.match(roleRepair, /grant execute on function public\.neis_anonymous_circle_current_role\(uuid\) to authenticated/);
+assert.match(broadcastRepair, /create or replace function public\.broadcast_new_post\(\)/);
+assert.match(broadcastRepair, /security definer/);
+assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_post\(\) from public,anon,authenticated/);
+assert.match(broadcastRepair, /create or replace function public\.broadcast_new_circle\(\)/);
+assert.match(broadcastRepair, /create or replace function public\.broadcast_new_meeting\(\)/);
+assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_circle\(\) from public,anon,authenticated/);
+assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_meeting\(\) from public,anon,authenticated/);
+assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_circle()')"));
+assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_meeting()')"));
+assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_post()')"));
+assert.ok(deploy.includes('"public.notification_broadcast_settings"'));
 assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
 assert.doesNotMatch(deploy, /ROLLBACK;/);
 assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);
