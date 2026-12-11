@@ -40,6 +40,7 @@ assert.doesNotMatch(search, /\[data-circle-member-search\]|\[data-circle-members
 
 assert.match(styles, /\.anonymous-circle-member-search-form/);
 assert.match(styles, /\[data-anonymous-circle-member-search-results\]/);
+assert.match(styles, /\[data-anonymous-circle-member-search-results\]>\.anonymous-circle-member-row\[hidden\]/);
 assert.doesNotMatch(styles, /#view \.circle-member-search|#view \.circle-members-directory/);
 
 assert.match(index, /styles\/anonymous-circle-v1\.css/);
