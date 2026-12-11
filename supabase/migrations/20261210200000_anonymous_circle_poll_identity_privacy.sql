@@ -81,7 +81,7 @@ begin
     raise exception 'Invalid poll option';
   end if;
 
-  v_role:=public.circle_role(v_circle_id);
+  v_role:=public.neis_anonymous_circle_current_role(v_circle_id);
   if v_role is null and not public.is_admin() then
     raise exception 'Only Circle members can view voters';
   end if;
