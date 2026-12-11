@@ -4181,13 +4181,15 @@ async function openNotificationPostTarget(item,fallbackRoute='notifications',req
   const known=(state.posts||[]).find(row=>same(row.id,postId));
   if(known){
     const resolved=notificationTargetRoute(item)||fallbackRoute||'post/'+encodeURIComponent(postId);
-    if(String(location.hash||'')!=='#/'+resolved)routeTo(resolved);
+    const currentHash=typeof location!=='undefined'?String(location.hash||''):'';
+    if(currentHash!=='#/'+resolved)routeTo(resolved);
     else if(resolved==='post/'+encodeURIComponent(postId))focusNotificationPostTarget(postId);
     return true;
   }
   const sequence=requestSequence??++notificationPostOpenSequence;
   const destination='post/'+encodeURIComponent(postId);
-  if(String(location.hash||'')!=='#/'+destination)routeTo(destination);
+  const currentHash=typeof location!=='undefined'?String(location.hash||''):'';
+  if(currentHash!=='#/'+destination)routeTo(destination);
   if(!sb||!authUser?.id)return false;
   try{
     const {data,error}=await sb.from('posts')
