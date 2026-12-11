@@ -92,7 +92,7 @@ begin
 
   insert into public.circle_members(circle_id,user_id,role,status)
   values(target_circle,actor,case when owner_user=actor then 'owner' else 'member' end,'active')
-  on conflict(circle_id,user_id) do nothing;
+  on conflict do nothing;
 
   select m.status::text into member_status
   from public.circle_members m where m.circle_id=target_circle and m.user_id=actor;
