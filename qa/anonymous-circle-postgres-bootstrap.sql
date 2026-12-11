@@ -170,8 +170,14 @@ create table public.notifications (
 
 create table public.notification_broadcast_settings (
   event_key text primary key,
-  site_enabled boolean not null default false,
-  email_enabled boolean not null default false
+  site_enabled boolean not null default true,
+  email_enabled boolean not null default false,
+  updated_at timestamptz not null default now(),
+  updated_by uuid null references public.profiles(id) on delete set null,
+  constraint notification_broadcast_settings_known_event check (event_key in (
+    'new_public_post','new_circle_post','new_article','new_opportunity',
+    'new_study_resource','new_gallery','new_circle','new_meeting'
+  ))
 );
 
 create table public.email_notification_outbox (
