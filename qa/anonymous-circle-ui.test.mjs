@@ -65,7 +65,7 @@ assert.ok(social.includes('const own=Array.isArray(anonymousMembershipData)?anon
 assert.ok(social.includes('own?.is_member===true'),'A joined member is restored regardless of whether their alias has been assigned.');
 assert.ok(social.includes("role:own.role||'member'"),'The frontend restores the stored Anonymous Circle role.');
 assert.ok(social.includes("joinedForHeader=anonymousCircle?['active','muted'].includes(mine?.status):mine?.status==='active'"),'Muted Anonymous members are not rendered as visitors.');
-assert.match(membershipMigration,/left join public\\.circle_anonymous_identities/i,'Membership remains valid without an alias row.');
+assert.ok(membershipMigration.includes('left join public.circle_anonymous_identities'),'Membership remains valid without an alias row.');
 const deepLinks=fs.readFileSync('scripts/hash-route-open-v1.js','utf8');
 assert.ok(deepLinks.includes('^circles\\/([^/?#]+)\\/(home|chat|members|meetings)'),'Circle deep links must retain the exact Circle ID and target tab.');
 assert.ok(deepLinks.includes('window.NEISAppNavigation?.navigate')&&deepLinks.includes("navigate(target)"),'Nested Circle URLs must use the app router instead of falling back to a remembered top-level section.');
