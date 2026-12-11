@@ -96,7 +96,7 @@ def run(command, *, input_text=None, timeout=90, check=True, cwd=ROOT):
 def db(sql, timeout=180):
     return run(
         DOCKER + [
-            "exec", "-i", "supabase-db", "psql", "-X", "-v",
+            "exec", "-i", "supabase-db", "psql", "-X", "-A", "-t", "-v",
             "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-q"
         ],
         input_text=sql, timeout=timeout
