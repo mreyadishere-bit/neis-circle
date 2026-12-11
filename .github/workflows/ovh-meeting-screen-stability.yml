@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-meeting-screen-share-stability
+  group: ${{ github.event_name == 'pull_request' && format('ovh-release-validation-{0}', github.workflow) || 'ovh-frontend-caddy-release' }}
   cancel-in-progress: false
 jobs:
   validate:
