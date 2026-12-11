@@ -88,7 +88,7 @@ assert.match(notificationGuard,/circles_broadcast_new_content[\s\S]*?when \(coal
 assert.match(notificationGuard,/circle_meetings_broadcast_new_content[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.broadcast_new_meeting\(\)/i,'Meeting broadcasts must not run for Anonymous.');
 
 const membershipFix=fs.readFileSync(pathModule.join(root,'supabase','migrations','20261211160000_anonymous_circle_membership_and_safe_notifications.sql'),'utf8');
-assert.match(membershipFix,/drop function if exists public\\.neis_anonymous_my_membership\\(\\)/i,'The migration must explicitly drop the legacy return contract before replacing it.');
+assert.ok(membershipFix.includes('drop function if exists public.neis_anonymous_my_membership()'),'The migration must explicitly drop the legacy return contract before replacing it.');
 assert.match(membershipFix,/left join public\.circle_anonymous_identities[\s\S]*?cm\.status in \('active','muted'\)/i,'A self-membership check must not require an alias row to recognize a joined user.');
 assert.match(membershipFix,/if member_status is null then[\s\S]*?'is_member',false[\s\S]*?end if;[\s\S]*?'is_member',true[\s\S]*?'role',member_role[\s\S]*?'anonymous_id',own_alias/i,'Only a missing membership row may return is_member=false; the alias may be null.');
 assert.doesNotMatch(membershipFix,/member_status is null or own_alias is null/i,'A missing alias must not be mistaken for missing membership.');

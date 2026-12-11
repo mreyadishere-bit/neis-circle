@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
+      - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
       - 'index.html'

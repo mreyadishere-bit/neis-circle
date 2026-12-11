@@ -6,6 +6,7 @@ This script never connects to Supabase Cloud and never restarts the DB,
 Auth, Realtime, Storage, Edge or Caddy dependencies. Only Caddy is reloaded
 after an immutable frontend release has been prepared and verified.
 """
+# The Dec 11 membership/notification migration is part of the watched OVH push path.
 import fcntl
 import json
 import os
