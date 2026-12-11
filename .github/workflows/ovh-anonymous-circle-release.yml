@@ -137,6 +137,7 @@ jobs:
             supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql \
             supabase/migrations/20261210140000_anonymous_circle_choice_tokens.sql \
             supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql \
+            supabase/migrations/20261210154000_repair_notification_broadcast_settings.sql \
             supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql \
             supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql \
             supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql \
