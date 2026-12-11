@@ -271,7 +271,12 @@ const liveDataBlock=social.slice(social.indexOf('loadLiveData=async function(){'
 assert.doesNotMatch(liveDataBlock,/neis_anonymous_(?:circle_info|my_membership|member_count)/,'Anonymous RPCs must not delay Profile, Home, or global user data.');
 const circlesBootstrap=social.slice(social.indexOf('async function loadCirclesFast(force=false){'),social.indexOf("document.addEventListener('click',event=>{",social.indexOf('async function loadCirclesFast(force=false){')));
 assert.doesNotMatch(circlesBootstrap,/neis_anonymous_circle_info/,'The global circles bootstrap must not fetch Anonymous metadata.');
-assert.ok(social.includes('async function ensureAnonymousCircleInfo()')&&social.includes('async function ensureAnonymousCircleMembership(circleId,force=false)'),'Anonymous context must be loaded lazily on Circle routes.');
+assert.ok(social.includes('function ensureAnonymousCircleInfo()')&&social.includes('function ensureAnonymousCircleMembership(circleId,force=false)'),'Anonymous context must be loaded lazily on Circle routes.');
+const anonymousInfoModule=fs.readFileSync('scripts/anonymous-circle-info-v1.js','utf8');
+const anonymousMembershipModule=fs.readFileSync('scripts/anonymous-circle-membership-v1.js','utf8');
+assert.ok(anonymousInfoModule.includes('window.NEISAnonymousCircleInfoModule={ensure}'),'Anonymous metadata is lazily loaded by its own module.');
+assert.ok(anonymousMembershipModule.includes('window.NEISAnonymousCircleMembershipModule={ensure}'),'Anonymous membership is lazily loaded by its own module.');
+assert.ok(social.includes('void ensureAnonymousCircleMembership(c.id);'),'Anonymous membership is requested only from the Circle route.');
 assert.ok(social.includes("const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';"),'Circle Share preserves the selected chat tab.');
 assert.ok(social.includes("tab==='chat'&&state.circleMessageTarget"),'Shared Circle chat links preserve message deep links.');
 assert.ok(js.includes('requestAnimationFrame(()=>window.NEISCircleVoiceRecorderV4?.scan?.())'),'Fullscreen moves must wake the existing V4 microphone scanner.');
