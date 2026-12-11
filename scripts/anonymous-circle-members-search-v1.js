@@ -1,6 +1,14 @@
 /* Anonymous Circle member-directory search: deliberately scoped to its own DOM. */
 (function(){
   'use strict';
+  function escapeMarkup(value){
+    return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+  window.NEISAnonymousCircleMembersSearch=window.NEISAnonymousCircleMembersSearch||{};
+  window.NEISAnonymousCircleMembersSearch.markup=(placeholder,label,emptyLabel,submitLabel)=>{
+    const safe=escapeMarkup;
+    return '<div class="anonymous-circle-member-search-wrap"><form class="anonymous-circle-member-search-form" data-anonymous-circle-member-search-form role="search"><svg class="anonymous-circle-member-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="m16 16 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><input type="search" class="anonymous-circle-member-search" data-anonymous-circle-member-search data-empty-label="'+safe(emptyLabel)+'" autocomplete="off" placeholder="'+safe(placeholder)+'" aria-label="'+safe(label)+'"><button type="submit" class="anonymous-circle-member-search-submit">'+safe(submitLabel)+'</button></form></div>';
+  };
   if(window.__NEISAnonymousCircleMemberSearchBound)return;
   window.__NEISAnonymousCircleMemberSearchBound=true;
 
