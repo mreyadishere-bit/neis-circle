@@ -7,6 +7,7 @@ const styles = fs.readFileSync("styles/anonymous-circle-v1.css", "utf8");
 const search = fs.readFileSync("scripts/anonymous-circle-members-search-v1.js", "utf8");
 const membershipModule = fs.readFileSync("scripts/anonymous-circle-membership-v1.js", "utf8");
 const infoModule = fs.readFileSync("scripts/anonymous-circle-info-v1.js", "utf8");
+const identityModule = fs.readFileSync("scripts/anonymous-circle-identity-v1.js", "utf8");
 
 const memberTabStart = social.indexOf("if(state.circleTab==='members')return");
 assert.notEqual(memberTabStart, -1, "The original ordinary Circle member tab must remain present.");
@@ -51,6 +52,16 @@ assert.ok(infoModule.includes("client.rpc('neis_anonymous_circle_info')"));
 assert.ok(infoModule.includes("state.anonymousCircleInfoRecord=safeCircle"));
 assert.ok(!infoModule.includes("state.circleMembers"));
 assert.ok(index.includes("scripts/anonymous-circle-info-v1.js"));
+assert.ok(social.includes("window.NEISAnonymousCircleIdentityModule"));
+const identityWrapperStart=social.indexOf("function openAnonymousIdentityPicker(");
+const identityWrapperEnd=social.indexOf("\ndocument.addEventListener('click'",identityWrapperStart);
+assert.ok(identityWrapperStart>=0&&identityWrapperEnd>identityWrapperStart);
+const identityWrapper=social.slice(identityWrapperStart,identityWrapperEnd);
+assert.doesNotMatch(identityWrapper,/\.rpc\(/,"The core must delegate identity RPCs to the identity module.");
+assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_options')"));
+assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_choose'"));
+assert.ok(index.includes("scripts/anonymous-circle-identity-v1.js"));
+assert.ok(index.indexOf("scripts/anonymous-circle-info-v1.js")<index.indexOf("scripts/anonymous-circle-identity-v1.js"));
 assert.ok(index.indexOf("scripts/anonymous-circle-membership-v1.js")<index.indexOf("scripts/anonymous-circle-info-v1.js"));
 
 assert.match(social, /const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/);
