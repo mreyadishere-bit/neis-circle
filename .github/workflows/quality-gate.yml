@@ -137,6 +137,13 @@ jobs:
             echo "APPLYING $migration"
             psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test -f "$migration"
           done
+      - name: Exercise authenticated RLS, RPC, and private Realtime behavior
+        env:
+          PGPASSWORD: anonymous-ci-only
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test \
+            -f qa/anonymous-circle-postgres-integration.sql
       - name: Verify migration catalog and isolated role setup
         env:
           PGPASSWORD: anonymous-ci-only
