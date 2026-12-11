@@ -264,6 +264,27 @@ begin
     raise exception 'chat send returned a raw identity field';
   end if;
   message_id:=(sent->>'id')::bigint;
+  if not exists(
+    select 1 from public.notifications n
+    where n.user_id='10000000-0000-4000-8000-000000000002'
+      and n.type='circle_message'
+      and n.entity_type='circle_message'
+      and n.entity_id=message_id::text
+      and n.actor_id is null
+      and n.title='New message in Anonymous'
+      and n.body='A new anonymous message is waiting.'
+      and n.route='circles/20000000-0000-4000-8000-000000000001/chat?message='||message_id::text
+  ) then
+    raise exception 'Anonymous message did not create a generic notification for active members';
+  end if;
+  if exists(
+    select 1 from public.notifications n
+    where n.user_id='10000000-0000-4000-8000-000000000004'
+      and n.type='circle_message'
+      and n.entity_id=message_id::text
+  ) then
+    raise exception 'Anonymous sender received a notification for their own message';
+  end if;
 
   edited:=public.neis_anonymous_chat_edit(message_id,'Edited integration test message');
   if edited->>'body'<>'Edited integration test message' then
@@ -461,10 +482,26 @@ end;
 $muted_admin$;
 commit;
 
--- A newly joined account receives six short-lived choices, cannot use an expired
--- offer, and keeps its selected alias through intentional leave/rejoin.
+-- A joined account with no alias must still be recognized as a member.
 insert into public.circle_members(circle_id,user_id,role,status)
 values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000009','member','active');
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',true);
+do $membership_without_alias$
+declare membership jsonb;
+begin
+  membership:=public.neis_anonymous_my_membership();
+  if membership->>'is_member'<>'true'
+     or membership->>'status'<>'active'
+     or membership->>'role'<>'member'
+     or membership->>'anonymous_id' is not null then
+    raise exception 'active membership without an alias was not recognized independently';
+  end if;
+end;
+$membership_without_alias$;
+commit;
 
 begin;
 set local role authenticated;

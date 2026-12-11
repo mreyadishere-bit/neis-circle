@@ -62,6 +62,7 @@ MIGRATIONS = [
     "20261210201000_anonymous_circle_safe_circle_rpc_guards.sql",
     "20261210202000_anonymous_circle_private_realtime.sql",
     "20261210203000_anonymous_circle_membership_notifications.sql",
+    "20261211160000_anonymous_circle_membership_and_safe_notifications.sql",
 ]
 SCRIPT_REF = "scripts/05-social.js"
 CSS_REFS = (
@@ -204,6 +205,8 @@ def database_verify():
       AND to_regprocedure('public.neis_anonymous_circle_current_role(uuid)') IS NOT NULL
       AND has_function_privilege('authenticated','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
       AND NOT has_function_privilege('anon','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
+      AND to_regprocedure('public.neis_anonymous_my_membership()') IS NOT NULL
+      AND to_regprocedure('public.notify_anonymous_circle_chat_message()') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_chat_read(integer)') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_chat_send(text,bigint)') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_chat_realtime_allowed()') IS NOT NULL
@@ -237,6 +240,11 @@ def database_verify():
         SELECT 1 FROM pg_trigger
         WHERE tgrelid='public.circle_messages'::regclass
           AND tgname='neis_anonymous_chat_realtime_messages' AND NOT tgisinternal
+      )
+      AND EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgrelid='public.circle_messages'::regclass
+          AND tgname='circle_messages_notify_anonymous_members' AND NOT tgisinternal
       )
       AND EXISTS (
         SELECT 1 FROM pg_trigger

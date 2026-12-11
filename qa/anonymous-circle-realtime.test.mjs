@@ -87,7 +87,16 @@ assert.match(notificationGuard,/comment_creator_hearts_notify[\s\S]*?when \(not 
 assert.match(notificationGuard,/circles_broadcast_new_content[\s\S]*?when \(coalesce\(lower\(btrim\(new\.name\)\),''\) <> 'anonymous'\)[\s\S]*?execute function public\.broadcast_new_circle\(\)/i,'Creating the reserved Anonymous Circle must not broadcast its owner identity.');
 assert.match(notificationGuard,/circle_meetings_broadcast_new_content[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.broadcast_new_meeting\(\)/i,'Meeting broadcasts must not run for Anonymous.');
 
-assert.match(safeChat,/create or replace function public\.neis_anonymous_my_membership\(\)[\s\S]*?actor uuid:=auth\.uid\(\)[\s\S]*?cm\.user_id=actor[\s\S]*?cm\.status in \('active','muted'\)[\s\S]*?'is_member',true[\s\S]*?'status',member_status[\s\S]*?'anonymous_id',own_alias/i,'Membership heartbeat must expose only the authenticated caller’s own status and alias.');
+const membershipFix=fs.readFileSync(pathModule.join(root,'supabase','migrations','20261211160000_anonymous_circle_membership_and_safe_notifications.sql'),'utf8');
+assert.match(membershipFix,/left join public\.circle_anonymous_identities[\s\S]*?cm\.status in \('active','muted'\)/i,'A self-membership check must not require an alias row to recognize a joined user.');
+assert.match(membershipFix,/if member_status is null then[\s\S]*?'is_member',false[\s\S]*?end if;[\s\S]*?'is_member',true[\s\S]*?'role',member_role[\s\S]*?'anonymous_id',own_alias/i,'Only a missing membership row may return is_member=false; the alias may be null.');
+assert.doesNotMatch(membershipFix,/member_status is null or own_alias is null/i,'A missing alias must not be mistaken for missing membership.');
+assert.match(membershipFix,/create trigger circle_messages_notify_anonymous_members[\s\S]*?when \(public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.notify_anonymous_circle_chat_message\(\)/i,'Anonymous messages must use their own safe notification trigger.');
+const safeNotification=membershipFix.slice(membershipFix.indexOf('create or replace function public.notify_anonymous_circle_chat_message'),membershipFix.indexOf('$function$;',membershipFix.indexOf('create or replace function public.notify_anonymous_circle_chat_message')));
+assert.match(safeNotification,/user_id,type,title,body,entity_type,entity_id,route/i,'Safe notifications must retain standard Circle message routing.');
+assert.match(safeNotification,/'New message in Anonymous'[\s\S]*?'A new anonymous message is waiting\.'/i,'The notification copy must be generic and identity-free.');
+assert.doesNotMatch(safeNotification,/actor_id|new\.body|profiles|anonymous_id|sender_name/i,'The notification must not disclose sender identity or message contents.');
+
 assert.match(safeChat,/revoke all on function public\.neis_anonymous_my_membership\(\) from public,anon[\s\S]*?grant execute on function public\.neis_anonymous_my_membership\(\) to authenticated/i,'Self-membership check must be authenticated-only.');
 assert.match(social,/function refreshAnonymousOwnMembership\(\)[\s\S]*?sb\.rpc\('neis_anonymous_my_membership'\)[\s\S]*?own\?\.is_member!==true[\s\S]*?clearAnonymousChatAccess\(circleId\)/i,'Open Anonymous chat must revalidate membership through the self-only RPC and clear itself when removed.');
 assert.match(social,/function startAnonymousChatMembershipHeartbeat\(\)[\s\S]*?setInterval\([\s\S]*?25000/i,'Open Anonymous chat must revalidate its own membership periodically.');

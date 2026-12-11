@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
+      - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
       - 'scripts/05-social.js'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
@@ -145,6 +146,7 @@ jobs:
             supabase/migrations/20261210201000_anonymous_circle_safe_circle_rpc_guards.sql \
             supabase/migrations/20261210202000_anonymous_circle_private_realtime.sql \
             supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql \
+            supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql \
             "$target:$stage/migrations/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             scripts/ops/ovh-deploy-anonymous-circle.py "$target:$stage/ovh-deploy-anonymous-circle.py"

@@ -27,7 +27,8 @@ const migrations = [
   "20261210200000_anonymous_circle_poll_identity_privacy.sql",
   "20261210201000_anonymous_circle_safe_circle_rpc_guards.sql",
   "20261210202000_anonymous_circle_private_realtime.sql",
-  "20261210203000_anonymous_circle_membership_notifications.sql"
+  "20261210203000_anonymous_circle_membership_notifications.sql",
+  "20261211160000_anonymous_circle_membership_and_safe_notifications.sql"
 ];
 
 for (const migration of migrations) {
@@ -45,6 +46,9 @@ assert.match(workflow, /preflight:\s+name: Read-only OVH preflight[\s\S]*?if: \(
 assert.match(workflow, /publish:\s+name: Apply database release[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
 assert.match(workflow, /needs: preflight/);
 
+assert.ok(deploy.includes("public.neis_anonymous_my_membership()"));
+assert.ok(deploy.includes("public.notify_anonymous_circle_chat_message()"));
+assert.ok(deploy.includes("circle_messages_notify_anonymous_members"));
 assert.match(deploy, /"supabase-db"/);
 assert.match(deploy, /"pg_dump", "-Fc"/);
 assert.match(deploy, /"pg_restore", "--list"/);
