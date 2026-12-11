@@ -385,6 +385,8 @@ $$;
 
 -- Existing notification trigger functions are intentionally instrumented no-ops.
 -- The integration test asserts that their guarded Anonymous paths never run.
+grant insert on qa.trigger_audit to anon,authenticated;
+
 create or replace function public.qa_record_trigger()
 returns trigger language plpgsql
 as $$
