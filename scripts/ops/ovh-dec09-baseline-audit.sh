@@ -51,6 +51,17 @@ for candidate in "$RELEASES/admin-members-directory-47898014367-1" "$RELEASES/pr
   fi
 done
 
+echo "=== PRESERVED STAGING DIRECTORIES FOR RELEASE RECONSTRUCTION ==="
+find /home/ubuntu/neis-backups -mindepth 1 -maxdepth 1 -type d \\
+  | grep -E '/(professional-circle-ux|public-pages-i18n|admin-members-directory|post-like-counter|gallery-visual|circle-message|social-fast)' \\
+  | sort || true
+for stage in /home/ubuntu/neis-backups/public-pages-i18n-47897466065-1 /home/ubuntu/neis-backups/professional-circle-ux-47844824297-1 /home/ubuntu/neis-backups/professional-circle-ux-47794283724-1; do
+  if test -d "$stage"; then
+    echo "RECONSTRUCTION_STAGE=$stage"
+    find "$stage" -maxdepth 2 -type f -printf 'STAGED_FILE %P %s bytes\\n' | sort
+  fi
+done
+
 echo "=== ANONYMOUS RELEASE BACKUP INVENTORY (FILENAMES/SIZES ONLY) ==="
 find /home/ubuntu/neis-backups -mindepth 1 -maxdepth 1 -type d -name 'anonymous-circle-*' -printf '%f\n' 2>/dev/null | sort
 for backup in /home/ubuntu/neis-backups/anonymous-circle-* /home/ubuntu/neis-backups/professional-circle-ux-47898731737-1 /home/ubuntu/neis-backups/admin-members-directory-47898014367-1; do
@@ -62,12 +73,8 @@ done
 
 echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
 echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
-if "${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c "SELECT to_regclass('supabase_migrations.schema_migrations');" 2>/dev/null | grep -q 'schema_migrations'; then
-  "${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c \
-    "SELECT version FROM supabase_migrations.schema_migrations WHERE version >= '20261210000000' ORDER BY version;" \
-    | sed 's/^/APPLIED_MIGRATION /'
-else
-  echo "MIGRATION_HISTORY_QUERY=UNAVAILABLE"
-fi
+"${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c \
+  "SELECT table_schema||'.'||table_name FROM information_schema.tables WHERE table_schema ILIKE '%migration%' OR table_name ILIKE '%migration%' ORDER BY 1;" \
+  | sed 's/^/MIGRATION_METADATA_TABLE /'
 
 echo "AUDIT_COMPLETE=READ_ONLY_NO_PRODUCTION_CHANGES"
