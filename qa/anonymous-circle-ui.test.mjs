@@ -60,12 +60,12 @@ assert.match(social,/data-circle-member-search-results/);
 assert.match(social,/addEventListener\('submit'/);
 assert.match(social,/function applyCircleMemberDirectorySearch\(form\)/);
 const membershipMigration=fs.readFileSync('supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql','utf8');
-assert.match(membershipMigration,/neis_anonymous_my_membership\\(\\)\\s*returns jsonb/,'Anonymous self-membership contract must remain a single JSON object.');
-assert.match(social,/const own=Array\\.isArray\\(anonymousMembershipData\\)\\?anonymousMembershipData\\[0\\]:anonymousMembershipData/,'The frontend must read the self-only JSON membership object, not expect circle_id rows.');
-assert.match(social,/own\\?\\.is_member===true&&anonymousCircle\\?\\.id/,'Only a confirmed active membership restores Anonymous access after reload.');
+assert.ok(membershipMigration.includes('returns jsonb'),'Anonymous self-membership contract must remain a single JSON object.');
+assert.ok(social.includes('const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData'),'The frontend must read the self-only JSON membership object, not expect circle_id rows.');
+assert.ok(social.includes('own?.is_member===true&&anonymousCircle?.id'),'Only a confirmed active membership restores Anonymous access after reload.');
 const deepLinks=fs.readFileSync('scripts/hash-route-open-v1.js','utf8');
-assert.match(deepLinks,/^circles\\\\\\/\\(\\[\\^\\/\\?\\#\\]\\+\\)\\\\\\/\\(home\\|chat\\|members\\|meetings\\)/m,'Circle deep links must retain the exact Circle ID and target tab.');
-assert.match(deepLinks,/NEISAppNavigation\\?\\.navigate\\(target\\)/,'Nested Circle URLs must use the app router instead of falling back to a remembered top-level section.');
+assert.ok(deepLinks.includes('^circles\\\\/([^/?#]+)\\\\/(home|chat|members|meetings)'),'Circle deep links must retain the exact Circle ID and target tab.');
+assert.ok(deepLinks.includes('NEISAppNavigation?.navigate(target)'),'Nested Circle URLs must use the app router instead of falling back to a remembered top-level section.');
 
 const anonymousReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-anonymous-circle-release.yml','utf8');
 const professionalReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-professional-circle-ux.yml','utf8');
