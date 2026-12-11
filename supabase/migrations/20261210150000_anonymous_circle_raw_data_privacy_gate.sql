@@ -347,7 +347,7 @@ using (
     or exists(
       select 1 from public.posts p
       where p.id=comments.post_id and p.circle_id is not null
-        and public.circle_role(p.circle_id) in ('owner','admin','moderator')
+        and public.neis_anonymous_circle_current_role(p.circle_id) in ('owner','admin','moderator')
     )
   )
 );
