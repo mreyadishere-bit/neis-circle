@@ -66,6 +66,7 @@ declare
   own_id text;
   message_id bigint;
   visible_count integer;
+  affected_rows integer;
 begin
   if exists(select 1 from public.circles where name='Anonymous') then
     raise exception 'raw circles API exposed the Anonymous Circle';
@@ -114,19 +115,20 @@ begin
     raise exception 'direct Anonymous circle_messages insert was accepted';
   exception when insufficient_privilege then null;
   end;
-  begin
-    update public.circle_members set role='admin'
-    where circle_id='20000000-0000-4000-8000-000000000001'
-      and user_id='10000000-0000-4000-8000-000000000005';
-    raise exception 'direct Anonymous circle_members role update was accepted';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    delete from public.circle_messages
-    where circle_id='20000000-0000-4000-8000-000000000001' and id=1001;
-    raise exception 'direct Anonymous circle_messages delete was accepted';
-  exception when insufficient_privilege then null;
-  end;
+  update public.circle_members set role='admin'
+  where circle_id='20000000-0000-4000-8000-000000000001'
+    and user_id='10000000-0000-4000-8000-000000000005';
+  get diagnostics affected_rows = row_count;
+  if affected_rows<>0 then
+    raise exception 'direct Anonymous circle_members role update changed % rows',affected_rows;
+  end if;
+
+  delete from public.circle_messages
+  where circle_id='20000000-0000-4000-8000-000000000001' and id=1001;
+  get diagnostics affected_rows = row_count;
+  if affected_rows<>0 then
+    raise exception 'direct Anonymous circle_messages delete removed % rows',affected_rows;
+  end if;
 
   history:=public.neis_anonymous_chat_read(50);
   if jsonb_typeof(history)<>'array' or jsonb_array_length(history)<1 then
