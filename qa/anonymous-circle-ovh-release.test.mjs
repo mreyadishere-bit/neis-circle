@@ -35,7 +35,7 @@ assert.match(messageWorkflow, /group: ovh-frontend-caddy-release/);
 assert.match(gameWorkflow, /group: ovh-frontend-caddy-release/);
 
 assert.match(workflow, /pull_request:\s+branches: \[main\]/);
-assert.match(workflow, /preflight:\s+name: OVH database dry-run[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
+assert.match(workflow, /preflight:\s+name: Read-only OVH preflight[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
 assert.match(workflow, /publish:\s+name: Apply database release[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
 assert.match(workflow, /needs: preflight/);
 
@@ -43,7 +43,10 @@ assert.match(deploy, /"supabase-db"/);
 assert.match(deploy, /"pg_dump", "-Fc"/);
 assert.match(deploy, /"pg_restore", "--list", "-"/);
 assert.match(deploy, /BEGIN;\\n/);
-assert.match(deploy, /ROLLBACK;\\n/);
+assert.match(deploy, /def database_shape_preflight\(\)/);
+assert.match(deploy, /database_shape_preflight\(\)/);
+assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
+assert.doesNotMatch(deploy, /ROLLBACK;/);
 assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);
 assert.match(deploy, /supabase-caddy/);
 assert.match(deploy, /"up", "-d", "--no-deps", "caddy"/);
