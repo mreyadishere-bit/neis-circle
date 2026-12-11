@@ -1,3 +1,4 @@
+# Retry note: re-run the guarded OVH release from main after the merge-triggered run was superseded in the shared Caddy queue.
 name: OVH Anonymous Circle Safe Release
 
 on:
