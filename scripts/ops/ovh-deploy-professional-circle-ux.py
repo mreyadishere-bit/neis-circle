@@ -27,7 +27,7 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-desktop-proximity-load-v1" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-youtube-near-viewport-load-v2&home-filters-ar-v1" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261211-anonymous-circle-ui-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
@@ -41,7 +41,7 @@ FEATURED_ARTICLES_TAG = '<script src="' + FEATURED_ARTICLES_PATH + '?v=20261207-
 LANGUAGE_QUALITY_PATH = "scripts/language-quality-v1.js"
 LANGUAGE_QUALITY_TAG = '<script src="' + LANGUAGE_QUALITY_PATH + '?v=20261207-static-ui-ar-v1" defer></script>'
 APP_PATH = "styles/app.css"
-APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1">'
+APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261211-anonymous-circle-ui-v1">'
 UI_PATH = "styles/ui-v14.css"
 UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
 STABILITY_PATH = "scripts/background-view-stability-v1.js"
