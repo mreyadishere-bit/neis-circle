@@ -25,7 +25,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-social-fast-v1
+  group: ovh-frontend-caddy-release
   cancel-in-progress: false
 jobs:
   validate:
