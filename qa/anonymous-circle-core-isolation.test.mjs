@@ -5,6 +5,7 @@ const social = fs.readFileSync("scripts/05-social.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
 const styles = fs.readFileSync("styles/anonymous-circle-v1.css", "utf8");
 const search = fs.readFileSync("scripts/anonymous-circle-members-search-v1.js", "utf8");
+const membershipModule = fs.readFileSync("scripts/anonymous-circle-membership-v1.js", "utf8");
 
 const memberTabStart = social.indexOf("if(state.circleTab==='members')return");
 assert.notEqual(memberTabStart, -1, "The original ordinary Circle member tab must remain present.");
@@ -26,6 +27,18 @@ assert.match(social, /data-anonymous-circle-members-directory/);
 assert.match(social, /data-anonymous-circle-member-search-results/);
 assert.match(social, /anonymous-circle-member-row/);
 assert.match(social, /activeCircleIsKnown/);
+assert.ok(social.includes("window.NEISAnonymousCircleMembershipModule"));
+const membershipWrapperStart=social.indexOf("function ensureAnonymousCircleMembership(");
+const membershipWrapperEnd=social.indexOf("\ndocument.addEventListener('click'",membershipWrapperStart);
+assert.ok(membershipWrapperStart>=0&&membershipWrapperEnd>membershipWrapperStart);
+const membershipWrapper=social.slice(membershipWrapperStart,membershipWrapperEnd);
+assert.doesNotMatch(membershipWrapper,/\.rpc\(/,"The core must delegate membership RPCs to the Anonymous membership module.");
+assert.ok(membershipModule.includes("client.rpc('neis_anonymous_my_membership')"));
+assert.ok(membershipModule.includes("client.rpc('neis_anonymous_member_count')"));
+assert.ok(membershipModule.includes("state.anonymousCircleMembership=row"));
+assert.ok(!membershipModule.includes("state.circleMembers"));
+assert.ok(index.includes("scripts/anonymous-circle-membership-v1.js"));
+assert.ok(index.indexOf("scripts/05-social.js")<index.indexOf("scripts/anonymous-circle-membership-v1.js"));
 
 const anonymousMembershipStart = social.indexOf("async function ensureAnonymousCircleMembership(");
 const anonymousMembershipEnd = social.indexOf("\ndocument.addEventListener('click'", anonymousMembershipStart);
