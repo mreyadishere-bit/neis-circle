@@ -85,14 +85,13 @@ begin
     raise exception 'chat history contains a raw identity field';
   end if;
 
-  select anonymous_id into own_id
-  from public.neis_anonymous_member_directory()
-  limit 1;
-  -- Ordinary members cannot call the admin directory; own identity comes from the
-  -- self-only membership RPC.
-  if own_id is not null then
+  -- Ordinary members cannot call the admin directory; own identity comes from
+  -- the self-only membership RPC.
+  begin
+    perform public.neis_anonymous_member_directory();
     raise exception 'ordinary member unexpectedly accessed the member directory';
-  end if;
+  exception when insufficient_privilege then null;
+  end;
   own_id:=public.neis_anonymous_my_membership()->>'anonymous_id';
   if own_id is null or length(own_id)<>3 then
     raise exception 'self-only membership RPC did not return the member alias';
@@ -413,17 +412,13 @@ begin
   ) then
     raise exception 'ordinary Circle chat notification trigger did not run';
   end if;
-  if exists(
-    select 1 from qa.trigger_audit
-    where table_name='circle_messages'
-      and trigger_name='notify_circle_chat_message'
-      and exists(
-        select 1 from public.circle_messages m
-        where m.circle_id='20000000-0000-4000-8000-000000000001'
-          and m.id::text=qa.trigger_audit.operation
-      )
-  ) then
-    raise exception 'Anonymous content invoked a real-identity notification trigger';
+  if (select count(*) from qa.trigger_audit
+      where trigger_name='notify_circle_chat_message' and table_name='circle_messages')<>1 then
+    raise exception 'Anonymous chat invoked the ordinary Circle identity notification trigger';
+  end if;
+  if (select count(*) from qa.trigger_audit
+      where trigger_name='notify_circle_membership_change' and table_name='circle_members')<>1 then
+    raise exception 'Anonymous membership invoked the legacy identity notification trigger';
   end if;
 end;
 $trigger_privacy$;
