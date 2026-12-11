@@ -35,7 +35,19 @@ end;
 $circle_role_contract$;
 commit;
 
--- Exercise the restored legacy broadcast function and the Anonymous trigger guard.
+-- Verify that every broadcast function attached by the following trigger
+-- migration exists before exercising post notifications.
+do $broadcast_function_contract$
+begin
+  if to_regprocedure('public.broadcast_new_post()') is null
+     or to_regprocedure('public.broadcast_new_circle()') is null
+     or to_regprocedure('public.broadcast_new_meeting()') is null then
+    raise exception 'legacy notification broadcast functions were not restored';
+  end if;
+end;
+$broadcast_function_contract$;
+
+-- Exercise the restored legacy post broadcaster and the Anonymous trigger guard.
 insert into public.notification_broadcast_settings(event_key,site_enabled,email_enabled)
 values ('new_public_post',true,false),('new_circle_post',true,false)
 on conflict (event_key) do update
