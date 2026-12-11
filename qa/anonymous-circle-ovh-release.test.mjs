@@ -29,10 +29,10 @@ for (const migration of migrations) {
   assert.ok(workflow.includes(migration), `OVH workflow is missing ${migration}`);
 }
 
-assert.match(workflow, /group: ovh-frontend-caddy-release/);
-assert.match(socialWorkflow, /group: ovh-frontend-caddy-release/);
-assert.match(messageWorkflow, /group: ovh-frontend-caddy-release/);
-assert.match(gameWorkflow, /group: ovh-frontend-caddy-release/);
+for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
+  assert.match(file, /group: \\$\\{\\{ github\\.event_name == 'pull_request' && format\\('ovh-release-validation-/);
+  assert.match(file, /'ovh-frontend-caddy-release'/);
+}
 
 assert.match(workflow, /pull_request:\s+branches: \[main\]/);
 assert.match(workflow, /preflight:\s+name: Read-only OVH preflight[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
