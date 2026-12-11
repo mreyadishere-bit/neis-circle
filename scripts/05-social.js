@@ -3435,33 +3435,31 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   void openAnonymousIdentityPicker(button.getAttribute('data-anonymous-identity-start'));
 });
-let anonymousDirectoryLoadPromise=null;
-async function loadAnonymousCircleDirectory(circleId){
-  if(!circleId||!sb||!authUser)return;
-  if(anonymousDirectoryLoadPromise)return anonymousDirectoryLoadPromise;
-  state.anonymousCircleDirectoryLoading=true;
-  anonymousDirectoryLoadPromise=(async()=>{
-    const {data,error}=await sb.rpc('neis_anonymous_member_directory');
-    if(error){
-      state.anonymousCircleDirectoryError=error;
-      state.anonymousCircleDirectory=[];
-      state.anonymousCircleDirectoryCircleId=String(circleId);
-      console.warn('[NEIS Anonymous member directory]',error);
-    }else{
-      state.anonymousCircleDirectory=data||[];
-      state.anonymousCircleDirectoryError=null;
-      state.anonymousCircleDirectoryCircleId=String(circleId);
-    }
-    state.anonymousCircleDirectoryLoading=false;
-    if(state.view==='circle-detail'&&same(state.activeCircleId,circleId)&&state.circleTab==='members')render();
-  })();
-  try{await anonymousDirectoryLoadPromise}finally{anonymousDirectoryLoadPromise=null}
+function loadAnonymousCircleDirectory(circleId){
+  const directoryModule=window.NEISAnonymousCircleDirectoryModule;
+  if(!directoryModule?.load)return Promise.resolve(false);
+  return directoryModule.load(circleId,{
+    state,
+    getClient:()=>sb,
+    getUserId:()=>authUser?.id,
+    same,
+    shouldRender:targetId=>state.view==='circle-detail'&&same(state.activeCircleId,targetId)&&state.circleTab==='members',
+    onRender:()=>render()
+  });
 }
-async function refreshAnonymousCircleDirectory(){
-  const circleId=state.activeCircleId;
-  state.anonymousCircleDirectoryCircleId='';
-  await loadAnonymousCircleDirectory(circleId);
+function refreshAnonymousCircleDirectory(){
+  const directoryModule=window.NEISAnonymousCircleDirectoryModule;
+  if(!directoryModule?.refresh)return Promise.resolve(false);
+  return directoryModule.refresh({
+    state,
+    getClient:()=>sb,
+    getUserId:()=>authUser?.id,
+    same,
+    shouldRender:targetId=>state.view==='circle-detail'&&same(state.activeCircleId,targetId)&&state.circleTab==='members',
+    onRender:()=>render()
+  });
 }
+
 if(!window.__NEISAnonymousMainLookupBound){
   window.__NEISAnonymousMainLookupBound=true;
   document.addEventListener('click',async event=>{
@@ -3472,7 +3470,7 @@ if(!window.__NEISAnonymousMainLookupBound){
     const id=String(input?.value||'').trim();
     if(!/^[0-9]{3}$/.test(id)){toast(t('Enter a three-digit ID.','أدخل معرّفًا من ثلاثة أرقام.'));return;}
     button.disabled=true;
-    const {data,error}=await sb.rpc('neis_main_admin_lookup_anonymous_id',{p_anonymous_id:id});
+    const {data,error}=await window.NEISAnonymousCircleDirectoryModule.lookup(id,{getClient:()=>sb,isMainAdminUser});
     button.disabled=false;
     if(error||!data){
       if(result)result.innerHTML='<div class="empty">'+esc(t('No account was found for this ID.','لم يتم العثور على حساب لهذا المعرّف.'))+'</div>';
@@ -3500,7 +3498,7 @@ if(!window.__NEISAnonymousMemberActionsBound){
     const id=select.getAttribute('data-anonymous-member-role');
     const role=select.value;
     select.disabled=true;
-    const {error}=await sb.rpc('neis_anonymous_member_set_role',{p_anonymous_id:id,p_role:role});
+    const {error}=await window.NEISAnonymousCircleDirectoryModule.setRole(id,role,{getClient:()=>sb});
     if(error){toast(t('Could not update this member.','تعذر تحديث العضو.'));console.error('[NEIS Anonymous role update]',error)}
     else toast(t('Member role updated.','تم تحديث صلاحية العضو.'));
     await refreshAnonymousCircleDirectory();
@@ -3511,7 +3509,7 @@ if(!window.__NEISAnonymousMemberActionsBound){
     const id=button.getAttribute('data-anonymous-member-remove');
     if(!confirm(t('Remove this member from Anonymous? Their ID will remain reserved.','هل تريد إزالة هذا العضو من Anonymous؟ سيظل المعرّف محفوظًا له.')))return;
     button.disabled=true;
-    const {error}=await sb.rpc('neis_anonymous_member_remove',{p_anonymous_id:id});
+    const {error}=await window.NEISAnonymousCircleDirectoryModule.remove(id,{getClient:()=>sb});
     if(error){toast(t('Could not remove this member.','تعذرت إزالة العضو.'));console.error('[NEIS Anonymous member removal]',error)}
     else toast(t('Member removed. Their ID remains reserved.','تمت إزالة العضو وسيظل معرّفه محفوظًا.'));
     await refreshAnonymousCircleDirectory();
