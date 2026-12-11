@@ -71,6 +71,12 @@ assert.match(roleRepair, /grant execute on function public\.neis_anonymous_circl
 assert.match(broadcastRepair, /create or replace function public\.broadcast_new_post\(\)/);
 assert.match(broadcastRepair, /security definer/);
 assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_post\(\) from public,anon,authenticated/);
+assert.match(broadcastRepair, /create or replace function public\.broadcast_new_circle\(\)/);
+assert.match(broadcastRepair, /create or replace function public\.broadcast_new_meeting\(\)/);
+assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_circle\(\) from public,anon,authenticated/);
+assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_meeting\(\) from public,anon,authenticated/);
+assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_circle()')"));
+assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_meeting()')"));
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_post()')"));
 assert.ok(deploy.includes('"public.notification_broadcast_settings"'));
 assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
