@@ -68,6 +68,13 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@v4
+      - name: Install PostgreSQL client tools
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1 || ! command -v pg_isready >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
       - name: Wait for isolated PostgreSQL service
         env:
           PGPASSWORD: postgres
