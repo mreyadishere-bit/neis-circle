@@ -294,6 +294,12 @@ def preflight():
 
 def backup_database():
     ensure(STAGE.is_dir(), "STAGING_DIRECTORY_MISSING")
+    database_size = int(db("SELECT pg_database_size('postgres');", timeout=45).stdout.strip())
+    free_bytes = shutil.disk_usage(STAGE).free
+    # Keep a 1 GiB safety margin plus 25% of the DB size before creating
+    # another full custom-format backup on the OVH volume.
+    ensure(free_bytes > int(database_size * 1.25) + (1024 ** 3),
+           "OVH_BACKUP_SPACE_INSUFFICIENT")
     with DB_BACKUP.open("wb") as output:
         result = subprocess.run(
             DOCKER + ["exec", "supabase-db", "pg_dump", "-Fc", "-U", "postgres", "-d", "postgres"],
