@@ -25,6 +25,7 @@ assert.doesNotMatch(infoAdapter,/\.rpc\(/);
 assert.doesNotMatch(membershipAdapter,/\.rpc\(/);
 assert.match(infoAdapter,/NEISAnonymousCircleInfoModule/);
 assert.match(membershipAdapter,/NEISAnonymousCircleMembershipModule/);
+assert.match(membershipAdapter,/state\.view==='circles'/);
 assert.match(info,/client\.rpc\('neis_anonymous_circle_info'\)/);
 assert.match(membership,/client\.rpc\('neis_anonymous_my_membership'\)/);
 assert.match(membership,/client\.rpc\('neis_anonymous_member_count'\)/);
@@ -38,6 +39,18 @@ assert.match(clear,/state\.anonymousCircleMembership=null/);
 assert.doesNotMatch(clear,/state\.circleMembers/);
 assert.match(heartbeat,/const local=state\.anonymousCircleMembership/);
 assert.doesNotMatch(heartbeat,/state\.circleMembers/);
+
+const membershipSelector=section(social,"function isAnonymousCircleId(","function circleMembersFor(");
+assert.match(membershipSelector,/state\.anonymousCircleInfoRecord\?\.id/);
+assert.match(membershipSelector,/state\.anonymousCircleMembership/);
+assert.match(membershipSelector,/return found/);
+
+const realtime=section(social,"async function handleCircleMemberRealtime(","async function handleCircleMeetingRealtime(");
+const anonymousRealtime=section(realtime,"if(isAnonymousCircleId(circleId)){","const list=Array.isArray(state.circleMembers)");
+assert.match(anonymousRealtime,/state\.anonymousCircleMembership/);
+assert.doesNotMatch(anonymousRealtime,/state\.circleMembers/);
+assert.match(anonymousRealtime,/state\.anonymousMembershipLoadedFor/);
+assert.match(realtime,/const list=Array\.isArray\(state\.circleMembers\)/);
 
 const renderer=section(social,"function renderAnonymousChatView(","function anonymousChatActionMessage(");
 assert.doesNotMatch(renderer,/canManageCircle\(|canModerateCircle\(/);
@@ -81,6 +94,8 @@ assert.match(membershipHandlers,/handleCircleMemberRealtime\(\{eventType:'DELETE
 
 const bootstrap=section(social,"loadLiveData=async function(){","async function refreshCircleMeetingsOnly");
 assert.doesNotMatch(bootstrap,/neis_anonymous_my_membership|neis_anonymous_member_count/);
+assert.match(social,/state\.view==='circles'&&state\.anonymousCircleInfoRecord\?\.id/);
+assert.match(social,/void ensureAnonymousCircleMembership\(state\.anonymousCircleInfoRecord\.id\)/);
 
 for(const path of [
  "scripts/anonymous-circle-members-search-v1.js",
