@@ -11,6 +11,7 @@ spec.loader.exec_module(module)
 module.REVISION = "fixture-revision-20261211"
 
 template = pathlib.Path("index.html").read_text(encoding="utf-8")
+assert "styles/minimal-dark-discover-contrast-v1.css" not in module.CSS_REFS, "The Anonymous Circle release must not re-add the unrelated Discover-only stylesheet."
 live = """<!doctype html>
 <html lang="en">
 <head><title>Existing live NEIS Circle shell</title></head>

@@ -42,7 +42,6 @@ ASSETS = {
     "scripts/circle-member-search-v1.js": "scripts/circle-member-search-v1.js",
     "scripts/professional-circle-ux-v1.js": "scripts/professional-circle-ux-v1.js",
     "styles/circle-member-search-v1.css": "styles/circle-member-search-v1.css",
-    "styles/minimal-dark-discover-contrast-v1.css": "styles/minimal-dark-discover-contrast-v1.css",
 }
 MIGRATIONS = [
     "20261210105000_anonymous_circle_role_helper_repair.sql",
@@ -68,7 +67,6 @@ SCRIPT_REF = "scripts/05-social.js"
 CSS_REFS = (
     "styles/professional-circle-ux-v1.css",
     "styles/circle-member-search-v1.css",
-    "styles/minimal-dark-discover-contrast-v1.css",
 )
 SCRIPT_REFS = (
     "scripts/05-social.js",
@@ -159,7 +157,6 @@ def validate_stage():
     member_search = read_stage("release-files/scripts/circle-member-search-v1.js")
     ux = read_stage("release-files/scripts/professional-circle-ux-v1.js")
     search_css = read_stage("release-files/styles/circle-member-search-v1.css")
-    dark_css = read_stage("release-files/styles/minimal-dark-discover-contrast-v1.css")
 
     required_social = (
         "neis_anonymous_chat_read",
@@ -175,7 +172,6 @@ def validate_stage():
            "CIRCLE_MEMBER_SEARCH_SCRIPT_EMPTY")
     ensure("anonymousCircle" in ux, "ANONYMOUS_MEMBER_UX_MISSING")
     ensure(".circle-member-search" in search_css, "CIRCLE_MEMBER_SEARCH_STYLE_MISSING")
-    ensure(dark_css.strip(), "DARK_DISCOVER_STYLE_EMPTY")
     for reference in (*SCRIPT_REFS, *CSS_REFS):
         ensure(reference in html, "INDEX_ASSET_REFERENCE_MISSING")
     for filename in MIGRATIONS:

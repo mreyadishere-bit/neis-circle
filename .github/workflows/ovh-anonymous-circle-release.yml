@@ -10,7 +10,6 @@ on:
       - 'scripts/05-social.js'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
-      - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
 
@@ -20,7 +19,6 @@ on:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
-      - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
 
@@ -71,7 +69,6 @@ jobs:
             'scripts/professional-circle-ux-v1.js',
             'styles/professional-circle-ux-v1.css',
             'styles/circle-member-search-v1.css',
-            'styles/minimal-dark-discover-contrast-v1.css'
           ]
           missing=[item for item in required if item not in html]
           if missing:
@@ -126,7 +123,7 @@ jobs:
             scripts/05-social.js scripts/circle-member-search-v1.js scripts/professional-circle-ux-v1.js \
             "$target:$stage/release-files/scripts/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            styles/circle-member-search-v1.css styles/minimal-dark-discover-contrast-v1.css \
+            styles/circle-member-search-v1.css \
             "$target:$stage/release-files/styles/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql\
@@ -212,7 +209,6 @@ jobs:
             'scripts/circle-member-search-v1.js',
             'scripts/professional-circle-ux-v1.js',
             'styles/circle-member-search-v1.css',
-            'styles/minimal-dark-discover-contrast-v1.css'
           ]
           def get(url):
             request=urllib.request.Request(url,headers={
