@@ -338,23 +338,126 @@ def backup_database():
     print("ANONYMOUS_OVH_DATABASE_BACKUP_BYTES=" + str(DB_BACKUP.stat().st_size))
 
 
-def patch_index(index_html):
-    version = "anonymous-" + REVISION
-    updated = index_html
-    for path in SCRIPT_REFS:
-        pattern = re.compile(r'((?:src)=["\'])' + re.escape(path) + r'(?:\?[^"\']*)?(["\'])')
-        updated, count = pattern.subn(lambda match: match.group(1) + path + "?v=" + version + match.group(2),
-                                      updated, count=1)
-        ensure(count == 1, "INDEX_SCRIPT_CACHE_BUST_FAILED")
-    for path in CSS_REFS:
-        pattern = re.compile(r'((?:href)=["\'])' + re.escape(path) + r'(?:\?[^"\']*)?(["\'])')
-        updated, count = pattern.subn(lambda match: match.group(1) + path + "?v=" + version + match.group(2),
-                                      updated, count=1)
-        ensure(count == 1, "INDEX_STYLE_CACHE_BUST_FAILED")
-    ensure(updated.index(SCRIPT_REF) < updated.index("scripts/professional-circle-ux-v1.js"),
-           "ANONYMOUS_SCRIPT_ORDER_INVALID")
+def reference_pattern(tag_name, attribute, path):
+    return re.compile(
+        r"<" + tag_name + r"\b[^>]*\b" + re.escape(attribute)
+        + r"=[\"']" + re.escape(path) + r"(?:\?[^\"']*)?[\"'][^>]*>",
+        re.IGNORECASE
+    )
+
+
+def cache_bust_tag(tag, attribute, path, version):
+    value_pattern = re.compile(
+        r"(\b" + re.escape(attribute) + r"=[\"'])"
+        + re.escape(path) + r"(?:\?[^\"']*)?([\"'])",
+        re.IGNORECASE
+    )
+    updated, count = value_pattern.subn(
+        lambda match: match.group(1) + path + "?v=" + version + match.group(2),
+        tag,
+        count=1
+    )
+    ensure(count == 1, "STAGED_INDEX_REFERENCE_CACHE_BUST_FAILED")
     return updated
 
+
+def staged_reference_tag(template_html, tag_name, attribute, path, version):
+    matches = list(reference_pattern(tag_name, attribute, path).finditer(template_html))
+    ensure(len(matches) == 1, "STAGED_INDEX_REFERENCE_TAG_INVALID")
+    return cache_bust_tag(matches[0].group(0), attribute, path, version)
+
+
+def insert_script_reference(index_html, tag, path):
+    reference_index = SCRIPT_REFS.index(path)
+
+    # Prefer inserting before the next existing script in the canonical
+    # order. This keeps the base social script ahead of its Circle helpers.
+    for candidate in SCRIPT_REFS[reference_index + 1:]:
+        match = reference_pattern("script", "src", candidate).search(index_html)
+        if match:
+            return index_html[:match.start()] + "  " + tag + "\n" + index_html[match.start():]
+
+    # If there is no later reference, insert after the nearest earlier script.
+    for candidate in reversed(SCRIPT_REFS[:reference_index]):
+        match = reference_pattern("script", "src", candidate).search(index_html)
+        if not match:
+            continue
+        closing = re.search(r"</script\s*>", index_html[match.end():], re.IGNORECASE)
+        if closing:
+            insert_at = match.end() + closing.end()
+            return index_html[:insert_at] + "\n  " + tag + index_html[insert_at:]
+
+    closing_body = re.search(r"</body\s*>", index_html, re.IGNORECASE)
+    ensure(closing_body is not None, "ACTIVE_INDEX_BODY_END_MISSING")
+    return index_html[:closing_body.start()] + "  " + tag + "\n" + index_html[closing_body.start():]
+
+
+def patch_index(index_html, staged_index_html):
+    version = "anonymous-" + REVISION
+    updated = index_html
+    missing_scripts = []
+    missing_styles = []
+
+    for path in SCRIPT_REFS:
+        pattern = reference_pattern("script", "src", path)
+        matches = list(pattern.finditer(updated))
+        ensure(len(matches) <= 1, "INDEX_SCRIPT_REFERENCE_DUPLICATED")
+        if matches:
+            updated = pattern.sub(
+                lambda match: cache_bust_tag(match.group(0), "src", path, version),
+                updated,
+                count=1
+            )
+            continue
+
+        # 05-social.js is the existing Circle runtime, not a new feature
+        # asset. If it is absent, the active page is not a safe overlay base.
+        ensure(path != SCRIPT_REF, "ACTIVE_INDEX_BASE_SOCIAL_SCRIPT_MISSING")
+        missing_scripts.append(
+            (path, staged_reference_tag(staged_index_html, "script", "src", path, version))
+        )
+
+    for path, tag in missing_scripts:
+        updated = insert_script_reference(updated, tag, path)
+
+    for path in CSS_REFS:
+        pattern = reference_pattern("link", "href", path)
+        matches = list(pattern.finditer(updated))
+        ensure(len(matches) <= 1, "INDEX_STYLE_REFERENCE_DUPLICATED")
+        if matches:
+            updated = pattern.sub(
+                lambda match: cache_bust_tag(match.group(0), "href", path, version),
+                updated,
+                count=1
+            )
+            continue
+        missing_styles.append(
+            staged_reference_tag(staged_index_html, "link", "href", path, version)
+        )
+
+    if missing_styles:
+        closing_head = re.search(r"</head\s*>", updated, re.IGNORECASE)
+        ensure(closing_head is not None, "ACTIVE_INDEX_HEAD_END_MISSING")
+        style_block = "".join("  " + tag + "\n" for tag in missing_styles)
+        updated = updated[:closing_head.start()] + style_block + updated[closing_head.start():]
+
+    # Every required reference must now exist exactly once and in dependency
+    # order. The active page itself remains the source; only missing asset tags
+    # are borrowed from the reviewed release template.
+    script_positions = []
+    for path in SCRIPT_REFS:
+        matches = list(reference_pattern("script", "src", path).finditer(updated))
+        ensure(len(matches) == 1, "INDEX_SCRIPT_CACHE_BUST_FAILED")
+        script_positions.append(matches[0].start())
+    ensure(script_positions == sorted(script_positions), "ANONYMOUS_SCRIPT_ORDER_INVALID")
+
+    for path in CSS_REFS:
+        ensure(
+            len(list(reference_pattern("link", "href", path).finditer(updated))) == 1,
+            "INDEX_STYLE_CACHE_BUST_FAILED"
+        )
+    ensure("anonymous-" + REVISION in updated, "INDEX_CACHE_VERSION_MISSING")
+    return updated
 
 def build_release(active):
     global phase
@@ -363,7 +466,8 @@ def build_release(active):
     original_index = (active / "index.html").read_text(encoding="utf-8")
     # The production index is the source of truth. Never replace it with the
     # repository index, which may be under a maintenance or CI-only shell.
-    updated_index = patch_index(original_index)
+    staged_index = read_stage("index.html")
+    updated_index = patch_index(original_index, staged_index)
     source_count = sum(item.is_file() for item in active.rglob("*"))
     ensure(source_count > 100, "ACTIVE_RELEASE_INCOMPLETE")
 
