@@ -4967,25 +4967,16 @@ bdi.username-isolate {
 }
 
 
-/* v20261211 — Anonymous chat shares normal Circle bubbles; the sender badge shows only the anonymous ID. */
+/* v20261211 — Anonymous messages use the exact Circle avatar geometry and only enlarge the numeric ID. */
 #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{
-  display:grid!important;place-items:center!important;
-  width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;
-  border-radius:50%!important;font-size:14px!important;font-weight:850!important;
-  letter-spacing:-.035em!important;line-height:1!important;font-variant-numeric:tabular-nums;
-  white-space:nowrap!important;padding:0!important;
-}
-#view .anonymous-circle-chat .circle-message-author.anonymous-message-author{
-  color:var(--muted)!important;font-size:9px!important;font-weight:650!important;
+  font-size:14px!important;font-weight:850!important;letter-spacing:-.035em!important;
+  line-height:1!important;font-variant-numeric:tabular-nums;white-space:nowrap!important;
 }
 @media(max-width:760px){
-  #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{
-    width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;
-    border-radius:50%!important;font-size:12px!important;
-  }
+  #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{font-size:11px!important}
 }
 
-/* v20261211 — Circle member directories use one consistent search control and an explicit submit button. */
+/* /* v20261211 — Circle member directories use one consistent search control and an explicit submit button. */
 #view .circle-member-search-wrap{
   display:flex!important;justify-content:flex-end!important;width:100%!important;margin:0 0 14px!important;
 }
