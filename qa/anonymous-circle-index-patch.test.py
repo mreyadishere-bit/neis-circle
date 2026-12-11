@@ -31,6 +31,7 @@ for path in module.SCRIPT_REFS:
     matches = list(module.reference_pattern("script", "src", path).finditer(patched))
     assert len(matches) == 1, f"script ref not unique: {path}"
     assert "?v=anonymous-fixture-revision-20261211" in matches[0].group(0), path
+    assert re.match(r"\s*</script\s*>", patched[matches[0].end():], re.IGNORECASE), f"script closing tag missing: {path}"
 
 for path in module.CSS_REFS:
     matches = list(module.reference_pattern("link", "href", path).finditer(patched))
