@@ -164,7 +164,6 @@ def validate_stage():
         "neis_anonymous_chat_read",
         "neis_anonymous_chat_send",
         "neis_anonymous_chat_toggle_reaction",
-        "neis_anonymous_chat_realtime_allowed",
         "anonymous_chat_changed",
         "loadAnonymousCircleDirectory",
         "neis_anonymous_member_remove",
