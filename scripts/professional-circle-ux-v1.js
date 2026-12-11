@@ -438,6 +438,7 @@
     fullscreenChat = chat;
     shell.querySelector('.circle-chat-fullscreen-main').appendChild(chat);
     document.body.appendChild(shell);
+    requestAnimationFrame(()=>window.NEISCircleVoiceRecorderV4?.scan?.());
     root.classList.add('circle-chat-fullscreen-active');
     document.body.classList.add('circle-chat-fullscreen-active');
     updateFullscreenButton(true);

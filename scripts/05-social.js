@@ -1348,6 +1348,86 @@ async function loadCircleMembershipRows(){
 }
 const coreLoad=loadLiveData;
 let circlesFastPromise=null,circlesFastLoadedAt=0;
+let anonymousCircleInfoPromise=null,anonymousMembershipRequest=null;
+async function ensureAnonymousCircleInfo(){
+  const userId=String(authUser?.id||'');
+  if(!sb||!userId)return false;
+  if(state.anonymousCircleInfoUserId===userId)return true;
+  if(anonymousCircleInfoPromise)return anonymousCircleInfoPromise;
+  anonymousCircleInfoPromise=(async()=>{
+    const {data,error}=await sb.rpc('neis_anonymous_circle_info');
+    if(error){console.warn('[NEIS Anonymous Circle info]',error);return false;}
+    if(String(authUser?.id||'')!==userId)return false;
+    const info=Array.isArray(data)?data[0]:data;
+    state.anonymousCircleInfoUserId=userId;
+    state.anonymousCircleInfoRecord=null;
+    if(info?.id){
+      const safeCircle={id:info.id,name:info.name,description:info.description,category:info.category,privacy:info.privacy,banner_url:info.banner_url,created_at:info.created_at,owner_id:info.is_owner?userId:null,is_anonymous:true,anonymous_member_count:Number(info.member_count)||0};
+      state.anonymousCircleInfoRecord=safeCircle;
+      state.circleRows=(state.circleRows||[]).filter(circle=>!same(circle.id,info.id)).concat(safeCircle);
+      state.anonymousCircleMemberCount=Number(info.member_count)||0;
+    }
+    if(state.view==='circles'||state.view==='circle-detail')render();
+    return true;
+  })();
+  try{return await anonymousCircleInfoPromise}
+  finally{anonymousCircleInfoPromise=null}
+}
+async function ensureAnonymousCircleMembership(circleId,force=false){
+  const userId=String(authUser?.id||''),targetId=String(circleId||''),key=userId+'|'+targetId;
+  if(!sb||!userId||!targetId)return false;
+  if(!force&&state.anonymousMembershipLoadedFor===key)return true;
+  if(anonymousMembershipRequest?.key===key)return anonymousMembershipRequest.promise;
+  const promise=(async()=>{
+    await ensureAnonymousCircleInfo();
+    const [{data:anonymousMembershipData,error:anonymousMembershipError},{data:anonymousCountData,error:anonymousCountError}]=await Promise.all([
+      sb.rpc('neis_anonymous_my_membership'),
+      sb.rpc('neis_anonymous_member_count')
+    ]);
+    if(String(authUser?.id||'')!==userId)return false;
+    if(anonymousMembershipError||anonymousCountError){
+      state.anonymousMembershipError=anonymousMembershipError||anonymousCountError;
+      console.warn('[NEIS Anonymous membership bootstrap]',state.anonymousMembershipError);
+      if(state.view==='circle-detail'&&same(state.activeCircleId,targetId))render();
+      return false;
+    }
+    const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData;
+    const anonymousCircle=(state.circleRows||[]).find(circle=>same(circle.id,targetId));
+    if(own?.is_member===true&&anonymousCircle?.id){
+      const row={circle_id:targetId,user_id:userId,role:'member',status:own.status||'active',joined_at:null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:own.anonymous_id||null,profile:null};
+      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,targetId)&&same(member.user_id,userId));
+      if(existingIndex>=0)state.circleMembers[existingIndex]={...state.circleMembers[existingIndex],...row};
+      else state.circleMembers.push(row);
+      if(own.anonymous_id){
+        state.anonymousIdentityId=String(own.anonymous_id);
+        state.anonymousChatAccessDenied=false;
+        state.anonymousIdentityReadyCircleId=targetId;
+        state.anonymousIdentityReadyUserId=userId;
+      }
+    }else{
+      state.circleMembers=(state.circleMembers||[]).filter(member=>!(same(member.circle_id,targetId)&&same(member.user_id,userId)));
+      state.anonymousIdentityId='';
+      state.anonymousIdentityReadyCircleId='';
+      state.anonymousIdentityReadyUserId='';
+      state.anonymousChatAccessDenied=false;
+    }
+    state.anonymousCircleMemberCount=Number(anonymousCountData)||0;
+    state.anonymousMembershipError=null;
+    state.anonymousMembershipLoadedFor=key;
+    if(state.view==='circle-detail'&&same(state.activeCircleId,targetId))render();
+    return true;
+  })();
+  anonymousMembershipRequest={key,promise};
+  try{return await promise}
+  finally{if(anonymousMembershipRequest?.promise===promise)anonymousMembershipRequest=null}
+}
+document.addEventListener('click',event=>{
+  const retry=event.target?.closest?.('[data-anonymous-context-retry]');
+  if(!retry)return;
+  event.preventDefault();
+  state.anonymousMembershipError=null;
+  void ensureAnonymousCircleMembership(state.activeCircleId,true);
+});
 async function loadCirclesFast(force=false){
  if(!sb||!authUser)return;
  if(circlesFastPromise)return circlesFastPromise;
@@ -1365,15 +1445,8 @@ async function loadCirclesFast(force=false){
     console.warn('[NEIS circles]',error);
    }else{
     state.circleRows=data||[];
-    const {data:anonymousInfo,error:anonymousInfoError}=await sb.rpc('neis_anonymous_circle_info');
-    if(!anonymousInfoError){
-      const info=Array.isArray(anonymousInfo)?anonymousInfo[0]:anonymousInfo;
-      if(info?.id){
-        const safeCircle={id:info.id,name:info.name,description:info.description,category:info.category,privacy:info.privacy,banner_url:info.banner_url,created_at:info.created_at,owner_id:info.is_owner?userId:null,is_anonymous:true,anonymous_member_count:Number(info.member_count)||0};
-        state.circleRows=state.circleRows.filter(circle=>!same(circle.id,info.id)).concat(safeCircle);
-        state.anonymousCircleMemberCount=Number(info.member_count)||0;
-      }
-    }else console.warn('[NEIS Anonymous Circle info]',anonymousInfoError);
+    const cachedAnonymousInfo=state.anonymousCircleInfoUserId===userId?state.anonymousCircleInfoRecord:null;
+    if(cachedAnonymousInfo?.id)state.circleRows=state.circleRows.filter(circle=>!same(circle.id,cachedAnonymousInfo.id)).concat(cachedAnonymousInfo);
     state.dataErrors.circles=null;
     circlesFastLoadedAt=Date.now();
    }
@@ -1382,7 +1455,7 @@ async function loadCirclesFast(force=false){
   }finally{
    if(same(authUser?.id,userId)){
     state.circlesLoading=false;
-    if((state.view==='circles'||state.view==='circle-detail')&&!document.getElementById('neisPlayRoot'))render();
+    if(state.view==='circles'&&!document.getElementById('neisPlayRoot'))render();
    }
   }
  })();
@@ -1468,32 +1541,6 @@ loadLiveData=async function(){
     state.circleMembers=[];state.dataErrors.circleMembers=circleMemberRes.error;
     console.error('[NEIS circle_members load failed]',circleMemberRes.error);
   }
-  const {data:anonymousMembershipData,error:anonymousMembershipError}=await sb.rpc('neis_anonymous_my_membership');
-  if(!anonymousMembershipError){
-    // neis_anonymous_my_membership() deliberately returns one self-only JSON object,
-    // not a table of circle_members rows. Reconstruct the local Anonymous membership
-    // from the canonical Anonymous Circle record without exposing identity data.
-    const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData;
-    const anonymousCircle=(state.circleRows||[]).find(circle=>String(circle.name||'').trim().toLocaleLowerCase()==='anonymous');
-    if(own?.is_member===true&&anonymousCircle?.id){
-      const row={circle_id:anonymousCircle.id,user_id:uid,role:'member',status:own.status||'active',joined_at:null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:own.anonymous_id||null,profile:null};
-      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,anonymousCircle.id)&&same(member.user_id,uid));
-      if(existingIndex>=0)state.circleMembers[existingIndex]={...state.circleMembers[existingIndex],...row};
-      else state.circleMembers.push(row);
-      if(own.anonymous_id){
-        state.anonymousIdentityId=String(own.anonymous_id);
-        state.anonymousChatAccessDenied=false;
-        state.anonymousIdentityReadyCircleId=String(anonymousCircle.id);
-        state.anonymousIdentityReadyUserId=String(uid);
-      }
-    }else{
-      state.anonymousIdentityId='';
-      state.anonymousIdentityReadyCircleId='';
-      state.anonymousIdentityReadyUserId='';
-    }
-  }else console.warn('[NEIS Anonymous membership bootstrap]',anonymousMembershipError);
-  const {data:anonymousCountData,error:anonymousCountError}=await sb.rpc('neis_anonymous_member_count');
-  if(!anonymousCountError)state.anonymousCircleMemberCount=Number(anonymousCountData)||0;
   if(!meetingRes.error){state.circleMeetings=(meetingRes.data||[]).map(meeting=>({...meeting,creator:profileData(meeting.creator_id)}));state.dataErrors.meetings=null}else{state.dataErrors.meetings=meetingRes.error;console.error('[NEIS meetings load]',meetingRes.error)}
   if(!commentRes.error){state.allComments=(commentRes.data||[]).map(comment=>({...comment,profile:profileData(comment.author_id)}));const commentCounts=new Map();for(const comment of state.allComments){const key=String(comment.post_id||'');if(key)commentCounts.set(key,(commentCounts.get(key)||0)+1)}state.posts.forEach(p=>{p.comments=commentCounts.get(String(p.id))||0})}
   await chatBootstrapData.loadCircle({sb,userId:uid,state,profileData,isAdmin:state.isAdmin});
@@ -2405,21 +2452,10 @@ function bindMobileKeyboardNavigation(){
   document.addEventListener('focusout',()=>setTimeout(sync,80),true);
   sync();
 }
-function dismissSoftKeyboardOnSend(){
-  const root=document.documentElement;
-  return window.matchMedia('(max-width:760px)').matches
-    ||window.matchMedia('(hover:none) and (pointer:coarse)').matches
-    ||root.classList.contains('neis-native-app');
-}
 function keepChatComposerFocused(input){
   if(!input?.isConnected)return;
-  try{
-    if(dismissSoftKeyboardOnSend())input.blur();
-    if(!dismissSoftKeyboardOnSend()&&input.isConnected)input.focus({preventScroll:true});
-    if(!dismissSoftKeyboardOnSend()&&input.isConnected)input.setSelectionRange(input.value.length,input.value.length);
-  }catch(_){
-    if(!dismissSoftKeyboardOnSend()&&input.isConnected){try{input.focus()}catch(__){}}
-  }
+  try{input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length)}
+  catch(_){try{input.focus()}catch(__){}}
 }
 function bindChatSendFocus(form){
   const button=form?.querySelector('[data-chat-send]');
@@ -3389,8 +3425,16 @@ if(!window.__neisCircleBannerSelectBound){
 function circleView(){
   const c=byId(state.circleRows,state.activeCircleId);
   if(!c)return blank(t('Circle not found','المجتمع غير موجود'),t('It may have been removed or is private.','ربما تمت إزالته أو أصبح خاصًا.'));
+  const anonymousCircle=String(c.name||'').trim().toLocaleLowerCase()==='anonymous';
+  if(anonymousCircle){
+    const membershipKey=String(authUser?.id||'')+'|'+String(c.id);
+    if(state.anonymousMembershipLoadedFor!==membershipKey){
+      if(state.anonymousMembershipError)return '<section class="circle-panel"><b>'+t('Anonymous data could not load','تعذر تحميل بيانات Anonymous')+'</b><button type="button" class="secondary" data-anonymous-context-retry>'+t('Try again','إعادة المحاولة')+'</button></section>';
+      if(!anonymousMembershipRequest)void ensureAnonymousCircleMembership(c.id);
+      return '<section class="circle-panel"><div class="empty"><b>'+t('Loading Anonymous…','جارٍ تحميل Anonymous…')+'</b><span>'+t('Preparing your private Circle access.','جارٍ تجهيز وصولك الخاص إلى المجتمع.')+'</span></div></section>';
+    }
+  }
   const mine=membership(c.id),members=circleMembersFor(c),
-    anonymousCircle=String(c.name||'').trim().toLocaleLowerCase()==='anonymous',
     role=mine?.role||'visitor',
     roleLabel={owner:t('Owner','المالك'),admin:t('Admin','مشرف'),moderator:t('Moderator','منسق'),member:t('Member','عضو'),visitor:t('Visitor','زائر')}[role]||role,
     visibleMemberCount=anonymousCircle?Number(state.anonymousCircleMemberCount||members.length):members.length,
@@ -5381,6 +5425,7 @@ function syncHomeChromePreservingFeed(){
 
 render=function(){
   const currentRoute=location.hash;
+  if((state.view==='circles'||state.view==='circle-detail')&&String(state.anonymousCircleInfoUserId||'')!==String(authUser?.id||''))void ensureAnonymousCircleInfo();
   // Keep the live Circle composer mounted while recording or previewing.
   // Background realtime refreshes update state, but defer full #view replacement.
   if(window.__NEISCircleVoiceBusy===true&&state.view==='circle-detail'&&state.circleTab==='chat'){
@@ -5634,6 +5679,8 @@ function bindV6(root=document){
       if(error||!row){toast(error?safeError(error,'join Anonymous'):t('Could not join Anonymous.','تعذر الانضمام إلى Anonymous.'));return}
       const local={circle_id:row.circle_id,user_id:authUser.id,role:row.role,status:row.status,joined_at:row.joined_at,is_pinned:false,is_anonymous:true,anonymous_id:row.anonymous_id||null,profile:null};
       state.circleMembers=state.circleMembers.filter(m=>!(same(m.circle_id,circle.id)&&same(m.user_id,authUser.id))).concat(local);
+      state.anonymousMembershipLoadedFor=String(authUser.id)+'|'+String(circle.id);
+      state.anonymousMembershipError=null;
       if(row.anonymous_id){
         state.anonymousIdentityId=String(row.anonymous_id);
         state.anonymousChatAccessDenied=false;
@@ -5662,6 +5709,8 @@ function bindV6(root=document){
       state.anonymousChatMessages=[];state.anonymousChatLoadedAt=0;state.anonymousChatReplyTo=null;
       state.anonymousIdentityId='';state.anonymousIdentityReadyCircleId='';state.anonymousIdentityReadyUserId='';state.anonymousChatAccessDenied=false;
       state.circleMembers=state.circleMembers.filter(row=>!(same(row.circle_id,circleId)&&same(row.user_id,authUser.id)));
+      state.anonymousMembershipLoadedFor=String(authUser.id)+'|'+String(circleId);
+      state.anonymousMembershipError=null;
       const {data:memberCount}=await sb.rpc('neis_anonymous_member_count');if(memberCount!==null&&memberCount!==undefined)state.anonymousCircleMemberCount=Number(memberCount)||0;
       toast(t('Left Anonymous. Your ID is still reserved.','غادرت Anonymous، لكن معرّفك سيظل محفوظًا.'));
       render();return;
@@ -5672,7 +5721,15 @@ function bindV6(root=document){
     toast(t('Left the Circle.','تمت مغادرة المجتمع.'));
   });
   root.querySelectorAll('[data-circle-banner-edit]').forEach(el=>el.onclick=event=>{event.preventDefault();event.stopPropagation();root.querySelector('#circleBannerInput')?.click()});
-  root.querySelectorAll('[data-share-circle]').forEach(el=>el.onclick=async()=>{await navigator.clipboard.writeText(`${location.origin}${location.pathname}#/circles/${el.dataset.shareCircle}/home`);toast(t('Circle link copied.','تم نسخ رابط المجتمع.'))});
+  root.querySelectorAll('[data-share-circle]').forEach(el=>el.onclick=async()=>{
+    const circleId=String(el.dataset.shareCircle||'');
+    const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';
+    const tab=['home','chat','members','meetings'].includes(selectedTab)?selectedTab:'home';
+    const query=tab==='chat'&&state.circleMessageTarget?'?message='+encodeURIComponent(state.circleMessageTarget):tab==='home'&&state.circlePostTarget?'?post='+encodeURIComponent(state.circlePostTarget):tab==='meetings'&&state.meetingInviteId?'?meeting='+encodeURIComponent(state.meetingInviteId):'';
+    const link=`${location.origin}${location.pathname}#/circles/${encodeURIComponent(circleId)}/${tab}${query}`;
+    try{await navigator.clipboard.writeText(link);toast(t('Circle link copied.','تم نسخ رابط المجتمع.'))}
+    catch(_){window.prompt(t('Copy Circle link','انسخ رابط المجتمع'),link)}
+  });
   root.querySelectorAll('[data-search-tab]').forEach(el=>el.onclick=()=>{state.searchTab=el.dataset.searchTab;render()});
   root.querySelectorAll('[data-search-open]').forEach(el=>el.onclick=()=>{const type=el.dataset.searchOpen,id=el.dataset.searchId;$('#searchSuggestions')?.classList.add('hidden');routeTo(type==='profile'?`profile/${id}`:type==='circle'?`circles/${id}/home`:type==='article'?`articles/${id}`:type==='opportunity'?`opportunities`:`post/${id}`)});
   root.querySelectorAll('[data-retry-search]').forEach(el=>el.onclick=()=>performSearch(state.query,true));

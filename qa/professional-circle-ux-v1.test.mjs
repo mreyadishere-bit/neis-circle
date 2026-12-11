@@ -214,7 +214,9 @@ assert.match(social, /window\.NEISGalleryPinterest\?\.bindControls\?\.\(root\)/,
 assert.match(publicDeploy, /professional-circle-ux-v1\.css\?v=20261206-mobile-profile-stats-grid-v5/, 'The public deploy helper must verify the flagship theme stylesheet version.');
 assert.match(circleDeploy, /CSS_TAG = '[\s\S]*?20261212-anonymous-chat-fullscreen-v1/, 'The focused release must publish the flagship theme stylesheet.');
 assert.match(circleDeploy, /JS_TAG = '[\s\S]*?20261212-anonymous-chat-fullscreen-v1/, 'The focused release must publish the matching fullscreen script cache key.');
-assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261211-anonymous-circle-ui-v1'), 'The focused release must publish the current social runtime.');
+assert.ok(circleDeploy.includes('SOCIAL_TAG =') && circleDeploy.includes('20261212-anonymous-bootstrap-links-v1'), 'The focused release must publish the current social runtime.');
+assert.ok(circleDeploy.includes('HASH_ROUTE_TAG =') && circleDeploy.includes('20261212-circle-tab-query-v3'), 'The focused release must publish Circle tab/query deep links.');
+assert.ok(circleDeploy.includes('original_index.replace(unrelated_discover_tag, "")'), 'Restore the unrelated Discover-only CSS reference to the pre-Anonymous baseline.');
 assert.ok(css.includes('grid-template-columns: repeat(6, minmax(0, 1fr))') && css.includes('grid-template-rows: repeat(2, minmax(56px, auto))') && css.includes('grid-column: 2 / span 2 !important') && css.includes('grid-column: 4 / span 2 !important'), 'Mobile profile metrics must form two balanced rows of three positions, with the last two centered.');
 assert.ok(css.includes('display: contents !important') && css.includes('grid-column: 1 / -1 !important') && css.includes('grid-template-columns: repeat(3, minmax(0, 1fr)) !important'), 'Mobile profile content, metrics and actions must use the full card grid without negative-margin overflow.');
 assert.match(circleDeploy, /IMAGE_EDITOR_PATH = "scripts\/06-image-editor\.js"/, 'The focused release must publish the 16:9 Circle image editor.');
@@ -264,4 +266,15 @@ const anonymousFullscreenStyles=css.slice(css.indexOf('.circle-chat-fullscreen-s
 assert.ok(anonymousFullscreenStyles.startsWith('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {') && anonymousFullscreenStyles.slice(0,180).includes('grid-template-columns: minmax(0, 1fr) !important;'), 'Anonymous Fullscreen must use the whole viewport instead of an empty member column.');
 assert.ok(css.includes('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen #circleChatForm .neis-circle-voice-trigger {') && css.includes('width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;flex:0 0 36px !important;') && css.includes('color:var(--muted,#65758a) !important;'), 'Anonymous Fullscreen microphone must reuse the normal Circle recorder appearance.');
 assert.ok(voiceCss.includes('#view #circleChatForm .neis-circle-voice-trigger{'), 'The original Circle microphone rules must remain unchanged outside Fullscreen.');
+
+const liveDataBlock=social.slice(social.indexOf('loadLiveData=async function(){'),social.indexOf('async function refreshCircleMeetingsOnly'));
+assert.doesNotMatch(liveDataBlock,/neis_anonymous_(?:circle_info|my_membership|member_count)/,'Anonymous RPCs must not delay Profile, Home, or global user data.');
+const circlesBootstrap=social.slice(social.indexOf('async function loadCirclesFast(force=false){'),social.indexOf("document.addEventListener('click',event=>{",social.indexOf('async function loadCirclesFast(force=false){')));
+assert.doesNotMatch(circlesBootstrap,/neis_anonymous_circle_info/,'The global circles bootstrap must not fetch Anonymous metadata.');
+assert.ok(social.includes('async function ensureAnonymousCircleInfo()')&&social.includes('async function ensureAnonymousCircleMembership(circleId,force=false)'),'Anonymous context must be loaded lazily on Circle routes.');
+assert.ok(social.includes("const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';'),'Circle Share preserves the selected chat tab.');
+assert.ok(social.includes("tab==='chat'&&state.circleMessageTarget"),'Shared Circle chat links preserve message deep links.');
+assert.ok(js.includes('requestAnimationFrame(()=>window.NEISCircleVoiceRecorderV4?.scan?.())'),'Fullscreen moves must wake the existing V4 microphone scanner.');
+assert.ok(css.includes('visibility:visible !important;opacity:1 !important;pointer-events:auto !important;'),'Fullscreen microphone must remain visible and clickable.');
+
 console.log('Professional Circle UX contract passed.');

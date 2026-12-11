@@ -27,9 +27,9 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-desktop-proximity-load-v1" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261211-anonymous-circle-ui-v1" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261212-anonymous-bootstrap-links-v1" defer></script>'
 HASH_ROUTE_PATH = "scripts/hash-route-open-v1.js"
-HASH_ROUTE_TAG = '<script src="' + HASH_ROUTE_PATH + '?v=20261211-circle-deep-link-v2" defer></script>'
+HASH_ROUTE_TAG = '<script src="' + HASH_ROUTE_PATH + '?v=20261212-circle-tab-query-v3" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261212-anonymous-chat-fullscreen-v1">'
@@ -173,6 +173,9 @@ def deploy():
     need(not DEST.exists() and not Path(str(DEST) + ".building").exists(), "RELEASE_ALREADY_EXISTS")
 
     original_index = (old / "index.html").read_text()
+    unrelated_discover_tag = '<link rel="stylesheet" href="styles/minimal-dark-discover-contrast-v1.css?v=1">'
+    need(original_index.count(unrelated_discover_tag) <= 1, "UNRELATED_DISCOVER_TAG_DUPLICATED")
+    original_index = original_index.replace(unrelated_discover_tag, "")
     need(IMAGE_EDITOR_REF in original_index, "CIRCLE_EDITOR_REFERENCE_MISSING_FROM_ACTIVE_INDEX")
     css_anchor = (
         r"<link\b(?=[^>]*href=['\"]styles/neis-circle-voice-recorder-20261201-v4"
