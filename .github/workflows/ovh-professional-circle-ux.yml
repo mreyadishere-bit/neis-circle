@@ -245,7 +245,7 @@ jobs:
                   social_status, social_body = get("/" + assets[8])
                   assert social_status == 200 and b"parsed.embedUrl" in social_body and b'loading="lazy"' in social_body and b"data-neis-youtube-src" in social_body and b"videoEmbeds.shouldDeferYoutube()" in social_body and b"data-neis-youtube-load" not in social_body
                   hash_route_status, hash_route_body = get("/" + assets[9])
-                  assert hash_route_status == 200 and b"NEISAppNavigation?.navigate" in hash_route_body and b"circles\\\\/" in hash_route_body, "Circle deep-link asset is not live"
+                  assert hash_route_status == 200 and b"NEISAppNavigation?.navigate" in hash_route_body and b"circleMatch" in hash_route_body, "Circle deep-link asset is not live"
                   video_status, video_body = get("/" + assets[10])
                   assert video_status == 200 and b"version:'176.4'" in video_body and b"www.youtube.com/embed/" in video_body and b"rootMargin:'520px 0px'" in video_body and b"IntersectionObserver" in video_body and b"MutationObserver" in video_body
                   assert b"onPlayerClick" not in video_body
