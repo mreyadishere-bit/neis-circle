@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ovh-frontend-caddy-release
+  group: ${{ github.event_name == 'pull_request' && format('ovh-release-validation-{0}', github.workflow) || 'ovh-frontend-caddy-release' }}
   cancel-in-progress: false
 
 jobs:
