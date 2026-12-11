@@ -109,7 +109,7 @@ def read_stage(relative):
     return path.read_text(encoding="utf-8")
 
 
-def staged_migration_sql(*, rollback):
+def staged_migration_sql():
     chunks = []
     for filename in MIGRATIONS:
         raw = read_stage("migrations/" + filename)
@@ -129,10 +129,7 @@ def staged_migration_sql(*, rollback):
             body
         )
         chunks.append("-- " + filename + "\n" + body)
-    transaction = "BEGIN;\n" + "\n".join(chunks) + "\n"
-    if rollback:
-        return transaction + "ROLLBACK;\n"
-    return transaction + "COMMIT;\nNOTIFY pgrst, 'reload schema';\n"
+    return "BEGIN;\n" + "\n".join(chunks) + "\nCOMMIT;\nNOTIFY pgrst, 'reload schema';\n"
 
 
 def verify_compose_and_live_mount():
@@ -250,16 +247,48 @@ def database_verify():
     ensure(result == "PASS", "ANONYMOUS_DATABASE_POST_APPLY_VERIFY_FAILED")
 
 
+def database_shape_preflight():
+    required_tables = [
+        "public.profiles", "public.circles", "public.circle_members",
+        "public.posts", "public.comments", "public.circle_messages",
+        "public.messages", "public.message_reactions", "public.reactions",
+        "public.comment_likes", "public.comment_creator_hearts",
+        "public.circle_meetings", "public.notifications",
+        "public.email_notification_outbox", "public.private_user_identities",
+        "public.reports", "public.circle_polls", "public.circle_poll_options",
+        "public.circle_poll_votes", "public.neis_super_admins",
+        "public.admin_allowlist", "storage.objects", "realtime.messages",
+        "auth.users"
+    ]
+    missing = " OR ".join(f"to_regclass('{name}') IS NULL" for name in required_tables)
+    sql = f"""
+    SELECT CASE WHEN
+      NOT ({missing})
+      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon')
+      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated')
+      AND to_regprocedure('auth.uid()') IS NOT NULL
+      AND to_regprocedure('realtime.topic()') IS NOT NULL
+      AND to_regprocedure('realtime.send(jsonb,text,text,boolean)') IS NOT NULL
+      AND to_regprocedure('public.is_admin()') IS NOT NULL
+      AND to_regprocedure('public.circle_role(uuid)') IS NOT NULL
+      AND to_regprocedure('public.neis_account_is_protected_admin(uuid,text)') IS NOT NULL
+    THEN 'PASS' ELSE 'FAIL' END;
+    """
+    result = db(sql, timeout=45).stdout.strip()
+    ensure(result == "PASS", "OVH_SELFHOSTED_DATABASE_PREREQUISITES_FAILED")
+
+
 def preflight():
     global phase
     phase = "preflight"
     validate_stage()
     verify_compose_and_live_mount()
-    # This touches only the OVH database transaction and rolls the full
-    # migration batch back. No production DDL/data persists in this step.
-    db(staged_migration_sql(rollback=True), timeout=240)
-    print("ANONYMOUS_OVH_DATABASE_PREFLIGHT=PASS")
+    # Read-only checks only. The disposable PostgreSQL CI job already applies
+    # all 14 migrations; never take DDL locks on the live DB for a dry-run.
+    database_shape_preflight()
+    print("ANONYMOUS_OVH_DATABASE_SHAPE_PREFLIGHT=PASS")
     print("ANONYMOUS_OVH_FRONTEND_STAGING=PASS")
+    print("ANONYMOUS_OVH_PRODUCTION_DDL_BEFORE_BACKUP=NONE")
     print("ANONYMOUS_OVH_NON_CADDY_SERVICES=UNCHANGED")
 
 
@@ -386,7 +415,7 @@ def deploy():
     phase = "database_atomic_migration"
     # Apply every migration inside one PostgreSQL transaction. Any SQL error
     # aborts the whole batch, leaving the live schema at its previous state.
-    db(staged_migration_sql(rollback=False), timeout=420)
+    db(staged_migration_sql(), timeout=420)
     database_verify()
     print("ANONYMOUS_OVH_DATABASE_MIGRATIONS=APPLIED_ATOMICALLY")
     activate_release()
