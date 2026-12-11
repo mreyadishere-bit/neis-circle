@@ -58,6 +58,7 @@ jobs:
           node qa/anonymous-circle-ui.test.mjs
           node qa/anonymous-circle-privacy-gate.test.mjs
           node qa/anonymous-circle-realtime.test.mjs
+          node qa/anonymous-circle-ovh-release.test.mjs
       - name: Validate release asset references
         run: |
           set -euo pipefail
