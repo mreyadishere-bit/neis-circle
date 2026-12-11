@@ -35,6 +35,49 @@ end;
 $circle_role_contract$;
 commit;
 
+-- Exercise the restored legacy broadcast function and the Anonymous trigger guard.
+insert into public.notification_broadcast_settings(event_key,site_enabled,email_enabled)
+values ('new_public_post',true,false),('new_circle_post',true,false)
+on conflict (event_key) do update
+  set site_enabled=excluded.site_enabled,email_enabled=excluded.email_enabled;
+
+insert into public.posts(id,circle_id,author_id,kind,title,body) values
+ ('30000000-0000-4000-8000-000000000003',null,'10000000-0000-4000-8000-000000000006','Discussion','Public broadcast test','Public body'),
+ ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000006','Discussion','Ordinary Circle broadcast test','Circle body'),
+ ('30000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000006','Discussion','Anonymous broadcast test','Must not notify');
+
+do $post_broadcast_contract$
+begin
+  if not exists (
+    select 1 from public.notifications
+    where entity_type='post'
+      and entity_id='30000000-0000-4000-8000-000000000003'
+      and type='new_post'
+      and user_id='10000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'public post broadcast regression';
+  end if;
+
+  if not exists (
+    select 1 from public.notifications
+    where entity_type='post'
+      and entity_id='30000000-0000-4000-8000-000000000004'
+      and type='circle_post'
+      and user_id='10000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'ordinary Circle post broadcast regression';
+  end if;
+
+  if exists (
+    select 1 from public.notifications
+    where entity_type='post'
+      and entity_id='30000000-0000-4000-8000-000000000005'
+  ) then
+    raise exception 'Anonymous post broadcast leaked actor/post identity';
+  end if;
+end;
+$post_broadcast_contract$;
+
 -- Insert sensitive rows after the privacy policies are installed.
 insert into public.reports(
   id,status,target_type,target_id,reason,details,reporter_id,
