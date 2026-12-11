@@ -53,4 +53,23 @@ except RuntimeError as error:
 else:
     raise AssertionError("refusing an active index without the base social runtime must be enforced")
 
+source_files = {"index.html", "scripts/05-social.js", "styles/app.css"}
+expected_files = module.expected_release_file_set(source_files)
+assert expected_files == source_files | set(module.ASSETS)
+module.verify_release_file_set(source_files, expected_files)
+
+try:
+    module.verify_release_file_set(source_files, expected_files - {"scripts/05-social.js"})
+except RuntimeError as error:
+    assert str(error) == "IMMUTABLE_RELEASE_FILE_SET_CHANGED"
+else:
+    raise AssertionError("the release must preserve every existing live file")
+
+try:
+    module.verify_release_file_set(source_files, expected_files | {"unexpected.txt"})
+except RuntimeError as error:
+    assert str(error) == "IMMUTABLE_RELEASE_FILE_SET_CHANGED"
+else:
+    raise AssertionError("the release must reject files outside the explicit asset allowlist")
+
 print("ANONYMOUS_OVH_LIVE_INDEX_PATCH=PASS")

@@ -468,6 +468,17 @@ def patch_index(index_html, staged_index_html):
     ensure("anonymous-" + REVISION in updated, "INDEX_CACHE_VERSION_MISSING")
     return updated
 
+def expected_release_file_set(source_files):
+    # The live frontend remains the source of truth. The release may add only
+    # the explicitly staged Anonymous assets; every existing live file remains.
+    return set(source_files) | set(ASSETS)
+
+
+def verify_release_file_set(source_files, release_files):
+    expected = expected_release_file_set(source_files)
+    ensure(set(release_files) == expected, "IMMUTABLE_RELEASE_FILE_SET_CHANGED")
+
+
 def build_release(active):
     global phase
     phase = "build_frontend_release"
@@ -477,8 +488,12 @@ def build_release(active):
     # repository index, which may be under a maintenance or CI-only shell.
     staged_index = read_stage("index.html")
     updated_index = patch_index(original_index, staged_index)
-    source_count = sum(item.is_file() for item in active.rglob("*"))
-    ensure(source_count > 100, "ACTIVE_RELEASE_INCOMPLETE")
+    source_files = {
+        item.relative_to(active).as_posix()
+        for item in active.rglob("*")
+        if item.is_file()
+    }
+    ensure(len(source_files) > 100, "ACTIVE_RELEASE_INCOMPLETE")
 
     shutil.copytree(active, TEMP_RELEASE)
     for relative, staged in ASSETS.items():
@@ -489,8 +504,12 @@ def build_release(active):
         shutil.copy2(source, target)
 
     (TEMP_RELEASE / "index.html").write_text(updated_index, encoding="utf-8")
-    ensure(sum(item.is_file() for item in TEMP_RELEASE.rglob("*")) == source_count,
-           "IMMUTABLE_RELEASE_FILE_COUNT_CHANGED")
+    release_files = {
+        item.relative_to(TEMP_RELEASE).as_posix()
+        for item in TEMP_RELEASE.rglob("*")
+        if item.is_file()
+    }
+    verify_release_file_set(source_files, release_files)
     ensure(all((TEMP_RELEASE / path).is_file() for path in ASSETS),
            "IMMUTABLE_RELEASE_ASSET_MISSING")
     ensure("anonymous-" + REVISION in (TEMP_RELEASE / "index.html").read_text(),
