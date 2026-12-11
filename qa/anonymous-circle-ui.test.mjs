@@ -64,7 +64,7 @@ assert.ok(membershipMigration.includes('returns jsonb'),'Anonymous self-membersh
 assert.ok(social.includes('const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData'),'The frontend must read the self-only JSON membership object, not expect circle_id rows.');
 assert.ok(social.includes('own?.is_member===true&&anonymousCircle?.id'),'Only a confirmed active membership restores Anonymous access after reload.');
 const deepLinks=fs.readFileSync('scripts/hash-route-open-v1.js','utf8');
-assert.ok(deepLinks.includes('^circles\\\\/([^/?#]+)\\\\/(home|chat|members|meetings)'),'Circle deep links must retain the exact Circle ID and target tab.');
+assert.ok(deepLinks.includes('^circles\\/([^/?#]+)\\/(home|chat|members|meetings)'),'Circle deep links must retain the exact Circle ID and target tab.');
 assert.ok(deepLinks.includes('NEISAppNavigation?.navigate(target)'),'Nested Circle URLs must use the app router instead of falling back to a remembered top-level section.');
 
 const anonymousReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-anonymous-circle-release.yml','utf8');
