@@ -130,7 +130,7 @@ jobs:
             styles/circle-member-search-v1.css styles/minimal-dark-discover-contrast-v1.css \
             "$target:$stage/release-files/styles/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            20261210105000_anonymous_circle_role_helper_repair.sql\
+            supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql\
             supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql \
             supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql \
             supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql \
