@@ -5,14 +5,22 @@
 
   async function load(circleId, deps={}){
     const {state,getClient,getUserId,same,shouldRender,onRender}=deps;
+    const userId=String(getUserId?.()||'');
     const targetId=String(circleId||'');
-    if(!targetId||!getClient?.()||!getUserId?.())return false;
-    if(activeLoad?.circleId===targetId)return activeLoad.promise;
+    const key=userId+'|'+targetId;
+    if(!targetId||!userId||!getClient?.())return false;
+    if(activeLoad?.key===key)return activeLoad.promise;
+    if(state.anonymousCircleDirectoryUserId!==userId){
+      state.anonymousCircleDirectory=[];
+      state.anonymousCircleDirectoryCircleId='';
+      state.anonymousCircleDirectoryError=null;
+      state.anonymousCircleDirectoryUserId=userId;
+    }
     state.anonymousCircleDirectoryLoading=true;
     const promise=(async()=>{
       const client=getClient?.();
       const {data,error}=await client.rpc('neis_anonymous_member_directory');
-      if(String(getUserId?.()||'')==='')return false;
+      if(String(getUserId?.()||'')!==userId)return false;
       if(error){
         state.anonymousCircleDirectoryError=error;
         state.anonymousCircleDirectory=[];
@@ -27,7 +35,7 @@
       if(shouldRender?.(targetId))onRender?.();
       return !error;
     })();
-    activeLoad={circleId:targetId,promise};
+    activeLoad={key,promise};
     try{return await promise}
     finally{if(activeLoad?.promise===promise)activeLoad=null}
   }
