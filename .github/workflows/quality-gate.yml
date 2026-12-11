@@ -48,6 +48,81 @@ jobs:
       - name: Verify device notification sound and PWA recovery
         run: node qa/notification-sound-device.test.mjs
 
+  anonymous-postgres-integration:
+    name: Anonymous Circle PostgreSQL RLS, RPC and Realtime integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: neis_circle_anon_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d neis_circle_anon_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for isolated PostgreSQL service
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 -U postgres -d neis_circle_anon_qa; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "ISOLATED_POSTGRES_NOT_READY" >&2
+          exit 1
+      - name: Build disposable Supabase-role fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_circle_anon_qa \
+            -f qa/anonymous-circle-postgres-bootstrap.sql
+      - name: Apply Anonymous Circle migrations in timestamp order
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          migrations=(
+            supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql
+            supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql
+            supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql
+            supabase/migrations/20261210140000_anonymous_circle_choice_tokens.sql
+            supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql
+            supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql
+            supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql
+            supabase/migrations/20261210180000_anonymous_circle_historical_alias_backfill.sql
+            supabase/migrations/20261210190000_anonymous_circle_audio_privacy_gate.sql
+            supabase/migrations/20261210191000_anonymous_circle_profile_and_report_privacy.sql
+            supabase/migrations/20261210200000_anonymous_circle_poll_identity_privacy.sql
+            supabase/migrations/20261210201000_anonymous_circle_safe_circle_rpc_guards.sql
+            supabase/migrations/20261210202000_anonymous_circle_private_realtime.sql
+            supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql
+          )
+          for migration in "${migrations[@]}"; do
+            echo "APPLYING_ISOLATED_MIGRATION=$migration"
+            psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_circle_anon_qa -f "$migration"
+          done
+      - name: Verify anon/authenticated RLS, RPC, membership and private Realtime behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_circle_anon_qa \
+            -f qa/anonymous-circle-postgres-integration.sql | tee "$output"
+          grep -Fq 'ANONYMOUS_POSTGRES_RLS_RPC_REALTIME_INTEGRATION=PASS' "$output"
   browser-smoke:
     name: Browser boot smoke
     runs-on: ubuntu-24.04
