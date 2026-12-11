@@ -36,18 +36,10 @@ assert.doesNotMatch(membershipWrapper,/\.rpc\(/,"The core must delegate membersh
 assert.ok(membershipModule.includes("client.rpc('neis_anonymous_my_membership')"));
 assert.ok(membershipModule.includes("client.rpc('neis_anonymous_member_count')"));
 assert.ok(membershipModule.includes("state.anonymousCircleMembership=row"));
+assert.ok(membershipModule.includes("state.anonymousCircleMembership=null"));
 assert.ok(!membershipModule.includes("state.circleMembers"));
 assert.ok(index.includes("scripts/anonymous-circle-membership-v1.js"));
 assert.ok(index.indexOf("scripts/05-social.js")<index.indexOf("scripts/anonymous-circle-membership-v1.js"));
-
-const anonymousMembershipStart = social.indexOf("async function ensureAnonymousCircleMembership(");
-const anonymousMembershipEnd = social.indexOf("\ndocument.addEventListener('click'", anonymousMembershipStart);
-assert.ok(anonymousMembershipStart >= 0 && anonymousMembershipEnd > anonymousMembershipStart);
-const anonymousMembershipLoader = social.slice(anonymousMembershipStart, anonymousMembershipEnd);
-assert.match(anonymousMembershipLoader, /state\.anonymousCircleMembership=row/);
-assert.match(anonymousMembershipLoader, /state\.anonymousCircleMembership=null/);
-assert.doesNotMatch(anonymousMembershipLoader, /state\.circleMembers/,
-  "Anonymous membership must not be inserted into the standard Circle membership store.");
 
 assert.match(social, /const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/);
 const anonymousRenderStart = social.indexOf("function renderAnonymousChatView(");
