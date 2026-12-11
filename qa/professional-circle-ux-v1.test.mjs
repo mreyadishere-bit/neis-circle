@@ -153,7 +153,7 @@ assert.match(circleWorkflow, /scripts\/01-core\.js/, 'The secondary UX release m
 assert.match(circleWorkflow, /styles\/app\.css/, 'The secondary UX release must stage base avatar CSS.');
 assert.match(circleWorkflow, /styles\/ui-v14\.css/, 'The secondary UX release must stage navbar avatar CSS.');
 assert.match(circleWorkflow, /professional-circle-ux-v1\.css\?v=20261212-anonymous-chat-fullscreen-v1/, 'The secondary workflow must use the current neutral image-avatar stylesheet version.');
-assert.match(circleWorkflow, /professional-circle-ux-v1\\.js\\?v=20261212-anonymous-chat-fullscreen-v1/, 'The focused workflow must verify the matching fullscreen script.');
+assert.ok(circleWorkflow.includes('scripts/professional-circle-ux-v1.js?v=20261212-anonymous-chat-fullscreen-v1'), 'The focused workflow must verify the matching fullscreen script.');
 assert.match(circleDeploy, /CORE_TAG = '<script src="scripts\/01-core\.js\?v=159\.20-theme-primary-avatars-v1"/, 'The secondary release must update the shared avatar renderer.');
 assert.match(circleDeploy, /APP_TAG = '<link rel="stylesheet" href="styles\/app\.css\?v=20261211-anonymous-circle-ui-v1">/, 'The frontend release must publish the latest Circle UI stylesheet.');
 assert.match(circleDeploy, /UI_TAG = '<link rel="stylesheet" href="styles\/ui-v14\.css\?v=20261204-theme-primary-avatars-v1">/, 'The secondary release must update the navbar styles.');
@@ -260,7 +260,8 @@ const anonymousTriggerSection=anonymousReleaseWorkflow.slice(anonymousReleaseWor
 assert.ok(!anonymousTriggerSection.includes('scripts/professional-circle-ux-v1.js'), 'Frontend-only fullscreen changes must not trigger the Anonymous database workflow.');
 const publicTriggerSection=publicWorkflow.slice(publicWorkflow.indexOf('on:'),publicWorkflow.indexOf('workflow_dispatch:'));
 assert.ok(!publicTriggerSection.includes('scripts/professional-circle-ux-v1.js') && !publicTriggerSection.includes('styles/professional-circle-ux-v1.css'), 'Circle fullscreen assets must not trigger the public-pages release.');
-assert.ok(css.includes('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {\\n  grid-template-columns: minmax(0, 1fr) !important;'), 'Anonymous Fullscreen must use the whole viewport instead of an empty member column.');
+const anonymousFullscreenStyles=css.slice(css.indexOf('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {'));
+assert.ok(anonymousFullscreenStyles.startsWith('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {') && anonymousFullscreenStyles.slice(0,180).includes('grid-template-columns: minmax(0, 1fr) !important;'), 'Anonymous Fullscreen must use the whole viewport instead of an empty member column.');
 assert.ok(css.includes('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen #circleChatForm .neis-circle-voice-trigger {') && css.includes('width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;flex:0 0 36px !important;') && css.includes('color:var(--muted,#65758a) !important;'), 'Anonymous Fullscreen microphone must reuse the normal Circle recorder appearance.');
 assert.ok(voiceCss.includes('#view #circleChatForm .neis-circle-voice-trigger{'), 'The original Circle microphone rules must remain unchanged outside Fullscreen.');
 console.log('Professional Circle UX contract passed.');
