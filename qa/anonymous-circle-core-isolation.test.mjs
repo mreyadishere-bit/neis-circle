@@ -61,6 +61,9 @@ const identityWrapper=social.slice(identityWrapperStart,identityWrapperEnd);
 assert.doesNotMatch(identityWrapper,/\.rpc\(/,"The core must delegate identity RPCs to the identity module.");
 assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_options')"));
 assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_choose'"));
+assert.ok(identityModule.includes("const requestKey=userId+'|'+targetId"));
+assert.ok(identityModule.includes("String(getUserId?.()||'')!==userId"));
+
 assert.ok(index.includes("scripts/anonymous-circle-identity-v1.js"));
 assert.ok(index.indexOf("scripts/anonymous-circle-info-v1.js")<index.indexOf("scripts/anonymous-circle-identity-v1.js"));
 assert.ok(social.includes("window.NEISAnonymousCircleDirectoryModule"));
@@ -80,6 +83,10 @@ assert.ok(directoryModule.includes("state.anonymousCircleDirectoryUserId!==userI
 assert.ok(directoryModule.includes("client.rpc('neis_main_admin_lookup_anonymous_id'"));
 assert.ok(directoryModule.includes("client.rpc('neis_anonymous_member_set_role'"));
 assert.ok(directoryModule.includes("client.rpc('neis_anonymous_member_remove'"));
+assert.ok(directoryModule.includes("Session changed while loading this result."));
+assert.ok(directoryModule.includes("Session changed while updating this member."));
+assert.ok(directoryModule.includes("Session changed while removing this member."));
+
 assert.ok(!directoryModule.includes("state.circleMembers"));
 assert.ok(index.includes("scripts/anonymous-circle-directory-v1.js"));
 assert.ok(index.indexOf("scripts/anonymous-circle-identity-v1.js")<index.indexOf("scripts/anonymous-circle-directory-v1.js"));
