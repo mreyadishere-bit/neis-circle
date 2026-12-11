@@ -9,8 +9,9 @@ assert.ok(applyStart>=0&&applyEnd>applyStart,'The main router must be available 
 const applySource=social.slice(applyStart,applyEnd);
 assert.ok(applySource.includes("openNotificationPostTarget({entity_type:'post',entity_id:postId,route:directRoute}"),
   'Pasted post links must invoke the targeted post hydrator, not only poll the current Home DOM.');
-assert.ok(social.includes("if(String(location.hash||'')!=='#/'+destination)routeTo(destination)"),
-  'Post hydration must avoid re-running the route when the exact target hash is already active.');
+assert.ok(social.includes("const currentHash=typeof location!=='undefined'?String(location.hash||''):'';")&&
+  social.includes("if(currentHash!=='#/'+destination)routeTo(destination)"),
+  'Post hydration must avoid re-running the route when the exact target hash is already active, while remaining safe outside browsers.');
 const routeStart=social.indexOf('function notificationTargetRoute(item){');
 const delegateStart=social.indexOf('/* Notifications use one capture-phase click path',routeStart);
 assert.ok(routeStart>=0&&delegateStart>routeStart,'Notification route helpers must remain isolated.');
