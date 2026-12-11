@@ -200,7 +200,7 @@ def deploy():
     )
     updated_index = replace_or_insert(
         updated_index, HASH_ROUTE_PATH, HASH_ROUTE_TAG,
-        r"<script\\b(?=[^>]*src=['\"]scripts/hash-route-open-v1\\.js(?:\\?[^'\"]*)?['\"])[^>]*>\\s*</script>",
+        r"<script\b(?=[^>]*src=['\"]scripts/hash-route-open-v1\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
         "HASH_ROUTE_SCRIPT",
     )
     updated_index = replace_or_insert(
