@@ -92,6 +92,99 @@ begin
 end;
 $$;
 
+create or replace function public.broadcast_new_circle()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare site_on boolean; email_on boolean;
+begin
+  if coalesce(new.privacy,'public') <> 'public' then
+    return new;
+  end if;
+
+  select site_enabled,email_enabled into site_on,email_on
+  from public.notification_broadcast_settings where event_key='new_circle';
+
+  if coalesce(site_on,false) then
+    insert into public.notifications(user_id,actor_id,type,title,body,entity_type,entity_id,route)
+    select p.id,new.owner_id,'new_circle',
+           'New Circle: '||coalesce(nullif(new.name,''),'Circle'),
+           left(coalesce(nullif(new.description,''),'A new Circle was created.'),180),
+           'circle',new.id::text,'circles/'||new.id::text||'/home'
+    from public.profiles p
+    where p.id<>new.owner_id and coalesce(p.account_status,'active')='active';
+  end if;
+
+  if coalesce(email_on,false) then
+    insert into public.email_notification_outbox(user_id,event_key,event_type,subject,preview,action_path)
+    select u.id,
+           'circle-created:'||new.id::text||':'||u.id::text,
+           'new_circle',
+           'New Circle: '||coalesce(nullif(new.name,''),'Circle'),
+           left(coalesce(nullif(new.description,''),'A new Circle was created.'),240),
+           '/#/circles/'||new.id::text||'/home'
+    from auth.users u
+    join public.profiles p on p.id=u.id
+    where u.id<>new.owner_id
+      and coalesce(p.account_status,'active')='active'
+      and u.email is not null and u.email_confirmed_at is not null
+    on conflict (event_key) do nothing;
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.broadcast_new_meeting()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare site_on boolean; email_on boolean; circle_name text;
+begin
+  select site_enabled,email_enabled into site_on,email_on
+  from public.notification_broadcast_settings where event_key='new_meeting';
+  select c.name into circle_name from public.circles c where c.id=new.circle_id;
+
+  if coalesce(site_on,false) then
+    insert into public.notifications(user_id,actor_id,type,title,body,entity_type,entity_id,route)
+    select cm.user_id,new.creator_id,'circle_meeting',
+           'New meeting in '||coalesce(circle_name,'Circle'),
+           left(coalesce(nullif(new.title,''),'A new meeting was scheduled.'),180),
+           'meeting',new.id::text,
+           'circles/'||new.circle_id::text||'/meetings?meeting='||new.id::text
+    from public.circle_members cm
+    where cm.circle_id=new.circle_id
+      and cm.status='active'
+      and cm.user_id<>new.creator_id;
+  end if;
+
+  if coalesce(email_on,false) then
+    insert into public.email_notification_outbox(user_id,event_key,event_type,subject,preview,action_path)
+    select u.id,
+           'meeting-created:'||new.id::text||':'||u.id::text,
+           'new_meeting',
+           'New meeting in '||coalesce(circle_name,'Circle'),
+           left(coalesce(nullif(new.title,''),'A new meeting was scheduled.'),240),
+           '/#/circles/'||new.circle_id::text||'/meetings?meeting='||new.id::text
+    from public.circle_members cm
+    join auth.users u on u.id=cm.user_id
+    join public.profiles p on p.id=cm.user_id
+    where cm.circle_id=new.circle_id
+      and cm.status='active'
+      and cm.user_id<>new.creator_id
+      and coalesce(p.account_status,'active')='active'
+      and u.email is not null and u.email_confirmed_at is not null
+    on conflict (event_key) do nothing;
+  end if;
+  return new;
+end;
+$;
+
 revoke all on function public.broadcast_new_post() from public,anon,authenticated;
+revoke all on function public.broadcast_new_circle() from public,anon,authenticated;
+revoke all on function public.broadcast_new_meeting() from public,anon,authenticated;
 
 commit;
