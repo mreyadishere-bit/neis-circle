@@ -16,7 +16,21 @@
 
     activeCircle=targetId;
     state.anonymousIdentityPickerPending=true;
-    const {data,error}=await client.rpc('neis_anonymous_identity_options');
+    let optionsResult;
+    try{
+      optionsResult=await client.rpc('neis_anonymous_identity_options');
+    }catch(error){
+      state.anonymousIdentityPickerPending=false;
+      activeCircle='';
+      toast(safeError(error,'load anonymous ID choices'));
+      return false;
+    }
+    if(String(getUserId?.()||'')!==userId){
+      state.anonymousIdentityPickerPending=false;
+      activeCircle='';
+      return false;
+    }
+    const {data,error}=optionsResult||{};
     if(error||!Array.isArray(data)||!data.length){
       state.anonymousIdentityPickerPending=false;
       activeCircle='';
@@ -39,7 +53,15 @@
     queryAll('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
       const id=button.getAttribute('data-anonymous-id-choice');
       queryAll('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
-      const {data:chosen,error:chooseError}=await client.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
+      let chooseResult;
+      try{
+        chooseResult=await client.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
+      }catch(error){
+        queryAll('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
+        toast(safeError(error,'save anonymous ID'));
+        return;
+      }
+      const {data:chosen,error:chooseError}=chooseResult||{};
       if(chooseError||!chosen){
         queryAll('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
         toast(chooseError?safeError(chooseError,'save anonymous ID'):t('That ID is no longer available. Refresh your choices.','هذا المعرّف لم يعد متاحًا. حدّث الاختيارات.'));
