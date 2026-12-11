@@ -232,7 +232,17 @@ function isFollowing(id){return state.follows.some(f=>same(f.follower_id,authUse
 function followsMe(id){return state.follows.some(f=>same(f.follower_id,id)&&same(f.following_id,authUser?.id)&&f.status==='accepted')}
 function circleOwnerId(circle){return String(circle?.owner_id||circle?.created_by||'')}
 function isCircleOwner(circleId,userId=authUser?.id){const circle=byId(state.circleRows,circleId);return !!(userId&&same(circleOwnerId(circle),userId))}
+function isAnonymousCircleId(circleId){
+ const safeId=state.anonymousCircleInfoRecord?.id;
+ if(safeId&&same(safeId,circleId))return true;
+ const circle=byId(state.circleRows,circleId);
+ return String(circle?.name||'').trim().toLocaleLowerCase()==='anonymous';
+}
 function membership(circleId,userId=authUser?.id){
+ if(isAnonymousCircleId(circleId)){
+  const own=state.anonymousCircleMembership;
+  return same(userId,authUser?.id)&&same(own?.circle_id,circleId)&&same(own?.user_id,userId)?own:null;
+ }
  const rows=Array.isArray(state.circleMembers)?state.circleMembers:[];
  const found=rows.find(m=>same(m?.circle_id,circleId)&&same(m?.user_id,userId));
  if(same(userId,authUser?.id)&&isCircleOwner(circleId,userId)){
@@ -837,6 +847,32 @@ async function handleCircleMemberRealtime(payload){
   const circleId=row.circle_id;
   const userId=row.user_id;
   if(!circleId||!userId)return;
+
+  // Anonymous membership is never inserted into the ordinary Circle member cache.
+  if(isAnonymousCircleId(circleId)){
+    const ownChange=same(userId,authUser?.id);
+    if(ownChange){
+      if(event==='DELETE'||!['active','muted'].includes(String(row.status||''))){
+        state.anonymousCircleMembership=null;
+        state.circleMessages=(state.circleMessages||[]).filter(message=>!same(message.circle_id,circleId));
+      }else if(event==='INSERT'||event==='UPDATE'){
+        state.anonymousCircleMembership={
+          ...(state.anonymousCircleMembership||{}),
+          ...row,
+          circle_id:circleId,
+          user_id:userId,
+          is_anonymous:true,
+          profile:null
+        };
+      }
+      state.anonymousMembershipLoadedFor=String(userId)+'|'+String(circleId);
+    }
+    const activeCircle=state.view==='circle-detail'&&same(state.activeCircleId,circleId);
+    if(ownChange&&activeCircle)render();
+    else if(state.view==='circles')render();
+    return;
+  }
+
   const list=Array.isArray(state.circleMembers)?state.circleMembers:[];
   const index=list.findIndex(item=>same(item.circle_id,circleId)&&same(item.user_id,userId));
   const previous=index>=0?list[index]:null;
@@ -1374,7 +1410,7 @@ function ensureAnonymousCircleMembership(circleId,force=false){
     getClient:()=>sb,
     getUserId:()=>authUser?.id,
     ensureInfo:()=>ensureAnonymousCircleInfo(),
-    shouldRender:targetId=>state.view==='circle-detail'&&same(state.activeCircleId,targetId),
+    shouldRender:targetId=>state.view==='circles'||(state.view==='circle-detail'&&same(state.activeCircleId,targetId)),
     onRender:()=>render()
   });
 }
@@ -5365,6 +5401,7 @@ function syncHomeChromePreservingFeed(){
 render=function(){
   const currentRoute=location.hash;
   if((state.view==='circles'||state.view==='circle-detail')&&String(state.anonymousCircleInfoUserId||'')!==String(authUser?.id||''))void ensureAnonymousCircleInfo();
+if(state.view==='circles'&&state.anonymousCircleInfoRecord?.id&&state.anonymousMembershipLoadedFor!==String(authUser?.id||'')+'|'+String(state.anonymousCircleInfoRecord.id))void ensureAnonymousCircleMembership(state.anonymousCircleInfoRecord.id);
   // Keep the live Circle composer mounted while recording or previewing.
   // Background realtime refreshes update state, but defer full #view replacement.
   if(window.__NEISCircleVoiceBusy===true&&state.view==='circle-detail'&&state.circleTab==='chat'){
