@@ -372,9 +372,11 @@ const setupNotificationRealtime=(...args)=>notificationRuntime.setup(...args);
 function routeTo(path,replace=false){const hash='#/'+String(path||'home').replace(/^\/+/, '');if(location.hash===hash){applyRoute();return}(replace?history.replaceState(null,'',hash):history.pushState(null,'',hash));applyRoute()}
 window.NEISAppNavigation=Object.freeze({navigate:(path,replace=false)=>routeTo(path,replace)});
 
+let directPostRouteOpenKey='';
 function applyRoute(){
   if(!authUser)return;
   const raw=location.hash.replace(/^#\/?/,'')||'home',[pathPart,queryPart='']=raw.split('?'),parts=pathPart.split('/').map(decodeURIComponent),head=parts[0];
+  if(head!=='post')directPostRouteOpenKey='';
   if(head!=='search'){state.query='';const globalInput=$('#globalSearch');if(globalInput)globalInput.value='';$('[data-global-search-clear]')?.classList.add('hidden');$('#searchSuggestions')?.classList.add('hidden')}
   if(head==='profile'&&parts[1]){if(!same(state.activeProfileId,parts[1]))state.profileTab='posts';state.view='profile-detail';state.activeProfileId=parts[1]}
   else if(head==='messages'){state.view='messages';state.activeConversationId=parts[1]||'';state.notificationMessageTarget=(new URLSearchParams(queryPart).get('message')||'')}
@@ -400,21 +402,15 @@ function applyRoute(){
   render();
   Promise.resolve(window.NEISSecondaryData?.ensureForView?.(state.view)).catch(error=>console.warn('[NEIS secondary route]',error));
   if(head==='post'&&parts[1]&&!new URLSearchParams(queryPart).get('comment')){
-    const targetId=String(parts[1]);
-    let tries=0;
-    const focusPost=()=>{
-      if(!location.hash.startsWith('#/post/'+encodeURIComponent(targetId))&&!location.hash.startsWith('#/post/'+targetId))return;
-      const post=document.querySelector('#post-'+CSS.escape(targetId));
-      if(post){
-        post.classList.add('notification-target-highlight');
-        post.scrollIntoView({behavior:'smooth',block:'center'});
-        setTimeout(()=>post.classList.remove('notification-target-highlight'),2600);
-        state.notificationPostTarget='';
-        return;
-      }
-      if(tries++<20)setTimeout(focusPost,150);
-    };
-    setTimeout(focusPost,40);
+    const postId=String(parts[1]);
+    const directRoute='post/'+encodeURIComponent(postId);
+    const routeKey=String(location.hash||('#/'+directRoute));
+    state.notificationPostTarget=postId;
+    if(directPostRouteOpenKey!==routeKey){
+      directPostRouteOpenKey=routeKey;
+      openNotificationPostTarget({entity_type:'post',entity_id:postId,route:directRoute},directRoute)
+        .catch(error=>console.warn('[NEIS direct post link]',error));
+    }
   }
   if(head==='articles'&&parts[1]){
     let deepLinkAttempt=0;
@@ -4184,12 +4180,14 @@ async function openNotificationPostTarget(item,fallbackRoute='notifications',req
   }
   const known=(state.posts||[]).find(row=>same(row.id,postId));
   if(known){
-    routeTo(notificationTargetRoute(item)||fallbackRoute||'post/'+encodeURIComponent(postId));
+    const resolved=notificationTargetRoute(item)||fallbackRoute||'post/'+encodeURIComponent(postId);
+    if(String(location.hash||'')!=='#/'+resolved)routeTo(resolved);
+    else if(resolved==='post/'+encodeURIComponent(postId))focusNotificationPostTarget(postId);
     return true;
   }
   const sequence=requestSequence??++notificationPostOpenSequence;
   const destination='post/'+encodeURIComponent(postId);
-  routeTo(destination);
+  if(String(location.hash||'')!=='#/'+destination)routeTo(destination);
   if(!sb||!authUser?.id)return false;
   try{
     const {data,error}=await sb.from('posts')

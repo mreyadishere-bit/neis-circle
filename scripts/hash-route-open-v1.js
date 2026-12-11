@@ -34,10 +34,40 @@
     if(circleMatch){
       if(!document.body.classList.contains('app-ready'))return;
       if(typeof state==='undefined'||!window.NEISAppNavigation?.navigate)return;
-      const target='circles/'+decodeURIComponent(circleMatch[1])+'/'+circleMatch[2]+(circleMatch[3]||'');
+      const circleId=decodeURIComponent(circleMatch[1]),tab=circleMatch[2],query=new URLSearchParams(circleMatch[3]||'');
+      const target='circles/'+circleId+'/'+tab+(circleMatch[3]||'');
+      const alreadyApplied=state.view==='circle-detail'&&String(state.activeCircleId||'')===circleId&&
+        String(state.circleTab||'home')===tab&&
+        (tab==='chat'?String(state.circleMessageTarget||'')===String(query.get('message')||''):
+         tab==='home'?String(state.circlePostTarget||'')===String(query.get('post')||''):
+         tab==='meetings'?String(state.meetingInviteId||'')===String(query.get('meeting')||''):true);
       if(lastApplied!==target){
-        window.NEISAppNavigation.navigate(target);
+        if(!alreadyApplied)window.NEISAppNavigation.navigate(target);
         lastApplied=target;
+        clearRemembered();
+      }
+      return;
+    }
+    const deepRoute=/^(?:profile|post|messages|connections|articles|opportunities|study|gallery|timetable|circles)\/[^/?#]+(?:\/[a-z-]+)?(?:\?.*)?$/.test(raw)||
+      /^(?:opportunities|study)\?.+$/.test(raw);
+    if(deepRoute){
+      if(!document.body.classList.contains('app-ready'))return;
+      if(typeof state==='undefined'||!window.NEISAppNavigation?.navigate)return;
+      const path=raw.split('?')[0],parts=path.split('/').map(part=>decodeURIComponent(part)),head=parts[0],id=parts[1]||'';
+      const alreadyApplied=
+        (head==='profile'&&state.view==='profile-detail'&&String(state.activeProfileId||'')===id)||
+        (head==='post'&&state.view==='home'&&String(state.notificationPostTarget||'')===id)||
+        (head==='messages'&&state.view==='messages'&&String(state.activeConversationId||'')===id)||
+        (head==='connections'&&state.view==='connections'&&String(state.connectionTab||'following')===(parts[1]||'following'))||
+        (head==='circles'&&state.view==='circle-detail'&&String(state.activeCircleId||'')===id&&String(state.circleTab||'home')===(parts[2]||'home'))||
+        (head==='articles'&&state.view==='articles')||
+        (head==='opportunities'&&state.view==='opportunities')||
+        (head==='study'&&state.view==='study')||
+        (head==='gallery'&&state.view==='gallery')||
+        (head==='timetable'&&state.view==='timetable');
+      if(lastApplied!==raw){
+        if(!alreadyApplied)window.NEISAppNavigation.navigate(raw);
+        lastApplied=raw;
         clearRemembered();
       }
       return;
