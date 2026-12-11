@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const social=fs.readFileSync(new URL('../scripts/05-social.js',import.meta.url),'utf8');
 const applyStart=social.indexOf('function applyRoute(){');
-const applyEnd=social.indexOf('\\nconst priorNav=nav;',applyStart);
+const applyEnd=social.indexOf('\nconst priorNav=nav;',applyStart);
 assert.ok(applyStart>=0&&applyEnd>applyStart,'The main router must be available for direct post links.');
 const applySource=social.slice(applyStart,applyEnd);
 assert.ok(applySource.includes("openNotificationPostTarget({entity_type:'post',entity_id:postId,route:directRoute}"),
