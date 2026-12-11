@@ -40,33 +40,34 @@ else
 fi
 
 echo "=== PRESERVED RELEASE INVENTORY (METADATA ONLY) ==="
-find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' 2>/dev/null | sort -nr | head -25
+find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort
+for candidate in "$RELEASES/admin-members-directory-47898014367-1" "$RELEASES/professional-circle-ux-47898731737-1" "$RELEASES/professional-circle-ux-47774267540-1"; do
+  if test -d "$candidate"; then
+    echo "PRESERVED_CANDIDATE_PRESENT=$candidate"
+    echo "PRESERVED_CANDIDATE_INDEX_SHA256=$(sha256sum "$candidate/index.html" | awk '{print $1}')"
+    echo "PRESERVED_CANDIDATE_FILE_COUNT=$(find "$candidate" -type f | wc -l)"
+  else
+    echo "PRESERVED_CANDIDATE_MISSING=$candidate"
+  fi
+done
 
 echo "=== ANONYMOUS RELEASE BACKUP INVENTORY (FILENAMES/SIZES ONLY) ==="
 find /home/ubuntu/neis-backups -mindepth 1 -maxdepth 1 -type d -name 'anonymous-circle-*' -printf '%f\n' 2>/dev/null | sort
-BACKUP=/home/ubuntu/neis-backups/anonymous-circle-48823401165-1
-if test -d "$BACKUP"; then
-  find "$BACKUP" -maxdepth 1 -type f -printf 'BACKUP_FILE %f %s bytes\n' | sort
-fi
+for backup in /home/ubuntu/neis-backups/anonymous-circle-* /home/ubuntu/neis-backups/professional-circle-ux-47898731737-1 /home/ubuntu/neis-backups/admin-members-directory-47898014367-1; do
+  if test -d "$backup"; then
+    echo "BACKUP_DIR=$backup"
+    find "$backup" -maxdepth 1 -type f -printf 'BACKUP_FILE %f %s bytes\n' | sort
+  fi
+done
 
 echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
-DB_CID=""
-for candidate in $(sudo -n /usr/bin/docker ps -q); do
-  service="$(sudo -n /usr/bin/docker inspect --format '{{ index .Config.Labels "com.docker.compose.service" }}' "$candidate" 2>/dev/null || true)"
-  case "$service" in
-    db|postgres|database)
-      DB_CID="$candidate"
-      break
-      ;;
-  esac
-done
-if test -n "$DB_CID"; then
-  echo "DATABASE_CONTAINER_SERVICE_FOUND=YES"
-  sudo -n /usr/bin/docker exec "$DB_CID" psql -U postgres -d postgres -X -A -t -c \
-    "SELECT version FROM supabase_migrations.schema_migrations WHERE version >= '20261210000000' ORDER BY version;" 2>/dev/null \
-    | sed 's/^/APPLIED_MIGRATION /' || echo "MIGRATION_HISTORY_QUERY=UNAVAILABLE"
+echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
+if "${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c "SELECT to_regclass('supabase_migrations.schema_migrations');" 2>/dev/null | grep -q 'schema_migrations'; then
+  "${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c \
+    "SELECT version FROM supabase_migrations.schema_migrations WHERE version >= '20261210000000' ORDER BY version;" \
+    | sed 's/^/APPLIED_MIGRATION /'
 else
-  echo "DATABASE_CONTAINER_SERVICE_FOUND=NO"
+  echo "MIGRATION_HISTORY_QUERY=UNAVAILABLE"
 fi
 
 echo "AUDIT_COMPLETE=READ_ONLY_NO_PRODUCTION_CHANGES"
