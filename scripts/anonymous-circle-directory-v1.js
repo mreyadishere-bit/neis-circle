@@ -19,8 +19,17 @@
     state.anonymousCircleDirectoryLoading=true;
     const promise=(async()=>{
       const client=getClient?.();
-      const {data,error}=await client.rpc('neis_anonymous_member_directory');
-      if(String(getUserId?.()||'')!==userId)return false;
+      let directoryResult;
+      try{
+        directoryResult=await client.rpc('neis_anonymous_member_directory');
+      }catch(error){
+        directoryResult={data:null,error};
+      }
+      if(String(getUserId?.()||'')!==userId){
+        if(state.anonymousCircleDirectoryUserId===userId)state.anonymousCircleDirectoryLoading=false;
+        return false;
+      }
+      const {data,error}=directoryResult||{};
       if(error){
         state.anonymousCircleDirectoryError=error;
         state.anonymousCircleDirectory=[];
