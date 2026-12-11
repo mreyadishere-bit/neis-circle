@@ -1470,18 +1470,26 @@ loadLiveData=async function(){
   }
   const {data:anonymousMembershipData,error:anonymousMembershipError}=await sb.rpc('neis_anonymous_my_membership');
   if(!anonymousMembershipError){
-    const anonymousMembershipRows=Array.isArray(anonymousMembershipData)?anonymousMembershipData:(anonymousMembershipData?[anonymousMembershipData]:[]);
-    for(const item of anonymousMembershipRows){
-      if(!item?.circle_id)continue;
-      const row={circle_id:item.circle_id,user_id:uid,role:item.role||'member',status:item.status||'active',joined_at:item.joined_at||null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:item.anonymous_id||null,profile:null};
-      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,item.circle_id)&&same(member.user_id,uid));
+    // neis_anonymous_my_membership() deliberately returns one self-only JSON object,
+    // not a table of circle_members rows. Reconstruct the local Anonymous membership
+    // from the canonical Anonymous Circle record without exposing identity data.
+    const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData;
+    const anonymousCircle=(state.circleRows||[]).find(circle=>String(circle.name||'').trim().toLocaleLowerCase()==='anonymous');
+    if(own?.is_member===true&&anonymousCircle?.id){
+      const row={circle_id:anonymousCircle.id,user_id:uid,role:'member',status:own.status||'active',joined_at:null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:own.anonymous_id||null,profile:null};
+      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,anonymousCircle.id)&&same(member.user_id,uid));
       if(existingIndex>=0)state.circleMembers[existingIndex]={...state.circleMembers[existingIndex],...row};
       else state.circleMembers.push(row);
-      if(item.anonymous_id){
-        state.anonymousIdentityId=String(item.anonymous_id);
-        state.anonymousIdentityReadyCircleId=String(item.circle_id);
+      if(own.anonymous_id){
+        state.anonymousIdentityId=String(own.anonymous_id);
+        state.anonymousChatAccessDenied=false;
+        state.anonymousIdentityReadyCircleId=String(anonymousCircle.id);
         state.anonymousIdentityReadyUserId=String(uid);
       }
+    }else{
+      state.anonymousIdentityId='';
+      state.anonymousIdentityReadyCircleId='';
+      state.anonymousIdentityReadyUserId='';
     }
   }else console.warn('[NEIS Anonymous membership bootstrap]',anonymousMembershipError);
   const {data:anonymousCountData,error:anonymousCountError}=await sb.rpc('neis_anonymous_member_count');
