@@ -355,7 +355,11 @@ begin
 end;
 $function$;
 
-create or replace function public.neis_anonymous_my_membership()
+-- The earlier privacy gate exposed a table-shaped self-membership result. Replace its
+-- return contract explicitly; PostgreSQL cannot CREATE OR REPLACE across return types.
+drop function if exists public.neis_anonymous_my_membership();
+
+create function public.neis_anonymous_my_membership()
 returns jsonb
 language plpgsql
 stable
