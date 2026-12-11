@@ -39,6 +39,16 @@ commit;
 -- migration exists before exercising post notifications.
 do $broadcast_function_contract$
 begin
+  if to_regclass('public.notification_broadcast_settings') is null
+     or to_regprocedure('public.get_notification_broadcast_settings()') is null
+     or to_regprocedure('public.set_notification_broadcast_setting(text,boolean,boolean)') is null
+     or not has_function_privilege('authenticated','public.get_notification_broadcast_settings()','EXECUTE')
+     or has_function_privilege('anon','public.get_notification_broadcast_settings()','EXECUTE')
+     or not has_function_privilege('authenticated','public.set_notification_broadcast_setting(text,boolean,boolean)','EXECUTE')
+     or has_function_privilege('anon','public.set_notification_broadcast_setting(text,boolean,boolean)','EXECUTE') then
+    raise exception 'notification broadcast settings table or protected RPCs were not restored';
+  end if;
+
   if to_regprocedure('public.broadcast_new_post()') is null
      or to_regprocedure('public.broadcast_new_circle()') is null
      or to_regprocedure('public.broadcast_new_meeting()') is null then
