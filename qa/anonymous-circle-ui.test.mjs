@@ -49,6 +49,7 @@ assert.match(appCss,/border-radius:50%!important/,'The anonymous ID avatar must 
 assert.match(social,/window\.NEISAnonymousChatActionBridge=/);
 assert.match(social,/const isAnonymous=!!row\.closest\('#anonymousChatFlow'\)/);
 assert.match(social,/actionBridge\?\.replyMessage\?\.\(scope,messageId\)/);
+assert.match(social,/state\.anonymousChatCanPin=!!\(mine\?\.status==='active'&&\['owner','admin'\]\.includes\(mine\.role\)\)/,'Only actual Circle owners/admins should be shown the Anonymous pin action.');
 assert.match(social,/circleMemberSearchMarkup\(placeholder,label\)/);
 assert.match(social,/data-circle-member-search-form/);
 assert.match(social,/data-circle-member-search-results/);
