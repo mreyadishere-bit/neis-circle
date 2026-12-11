@@ -85,7 +85,7 @@ assert.match(circleView,/circle-header-media/);
 assert.match(circleView,/circle-header-banner-image/);
 assert.match(circleView,/circle-header-actions/);
 assert.doesNotMatch(circleView,/circle-detail-banner/);
-assert.match(circleView,/const canEditBanner=!!\(state\.isAdmin\|\|isCreator\)/);
+assert.match(circleView,/const canEditBanner=!!\(!anonymousCircle&&\(state\.isAdmin\|\|isCreator\)\)/,'Anonymous Circle must not inherit shared banner-management controls.');
 assert.doesNotMatch(circleView,/\['owner','admin'\]\.includes/);
 const bannerSaveStart=social.indexOf('async function saveCircleBannerFromCroppedFile');
 const bannerSaveEnd=social.indexOf('\n}',bannerSaveStart)+2;
@@ -206,7 +206,7 @@ assert.match(pro,/shell\.remove\(\)/,'Fullscreen shell must be removed during ro
 
 assert.match(pro,/if \(!String\(location\.hash \|\| ''\)\.includes\('\/chat'\)\) exitFullscreen\(\)/,'Leaving the Circle chat hash route must close the fullscreen overlay.');
 assert.match(pro,/if \(!String\(destination \|\| ''\)\.startsWith\('circles\/'\)\) exitFullscreen\(\)/,'Sidebar navigation must close fullscreen chat before rendering another section.');
-assert.match(social,/const mine=membership\(c\.id\),members=circleMembersFor\(c\)/,'Circle detail must use the owner-aware member list.');
+assert.match(social,/const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/,'Anonymous membership is isolated while ordinary Circles retain their owner-aware member list.');
 assert.match(gallery,/Array\.isArray\(state\.gallery\)\?state\.gallery:\[\]/,'Gallery must tolerate missing gallery data.');
 
 
