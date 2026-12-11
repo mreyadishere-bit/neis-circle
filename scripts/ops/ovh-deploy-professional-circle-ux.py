@@ -281,7 +281,7 @@ def deploy():
         if not old_file.is_file():
             continue
         relative = old_file.relative_to(old)
-        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, ARTICLE_CORE_PATH, FEATURED_ARTICLES_PATH, LANGUAGE_QUALITY_PATH, APP_PATH, UI_PATH, STABILITY_PATH, RUNTIME_CORE_PATH):
+        if str(relative) in ("index.html", CSS_PATH, JS_PATH, SOCIAL_PATH, HASH_ROUTE_PATH, VIDEO_PATH, IMAGE_EDITOR_PATH, CORE_PATH, ARTICLE_CORE_PATH, FEATURED_ARTICLES_PATH, LANGUAGE_QUALITY_PATH, APP_PATH, UI_PATH, STABILITY_PATH, RUNTIME_CORE_PATH):
             continue
         new_file = temporary / relative
         need(new_file.is_file() and digest(old_file) == digest(new_file),
@@ -304,7 +304,7 @@ def deploy():
             DOCKER + ["exec", container_id, "cat", "/srv/neis-circle/index.html"],
             timeout=30,
         )
-        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,VIDEO_TAG,CORE_TAG,ARTICLE_CORE_TAG,FEATURED_ARTICLES_TAG,LANGUAGE_QUALITY_TAG,APP_TAG,UI_TAG,STABILITY_TAG,RUNTIME_CORE_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
+        need(all(tag in live_index for tag in (CSS_TAG,JS_TAG,SOCIAL_TAG,HASH_ROUTE_TAG,VIDEO_TAG,CORE_TAG,ARTICLE_CORE_TAG,FEATURED_ARTICLES_TAG,LANGUAGE_QUALITY_TAG,APP_TAG,UI_TAG,STABILITY_TAG,RUNTIME_CORE_TAG)) and IMAGE_EDITOR_REF in live_index, "LIVE_ASSET_REFERENCES_MISSING")
 
         live_css_hash = run(
             DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + CSS_PATH],
@@ -322,6 +322,8 @@ def deploy():
         need(live_js_hash == digest(staged_js), "LIVE_JS_HASH_MISMATCH")
         live_social_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + SOCIAL_PATH], timeout=30).split()[0]
         need(live_social_hash == digest(staged_social), "LIVE_SOCIAL_HASH_MISMATCH")
+        live_hash_route_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + HASH_ROUTE_PATH], timeout=30).split()[0]
+        need(live_hash_route_hash == digest(staged_hash_route), "LIVE_HASH_ROUTE_HASH_MISMATCH")
         live_video_hash = run(DOCKER + ["exec", container_id, "sha256sum", "/srv/neis-circle/" + VIDEO_PATH], timeout=30).split()[0]
         need(live_video_hash == digest(staged_video), "LIVE_VIDEO_EMBEDS_HASH_MISMATCH")
         need(live_editor_hash == digest(staged_editor), "LIVE_IMAGE_EDITOR_HASH_MISMATCH")
