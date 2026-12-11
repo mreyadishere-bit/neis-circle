@@ -51,7 +51,7 @@ assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);
 assert.match(deploy, /supabase-caddy/);
 assert.match(deploy, /"up", "-d", "--no-deps", "caddy"/);
 assert.match(deploy, /frontend-public\.before-anonymous-circle\.yml/);
-assert.match(deploy, /flock\.LOCK_EX/);
+assert.match(deploy, /fcntl\.LOCK_EX/);
 assert.match(deploy, /ANONYMOUS_OVH_AUTH_DB_REALTIME_STORAGE_EDGE=NOT_RESTARTED/);
 assert.doesNotMatch(deploy, /supabase\.co|SUPABASE_SERVICE_ROLE_KEY/i);
 assert.doesNotMatch(deploy, /docker.*up.*-d.*(?:auth|realtime|storage|db)/i);
