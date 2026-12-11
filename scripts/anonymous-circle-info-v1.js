@@ -13,7 +13,14 @@
     const promise=(async()=>{
       const client=getClient?.();
       if(!client)return false;
-      const {data,error}=await client.rpc('neis_anonymous_circle_info');
+      let infoResult;
+      try{
+        infoResult=await client.rpc('neis_anonymous_circle_info');
+      }catch(error){
+        console.warn('[NEIS Anonymous Circle info]',error);
+        return false;
+      }
+      const {data,error}=infoResult||{};
       if(error){
         console.warn('[NEIS Anonymous Circle info]',error);
         return false;
