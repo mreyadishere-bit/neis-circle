@@ -2,6 +2,9 @@ begin;
 
 -- Membership is the circle_members row. The anonymous alias is a separate,
 -- permanent identity which may still be unassigned on first entry.
+-- Existing installations may still have the earlier table-returning contract.
+drop function if exists public.neis_anonymous_my_membership();
+
 create or replace function public.neis_anonymous_my_membership()
 returns jsonb
 language plpgsql
