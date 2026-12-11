@@ -6,8 +6,10 @@ const deploy = fs.readFileSync("scripts/ops/ovh-deploy-anonymous-circle.py", "ut
 const socialWorkflow = fs.readFileSync(".github/workflows/ovh-social-fast-v1.yml", "utf8");
 const messageWorkflow = fs.readFileSync(".github/workflows/ovh-circle-message-action-fix.yml", "utf8");
 const gameWorkflow = fs.readFileSync(".github/workflows/ovh-external-game-connectors.yml", "utf8");
+const roleRepair = fs.readFileSync("supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql", "utf8");
 
 const migrations = [
+  "20261210105000_anonymous_circle_role_helper_repair.sql",
   "20261210110000_anonymous_circle_identity_foundation.sql",
   "20261210120000_anonymous_circle_main_admin_lookup.sql",
   "20261210130000_anonymous_circle_member_admin_rpcs.sql",
@@ -46,6 +48,13 @@ assert.match(deploy, /"psql", "-X", "-A", "-t", "-v"/);
 assert.match(deploy, /BEGIN;\\n/);
 assert.match(deploy, /def database_shape_preflight\(\)/);
 assert.match(deploy, /database_shape_preflight\(\)/);
+assert.ok(deploy.includes("to_regprocedure('public.circle_role(uuid)')"));
+assert.ok(deploy.includes("has_function_privilege('authenticated','public.circle_role(uuid)','EXECUTE')"));
+assert.ok(deploy.includes("NOT has_function_privilege('anon','public.circle_role(uuid)','EXECUTE')"));
+assert.match(roleRepair, /create or replace function public\.circle_role\(target_circle uuid\)/);
+assert.match(roleRepair, /cm\.status in \('active','muted'\)/);
+assert.match(roleRepair, /revoke all on function public\.circle_role\(uuid\) from public,anon/);
+assert.match(roleRepair, /grant execute on function public\.circle_role\(uuid\) to authenticated/);
 assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
 assert.doesNotMatch(deploy, /ROLLBACK;/);
 assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);

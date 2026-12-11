@@ -119,6 +119,7 @@ jobs:
         run: |
           set -euo pipefail
           for migration in \
+            supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql\
             supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql \
             supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql \
             supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql \
