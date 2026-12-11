@@ -367,7 +367,7 @@ def staged_reference_tag(template_html, tag_name, attribute, path, version):
     tag = matches[0].group(0)
     if tag_name.lower() == "script":
         closing = re.search(
-            r"</script\\s*>",
+            r"</script\s*>",
             template_html[matches[0].end():],
             re.IGNORECASE
         )
