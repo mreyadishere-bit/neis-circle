@@ -364,7 +364,16 @@ def cache_bust_tag(tag, attribute, path, version):
 def staged_reference_tag(template_html, tag_name, attribute, path, version):
     matches = list(reference_pattern(tag_name, attribute, path).finditer(template_html))
     ensure(len(matches) == 1, "STAGED_INDEX_REFERENCE_TAG_INVALID")
-    return cache_bust_tag(matches[0].group(0), attribute, path, version)
+    tag = matches[0].group(0)
+    if tag_name.lower() == "script":
+        closing = re.search(
+            r"</script\\s*>",
+            template_html[matches[0].end():],
+            re.IGNORECASE
+        )
+        ensure(closing is not None, "STAGED_INDEX_SCRIPT_CLOSING_TAG_MISSING")
+        tag += closing.group(0)
+    return cache_bust_tag(tag, attribute, path, version)
 
 
 def insert_script_reference(index_html, tag, path):
