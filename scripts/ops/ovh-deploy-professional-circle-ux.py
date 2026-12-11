@@ -27,7 +27,9 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-desktop-proximity-load-v1" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261207-youtube-near-viewport-load-v2&home-filters-ar-v1" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261211-anonymous-circle-ui-v1" defer></script>'
+HASH_ROUTE_PATH = "scripts/hash-route-open-v1.js"
+HASH_ROUTE_TAG = '<script src="' + HASH_ROUTE_PATH + '?v=20261211-circle-deep-link-v2" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
 CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
@@ -41,7 +43,7 @@ FEATURED_ARTICLES_TAG = '<script src="' + FEATURED_ARTICLES_PATH + '?v=20261207-
 LANGUAGE_QUALITY_PATH = "scripts/language-quality-v1.js"
 LANGUAGE_QUALITY_TAG = '<script src="' + LANGUAGE_QUALITY_PATH + '?v=20261207-static-ui-ar-v1" defer></script>'
 APP_PATH = "styles/app.css"
-APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1">'
+APP_TAG = '<link rel="stylesheet" href="styles/app.css?v=20261211-anonymous-circle-ui-v1">'
 UI_PATH = "styles/ui-v14.css"
 UI_TAG = '<link rel="stylesheet" href="styles/ui-v14.css?v=20261204-theme-primary-avatars-v1">'
 STABILITY_PATH = "scripts/background-view-stability-v1.js"
@@ -123,6 +125,7 @@ def deploy():
     staged_css = STAGE / "professional-circle-ux-v1.css"
     staged_js = STAGE / "professional-circle-ux-v1.js"
     staged_social = STAGE / "05-social.js"
+    staged_hash_route = STAGE / "hash-route-open-v1.js"
     staged_video = STAGE / "video-embeds-v176.js"
     staged_editor = STAGE / "06-image-editor.js"
     staged_core = STAGE / "01-core.js"
@@ -133,7 +136,7 @@ def deploy():
     staged_ui = STAGE / "ui-v14.css"
     staged_stability = STAGE / "background-view-stability-v1.js"
     staged_runtime_core = STAGE / "runtime-core-v166.js"
-    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_article_core,"STAGED_ARTICLE_CORE_MISSING"),(staged_featured_articles,"STAGED_FEATURED_ARTICLES_MISSING"),(staged_language_quality,"STAGED_LANGUAGE_QUALITY_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING"),(staged_stability,"STAGED_VIEW_STABILITY_MISSING"),(staged_runtime_core,"STAGED_RUNTIME_CORE_MISSING")):
+    for asset, code in ((staged_css,"STAGED_CSS_MISSING"),(staged_js,"STAGED_JS_MISSING"),(staged_social,"STAGED_SOCIAL_MISSING"),(staged_hash_route,"STAGED_HASH_ROUTE_MISSING"),(staged_video,"STAGED_VIDEO_EMBEDS_MISSING"),(staged_editor,"STAGED_IMAGE_EDITOR_MISSING"),(staged_core,"STAGED_CORE_MISSING"),(staged_article_core,"STAGED_ARTICLE_CORE_MISSING"),(staged_featured_articles,"STAGED_FEATURED_ARTICLES_MISSING"),(staged_language_quality,"STAGED_LANGUAGE_QUALITY_MISSING"),(staged_app,"STAGED_APP_CSS_MISSING"),(staged_ui,"STAGED_UI_CSS_MISSING"),(staged_stability,"STAGED_VIEW_STABILITY_MISSING"),(staged_runtime_core,"STAGED_RUNTIME_CORE_MISSING")):
         need(asset.is_file() and asset.stat().st_size > 0, code)
     need("general-circle-card" in staged_css.read_text(), "STAGED_CSS_CONTRACT_MISSING")
     need("#view .circle-card-banner" in staged_css.read_text() and "aspect-ratio:16 / 9!important" in staged_css.read_text() and "object-fit:cover" in staged_css.read_text(), "STAGED_CIRCLE_COVER_CSS_CONTRACT_MISSING")
@@ -196,6 +199,11 @@ def deploy():
         "SOCIAL_SCRIPT",
     )
     updated_index = replace_or_insert(
+        updated_index, HASH_ROUTE_PATH, HASH_ROUTE_TAG,
+        r"<script\b(?=[^>]*src=['\"]scripts/hash-route-open-v1\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
+        "HASH_ROUTE_SCRIPT",
+    )
+    updated_index = replace_or_insert(
         updated_index, CORE_PATH, CORE_TAG,
         r"<script\b(?=[^>]*src=['\"]scripts/02-content-admin\.js(?:\?[^'\"]*)?['\"])[^>]*>\s*</script>",
         "CORE_SCRIPT",
@@ -243,6 +251,7 @@ def deploy():
     shutil.copy2(staged_css, temporary / CSS_PATH)
     shutil.copy2(staged_js, temporary / JS_PATH)
     shutil.copy2(staged_social, temporary / SOCIAL_PATH)
+    shutil.copy2(staged_hash_route, temporary / HASH_ROUTE_PATH)
     shutil.copy2(staged_video, temporary / VIDEO_PATH)
     shutil.copy2(staged_editor, temporary / IMAGE_EDITOR_PATH)
     shutil.copy2(staged_core, temporary / CORE_PATH)
@@ -254,7 +263,7 @@ def deploy():
     shutil.copy2(staged_stability, temporary / STABILITY_PATH)
     shutil.copy2(staged_runtime_core, temporary / RUNTIME_CORE_PATH)
     (temporary / "index.html").write_text(updated_index)
-    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file() and (temporary / ARTICLE_CORE_PATH).is_file() and (temporary / FEATURED_ARTICLES_PATH).is_file() and (temporary / LANGUAGE_QUALITY_PATH).is_file() and (temporary / STABILITY_PATH).is_file() and (temporary / RUNTIME_CORE_PATH).is_file(),
+    need((temporary / CSS_PATH).is_file() and (temporary / JS_PATH).is_file() and (temporary / SOCIAL_PATH).is_file() and (temporary / HASH_ROUTE_PATH).is_file() and (temporary / VIDEO_PATH).is_file() and (temporary / IMAGE_EDITOR_PATH).is_file() and (temporary / ARTICLE_CORE_PATH).is_file() and (temporary / FEATURED_ARTICLES_PATH).is_file() and (temporary / LANGUAGE_QUALITY_PATH).is_file() and (temporary / STABILITY_PATH).is_file() and (temporary / RUNTIME_CORE_PATH).is_file(),
          "RELEASE_ASSETS_MISSING")
     need((temporary / "index.html").read_text().count(CSS_TAG) == 1,
          "RELEASE_CSS_REFERENCE_INVALID")

@@ -13,19 +13,18 @@ on:
       - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
-      - '.github/workflows/ovh-anonymous-circle-release.yml'
+
   push:
     branches: [main]
     paths:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
-      - 'scripts/05-social.js'
       - 'scripts/circle-member-search-v1.js'
       - 'scripts/professional-circle-ux-v1.js'
       - 'styles/circle-member-search-v1.css'
       - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
-      - '.github/workflows/ovh-anonymous-circle-release.yml'
+
   workflow_dispatch:
 
 permissions:

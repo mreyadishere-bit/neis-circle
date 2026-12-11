@@ -1470,18 +1470,26 @@ loadLiveData=async function(){
   }
   const {data:anonymousMembershipData,error:anonymousMembershipError}=await sb.rpc('neis_anonymous_my_membership');
   if(!anonymousMembershipError){
-    const anonymousMembershipRows=Array.isArray(anonymousMembershipData)?anonymousMembershipData:(anonymousMembershipData?[anonymousMembershipData]:[]);
-    for(const item of anonymousMembershipRows){
-      if(!item?.circle_id)continue;
-      const row={circle_id:item.circle_id,user_id:uid,role:item.role||'member',status:item.status||'active',joined_at:item.joined_at||null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:item.anonymous_id||null,profile:null};
-      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,item.circle_id)&&same(member.user_id,uid));
+    // neis_anonymous_my_membership() deliberately returns one self-only JSON object,
+    // not a table of circle_members rows. Reconstruct the local Anonymous membership
+    // from the canonical Anonymous Circle record without exposing identity data.
+    const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData;
+    const anonymousCircle=(state.circleRows||[]).find(circle=>String(circle.name||'').trim().toLocaleLowerCase()==='anonymous');
+    if(own?.is_member===true&&anonymousCircle?.id){
+      const row={circle_id:anonymousCircle.id,user_id:uid,role:'member',status:own.status||'active',joined_at:null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:own.anonymous_id||null,profile:null};
+      const existingIndex=state.circleMembers.findIndex(member=>same(member.circle_id,anonymousCircle.id)&&same(member.user_id,uid));
       if(existingIndex>=0)state.circleMembers[existingIndex]={...state.circleMembers[existingIndex],...row};
       else state.circleMembers.push(row);
-      if(item.anonymous_id){
-        state.anonymousIdentityId=String(item.anonymous_id);
-        state.anonymousIdentityReadyCircleId=String(item.circle_id);
+      if(own.anonymous_id){
+        state.anonymousIdentityId=String(own.anonymous_id);
+        state.anonymousChatAccessDenied=false;
+        state.anonymousIdentityReadyCircleId=String(anonymousCircle.id);
         state.anonymousIdentityReadyUserId=String(uid);
       }
+    }else{
+      state.anonymousIdentityId='';
+      state.anonymousIdentityReadyCircleId='';
+      state.anonymousIdentityReadyUserId='';
     }
   }else console.warn('[NEIS Anonymous membership bootstrap]',anonymousMembershipError);
   const {data:anonymousCountData,error:anonymousCountError}=await sb.rpc('neis_anonymous_member_count');
@@ -2630,6 +2638,7 @@ function clearAnonymousChatAccess(circleId=state.activeCircleId){
  state.circleMembers=(state.circleMembers||[]).filter(member=>!(same(member.circle_id,targetCircleId)&&same(member.user_id,authUser?.id)));
  state.anonymousChatCanManage=false;
  state.anonymousChatCanModerate=false;
+ state.anonymousChatCanPin=false;
  stopAnonymousChatRealtime();
  if(state.view==='circle-detail'&&same(state.activeCircleId,targetCircleId))setTimeout(()=>render(),0);
 }
@@ -2729,19 +2738,28 @@ function anonymousChatReplyMarkup(){
 function anonymousChatMessageMarkup(m,previous){
  const mine=!!m.is_mine,grouped=previous&&previous.anonymous_id===m.anonymous_id&&(new Date(m.created_at)-new Date(previous.created_at)<300000);
  const q=m.reply_to_id?(state.anonymousChatMessages||[]).find(x=>String(x.id)===String(m.reply_to_id)):null;
- const quote=q?'<div class="message-reply-quote anonymous-message-quote"><b>#'+esc(q.anonymous_id||'???')+'</b><span>'+esc(q.deleted_at?t('Message deleted','تم حذف الرسالة'):q.body||'')+'</span></div>':'';
- const reactions=(m.reactions||[]).map(r=>'<button class="message-reaction-chip '+(r.mine?'mine':'')+'" data-anonymous-chat-react="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'"><span>'+esc(r.emoji)+'</span><b>'+Number(r.count||0)+'</b></button>').join('');
- const quick=['❤️','😂','👍','🔥','🎉','💡'].map(e=>'<button type="button" data-anonymous-chat-react="'+esc(m.id)+'" data-emoji="'+e+'">'+e+'</button>').join('');
- const canMod=!!(state.anonymousChatCanModerate),canManage=!!state.anonymousChatCanManage;
- const actions=m.deleted_at?'':'<div class="anonymous-message-actions"><button data-anonymous-chat-reply="'+esc(m.id)+'">'+t('Reply','رد')+'</button>'+(mine?'<button data-anonymous-chat-edit="'+esc(m.id)+'">'+t('Edit','تعديل')+'</button>':'')+((mine||canMod)?'<button class="danger" data-anonymous-chat-delete="'+esc(m.id)+'">'+t('Delete','حذف')+'</button>':'')+(canManage?'<button data-anonymous-chat-pin="'+esc(m.id)+'" data-pinned="'+(m.pinned_at?'1':'0')+'">'+(m.pinned_at?t('Unpin','إلغاء التثبيت'):t('Pin','تثبيت'))+'</button>':'')+'</div>';
- return '<div class="chat-message circle-message anonymous-chat-message '+(mine?'mine ':'')+(grouped?'grouped ':'')+(m.deleted_at?'deleted ':'')+(m.pinned_at?'is-pinned':'')+'" data-message-id="'+esc(m.id)+'"><div class="anonymous-message-avatar">'+esc(m.anonymous_id||'???')+'</div><div class="circle-message-stack">'+(!mine&&!grouped?'<span class="anonymous-message-author">#'+esc(m.anonymous_id||'???')+'</span>':'')+'<span class="bubble '+(mine?'mine':'')+'">'+quote+'<span class="message-text" dir="auto">'+(m.deleted_at?t('Message deleted','تم حذف الرسالة'):safeChatLinks(m.body||''))+'</span><time>'+when(m.created_at)+(m.edited_at?' · '+t('edited','معدلة'):'')+(m.pinned_at?' · 📌 '+t('pinned','مثبتة'):'')+'</time><div class="message-reactions">'+reactions+'</div>'+(m.deleted_at?'':actions+'<div class="anonymous-quick-reactions">'+quick+'</div>')+'</span></div></div>';
+ const quote=q?'<div class="message-reply-quote anonymous-message-quote"><b>#'+esc(q.anonymous_id||'???')+'</b><span dir="auto">'+esc(q.deleted_at?t('Message deleted','تم حذف الرسالة'):q.body||'')+'</span></div>':'';
+ const reactions=(m.reactions||[]).map(r=>'<button type="button" class="message-reaction-chip '+(r.mine?'mine':'')+'" data-anonymous-chat-react="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'"><span>'+esc(r.emoji)+'</span><b>'+Number(r.count||0)+'</b></button>').join('');
+ const anonymousId=String(m.anonymous_id||'???');
+ const canDelete=!m.deleted_at&&(mine||!!state.anonymousChatCanModerate),canPin=!m.deleted_at&&!!state.anonymousChatCanPin;
+ const author=!mine&&!grouped?'<span class="circle-message-author anonymous-message-author">#'+esc(anonymousId)+'</span>':'';
+ const avatar='<span class="avatar anonymous-circle-message-avatar" role="img" aria-label="'+esc(t('Anonymous ID','المعرّف المستعار')+' '+anonymousId)+'" title="#'+esc(anonymousId)+'">'+esc(anonymousId)+'</span>';
+ return '<div class="chat-message circle-message anonymous-chat-message '+(mine?'mine ':'')+(grouped?'grouped ':'')+(m.deleted_at?'deleted ':'')+(m.pinned_at?'is-pinned':'')+'" data-message-id="'+esc(m.id)+'" data-message-deletable="'+(canDelete?'1':'0')+'" data-message-pinnable="'+(canPin?'1':'0')+'">'+avatar+'<div class="circle-message-stack">'+author+'<span class="bubble '+(mine?'mine':'')+'">'+quote+'<span class="message-text" dir="auto">'+(m.deleted_at?t('Message deleted','تم حذف الرسالة'):safeChatLinks(m.body||''))+'</span><time>'+when(m.created_at)+(m.edited_at?' · '+t('edited','معدلة'):'')+(m.pinned_at?' · 📌 '+t('pinned','مثبتة'):'')+'</time><div class="message-reactions">'+(m.deleted_at?'':reactions)+'</div>'+(m.deleted_at?'':'<button type="button" class="message-actions-trigger" data-message-actions-trigger aria-label="'+t('Message actions','خيارات الرسالة')+'">•••</button>')+'</span></div></div>';
 }
+
 function patchAnonymousChatFlow(forceBottom=false){
  const flow=document.querySelector('#anonymousChatFlow');if(!flow||state.view!=='circle-detail'||state.circleTab!=='chat')return;
  const near=flow.scrollHeight-flow.scrollTop-flow.clientHeight<110,msgs=state.anonymousChatMessages||[];
  flow.innerHTML=msgs.length?msgs.map((m,i)=>anonymousChatMessageMarkup(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first anonymous message.','أرسل أول رسالة مجهولة.'));
+ const panel=document.querySelector('#anonymousPinnedMessages');
+ if(panel){
+  const pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
+  panel.innerHTML=pins.map(m=>'<div class="circle-pinned-item anonymous-pinned-item"><span>📌</span><span><b>#'+esc(m.pinned_by_anonymous_id||m.anonymous_id||'???')+'</b><small>'+esc(m.body||'')+'</small></span></div>').join('');
+  panel.classList.toggle('hidden',!pins.length);
+ }
  bindV6(flow);requestAnimationFrame(()=>{if(near||forceBottom)flow.scrollTop=flow.scrollHeight});
 }
+
 async function loadAnonymousChatHistory(force=false){
  if(!sb||!authUser||!state.anonymousIdentityId||!activeAnonymousCircle())return;
  if(!force&&Date.now()-Number(state.anonymousChatLoadedAt||0)<6500)return;
@@ -2772,11 +2790,114 @@ async function loadAnonymousChatHistory(force=false){
 function renderAnonymousChatView(c,mine,members){
  state.anonymousChatCanManage=!!(mine?.status==='active'&&canManageCircle(c.id));
  state.anonymousChatCanModerate=!!(mine?.status==='active'&&canModerateCircle(c.id));
+ state.anonymousChatCanPin=!!(mine?.status==='active'&&['owner','admin'].includes(mine.role));
  const msgs=state.anonymousChatMessages||[],pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
  const pinHtml=pins.map(m=>'<div class="circle-pinned-item anonymous-pinned-item"><span>📌</span><span><b>#'+esc(m.pinned_by_anonymous_id||m.anonymous_id||'???')+'</b><small>'+esc(m.body||'')+'</small></span></div>').join('');
  setTimeout(()=>{loadAnonymousChatHistory().catch(console.warn);startAnonymousChatRealtime()},0);
  return '<section class="circle-panel circle-chat dm-like-circle-chat anonymous-circle-chat"><div class="chat-head circle-chat-head"><div class="circle-chat-mark">A</div><div class="circle-chat-title"><b>Anonymous</b><small>'+Number(state.anonymousCircleMemberCount||members.length)+' '+t('members','أعضاء')+' · '+t('Your ID','معرّفك')+' #'+esc(state.anonymousIdentityId||'???')+'</small></div></div><div class="circle-pinned-panel '+(pinHtml?'':'hidden')+'" id="anonymousPinnedMessages">'+pinHtml+'</div><div class="chat-flow" id="anonymousChatFlow">'+(msgs.length?msgs.map((m,i)=>anonymousChatMessageMarkup(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first anonymous message.','أرسل أول رسالة مجهولة.')) )+'</div>'+anonymousChatReplyMarkup()+(mine?.status==='active'?'<form class="chat-form" id="circleChatForm"><textarea id="circleChatInput" rows="1" required maxlength="4000" autocomplete="off" placeholder="'+t('Write anonymously…','اكتب برسالة مجهولة…')+'" dir="auto"></textarea><button type="submit" data-chat-send>→</button></form>':'<div class="empty"><b>'+t('Read-only access','وضع القراءة فقط')+'</b></div>')+'</section>';
 }
+function anonymousChatActionMessage(id){
+ return (state.anonymousChatMessages||[]).find(message=>String(message.id)===String(id))||null;
+}
+function replaceAnonymousChatActionMessage(data){
+ if(!data||data.id==null)return;
+ state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(message=>String(message.id)===String(data.id)?data:message);
+ patchAnonymousChatFlow();
+}
+function anonymousChatMessageIsPinned(message){
+ return !!(message?.pinned_at&&(!message.pin_expires_at||new Date(message.pin_expires_at).getTime()>Date.now()));
+}
+async function toggleAnonymousChatReaction(id,emoji){
+ const {data,error}=await sb.rpc('neis_anonymous_chat_toggle_reaction',{p_message_id:Number(id),p_emoji:String(emoji||'')});
+ if(error||!data){toast(error?safeError(error,'react to this message'):t('Could not update this reaction.','تعذر تحديث التفاعل.'));return false}
+ replaceAnonymousChatActionMessage(data);
+ return true;
+}
+window.NEISAnonymousChatActionBridge={
+ getMessageMeta(scope,id){
+  const message=scope==='anonymous'?anonymousChatActionMessage(id):null;
+  if(!message)return {canDelete:false,canEdit:false,canPin:false,isPinned:false,isVoice:false};
+  return {
+   canDelete:!message.deleted_at&&(!!message.is_mine||!!state.anonymousChatCanModerate),
+   canEdit:!message.deleted_at&&!!message.is_mine,
+   canPin:!message.deleted_at&&!!state.anonymousChatCanPin,
+   isPinned:anonymousChatMessageIsPinned(message),
+   isVoice:false
+  };
+ },
+ replyMessage(scope,id){
+  if(scope!=='anonymous')return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at)return;
+  state.anonymousChatReplyTo=String(id);
+  const form=document.querySelector('#circleChatForm');
+  if(form){
+   document.querySelector('.anonymous-reply-preview')?.remove();
+   form.insertAdjacentHTML('beforebegin',anonymousChatReplyMarkup());
+  }
+ },
+ reactMessage(scope,id){
+  if(scope!=='anonymous')return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at)return;
+  openModal('<div class="modal-head"><div><h2>'+t('React to message','تفاعل مع الرسالة')+'</h2><p>'+t('Choose an emoji.','اختر إيموجي.')+'</p></div><button class="close" data-close>×</button></div><div class="chat-emoji-picker reaction-picker-grid">'+emojiPickerMarkup('data-anonymous-chat-picker-reaction')+'</div>');
+  document.querySelectorAll('[data-anonymous-chat-picker-reaction]').forEach(button=>{
+   button.onclick=async()=>{
+    const emoji=button.dataset.anonymousChatPickerReaction;
+    closeModal();
+    await toggleAnonymousChatReaction(id,emoji);
+   };
+  });
+ },
+ editMessage(scope,id){
+  if(scope!=='anonymous')return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at||!message.is_mine)return;
+  openModal('<div class="modal-head"><h2>'+t('Edit message','تعديل الرسالة')+'</h2><button class="close" data-close>×</button></div><form id="anonymousEditForm"><textarea id="anonymousEditBody" required maxlength="4000" dir="auto">'+esc(message.body||'')+'</textarea><div class="modal-actions"><button class="secondary" type="button" data-close>'+t('Cancel','إلغاء')+'</button><button class="primary" type="submit" id="anonymousEditSave">'+t('Save','حفظ')+'</button></div></form>');
+  const form=document.querySelector('#anonymousEditForm'),input=document.querySelector('#anonymousEditBody'),save=document.querySelector('#anonymousEditSave');
+  if(input){input.focus();input.setSelectionRange?.(input.value.length,input.value.length)}
+  if(form)form.onsubmit=async event=>{
+   event.preventDefault();
+   const body=String(input?.value||'').trim();
+   if(!body)return;
+   if(body===String(message.body||'').trim()){closeModal();return}
+   if(save)save.disabled=true;
+   const {data,error}=await sb.rpc('neis_anonymous_chat_edit',{p_message_id:Number(id),p_body:body});
+   if(error||!data){
+    toast(error?safeError(error,'edit this message'):t('This message could not be updated.','تعذر تعديل الرسالة.'));
+    if(save)save.disabled=false;
+    return;
+   }
+   replaceAnonymousChatActionMessage(data);
+   closeModal();
+  };
+ },
+ async deleteMessage(scope,id){
+  if(scope!=='anonymous')return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at||(!message.is_mine&&!state.anonymousChatCanModerate))return;
+  if(!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('The message will be replaced with a deleted marker.','سيتم استبدال الرسالة بعلامة توضح أنها حُذفت.')))return;
+  const {data,error}=await sb.rpc('neis_anonymous_chat_delete',{p_message_id:Number(id)});
+  if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}
+  replaceAnonymousChatActionMessage(data);
+ },
+ async pinMessage(scope,id){
+  if(scope!=='anonymous'||!state.anonymousChatCanManage)return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at)return;
+  const {data,error}=await sb.rpc('neis_anonymous_chat_pin',{p_message_id:Number(id),p_duration_minutes:1440});
+  if(error||!data){toast(error?safeError(error,'pin this message'):t('This message could not be pinned.','تعذر تثبيت الرسالة.'));return}
+  replaceAnonymousChatActionMessage(data);
+ },
+ async unpinMessage(scope,id){
+  if(scope!=='anonymous'||!state.anonymousChatCanManage)return;
+  const message=anonymousChatActionMessage(id);
+  if(!message||message.deleted_at)return;
+  const {data,error}=await sb.rpc('neis_anonymous_chat_unpin',{p_message_id:Number(id)});
+  if(error||!data){toast(error?safeError(error,'unpin this message'):t('This message could not be unpinned.','تعذر إلغاء تثبيت الرسالة.'));return}
+  replaceAnonymousChatActionMessage(data);
+ }
+};
 if(!window.__NEISAnonymousChatActionsBound){
  window.__NEISAnonymousChatActionsBound=true;
  document.addEventListener('click',async e=>{
@@ -3416,30 +3537,45 @@ if(!window.__NEISAnonymousMemberActionsBound){
   });
 }
 
+function circleMemberSearchMarkup(placeholder,label){
+ return '<div class="circle-member-search-wrap"><form class="circle-member-search-form" data-circle-member-search-form role="search"><svg class="circle-member-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="m16 16 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><input type="search" class="circle-member-search" data-circle-member-search autocomplete="off" placeholder="'+esc(placeholder)+'" aria-label="'+esc(label)+'"><button type="submit" class="circle-member-search-submit" data-circle-member-search-submit>'+t('Search','بحث')+'</button></form></div>';
+}
+function applyCircleMemberDirectorySearch(form){
+ const directory=form?.closest?.('[data-circle-members-directory]');
+ const list=directory?.querySelector?.('[data-circle-member-search-results]');
+ const input=form?.querySelector?.('[data-circle-member-search]');
+ if(!list||!input)return;
+ const query=String(input.value||'').normalize('NFKC').trim().toLocaleLowerCase();
+ const rows=Array.from(list.querySelectorAll(':scope > .result-row'));
+ let visible=0;
+ rows.forEach(row=>{
+  const haystack=String(row.textContent||'').normalize('NFKC').toLocaleLowerCase();
+  const matches=!query||haystack.includes(query);
+  row.hidden=!matches;
+  if(matches)visible++;
+ });
+ let empty=list.querySelector(':scope > .circle-member-search-empty');
+ if(query&&rows.length&&!visible){
+  if(!empty){
+   empty=document.createElement('div');
+   empty.className='empty circle-member-search-empty';
+   empty.textContent=state.lang==='ar'?'لا يوجد عضو مطابق.':'No matching members.';
+   list.appendChild(empty);
+  }
+ }else if(empty)empty.remove();
+}
 if(!window.__NEISCircleMemberSearchBound){
-  window.__NEISCircleMemberSearchBound=true;
-  document.addEventListener('input',event=>{
-    const input=event.target?.closest?.('[data-circle-member-search]');
-    if(!input)return;
-    const list=input.parentElement?.nextElementSibling;
-    if(!list?.classList.contains('result-list'))return;
-    const query=String(input.value||'').trim().toLocaleLowerCase();
-    let visible=0;
-    list.querySelectorAll(':scope > .result-row').forEach(row=>{
-      const matches=!query||String(row.textContent||'').toLocaleLowerCase().includes(query);
-      row.hidden=!matches;
-      if(matches)visible++;
-    });
-    let empty=list.querySelector(':scope > .circle-member-search-empty');
-    if(!visible&&query){
-      if(!empty){
-        empty=document.createElement('div');
-        empty.className='empty circle-member-search-empty';
-        empty.textContent=state.lang==='ar'?'لا يوجد عضو مطابق.':'No matching members.';
-        list.appendChild(empty);
-      }
-    }else if(empty)empty.remove();
-  });
+ window.__NEISCircleMemberSearchBound=true;
+ document.addEventListener('input',event=>{
+  const input=event.target?.closest?.('[data-circle-member-search]');
+  if(input)applyCircleMemberDirectorySearch(input.closest('[data-circle-member-search-form]'));
+ });
+ document.addEventListener('submit',event=>{
+  const form=event.target?.closest?.('[data-circle-member-search-form]');
+  if(!form)return;
+  event.preventDefault();
+  applyCircleMemberDirectorySearch(form);
+ });
 }
 
 function circleTabContent(c,mine,members){
@@ -3451,10 +3587,11 @@ function circleTabContent(c,mine,members){
     if(state.circleTab==='members'&&canViewAnonymousAdmin){
       if(anonymousManager&&String(state.anonymousCircleDirectoryCircleId||'')!==String(c.id)&&!state.anonymousCircleDirectoryLoading){setTimeout(()=>loadAnonymousCircleDirectory(c.id),0);}
       const rows=anonymousManager&&String(state.anonymousCircleDirectoryCircleId||'')===String(c.id)?(state.anonymousCircleDirectory||[]):[];
-      const anonymousSearchInput=anonymousManager?`<div class="circle-member-search-wrap"><input type="search" class="circle-member-search" data-circle-member-search autocomplete="off" placeholder="${t('Search by ID…','ابحث بالمعرّف…')}" aria-label="${t('Search by ID','ابحث بالمعرّف')}"></div>`:'';
+      const anonymousSearchInput=anonymousManager?circleMemberSearchMarkup(t('Search by ID…','ابحث بالمعرّف…'),t('Search by ID','ابحث بالمعرّف')):'';
       const list=anonymousManager?(rows.length?rows.map(row=>`<div class="result-row"><div class="anonymous-member-id">${esc(row.anonymous_id)}</div><div><h3>${esc(row.anonymous_id)}</h3><p>${esc(row.status||'active')}</p></div><div class="identity-line"><span class="role-pill ${esc(row.role)}">${esc(row.role)}</span>${row.is_protected?'':`<select data-anonymous-member-role="${esc(row.anonymous_id)}"><option value="member" ${row.role==='member'?'selected':''}>Member</option><option value="admin" ${row.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-anonymous-member-remove="${esc(row.anonymous_id)}">${t('Remove','إزالة')}</button>`}</div></div>`).join(''):state.anonymousCircleDirectoryLoading?blank(t('Loading members…','جارٍ تحميل الأعضاء…'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.')):blank(t('No members found','لا يوجد أعضاء'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.'))):'';
       const lookupPanel=isMainAdminUser()?`<section class="anonymous-main-lookup"><h3>${t('Main admin lookup','بحث الأدمن الرئيسي')}</h3><div class="anonymous-main-lookup-form"><input type="text" inputmode="numeric" maxlength="3" data-anonymous-main-lookup-id placeholder="${t('Three-digit ID','المعرّف المكوّن من 3 أرقام')}" aria-label="${t('Anonymous ID','المعرّف المستعار')}"><button class="secondary" data-anonymous-main-lookup>${t('Look up','بحث')}</button></div><div data-anonymous-main-lookup-result></div></section>`:'';
-      return `<div class="page-title"><div><h2>${t(anonymousManager?'Members':'Main admin lookup',anonymousManager?'الأعضاء':'بحث الأدمن الرئيسي')}</h2><p>${anonymousManager?rows.length+' '+t('active members','عضو نشط'):t('Only the primary admin can resolve an ID.','الأدمن الرئيسي فقط يمكنه كشف الهوية.')}</p></div></div>${anonymousSearchInput}${anonymousManager?'<div class="result-list">'+list+'</div>':''}${lookupPanel}`;
+      const anonymousDirectory=anonymousManager?`<section class="circle-members-directory" data-circle-members-directory>${anonymousSearchInput}<div class="result-list" data-circle-member-search-results>${list}</div></section>`:'';
+      return `<div class="page-title"><div><h2>${t(anonymousManager?'Members':'Main admin lookup',anonymousManager?'الأعضاء':'بحث الأدمن الرئيسي')}</h2><p>${anonymousManager?rows.length+' '+t('active members','عضو نشط'):t('Only the primary admin can resolve an ID.','الأدمن الرئيسي فقط يمكنه كشف الهوية.')}</p></div></div>${anonymousDirectory}${lookupPanel}`;
     }
     if(state.anonymousChatAccessDenied)return blank(t('Your Anonymous access was removed','تمت إزالة وصولك إلى Anonymous'),t('Your messages are no longer available in this session. You can request to join again.','لم تعد رسائلك متاحة في هذه الجلسة. يمكنك طلب الانضمام مجددًا.'));
     if(!mine||!['active','muted'].includes(mine.status))return blank(t('Join Anonymous first','انضم إلى Anonymous أولًا'),t('Join this Circle to receive your permanent three-digit ID.','انضم إلى المجتمع لتحصل على معرّفك الدائم المكوّن من ثلاثة أرقام.'));
@@ -3468,7 +3605,13 @@ function circleTabContent(c,mine,members){
   if(state.circleTab==='home'){setTimeout(()=>loadCirclePolls(c.id,{rerender:!circlePollStore.loaded||!same(circlePollStore.circleId,c.id)}),0);return `<div class="circle-home-dashboard"><div class="circle-home-main"><div class="composer-bar">${profileAvatar(profileData(authUser.id))}<button ${mine?.status==='active'?'data-circle-compose':''}>${mine?.status==='active'?t('Start a discussion or poll in this Circle…','ابدأ نقاشًا أو تصويتًا في هذا المجتمع…'):t('Join to participate','انضم للمشاركة')}</button>${mine?.status==='active'?'<button class="compose" data-circle-compose aria-label="'+t('Create post','إنشاء منشور')+'">+</button>':''}</div><div class="feed circle-home-feed" style="margin-top:16px">${posts.length?posts.map(circlePostCard).join(''):emptyState(t('No Circle posts yet','لا توجد منشورات بعد'),mine?.status==='active'?t('Start the first discussion.','ابدأ أول نقاش.'):t('Join to follow the conversation.','انضم لمتابعة النقاش.'))}</div></div><aside class="side-card circle-members-side-card"><h3>${t('Circle members','أعضاء المجتمع')}</h3><div class="circle-members-side-list">${members.length?members.map(circleMemberSideItem).join(''):blank(t('No members yet','لا يوجد أعضاء بعد'),t('Members will appear here.','سيظهر الأعضاء هنا.'))}</div></aside></div>`;}
   if(state.circleTab==='chat'){setTimeout(()=>{loadCircleHistory(c.id);loadCirclePinnedMessages(c.id)},0);const msgs=state.circleMessages.filter(m=>same(m.circle_id,c.id)&&!m.deleted_at),pinnedHtml=circlePinnedPanelInner(c.id);setTimeout(()=>scheduleCirclePinExpiryRefresh(c.id),0);return `<section class="circle-panel circle-chat dm-like-circle-chat"><div class="chat-head circle-chat-head"><button class="round-btn circle-chat-back" data-circle-tab="home" aria-label="${t('Back to Circle','العودة للمجتمع')}">←</button><div class="circle-chat-mark">${esc(initials(c.name)||'C')}</div><div class="circle-chat-title"><b>${esc(c.name)}</b><small>${t('Circle chat','دردشة المجتمع')} · ${members.length} ${t('members','أعضاء')}</small></div></div><div class="circle-pinned-panel ${pinnedHtml?'':'hidden'}" id="circlePinnedMessages">${pinnedHtml}</div><div class="chat-flow" id="circleChatFlow">${msgs.length?msgs.map((m,i)=>circleMessageBubble(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first message.','أرسل أول رسالة.'))}</div>${circleReplyComposer(c.id)}${mine?.status==='active'&&mine.status!=='muted'?`<form class="chat-form" id="circleChatForm"><button type="button" class="chat-emoji-toggle" data-chat-emoji-toggle="circle" aria-label="${t('Add emoji','إضافة إيموجي')}">☺</button><textarea id="circleChatInput" rows="1" required maxlength="4000" autocomplete="off" placeholder="${t('Write a message…','اكتب رسالة…')}" dir="auto">${esc(getCircleDraft(c.id))}</textarea><button type="submit" data-chat-send aria-label="${t('Send','إرسال')}">→</button><div class="chat-emoji-popover hidden" data-chat-emoji-popover="circle">${emojiPickerMarkup('data-chat-emoji-choice')}</div></form>`:`<div class="empty"><b>${t('Members only','للأعضاء فقط')}</b><span>${t('Join the Circle to chat.','انضم للمجتمع للمشاركة في الدردشة.')}</span></div>`}</section>`}
   if(state.circleTab==='meetings'){const meetings=state.circleMeetings.filter(m=>same(m.circle_id,c.id)&&!m.cancelled_at);return `<div class="page-title"><div><h2>${t('Online meetings','الاجتماعات الأونلاين')}</h2><p>${t('Secure in-browser video rooms powered by LiveKit.','غرف فيديو آمنة داخل المنصة عبر LiveKit.')}</p></div>${canModerateCircle(c.id)?`<button class="primary" data-new-meeting>${t('+ Schedule meeting','+ جدولة اجتماع')}</button>`:''}</div>${state.dataErrors.meetings?`<div class="error-state"><b>${t('Meetings could not refresh.','تعذر تحديث الاجتماعات.')}</b><span>${t('Your last loaded meetings are still shown. Try again.','تظل آخر اجتماعات تم تحميلها ظاهرة. حاول مرة أخرى.')}</span><button class="secondary" data-retry-meetings>${t('Try again','إعادة المحاولة')}</button></div>`:''}<div class="meeting-grid">${meetings.length?meetings.map(meetingCard).join(''):!state.dataErrors.meetings?emptyState(t('No meetings yet','لا توجد اجتماعات بعد'),canModerateCircle(c.id)?t('Schedule the first meeting.','جدول أول اجتماع.'):t('Circle moderators schedule meetings here.','يقوم مشرفو المجتمع بجدولة الاجتماعات هنا.')):''}</div>`}
-  if(state.circleTab==='members')return `<div class="page-title"><div><h2>${t('Members','الأعضاء')}</h2><p>${filteredMembers.length} ${t('active members','عضو نشط')}</p></div></div>${canManageCircle(c.id)?`<div class="circle-member-search-wrap"><input type="search" class="circle-member-search" data-circle-member-search autocomplete="off" placeholder="${t('Search members…','ابحث عن الأعضاء…')}" aria-label="${t('Search members','ابحث عن الأعضاء')}"></div>`:''}<div class="result-list">${filteredMembers.length?filteredMembers.map(m=>`<div class="result-row">${profileAvatar(m.profile||profileData(m.user_id))}<div><h3><button class="author-link" data-open-profile="${m.user_id}">${esc(m.profile?.full_name||'Student')}</button></h3><p>${window.NEISI18N?.usernameMarkup(m.profile?.username||'student')||('<bdi dir="ltr">@'+esc(m.profile?.username||'student')+'</bdi>')} · ${esc(window.NEISI18N?.formatGrade(m.profile?.grade||'',state.lang)??m.profile?.grade??'')} · ${esc(window.NEISI18N?.formatBranch(m.profile?.branch||'',state.lang)??m.profile?.branch??'')}</p></div><div class="identity-line"><span class="role-pill ${m.role}">${esc(m.role)}</span>${canManageCircle(c.id)&&!same(m.user_id,authUser.id)&&m.role!=='owner'?`<select data-member-role="${m.user_id}"><option value="member" ${m.role==='member'?'selected':''}>Member</option><option value="moderator" ${m.role==='moderator'?'selected':''}>Moderator</option><option value="admin" ${m.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-remove-member="${m.user_id}">${t('Remove','إزالة')}</button>`:''}</div></div>`).join(''):emptyState(t('No members yet','لا يوجد أعضاء بعد'),t('Members will appear here.','سيظهر الأعضاء هنا.'))}</div>`;
+  if(state.circleTab==='members'){
+    const canSearchMembers=canManageCircle(c.id);
+    const memberRows=filteredMembers.length?filteredMembers.map(m=>`<div class="result-row">${profileAvatar(m.profile||profileData(m.user_id))}<div><h3><button class="author-link" data-open-profile="${m.user_id}">${esc(m.profile?.full_name||'Student')}</button></h3><p>${window.NEISI18N?.usernameMarkup(m.profile?.username||'student')||('<bdi dir="ltr">@'+esc(m.profile?.username||'student')+'</bdi>')} · ${esc(window.NEISI18N?.formatGrade(m.profile?.grade||'',state.lang)??m.profile?.grade??'')} · ${esc(window.NEISI18N?.formatBranch(m.profile?.branch||'',state.lang)??m.profile?.branch??'')}</p></div><div class="identity-line"><span class="role-pill ${m.role}">${esc(m.role)}</span>${canSearchMembers&&!same(m.user_id,authUser.id)&&m.role!=='owner'?`<select data-member-role="${m.user_id}"><option value="member" ${m.role==='member'?'selected':''}>Member</option><option value="moderator" ${m.role==='moderator'?'selected':''}>Moderator</option><option value="admin" ${m.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-remove-member="${m.user_id}">${t('Remove','إزالة')}</button>`:''}</div></div>`).join(''):emptyState(t('No members yet','لا يوجد أعضاء بعد'),t('Members will appear here.','سيظهر الأعضاء هنا.'));
+    const resultList=`<div class="result-list" data-circle-member-search-results>${memberRows}</div>`;
+    const membersContent=canSearchMembers?`<section class="circle-members-directory" data-circle-members-directory>${circleMemberSearchMarkup(t('Search members…','ابحث عن الأعضاء…'),t('Search members','ابحث عن الأعضاء'))}${resultList}</section>`:resultList;
+    return `<div class="page-title"><div><h2>${t('Members','الأعضاء')}</h2><p>${filteredMembers.length} ${t('active members','عضو نشط')}</p></div></div>${membersContent}`;
+  }
   return `<section class="circle-panel circle-about"><header class="circle-about-head"><h2>${t('About this Circle','حول هذا المجتمع')}</h2><p>${esc(c.description||t('A student community for learning and collaboration.','مجتمع طلابي للتعلم والتعاون.'))}</p></header><dl class="circle-facts"><div class="circle-fact"><dt>${t('Category','التصنيف')}</dt><dd>${esc(c.category)}</dd></div><div class="circle-fact"><dt>${t('Privacy','الخصوصية')}</dt><dd>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</dd></div><div class="circle-fact"><dt>${t('Owner','المالك')}</dt><dd>${esc(profileData(c.owner_id).full_name||'Student')}</dd></div></dl>${canManageCircle(c.id)?`<div class="circle-management"><div><h3>${t('Circle management','إدارة المجتمع')}</h3><p>${t('Manage roles from Members, or permanently delete this Circle and its community data.','أدر الأدوار من تبويب الأعضاء، أو احذف هذا المجتمع وبياناته نهائيًا.')}</p></div><button class="secondary danger" data-delete-circle="${c.id}">${t('Delete Circle','حذف المجتمع')}</button></div>`:''}</section>`
 }
 
@@ -5846,7 +5989,7 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
   const resolve=eventTarget=>{
     // A long press on the empty area of a message card must NOT open
     // an HTML modal dialog or capture interaction with the rest of the app.
-    const bubble=eventTarget?.closest?.('#chatFlow > .chat-message .bubble, #circleChatFlow > .chat-message .bubble');
+    const bubble=eventTarget?.closest?.('#chatFlow > .chat-message .bubble, #circleChatFlow > .chat-message .bubble, #anonymousChatFlow > .chat-message .bubble');
     const row=bubble?.closest?.('.chat-message');
     return row&&bubble?{row,bubble}:null;
   };
@@ -5872,14 +6015,16 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
     const messageId=String(row?.dataset?.messageId||'').trim();
     if(!messageId)return;
 
+    const isAnonymous=!!row.closest('#anonymousChatFlow');
     const isCircle=!!row.closest('#circleChatFlow');
-    const scope=isCircle?'circle':'dm';
-    const meta=window.NEISChatActionBridge?.getMessageMeta?.(scope,messageId);
-    const canDelete=row.dataset?.messageDeletable==='1'||row.classList?.contains('mine')||meta?.canDelete===true;
+    const scope=isAnonymous?'anonymous':isCircle?'circle':'dm';
+    const actionBridge=isAnonymous?window.NEISAnonymousChatActionBridge:window.NEISChatActionBridge;
+    const meta=actionBridge?.getMessageMeta?.(scope,messageId);
+    const canDelete=meta?.canDelete===true||(!isAnonymous&&(row.dataset?.messageDeletable==='1'||row.classList?.contains('mine')));
     const canEdit=meta?.canEdit===true;
-    const canPin=isCircle&&meta?.canPin===true;
-    const isPinned=isCircle&&meta?.isPinned===true;
-    const isVoice=isCircle&&meta?.isVoice===true;
+    const canPin=(isCircle||isAnonymous)&&meta?.canPin===true;
+    const isPinned=(isCircle||isAnonymous)&&meta?.isPinned===true;
+    const isVoice=meta?.isVoice===true;
     const text=bubble?.querySelector?.('.message-text')?.textContent||'';
 
     const dialog=ensureDialog();
@@ -5913,24 +6058,25 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
     dialog.querySelector('[data-message-dialog-reply]')?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();close();
       setTimeout(()=>{
-        if(isCircle)window.startCircleReply?.(messageId);
+        if(isAnonymous)actionBridge?.replyMessage?.(scope,messageId);
+        else if(isCircle)window.startCircleReply?.(messageId);
         else window.startDmReply?.(messageId);
       },0);
     });
 
     dialog.querySelector('[data-message-dialog-react]')?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();close();
-      setTimeout(()=>window.NEISChatActionBridge?.reactMessage?.(scope,messageId),0);
+      setTimeout(()=>actionBridge?.reactMessage?.(scope,messageId),0);
     });
 
     dialog.querySelector('[data-message-dialog-edit]')?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();close();
-      setTimeout(()=>window.NEISChatActionBridge?.editMessage?.(scope,messageId),0);
+      setTimeout(()=>actionBridge?.editMessage?.(scope,messageId),0);
     });
 
     dialog.querySelector('[data-message-dialog-pin]')?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();close();
-      setTimeout(()=>isPinned?window.NEISChatActionBridge?.unpinMessage?.(scope,messageId):window.NEISChatActionBridge?.pinMessage?.(scope,messageId),0);
+      setTimeout(()=>isPinned?actionBridge?.unpinMessage?.(scope,messageId):actionBridge?.pinMessage?.(scope,messageId),0);
     });
 
     dialog.querySelector('[data-message-dialog-copy]')?.addEventListener('click',async event=>{
@@ -5946,7 +6092,7 @@ setTimeout(async()=>{if(authUser){await loadLiveData();if(!location.hash)history
 
     dialog.querySelector('[data-message-dialog-delete]')?.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();close();
-      window.NEISChatActionBridge?.deleteMessage?.(scope,messageId);
+      actionBridge?.deleteMessage?.(scope,messageId);
     });
 
     try{

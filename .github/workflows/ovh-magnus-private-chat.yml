@@ -7,10 +7,8 @@ on:
       - 'styles/magnus-neis-v1.css'
       - 'supabase/functions/magnus-chat/index.ts'
       - 'supabase/migrations/20261103150000_magnus_private_chat.sql'
-      - 'scripts/05-social.js'
       - 'scripts/ops/ovh-deploy-magnus-neis-v1.py'
       - 'qa/magnus-private-chat.test.mjs'
-      - '.github/workflows/ovh-magnus-private-chat.yml'
   workflow_dispatch:
 permissions:
   contents: read

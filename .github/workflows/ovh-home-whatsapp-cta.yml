@@ -4,10 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/05-social.js'
       - 'scripts/ops/ovh-deploy-home-whatsapp-cta.py'
       - 'qa/home-whatsapp-cta.test.mjs'
-      - '.github/workflows/ovh-home-whatsapp-cta.yml'
 permissions:
   contents: read
 concurrency:

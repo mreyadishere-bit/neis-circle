@@ -35,4 +35,73 @@ assert.ok(!adminSql.includes('returns table(user_id uuid'));
 assert.ok(adminSql.includes('public.neis_account_is_protected_admin(target_user,null)'));
 assert.ok(adminSql.includes("p_role not in ('member','admin')"));
 assert.ok(adminSql.includes('delete from public.circle_members'));
-console.log('Anonymous Circle UI privacy and admin directory checks passed.');
+
+const anonymousMarkup=social.slice(social.indexOf('function anonymousChatMessageMarkup(m,previous){'),social.indexOf('function patchAnonymousChatFlow',social.indexOf('function anonymousChatMessageMarkup(m,previous){')));
+assert.match(anonymousMarkup,/class="chat-message circle-message anonymous-chat-message/);
+assert.match(anonymousMarkup,/class="avatar anonymous-circle-message-avatar"/);
+assert.match(anonymousMarkup,/class="circle-message-stack"/);
+assert.match(anonymousMarkup,/class="bubble /);
+assert.match(anonymousMarkup,/class="message-actions-trigger"/);
+assert.doesNotMatch(anonymousMarkup,/anonymous-message-avatar|anonymous-message-actions|anonymous-quick-reactions/);
+const appCss=fs.readFileSync('styles/app.css','utf8');
+assert.ok(appCss.includes('.anonymous-circle-message-avatar') && appCss.includes('font-size:14px!important'),'The anonymous ID must be large and readable in the themed avatar.');
+const anonymousAvatarCss=appCss.slice(appCss.indexOf('v20261211 — Anonymous messages use the exact Circle avatar geometry'),appCss.indexOf('v20261211 — Circle member directories'));
+const anonymousAvatarRule=anonymousAvatarCss.slice(anonymousAvatarCss.indexOf('{')+1,anonymousAvatarCss.indexOf('}')).replaceAll('line-height:','');
+assert.ok(!anonymousAvatarRule.includes('width:')&&!anonymousAvatarRule.includes('height:')&&!anonymousAvatarRule.includes('border-radius:'),'Anonymous IDs must inherit the exact dimensions and shape of normal Circle avatars.');
+const mobileCss=fs.readFileSync('styles/mobile-v30.css','utf8');
+assert.ok(mobileCss.includes('.dm-like-circle-chat .chat-message>.avatar{') && mobileCss.includes('width:28px!important;height:28px!important;flex:0 0 28px!important;'),'Anonymous chat must retain the normal Circle mobile avatar size.')
+assert.match(social,/window\.NEISAnonymousChatActionBridge=/);
+assert.match(social,/const isAnonymous=!!row\.closest\('#anonymousChatFlow'\)/);
+assert.match(social,/actionBridge\?\.replyMessage\?\.\(scope,messageId\)/);
+assert.match(social,/state\.anonymousChatCanPin=!!\(mine\?\.status==='active'&&\['owner','admin'\]\.includes\(mine\.role\)\)/,'Only actual Circle owners/admins should be shown the Anonymous pin action.');
+assert.match(social,/circleMemberSearchMarkup\(placeholder,label\)/);
+assert.match(social,/data-circle-member-search-form/);
+assert.match(social,/data-circle-member-search-results/);
+assert.match(social,/addEventListener\('submit'/);
+assert.match(social,/function applyCircleMemberDirectorySearch\(form\)/);
+const membershipMigration=fs.readFileSync('supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql','utf8');
+assert.ok(membershipMigration.includes('returns jsonb'),'Anonymous self-membership contract must remain a single JSON object.');
+assert.ok(social.includes('const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData'),'The frontend must read the self-only JSON membership object, not expect circle_id rows.');
+assert.ok(social.includes('own?.is_member===true&&anonymousCircle?.id'),'Only a confirmed active membership restores Anonymous access after reload.');
+const deepLinks=fs.readFileSync('scripts/hash-route-open-v1.js','utf8');
+assert.ok(deepLinks.includes('^circles\\/([^/?#]+)\\/(home|chat|members|meetings)'),'Circle deep links must retain the exact Circle ID and target tab.');
+assert.ok(deepLinks.includes('window.NEISAppNavigation?.navigate')&&deepLinks.includes("navigate(target)"),'Nested Circle URLs must use the app router instead of falling back to a remembered top-level section.');
+
+const anonymousReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-anonymous-circle-release.yml','utf8');
+const professionalReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-professional-circle-ux.yml','utf8');
+const anonymousPush=anonymousReleaseWorkflow.split('\n  push:\n')[1]?.split('\n  workflow_dispatch:')[0]||'';
+assert.doesNotMatch(anonymousPush,/scripts\/05-social\.js|\.github\/workflows\/ovh-anonymous-circle-release\.yml/,'Frontend-only chat edits must not trigger the DB migration release on push.');
+assert.match(professionalReleaseWorkflow,/scripts\/05-social\.js/,'The frontend-only OVH release must publish the updated Circle chat runtime.');
+assert.match(professionalReleaseWorkflow,/styles\/app\.css/,'The dedicated OVH frontend release must publish the updated message and search styles.');
+const sharedAssetLegacyWorkflows=[
+ '.github/workflows/ovh-social-fast-v1.yml',
+ '.github/workflows/ovh-home-whatsapp-cta.yml',
+ '.github/workflows/ovh-external-game-connectors.yml',
+ '.github/workflows/ovh-magnus-private-chat.yml',
+ '.github/workflows/neis-multi-school-support.yml',
+ '.github/workflows/ovh-pwa-chat-realtime-autodeploy.yml',
+ '.github/workflows/ovh-circle-voice-messages.yml',
+ '.github/workflows/ovh-language-and-share-quality-20261203.yml',
+ '.github/workflows/ovh-mark-all-read-incoming-sound-v7.yml',
+ '.github/workflows/ovh-public-pages-i18n-20261204.yml'
+];
+function workflowPushPaths(workflowPath){
+ const workflow=fs.readFileSync(workflowPath,'utf8');
+ const start=workflow.indexOf('\n  push:');
+ if(start<0)return '';
+ const endings=['\n  workflow_dispatch:','\npermissions:','\nconcurrency:','\njobs:']
+  .map(marker=>workflow.indexOf(marker,start+1))
+  .filter(index=>index>=0);
+ const end=endings.length?Math.min(...endings):workflow.length;
+ return workflow.slice(start,end);
+}
+for(const workflowPath of sharedAssetLegacyWorkflows){
+ const push=workflowPushPaths(workflowPath);
+ assert.equal(push.includes('scripts/05-social.js'),false,workflowPath+' must not deploy a shared social-script-only change.');
+}
+assert.equal(workflowPushPaths('.github/workflows/ovh-language-and-share-quality-20261203.yml').includes('styles/app.css'),false,'Shared app.css edits use the dedicated Circle frontend release.');
+const publicPagesPush=workflowPushPaths('.github/workflows/ovh-public-pages-i18n-20261204.yml');
+assert.equal(publicPagesPush.includes('styles/app.css')||publicPagesPush.includes('qa/professional-circle-ux-v1.test.mjs'),false,'The public-pages release must not run for Circle frontend cache/style QA changes.');
+
+
+console.log('Anonymous Circle UI privacy, unified chat markup, and member search checks passed.');

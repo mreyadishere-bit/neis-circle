@@ -37,7 +37,6 @@ on:
     branches: [main]
     paths:
       - 'scripts/multi-school-v1.js'
-      - 'scripts/05-social.js'
       - 'scripts/06-image-editor.js'
       - 'scripts/image-compression-v1.js'
       - 'qa/multi-school-support.test.mjs'
@@ -55,7 +54,6 @@ on:
       - 'mobile/android/latest.json'
       - 'mobile/android/app/src/main/java/site/neiscircle/app/MainActivity.java'
       - 'scripts/ops/ovh-deploy-multi-school-v1.py'
-      - '.github/workflows/neis-multi-school-support.yml'
 permissions:
   contents: read
 concurrency:

@@ -9,9 +9,7 @@ on:
       - 'supabase/functions/ui-translation/index.ts'
       - 'qa/language-quality-v1.test.mjs'
       - 'qa/i18n-formatters.test.mjs'
-      - '.github/workflows/ovh-language-and-share-quality-20261203.yml'
       - 'package.json'
-      - 'scripts/05-social.js'
       - 'scripts/runtime-core-v166.js'
       - 'scripts/content-share-v1.js'
       - 'scripts/multi-school-v1.js'
@@ -22,7 +20,6 @@ on:
       - 'scripts/home-polls-v170.js'
       - 'scripts/ops/ovh-deploy-language-share-quality-20261203.py'
       - 'scripts/ops/ovh-restore-home-boys-original-ratio-20261203.py'
-      - 'styles/app.css'
       - 'index.html'
   workflow_dispatch:
 permissions:

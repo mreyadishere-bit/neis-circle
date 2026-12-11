@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/ovh-circle-voice-messages.yml'
-      - 'scripts/05-social.js'
       - 'scripts/social/conversation-data-v179.js'
       - 'scripts/chat-voice-v1.js'
       - 'scripts/chat-voice-non-circle-v2.js'

@@ -29,7 +29,6 @@ on:
       - 'styles/neis-game-connectors-v1.css'
       - 'scripts/navigation-v14.js'
       - 'styles/ui-v14.css'
-      - 'scripts/05-social.js'
       - 'scripts/magnus-neis-v1.js'
       - 'scripts/timetable-ai-v1.js'
       - 'qa/neis-external-game-connectors.browser.test.mjs'
@@ -39,7 +38,6 @@ on:
       - 'qa/admin-dark-responsive.browser.test.mjs'
       - 'scripts/ops/ovh-deploy-game-connectors-v1.py'
       - 'index.html'
-      - '.github/workflows/ovh-external-game-connectors.yml'
 permissions:
   contents: read
 concurrency:

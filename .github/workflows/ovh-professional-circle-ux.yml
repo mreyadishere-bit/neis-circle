@@ -14,6 +14,7 @@ on:
       - 'qa/background-view-stability.test.mjs'
       - 'qa/feed-realtime-freshness.test.mjs'
       - 'scripts/05-social.js'
+      - 'scripts/hash-route-open-v1.js'
       - 'scripts/runtime-core-v166.js'
       - 'scripts/social/video-embeds-v176.js'
       - 'qa/video-embeds.test.mjs'
@@ -65,6 +66,7 @@ jobs:
           node --check scripts/professional-circle-ux-v1.js
           node --check scripts/06-image-editor.js
           node --check scripts/05-social.js
+          node --check scripts/hash-route-open-v1.js
           node --check scripts/runtime-core-v166.js
           node --check scripts/social/video-embeds-v176.js
           node --check scripts/background-view-stability-v1.js
@@ -136,6 +138,7 @@ jobs:
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes styles/professional-circle-ux-v1.css "$target:$stage/professional-circle-ux-v1.css"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/professional-circle-ux-v1.js "$target:$stage/professional-circle-ux-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/05-social.js "$target:$stage/05-social.js"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/hash-route-open-v1.js "$target:$stage/hash-route-open-v1.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/runtime-core-v166.js "$target:$stage/runtime-core-v166.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/social/video-embeds-v176.js "$target:$stage/video-embeds-v176.js"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes scripts/06-image-editor.js "$target:$stage/06-image-editor.js"
@@ -174,11 +177,12 @@ jobs:
               "scripts/02-content-admin.js?v=20261207-articles-ar-ui-v1",
               "scripts/featured-articles-v160.js?v=20261207-articles-ar-ui-v1",
               "scripts/language-quality-v1.js?v=20261207-static-ui-ar-v1",
-              "styles/app.css?v=20261204-theme-primary-avatars-v1&home-filters-ar-v1",
+              "styles/app.css?v=20261211-anonymous-circle-ui-v1",
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261206-mobile-profile-stats-grid-v5",
               "scripts/professional-circle-ux-v1.js?v=20261205-fullscreen-member-profiles-v1",
-              "scripts/05-social.js?v=20261207-youtube-near-viewport-load-v2&home-filters-ar-v1",
+              "scripts/05-social.js?v=20261211-anonymous-circle-ui-v1",
+              "scripts/hash-route-open-v1.js?v=20261211-circle-deep-link-v2",
               "scripts/social/video-embeds-v176.js?v=176.4-desktop-proximity-load-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
               "scripts/background-view-stability-v1.js?v=1.2-sitewide-lightweight-state-preservation",
