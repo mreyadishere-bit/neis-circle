@@ -26,6 +26,34 @@ assert.match(social, /data-anonymous-circle-members-directory/);
 assert.match(social, /data-anonymous-circle-member-search-results/);
 assert.match(social, /anonymous-circle-member-row/);
 assert.match(social, /activeCircleIsKnown/);
+
+const anonymousMembershipStart = social.indexOf("async function ensureAnonymousCircleMembership(");
+const anonymousMembershipEnd = social.indexOf("\ndocument.addEventListener('click'", anonymousMembershipStart);
+assert.ok(anonymousMembershipStart >= 0 && anonymousMembershipEnd > anonymousMembershipStart);
+const anonymousMembershipLoader = social.slice(anonymousMembershipStart, anonymousMembershipEnd);
+assert.match(anonymousMembershipLoader, /state\.anonymousCircleMembership=row/);
+assert.match(anonymousMembershipLoader, /state\.anonymousCircleMembership=null/);
+assert.doesNotMatch(anonymousMembershipLoader, /state\.circleMembers/,
+  "Anonymous membership must not be inserted into the standard Circle membership store.");
+
+assert.match(social, /const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/);
+const anonymousRenderStart = social.indexOf("function renderAnonymousChatView(");
+const anonymousRenderEnd = social.indexOf("\nfunction anonymousChatActionMessage(", anonymousRenderStart);
+assert.ok(anonymousRenderStart >= 0 && anonymousRenderEnd > anonymousRenderStart);
+const anonymousRenderer = social.slice(anonymousRenderStart, anonymousRenderEnd);
+assert.doesNotMatch(anonymousRenderer, /canManageCircle\(|canModerateCircle\(/);
+
+const joinHandlerStart = social.indexOf("root.querySelectorAll('[data-v6-circle-join]')");
+const joinHandlerEnd = social.indexOf("root.querySelectorAll('[data-circle-banner-edit]')", joinHandlerStart);
+assert.ok(joinHandlerStart >= 0 && joinHandlerEnd > joinHandlerStart);
+const membershipHandlers = social.slice(joinHandlerStart, joinHandlerEnd);
+assert.match(membershipHandlers, /state\.anonymousCircleMembership=local/);
+assert.match(membershipHandlers, /state\.anonymousCircleMembership=null/);
+assert.doesNotMatch(membershipHandlers, /state\.circleMembers=/,
+  "Joining or leaving Anonymous must not mutate ordinary Circle membership state.");
+assert.match(membershipHandlers, /handleCircleMemberRealtime\(\{eventType:'INSERT',new:data\}\)/);
+assert.match(membershipHandlers, /handleCircleMemberRealtime\(\{eventType:'DELETE',old:m\}\)/);
+
 assert.ok(social.includes("window.NEISAnonymousChatLifecycle"));
 assert.ok(social.includes("window.NEISAnonymousChatActionBridge"));
 
