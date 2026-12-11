@@ -8,6 +8,7 @@ const search = fs.readFileSync("scripts/anonymous-circle-members-search-v1.js", 
 const membershipModule = fs.readFileSync("scripts/anonymous-circle-membership-v1.js", "utf8");
 const infoModule = fs.readFileSync("scripts/anonymous-circle-info-v1.js", "utf8");
 const identityModule = fs.readFileSync("scripts/anonymous-circle-identity-v1.js", "utf8");
+const directoryModule = fs.readFileSync("scripts/anonymous-circle-directory-v1.js", "utf8");
 
 const memberTabStart = social.indexOf("if(state.circleTab==='members')return");
 assert.notEqual(memberTabStart, -1, "The original ordinary Circle member tab must remain present.");
@@ -62,6 +63,23 @@ assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_options')
 assert.ok(identityModule.includes("client.rpc('neis_anonymous_identity_choose'"));
 assert.ok(index.includes("scripts/anonymous-circle-identity-v1.js"));
 assert.ok(index.indexOf("scripts/anonymous-circle-info-v1.js")<index.indexOf("scripts/anonymous-circle-identity-v1.js"));
+assert.ok(social.includes("window.NEISAnonymousCircleDirectoryModule"));
+const directoryLoadStart=social.indexOf("function loadAnonymousCircleDirectory(");
+const directoryLoadEnd=social.indexOf("\nfunction refreshAnonymousCircleDirectory(",directoryLoadStart);
+assert.ok(directoryLoadStart>=0&&directoryLoadEnd>directoryLoadStart);
+assert.doesNotMatch(social.slice(directoryLoadStart,directoryLoadEnd),/\.rpc\(/);
+const directoryActionStart=social.indexOf("if(!window.__NEISAnonymousMainLookupBound)");
+const directoryActionEnd=social.indexOf("\nfunction render()",directoryActionStart);
+assert.ok(directoryActionStart>=0&&directoryActionEnd>directoryActionStart);
+const directoryActions=social.slice(directoryActionStart,directoryActionEnd);
+assert.doesNotMatch(directoryActions,/sb\.rpc\('neis_(?:main_admin_lookup_anonymous_id|anonymous_member_set_role|anonymous_member_remove)'/);
+assert.ok(directoryModule.includes("client.rpc('neis_anonymous_member_directory')"));
+assert.ok(directoryModule.includes("client.rpc('neis_main_admin_lookup_anonymous_id'"));
+assert.ok(directoryModule.includes("client.rpc('neis_anonymous_member_set_role'"));
+assert.ok(directoryModule.includes("client.rpc('neis_anonymous_member_remove'"));
+assert.ok(!directoryModule.includes("state.circleMembers"));
+assert.ok(index.includes("scripts/anonymous-circle-directory-v1.js"));
+assert.ok(index.indexOf("scripts/anonymous-circle-identity-v1.js")<index.indexOf("scripts/anonymous-circle-directory-v1.js"));
 assert.ok(index.indexOf("scripts/anonymous-circle-membership-v1.js")<index.indexOf("scripts/anonymous-circle-info-v1.js"));
 
 assert.match(social, /const mine=anonymousCircle\?state\.anonymousCircleMembership:membership\(c\.id\),members=anonymousCircle\?\[\]:circleMembersFor\(c\)/);
