@@ -79,7 +79,7 @@ jobs:
           PY
 
   preflight:
-    name: OVH database dry-run and immutable release preflight
+    name: Read-only OVH preflight and immutable release preparation
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-24.04
@@ -145,7 +145,7 @@ jobs:
             "$target:$stage/migrations/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             scripts/ops/ovh-deploy-anonymous-circle.py "$target:$stage/ovh-deploy-anonymous-circle.py"
-      - name: Dry-run all 14 migrations in one rolled-back OVH database transaction
+      - name: Verify self-hosted OVH schema prerequisites without production DDL
         env:
           HOST: ${{ secrets.OVH_HOST }}
           RUN_ID: ${{ github.run_id }}
