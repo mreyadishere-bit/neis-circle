@@ -55,6 +55,10 @@ grant execute on function public.neis_is_anonymous_circle_message(bigint) to aut
 
 -- A member can retrieve only their own Anonymous membership metadata without
 -- receiving any other member's user_id or profile.
+-- This migration may be replayed against a later JSONB contract on OVH.
+-- Drop before recreating the earlier table-shaped privacy-gate contract.
+drop function if exists public.neis_anonymous_my_membership();
+
 create or replace function public.neis_anonymous_my_membership()
 returns table(circle_id uuid, role text, status text, joined_at timestamptz, anonymous_id text)
 language sql stable security definer

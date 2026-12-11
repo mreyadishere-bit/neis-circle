@@ -29,6 +29,7 @@ assert.ok(gate.includes('not public.neis_is_anonymous_post(post_id)'));
 assert.ok(gate.includes('not public.neis_is_anonymous_comment(comment_id)'));
 assert.ok(gate.includes('not public.neis_is_anonymous_circle_message(circle_message_id)'));
 assert.ok(gate.includes('function public.neis_anonymous_my_membership()'));
+assert.ok(gate.includes('drop function if exists public.neis_anonymous_my_membership();'),'The replayed privacy-gate migration must drop the later membership return contract before recreating its table-shaped version.');
 assert.ok(gate.includes('function public.neis_anonymous_join()'));
 assert.ok(gate.includes('function public.neis_anonymous_leave()'));
 assert.ok(gate.includes('function public.neis_anonymous_member_count()'));
