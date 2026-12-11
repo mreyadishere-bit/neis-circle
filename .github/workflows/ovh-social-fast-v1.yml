@@ -25,7 +25,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-social-fast-v1
+  group: ${{ github.event_name == 'pull_request' && format('ovh-release-validation-{0}', github.workflow) || 'ovh-frontend-caddy-release' }}
   cancel-in-progress: false
 jobs:
   validate:
@@ -63,6 +63,7 @@ jobs:
           node qa/neis-quiz-studio-invites-browser.test.mjs
           node qa/neis-circles-fast-play-responsive.test.mjs
   preflight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: browser
     runs-on: ubuntu-24.04
     environment: ovh-staging

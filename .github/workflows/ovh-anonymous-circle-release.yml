@@ -1,0 +1,260 @@
+name: OVH Anonymous Circle Safe Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
+      - 'scripts/05-social.js'
+      - 'scripts/circle-member-search-v1.js'
+      - 'scripts/professional-circle-ux-v1.js'
+      - 'styles/circle-member-search-v1.css'
+      - 'styles/minimal-dark-discover-contrast-v1.css'
+      - 'index.html'
+      - 'scripts/ops/ovh-deploy-anonymous-circle.py'
+      - '.github/workflows/ovh-anonymous-circle-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
+      - 'scripts/05-social.js'
+      - 'scripts/circle-member-search-v1.js'
+      - 'scripts/professional-circle-ux-v1.js'
+      - 'styles/circle-member-search-v1.css'
+      - 'styles/minimal-dark-discover-contrast-v1.css'
+      - 'index.html'
+      - 'scripts/ops/ovh-deploy-anonymous-circle.py'
+      - '.github/workflows/ovh-anonymous-circle-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ovh-release-validation-{0}', github.workflow) || 'ovh-frontend-caddy-release' }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Anonymous Circle release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate frontend JavaScript and OVH deploy script
+        run: |
+          set -euo pipefail
+          node --check scripts/05-social.js
+          node --check scripts/circle-member-search-v1.js
+          node --check scripts/professional-circle-ux-v1.js
+          python3 -m py_compile scripts/ops/ovh-deploy-anonymous-circle.py
+      - name: Validate Anonymous identity, UI and database policies
+        run: |
+          set -euo pipefail
+          node qa/anonymous-circle-identity.test.mjs
+          node qa/anonymous-circle-ui.test.mjs
+          node qa/anonymous-circle-privacy-gate.test.mjs
+          node qa/anonymous-circle-realtime.test.mjs
+          node qa/anonymous-circle-ovh-release.test.mjs
+      - name: Validate release asset references
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          html=Path('index.html').read_text()
+          required=[
+            'scripts/05-social.js',
+            'scripts/circle-member-search-v1.js',
+            'scripts/professional-circle-ux-v1.js',
+            'styles/professional-circle-ux-v1.css',
+            'styles/circle-member-search-v1.css',
+            'styles/minimal-dark-discover-contrast-v1.css'
+          ]
+          missing=[item for item in required if item not in html]
+          if missing:
+            raise SystemExit('RELEASE_ASSET_REFERENCES_MISSING: '+','.join(missing))
+          print('ANONYMOUS_RELEASE_ASSET_REFERENCES=PASS')
+          PY
+
+  preflight:
+    name: Read-only OVH preflight and immutable release preparation
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Create private OVH staging directory
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            "umask 077; install -d -m 700 '$stage' '$stage/migrations' '$stage/release-files/scripts' '$stage/release-files/styles' /home/ubuntu/neis-backups/locks"
+      - name: Stage checked migrations, frontend assets and release script
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes index.html "$target:$stage/index.html"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            scripts/05-social.js scripts/circle-member-search-v1.js scripts/professional-circle-ux-v1.js \
+            "$target:$stage/release-files/scripts/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            styles/circle-member-search-v1.css styles/minimal-dark-discover-contrast-v1.css \
+            "$target:$stage/release-files/styles/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql \
+            supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql \
+            supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql \
+            supabase/migrations/20261210140000_anonymous_circle_choice_tokens.sql \
+            supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql \
+            supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql \
+            supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql \
+            supabase/migrations/20261210180000_anonymous_circle_historical_alias_backfill.sql \
+            supabase/migrations/20261210190000_anonymous_circle_audio_privacy_gate.sql \
+            supabase/migrations/20261210191000_anonymous_circle_profile_and_report_privacy.sql \
+            supabase/migrations/20261210200000_anonymous_circle_poll_identity_privacy.sql \
+            supabase/migrations/20261210201000_anonymous_circle_safe_circle_rpc_guards.sql \
+            supabase/migrations/20261210202000_anonymous_circle_private_realtime.sql \
+            supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql \
+            "$target:$stage/migrations/"
+          scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            scripts/ops/ovh-deploy-anonymous-circle.py "$target:$stage/ovh-deploy-anonymous-circle.py"
+      - name: Verify self-hosted OVH schema prerequisites without production DDL
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$GITHUB_SHA' python3 '$stage/ovh-deploy-anonymous-circle.py' --preflight"
+
+  publish:
+    name: Apply database release and activate immutable OVH frontend
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: preflight
+    runs-on: ubuntu-24.04
+    environment: ovh-staging
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure pinned OVH SSH
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          KEY: ${{ secrets.OVH_SSH_KEY }}
+          KNOWN: ${{ secrets.OVH_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
+          install -d -m 700 ~/.ssh
+          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Back up OVH database, apply migrations atomically and publish frontend
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          target="ubuntu@$HOST"
+          stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$GITHUB_SHA' python3 '$stage/ovh-deploy-anonymous-circle.py' --deploy"
+      - name: Verify public HTML, cache-busted assets and OVH Auth endpoint
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import time
+          import urllib.request
+          revision=__import__('os').environ['GITHUB_SHA'][:12]
+          base='https://neiscircle.site/'
+          version='anonymous-'+revision
+          assets=[
+            'scripts/05-social.js',
+            'scripts/circle-member-search-v1.js',
+            'scripts/professional-circle-ux-v1.js',
+            'styles/circle-member-search-v1.css',
+            'styles/minimal-dark-discover-contrast-v1.css'
+          ]
+          def get(url):
+            request=urllib.request.Request(url,headers={
+              'Cache-Control':'no-cache',
+              'User-Agent':'NEIS-Anonymous-Circle-Release/1'
+            })
+            with urllib.request.urlopen(request,timeout=20) as response:
+              if response.status!=200:
+                raise RuntimeError('PUBLIC_HTTP_STATUS_'+str(response.status))
+              return response.read().decode('utf-8','replace')
+          last=None
+          for attempt in range(8):
+            try:
+              html=get(base)
+              break
+            except Exception as error:
+              last=error
+              if attempt==7: raise
+              time.sleep(3)
+          for path in assets:
+            body=get(base+path+'?v='+version)
+            if path.endswith('05-social.js'):
+              assert 'neis_anonymous_chat_read' in body and 'anonymous_chat_changed' in body
+            if path.endswith('professional-circle-ux-v1.js'):
+              assert 'anonymousCircle' in body
+            if path.endswith('circle-member-search-v1.css'):
+              assert '.circle-member-search' in body
+          for path in assets:
+            assert path+'?v='+version in html, 'LIVE_HTML_ASSET_VERSION_MISSING: '+path
+          auth=get('https://supabase.neiscircle.site/auth/v1/settings')
+          assert auth, 'OVH_AUTH_SETTINGS_EMPTY'
+          print('OVH_ANONYMOUS_CIRCLE_HTML=PASS')
+          print('OVH_ANONYMOUS_CIRCLE_ASSETS=PASS')
+          print('OVH_SELFHOSTED_AUTH_ENDPOINT=PASS')
+          PY
+      - name: Roll back frontend mount if public verification fails
+        if: failure()
+        env:
+          HOST: ${{ secrets.OVH_HOST }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          if [ -f ~/.ssh/id_ed25519 ]; then
+            target="ubuntu@$HOST"
+            stage="/home/ubuntu/neis-backups/anonymous-circle-$RUN_ID-$ATTEMPT"
+            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+              "GITHUB_RUN_ID='$RUN_ID' GITHUB_RUN_ATTEMPT='$ATTEMPT' GITHUB_SHA='$GITHUB_SHA' python3 '$stage/ovh-deploy-anonymous-circle.py' --rollback-frontend" || true
+          fi

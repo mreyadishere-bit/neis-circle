@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const social=fs.readFileSync('scripts/05-social.js','utf8');
+const searchShim=fs.readFileSync('scripts/circle-member-search-v1.js','utf8');
+const adminSql=fs.readFileSync('supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql','utf8');
+
+assert.ok(social.includes("anonymousCircle=String(c?.name||'').trim().toLocaleLowerCase()==='anonymous'"));
+assert.ok(social.includes("const tabs=anonymousCircle?[['chat'"));
+assert.ok(social.includes("renderAnonymousChatView(c,mine,members)"));
+assert.ok(social.includes("state.circleTab==='chat'?renderAnonymousChatView(c,mine,members)"));
+assert.ok(social.includes("data-anonymous-member-role"));
+assert.ok(social.includes("data-anonymous-member-remove"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_member_directory')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_member_set_role'"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_member_remove'"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_identity_options')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_join')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_leave')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_my_membership')"));
+assert.ok(social.includes("sb.rpc('neis_anonymous_circle_info')"));
+assert.ok(social.includes('owner_id:info.is_owner?userId:null'));
+assert.ok(social.includes("sb.rpc('neis_anonymous_identity_choose'"));
+assert.ok(social.includes("sb.rpc('neis_main_admin_lookup_anonymous_id'"));
+assert.ok(social.includes("if(!button||!isMainAdminUser())return"));
+assert.ok(social.includes('data-anonymous-main-lookup-result'));
+assert.ok(social.includes('data-anonymous-id-choice'));
+assert.ok(social.includes("if(String(circle.name||'').trim().toLocaleLowerCase()==='anonymous')"));
+assert.ok(social.includes("await openAnonymousIdentityPicker(circle.id)"));
+assert.ok(social.includes('data-circle-member-search'));
+assert.ok(!searchShim.includes('circleTabContent'));
+assert.ok(!searchShim.includes('state.activeCircleId'));
+assert.ok(adminSql.includes('returns table(anonymous_id text, role text, status text, joined_at timestamptz, is_protected boolean)'));
+assert.ok(!adminSql.includes('returns table(user_id uuid'));
+assert.ok(adminSql.includes('public.neis_account_is_protected_admin(target_user,null)'));
+assert.ok(adminSql.includes("p_role not in ('member','admin')"));
+assert.ok(adminSql.includes('delete from public.circle_members'));
+console.log('Anonymous Circle UI privacy and admin directory checks passed.');

@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const workflow = fs.readFileSync(".github/workflows/ovh-anonymous-circle-release.yml", "utf8");
+const deploy = fs.readFileSync("scripts/ops/ovh-deploy-anonymous-circle.py", "utf8");
+const socialWorkflow = fs.readFileSync(".github/workflows/ovh-social-fast-v1.yml", "utf8");
+const messageWorkflow = fs.readFileSync(".github/workflows/ovh-circle-message-action-fix.yml", "utf8");
+const gameWorkflow = fs.readFileSync(".github/workflows/ovh-external-game-connectors.yml", "utf8");
+
+const migrations = [
+  "20261210110000_anonymous_circle_identity_foundation.sql",
+  "20261210120000_anonymous_circle_main_admin_lookup.sql",
+  "20261210130000_anonymous_circle_member_admin_rpcs.sql",
+  "20261210140000_anonymous_circle_choice_tokens.sql",
+  "20261210150000_anonymous_circle_raw_data_privacy_gate.sql",
+  "20261210160000_anonymous_circle_rpc_and_notification_guards.sql",
+  "20261210170000_anonymous_circle_safe_chat_api.sql",
+  "20261210180000_anonymous_circle_historical_alias_backfill.sql",
+  "20261210190000_anonymous_circle_audio_privacy_gate.sql",
+  "20261210191000_anonymous_circle_profile_and_report_privacy.sql",
+  "20261210200000_anonymous_circle_poll_identity_privacy.sql",
+  "20261210201000_anonymous_circle_safe_circle_rpc_guards.sql",
+  "20261210202000_anonymous_circle_private_realtime.sql",
+  "20261210203000_anonymous_circle_membership_notifications.sql"
+];
+
+for (const migration of migrations) {
+  assert.ok(deploy.includes(`"${migration}"`), `OVH deploy script is missing ${migration}`);
+  assert.ok(workflow.includes(migration), `OVH workflow is missing ${migration}`);
+}
+
+for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
+  assert.match(file, /group: \$\{\{ github\.event_name == 'pull_request' && format\('ovh-release-validation-/);
+  assert.match(file, /'ovh-frontend-caddy-release'/);
+}
+
+assert.match(workflow, /pull_request:\s+branches: \[main\]/);
+assert.match(workflow, /preflight:\s+name: Read-only OVH preflight[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
+assert.match(workflow, /publish:\s+name: Apply database release[\s\S]*?if: \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && github\.ref == 'refs\/heads\/main'/);
+assert.match(workflow, /needs: preflight/);
+
+assert.match(deploy, /"supabase-db"/);
+assert.match(deploy, /"pg_dump", "-Fc"/);
+assert.match(deploy, /"pg_restore", "--list", "-"/);
+assert.match(deploy, /BEGIN;\\n/);
+assert.match(deploy, /def database_shape_preflight\(\)/);
+assert.match(deploy, /database_shape_preflight\(\)/);
+assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
+assert.doesNotMatch(deploy, /ROLLBACK;/);
+assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);
+assert.match(deploy, /supabase-caddy/);
+assert.match(deploy, /"up", "-d", "--no-deps", "caddy"/);
+assert.match(deploy, /frontend-public\.before-anonymous-circle\.yml/);
+assert.match(deploy, /fcntl\.LOCK_EX/);
+assert.match(deploy, /ANONYMOUS_OVH_AUTH_DB_REALTIME_STORAGE_EDGE=NOT_RESTARTED/);
+assert.doesNotMatch(deploy, /supabase\.co|SUPABASE_SERVICE_ROLE_KEY/i);
+assert.doesNotMatch(deploy, /docker.*up.*-d.*(?:auth|realtime|storage|db)/i);
+
+console.log("Anonymous Circle OVH release safety contract checks passed.");

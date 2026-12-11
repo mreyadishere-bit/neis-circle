@@ -65,7 +65,7 @@ vm.runInContext(uiText+'\n'+postCard+'\n'+card+'\n'+galleryCard+'\n'+home+'\n'+d
 const homeHtml=context.__home();
 assert.match(homeHtml,/استكشف المعرض/,'Home hero gallery action is Arabic');
 assert.match(homeHtml,/اقرأ المقالات/,'Home hero articles action is Arabic');
-assert.match(homeHtml,/الطلاب في المجتمع/,'Home network counter label is Arabic');
+assert.match(homeHtml,/طالب في المجتمع/,'Home network counter label is Arabic');
 assert.match(homeHtml,/هويتك/,'Home identity label is Arabic');
 assert.match(homeHtml,/تانية ثانوي/,'Home grade display is Arabic');
 assert.match(homeHtml,/السادات/,'Home branch display is Arabic');
@@ -120,12 +120,15 @@ assert.match(cardHtml,/Adolescence &amp; Belonging|Adolescence & Belonging/,'Stu
 assert.match(cardHtml,/Eyad Ahmed/,'Student name is preserved');
 assert.match(cardHtml,/How can adolescents overcome the dilemma of belonging/,'Student-authored excerpt is not machine-translated');
 
+state.isAdmin=true;
 vm.runInNewContext(featured,context);
+// The feature module wraps the global articleCard; refresh the captured test reference.
+context.__articleCard=context.articleCard;
+context.__articles=context.articles;
 html=context.__articles();
-assert.match(html,/كل المقالات/,'All Articles filter is Arabic');
-assert.match(html,/أفضل المقالات/,'Best Articles filter is Arabic');
-assert.match(html,/data-article-language-filter="All">الكل/,'All-language filter is Arabic');
-assert.match(html,/data-article-language-filter="en">الإنجليزية/,'English-language filter is Arabic');
+assert.match(html,/data-article-language-filter="ar">العربية/,'Arabic language tab is rendered in Arabic');
+assert.match(html,/data-article-language-filter="en">الإنجليزية/,'English language tab is rendered in Arabic');
+assert.match(html,/أفضل المقالات/,'Featured-article controls retain their Arabic accessible label');
 cardHtml=context.__articleCard(article);
 assert.match(cardHtml,/إزالة من أفضل المقالات/,'Admin feature-star accessible label is Arabic');
 

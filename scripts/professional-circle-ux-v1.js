@@ -415,11 +415,14 @@
     shell.setAttribute('role', 'dialog');
     shell.setAttribute('aria-modal', 'true');
     shell.setAttribute('aria-label', text('Fullscreen Circle Chat', 'دردشة المجتمع بملء الشاشة'));
-    shell.innerHTML =
-      '<aside class="circle-chat-fullscreen-sidebar">' +
+    const activeCircle=(state.circleRows||[]).find(function(circle){return String(circle.id)===String(state.activeCircleId)});
+    const anonymousCircle=String(activeCircle?.name||'').trim().toLocaleLowerCase()==='anonymous';
+    shell.innerHTML = anonymousCircle
+      ? '<div class="circle-chat-fullscreen-main anonymous-fullscreen-chat"></div>'
+      : '<aside class="circle-chat-fullscreen-sidebar">' +
         '<div class="circle-fullscreen-sidebar-head">' +
           '<div><b>' + escapeHtml(text('Circle members','أعضاء المجتمع')) + '</b>' +
-          '<small><span data-fullscreen-member-count>0</span> ' + escapeHtml(text('members','أعضاء')) + '</small></div>' +
+            '<small><span data-fullscreen-member-count>0</span> ' + escapeHtml(text('members','أعضاء')) + '</small></div>' +
         '</div>' +
         '<label class="circle-fullscreen-member-search-wrap">' +
           '<span aria-hidden="true">⌕</span>' +
