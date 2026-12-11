@@ -80,3 +80,92 @@ jobs:
       - name: Print server log on failure
         if: failure()
         run: cat /tmp/neis-http.log || true
+
+  anonymous-postgres-integration:
+    name: Anonymous PostgreSQL migration integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: anonymous-ci-only
+          POSTGRES_DB: neis_anonymous_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d neis_anonymous_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated database fixture
+        env:
+          PGPASSWORD: anonymous-ci-only
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test \
+            -f qa/anonymous-circle-postgres-bootstrap.sql
+      - name: Apply Anonymous migrations in timestamp order
+        env:
+          PGPASSWORD: anonymous-ci-only
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql\
+            supabase/migrations/20261210110000_anonymous_circle_identity_foundation.sql \
+            supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql \
+            supabase/migrations/20261210130000_anonymous_circle_member_admin_rpcs.sql \
+            supabase/migrations/20261210140000_anonymous_circle_choice_tokens.sql \
+            supabase/migrations/20261210150000_anonymous_circle_raw_data_privacy_gate.sql \
+            supabase/migrations/20261210154000_repair_notification_broadcast_settings.sql \
+            supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql \
+            supabase/migrations/20261210160000_anonymous_circle_rpc_and_notification_guards.sql \
+            supabase/migrations/20261210170000_anonymous_circle_safe_chat_api.sql \
+            supabase/migrations/20261210180000_anonymous_circle_historical_alias_backfill.sql \
+            supabase/migrations/20261210190000_anonymous_circle_audio_privacy_gate.sql \
+            supabase/migrations/20261210191000_anonymous_circle_profile_and_report_privacy.sql \
+            supabase/migrations/20261210200000_anonymous_circle_poll_identity_privacy.sql \
+            supabase/migrations/20261210201000_anonymous_circle_safe_circle_rpc_guards.sql \
+            supabase/migrations/20261210202000_anonymous_circle_private_realtime.sql \
+            supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql
+            supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql
+          do
+            echo "APPLYING $migration"
+            psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test -f "$migration"
+          done
+      - name: Exercise authenticated RLS, RPC, and private Realtime behavior
+        env:
+          PGPASSWORD: anonymous-ci-only
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test \
+            -f qa/anonymous-circle-postgres-integration.sql
+      - name: Verify migration catalog and isolated role setup
+        env:
+          PGPASSWORD: anonymous-ci-only
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d neis_anonymous_test <<'SQL'
+          do $$
+          begin
+            if (select count(*) from public.circle_anonymous_identities) < 7 then
+              raise exception 'historical and current Anonymous aliases were not backfilled';
+            end if;
+            if not exists(select 1 from pg_policies where schemaname='realtime' and tablename='messages'
+              and policyname='neis_anonymous_chat_topics_require_membership' and permissive='RESTRICTIVE') then
+              raise exception 'private Realtime restrictive policy is missing';
+            end if;
+            if has_table_privilege('authenticated','public.circle_anonymous_identities','SELECT') then
+              raise exception 'authenticated role can directly read the private identity map';
+            end if;
+          end
+          $$;
+          select 'ANONYMOUS_POSTGRES_MIGRATIONS=PASS' as result;
+          SQL
