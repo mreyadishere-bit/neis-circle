@@ -1,5 +1,40 @@
 \set ON_ERROR_STOP on
 
+-- Preserve the established caller-scoped Circle role lookup and its ACL.
+begin;
+set local role authenticated;
+do $circle_role_contract$
+declare
+  target_circle uuid := '20000000-0000-4000-8000-000000000001';
+begin
+  if not has_function_privilege('authenticated','public.circle_role(uuid)','EXECUTE')
+     or has_function_privilege('anon','public.circle_role(uuid)','EXECUTE') then
+    raise exception 'circle_role grants do not restrict execution to authenticated';
+  end if;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  if public.circle_role(target_circle) is distinct from 'owner' then
+    raise exception 'Circle owner role lookup failed';
+  end if;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+  if public.circle_role(target_circle) is distinct from 'admin' then
+    raise exception 'active Circle admin role lookup failed';
+  end if;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+  if public.circle_role(target_circle) is distinct from 'admin' then
+    raise exception 'muted Circle admin role lookup compatibility changed';
+  end if;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+  if public.circle_role(target_circle) is distinct from 'member' then
+    raise exception 'ordinary Circle member role lookup failed';
+  end if;
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',true);
+  if public.circle_role(target_circle) is not null then
+    raise exception 'non-member received a Circle role';
+  end if;
+end;
+$circle_role_contract$;
+commit;
+
 -- Insert sensitive rows after the privacy policies are installed.
 insert into public.reports(
   id,status,target_type,target_id,reason,details,reporter_id,
