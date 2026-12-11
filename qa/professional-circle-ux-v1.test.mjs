@@ -272,7 +272,7 @@ assert.doesNotMatch(liveDataBlock,/neis_anonymous_(?:circle_info|my_membership|m
 const circlesBootstrap=social.slice(social.indexOf('async function loadCirclesFast(force=false){'),social.indexOf("document.addEventListener('click',event=>{",social.indexOf('async function loadCirclesFast(force=false){')));
 assert.doesNotMatch(circlesBootstrap,/neis_anonymous_circle_info/,'The global circles bootstrap must not fetch Anonymous metadata.');
 assert.ok(social.includes('async function ensureAnonymousCircleInfo()')&&social.includes('async function ensureAnonymousCircleMembership(circleId,force=false)'),'Anonymous context must be loaded lazily on Circle routes.');
-assert.ok(social.includes("const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';'),'Circle Share preserves the selected chat tab.');
+assert.ok(social.includes("const selectedTab=same(state.activeCircleId,circleId)?String(state.circleTab||'home'):'home';"),'Circle Share preserves the selected chat tab.');
 assert.ok(social.includes("tab==='chat'&&state.circleMessageTarget"),'Shared Circle chat links preserve message deep links.');
 assert.ok(js.includes('requestAnimationFrame(()=>window.NEISCircleVoiceRecorderV4?.scan?.())'),'Fullscreen moves must wake the existing V4 microphone scanner.');
 assert.ok(css.includes('visibility:visible !important;opacity:1 !important;pointer-events:auto !important;'),'Fullscreen microphone must remain visible and clickable.');
