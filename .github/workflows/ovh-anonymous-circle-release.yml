@@ -13,7 +13,7 @@ on:
       - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
-      - '.github/workflows/ovh-anonymous-circle-release.yml'
+
   push:
     branches: [main]
     paths:
@@ -24,7 +24,7 @@ on:
       - 'styles/minimal-dark-discover-contrast-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
-      - '.github/workflows/ovh-anonymous-circle-release.yml'
+
   workflow_dispatch:
 
 permissions:
