@@ -5,13 +5,11 @@ on:
     branches: [main]
     paths:
       - 'scripts/social/notifications-v174.js'
-      - 'scripts/05-social.js'
       - 'scripts/pwa-install-v117.js'
       - 'neis-pwa-sw.js'
       - 'scripts/ops/ovh-deploy-notification-chime-v7.py'
       - 'scripts/ops/ovh-rollback-notification-chime-v7.py'
       - 'scripts/ops/ovh-deploy-notification-chime-v7.py'
-      - '.github/workflows/ovh-mark-all-read-incoming-sound-v7.yml'
 permissions:
   contents: read
 concurrency:
