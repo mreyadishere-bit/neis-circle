@@ -11,7 +11,7 @@ cd "$ROOT"
 compose=(sudo -n /usr/bin/docker compose -f docker-compose.yml -f docker-compose.security.yml -f docker-compose.caddy.yml -f docker-compose.frontend-public.yml)
 CID="$(${compose[@]} ps -q caddy)"
 test -n "$CID" || { echo "AUDIT_BLOCKED_CADDY_CONTAINER_MISSING"; exit 1; }
-LIVE="$(sudo -n /usr/bin/docker inspect --format '{{range .Mounts}}{{if eq .Destination \"/srv/neis-circle\"}}{{.Source}}{{end}}{{end}}' "$CID")"
+LIVE="$(sudo -n /usr/bin/docker inspect --format '{{range .Mounts}}{{if eq .Destination "/srv/neis-circle"}}{{.Source}}{{end}}{{end}}' "$CID")"
 test -n "$LIVE" && test -d "$LIVE" || { echo "AUDIT_BLOCKED_ACTIVE_FRONTEND_MOUNT_UNRESOLVED"; exit 1; }
 
 echo "=== CURRENT PRODUCTION FRONTEND (READ ONLY) ==="
@@ -52,7 +52,7 @@ fi
 echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
 DB_CID=""
 for candidate in $(sudo -n /usr/bin/docker ps -q); do
-  service="$(sudo -n /usr/bin/docker inspect --format '{{ index .Config.Labels \"com.docker.compose.service\" }}' "$candidate" 2>/dev/null || true)"
+  service="$(sudo -n /usr/bin/docker inspect --format '{{ index .Config.Labels "com.docker.compose.service" }}' "$candidate" 2>/dev/null || true)"
   case "$service" in
     db|postgres|database)
       DB_CID="$candidate"
