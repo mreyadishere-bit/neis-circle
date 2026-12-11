@@ -206,7 +206,7 @@ assert.match(pro,/shell\.remove\(\)/,'Fullscreen shell must be removed during ro
 
 assert.match(pro,/if \(!String\(location\.hash \|\| ''\)\.includes\('\/chat'\)\) exitFullscreen\(\)/,'Leaving the Circle chat hash route must close the fullscreen overlay.');
 assert.match(pro,/if \(!String\(destination \|\| ''\)\.startsWith\('circles\/'\)\) exitFullscreen\(\)/,'Sidebar navigation must close fullscreen chat before rendering another section.');
-assert.match(social,/const mine=anonymousCircle\\?state\\.anonymousCircleMembership:membership\\(c\\.id\\),members=anonymousCircle\\?\\[\\]:circleMembersFor\\(c\\)/,'Circle detail keeps owner-aware membership for ordinary Circles and reads Anonymous membership separately.');
+assert.ok(social.includes("const mine=anonymousCircle?state.anonymousCircleMembership:membership(c.id),members=anonymousCircle?[]:circleMembersFor(c)"),"Circle detail keeps owner-aware membership for ordinary Circles and reads Anonymous membership separately.");
 assert.match(gallery,/Array\.isArray\(state\.gallery\)\?state\.gallery:\[\]/,'Gallery must tolerate missing gallery data.');
 
 
