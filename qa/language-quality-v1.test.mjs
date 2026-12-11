@@ -62,7 +62,7 @@ try{
   assert.equal(await page.locator('.side-card .person b').innerText(),'Student Full Name','student identity inside the sidebar remains unchanged');
   assert.equal(await page.locator('.badge-admin').innerText(),'الإدارة','admin badges use deterministic Arabic UI labels');
   assert.equal(await page.locator('.role-pill').innerText(),'واجهة عربية: Moderator','role badges are localized');
-  assert.equal(await page.locator('.person b').innerText(),'Student Full Name','user full names remain untouched beside localized badges');
+  assert.deepEqual(await page.locator('.person b').allInnerTexts(),['Student Full Name','Student Full Name'],'all user full names remain untouched beside localized badges');
   assert.equal(await page.locator('#obSchool option').first().innerText(),'Mansoura National University','custom institution name is never translated');
   assert.equal(await page.locator('#obSchool option').nth(1).innerText(),'كلية Monufia Faculty of Electronic Engineering','mixed custom institution name is preserved exactly');
   assert.equal(await page.locator('#obSchool option').nth(2).innerText(),'NEIS','brand name remains unchanged');
