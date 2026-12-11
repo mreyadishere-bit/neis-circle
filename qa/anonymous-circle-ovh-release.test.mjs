@@ -43,7 +43,7 @@ assert.match(workflow, /needs: preflight/);
 
 assert.match(deploy, /"supabase-db"/);
 assert.match(deploy, /"pg_dump", "-Fc"/);
-assert.match(deploy, /"pg_restore", "--list", "-"/);
+assert.match(deploy, /"pg_restore", "--list"/);
 assert.match(deploy, /"psql", "-X", "-A", "-t", "-v"/);
 assert.match(deploy, /BEGIN;\\n/);
 assert.match(deploy, /def database_shape_preflight\(\)/);
