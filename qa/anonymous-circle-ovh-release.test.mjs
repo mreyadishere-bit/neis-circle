@@ -30,7 +30,7 @@ for (const migration of migrations) {
 }
 
 for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
-  assert.match(file, /group: \\$\\{\\{ github\\.event_name == 'pull_request' && format\\('ovh-release-validation-/);
+  assert.match(file, /group: \$\{\{ github\.event_name == 'pull_request' && format\('ovh-release-validation-/);
   assert.match(file, /'ovh-frontend-caddy-release'/);
 }
 
