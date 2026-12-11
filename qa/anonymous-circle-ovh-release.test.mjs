@@ -43,10 +43,14 @@ assert.match(workflow, /needs: preflight/);
 
 assert.match(deploy, /"supabase-db"/);
 assert.match(deploy, /"pg_dump", "-Fc"/);
-assert.match(deploy, /"pg_restore", "--list", "-"/);
+assert.match(deploy, /"pg_restore", "--list"/);
 assert.match(deploy, /"psql", "-X", "-A", "-t", "-v"/);
 assert.match(deploy, /BEGIN;\\n/);
 assert.match(deploy, /def database_shape_preflight\(\)/);
+assert.match(deploy, /def custom_backup_listing_is_valid\(return_code, listing_text\)/);
+assert.match(deploy, /pg_restore", "--list"/);
+assert.match(deploy, /Archive created at/);
+assert.match(deploy, /Format:\\s\*CUSTOM/);
 assert.match(deploy, /database_shape_preflight\(\)/);
 assert.match(deploy, /patch_index\(original_index, staged_index\)/);
 assert.match(deploy, /def expected_release_file_set\(source_files\)/);

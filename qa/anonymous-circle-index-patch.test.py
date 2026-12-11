@@ -72,4 +72,15 @@ except RuntimeError as error:
 else:
     raise AssertionError("the release must reject files outside the explicit asset allowlist")
 
+valid_archive_listing = """; Archive created at 2026-12-11 11:00:00 UTC
+;     dbname: postgres
+;     Format: CUSTOM
+;     Compression: 1
+;     Dump Version: 1.15-0
+"""
+assert module.custom_backup_listing_is_valid(0, valid_archive_listing)
+assert not module.custom_backup_listing_is_valid(1, valid_archive_listing)
+assert not module.custom_backup_listing_is_valid(0, "; Format: PLAIN\\n")
+assert not module.custom_backup_listing_is_valid(0, "TABLE DATA public.example postgres")
+
 print("ANONYMOUS_OVH_LIVE_INDEX_PATCH=PASS")
