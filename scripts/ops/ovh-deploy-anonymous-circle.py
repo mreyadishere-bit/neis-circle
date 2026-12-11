@@ -37,6 +37,7 @@ COMPOSE = DOCKER + ["compose"] + [
         "docker-compose.auth-public-direct.yml",
     ) for item in ("-f", filename)
 ]
+# Release only Anonymous/Circle-owned assets; do not re-add the removed Discover-only stylesheet.
 ASSETS = {
     "scripts/05-social.js": "scripts/05-social.js",
     "scripts/circle-member-search-v1.js": "scripts/circle-member-search-v1.js",
