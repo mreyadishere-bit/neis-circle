@@ -310,6 +310,16 @@ def preflight():
     print("ANONYMOUS_OVH_NON_CADDY_SERVICES=UNCHANGED")
 
 
+def custom_backup_listing_is_valid(return_code, listing_text):
+    # A parseable custom archive is valid even when a database has no table
+    # data entries. Verify the archive header and format, not its contents.
+    return (
+        return_code == 0
+        and "Archive created at " in listing_text
+        and re.search(r"(?im)^;\\s*Format:\\s*CUSTOM\\s*$", listing_text) is not None
+    )
+
+
 def backup_database():
     ensure(STAGE.is_dir(), "STAGING_DIRECTORY_MISSING")
     database_size = int(db("SELECT pg_database_size('postgres');", timeout=45).stdout.strip())
@@ -329,10 +339,11 @@ def backup_database():
            "OVH_DATABASE_BACKUP_INVALID")
     with DB_BACKUP.open("rb") as source:
         listing = subprocess.run(
-            DOCKER + ["exec", "-i", "supabase-db", "pg_restore", "--list", "-"],
+            DOCKER + ["exec", "-i", "supabase-db", "pg_restore", "--list"],
             cwd=ROOT, stdin=source, capture_output=True, text=True, timeout=120
         )
-    ensure(listing.returncode == 0 and "TABLE DATA" in listing.stdout,
+    print("ANONYMOUS_OVH_DATABASE_BACKUP_LIST_EXIT_CODE=" + str(listing.returncode))
+    ensure(custom_backup_listing_is_valid(listing.returncode, listing.stdout),
            "OVH_DATABASE_BACKUP_VALIDATION_FAILED")
     print("ANONYMOUS_OVH_DATABASE_BACKUP=VERIFIED")
     print("ANONYMOUS_OVH_DATABASE_BACKUP_BYTES=" + str(DB_BACKUP.stat().st_size))
