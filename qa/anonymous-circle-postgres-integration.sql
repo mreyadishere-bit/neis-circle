@@ -14,9 +14,9 @@ insert into public.reports(
   'Private anonymous content'
 );
 
-insert into storage.objects(bucket_id,name) values
- ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000001/anon.webm'),
- ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000002/normal.webm');
+insert into storage.objects(bucket_id,name,owner_id) values
+ ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000001/anon.webm','10000000-0000-4000-8000-000000000004'),
+ ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000002/normal.webm','10000000-0000-4000-8000-000000000004');
 
 -- An unauthenticated PostgREST role cannot discover the Anonymous Circle,
 -- its members/messages, or execute any authenticated identity/chat RPC.
