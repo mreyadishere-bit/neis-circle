@@ -503,7 +503,8 @@ insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values
  ('10000000-0000-4000-8000-000000000005','member-b@example.test','{"full_name":"Member B"}',now()),
  ('10000000-0000-4000-8000-000000000006','historical-author@example.test','{"full_name":"Historical Author"}',now()),
  ('10000000-0000-4000-8000-000000000007','historical-reactor@example.test','{"full_name":"Historical Reactor"}',now()),
- ('10000000-0000-4000-8000-000000000008','non-main-admin@example.test','{"full_name":"Non-main Admin"}',now());
+ ('10000000-0000-4000-8000-000000000008','non-main-admin@example.test','{"full_name":"Non-main Admin"}',now()),
+ ('10000000-0000-4000-8000-000000000009','new-member@example.test','{"full_name":"New Member"}',now());
 
 insert into public.profiles(id,full_name,username,grade,branch,campus,bio,interests,avatar_url,role,account_status) values
  ('25b556a3-ec6f-49e7-ac6c-1b09720e3bfd','Main Administrator','main-admin','G11','Main','Main','main admin bio',array['admin'],'', 'admin','active'),
@@ -514,7 +515,8 @@ insert into public.profiles(id,full_name,username,grade,branch,campus,bio,intere
  ('10000000-0000-4000-8000-000000000005','Member B','member-b','G11','Sadat','NEIS','member b bio',array['ai'],'','student','active'),
  ('10000000-0000-4000-8000-000000000006','Historical Author','historical-author','G11','Sadat','NEIS','history bio',array['art'],'','student','active'),
  ('10000000-0000-4000-8000-000000000007','Historical Reactor','historical-reactor','G11','Sadat','NEIS','reactor bio',array['chess'],'','student','active'),
- ('10000000-0000-4000-8000-000000000008','Non-main Admin','non-main-admin','G11','Sadat','NEIS','platform admin bio',array['admin'],'','admin','active');
+ ('10000000-0000-4000-8000-000000000008','Non-main Admin','non-main-admin','G11','Sadat','NEIS','platform admin bio',array['admin'],'','admin','active'),
+ ('10000000-0000-4000-8000-000000000009','New Member','new-member','G11','Sadat','NEIS','new member bio',array['physics'],'','student','active');
 
 insert into public.private_user_identities(user_id,email_verified_at,normalized_email,phone_validated_at,phone_verified_at,phone_e164)
 select id,now(),lower(email),null,null,null from auth.users;
