@@ -21,7 +21,7 @@ assert.doesNotMatch(social, /data-circle-member-search|circleMemberSearchMarkup|
 
 assert.ok(!social.includes("function anonymousCircleMemberSearchMarkup("));
 assert.ok(social.includes("NEISAnonymousCircleMembersSearch?.markup?.("));
-assert.match(search, /NEISAnonymousCircleMembersSearch\\.markup/);
+assert.ok(search.includes("window.NEISAnonymousCircleMembersSearch.markup="));
 assert.match(social, /data-anonymous-circle-members-directory/);
 assert.match(social, /data-anonymous-circle-member-search-results/);
 assert.match(social, /anonymous-circle-member-row/);
