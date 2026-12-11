@@ -45,6 +45,7 @@ ASSETS = {
     "styles/minimal-dark-discover-contrast-v1.css": "styles/minimal-dark-discover-contrast-v1.css",
 }
 MIGRATIONS = [
+    "20261210105000_anonymous_circle_role_helper_repair.sql",
     "20261210110000_anonymous_circle_identity_foundation.sql",
     "20261210120000_anonymous_circle_main_admin_lookup.sql",
     "20261210130000_anonymous_circle_member_admin_rpcs.sql",
@@ -188,6 +189,9 @@ def database_verify():
     SELECT CASE WHEN
       to_regclass('public.circle_anonymous_identities') IS NOT NULL
       AND to_regclass('public.circle_anonymous_identity_options') IS NOT NULL
+      AND to_regprocedure('public.circle_role(uuid)') IS NOT NULL
+      AND has_function_privilege('authenticated','public.circle_role(uuid)','EXECUTE')
+      AND NOT has_function_privilege('anon','public.circle_role(uuid)','EXECUTE')
       AND to_regprocedure('public.neis_anonymous_chat_read(integer)') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_chat_send(text,bigint)') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_chat_realtime_allowed()') IS NOT NULL
@@ -261,9 +265,10 @@ def database_shape_preflight():
         "auth.users"
     ]
     required_functions = [
+        # circle_role(uuid) is installed by the first staged migration;
+        # database_verify() checks its ACL after the atomic apply.
         "auth.uid()", "realtime.topic()",
         "realtime.send(jsonb,text,text,boolean)", "public.is_admin()",
-        "public.circle_role(uuid)",
         "public.neis_account_is_protected_admin(uuid,text)"
     ]
     table_values = ",".join("('" + name + "')" for name in required_tables)
