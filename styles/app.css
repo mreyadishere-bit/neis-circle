@@ -4976,7 +4976,7 @@ bdi.username-isolate {
   #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{font-size:11px!important}
 }
 
-/* /* v20261211 — Circle member directories use one consistent search control and an explicit submit button. */
+/* v20261211 — Circle member directories use one consistent search control and an explicit submit button. */
 #view .circle-member-search-wrap{
   display:flex!important;justify-content:flex-end!important;width:100%!important;margin:0 0 14px!important;
 }
