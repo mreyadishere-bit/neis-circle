@@ -9,6 +9,29 @@ const gameWorkflow = fs.readFileSync(".github/workflows/ovh-external-game-connec
 const roleRepair = fs.readFileSync("supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql", "utf8");
 const settingsRepair = fs.readFileSync("supabase/migrations/20261210154000_repair_notification_broadcast_settings.sql", "utf8");
 const broadcastRepair = fs.readFileSync("supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql", "utf8");
+const anonymousAssets = [
+  "scripts/anonymous-circle-members-search-v1.js",
+  "scripts/anonymous-circle-membership-v1.js",
+  "scripts/anonymous-circle-info-v1.js",
+  "scripts/anonymous-circle-identity-v1.js",
+  "scripts/anonymous-circle-directory-v1.js",
+  "styles/anonymous-circle-v1.css"
+];
+
+for (const asset of anonymousAssets) {
+  assert.ok(deploy.includes(`"${asset}": "${asset}"`), `OVH asset allowlist is missing ${asset}`);
+  assert.ok(workflow.includes(asset), `OVH workflow is missing ${asset}`);
+}
+for (const modulePath of anonymousAssets.filter(path => path.endsWith(".js"))) {
+  assert.ok(workflow.includes(`node --check ${modulePath}`), `Syntax gate is missing ${modulePath}`);
+}
+assert.ok(deploy.includes('"scripts/anonymous-circle-members-search-v1.js"'));
+assert.ok(deploy.includes('"scripts/anonymous-circle-directory-v1.js"'));
+assert.ok(deploy.includes('"styles/anonymous-circle-v1.css"'));
+assert.ok(deploy.includes('LIVE_ANONYMOUS_FEATURE_MODULE_MISMATCH'));
+assert.ok(workflow.includes("NEISAnonymousCircleDirectoryModule"));
+const stagingBlock = workflow.slice(workflow.indexOf("Stage checked migrations"), workflow.indexOf("Verify self-hosted OVH schema"));
+for (const asset of anonymousAssets) assert.ok(stagingBlock.includes(asset), `Staging step omits ${asset}`);
 
 const migrations = [
   "20261210105000_anonymous_circle_role_helper_repair.sql",
