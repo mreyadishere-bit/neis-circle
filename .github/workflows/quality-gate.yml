@@ -134,7 +134,7 @@ jobs:
             supabase/migrations/20261210200000_anonymous_circle_poll_identity_privacy.sql \
             supabase/migrations/20261210201000_anonymous_circle_safe_circle_rpc_guards.sql \
             supabase/migrations/20261210202000_anonymous_circle_private_realtime.sql \
-            supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql
+            supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql \
             supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql
           do
             echo "APPLYING $migration"
