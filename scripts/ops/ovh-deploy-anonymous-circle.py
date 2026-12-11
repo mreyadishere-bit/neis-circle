@@ -41,8 +41,14 @@ COMPOSE = DOCKER + ["compose"] + [
 # Release only Anonymous/Circle-owned assets; do not re-add the removed Discover-only stylesheet.
 ASSETS = {
     "scripts/05-social.js": "scripts/05-social.js",
+    "scripts/anonymous-circle-members-search-v1.js": "scripts/anonymous-circle-members-search-v1.js",
+    "scripts/anonymous-circle-membership-v1.js": "scripts/anonymous-circle-membership-v1.js",
+    "scripts/anonymous-circle-info-v1.js": "scripts/anonymous-circle-info-v1.js",
+    "scripts/anonymous-circle-identity-v1.js": "scripts/anonymous-circle-identity-v1.js",
+    "scripts/anonymous-circle-directory-v1.js": "scripts/anonymous-circle-directory-v1.js",
     "scripts/circle-member-search-v1.js": "scripts/circle-member-search-v1.js",
     "scripts/professional-circle-ux-v1.js": "scripts/professional-circle-ux-v1.js",
+    "styles/anonymous-circle-v1.css": "styles/anonymous-circle-v1.css",
     "styles/circle-member-search-v1.css": "styles/circle-member-search-v1.css",
 }
 MIGRATIONS = [
@@ -68,10 +74,16 @@ MIGRATIONS = [
 SCRIPT_REF = "scripts/05-social.js"
 CSS_REFS = (
     "styles/professional-circle-ux-v1.css",
+    "styles/anonymous-circle-v1.css",
     "styles/circle-member-search-v1.css",
 )
 SCRIPT_REFS = (
     "scripts/05-social.js",
+    "scripts/anonymous-circle-members-search-v1.js",
+    "scripts/anonymous-circle-membership-v1.js",
+    "scripts/anonymous-circle-info-v1.js",
+    "scripts/anonymous-circle-identity-v1.js",
+    "scripts/anonymous-circle-directory-v1.js",
     "scripts/circle-member-search-v1.js",
     "scripts/professional-circle-ux-v1.js",
 )
@@ -166,22 +178,39 @@ def validate_stage():
         "neis_anonymous_chat_toggle_reaction",
         "anonymous_chat_changed",
         "loadAnonymousCircleDirectory",
-        "neis_anonymous_member_remove",
-        "neis_anonymous_my_membership",
     )
     ensure(all(token in social for token in required_social), "ANONYMOUS_SOCIAL_CONTRACT_FAILED")
+
+    module_contracts = {
+        "scripts/anonymous-circle-members-search-v1.js": "NEISAnonymousCircleMembersSearch",
+        "scripts/anonymous-circle-membership-v1.js": "NEISAnonymousCircleMembershipModule",
+        "scripts/anonymous-circle-info-v1.js": "NEISAnonymousCircleInfoModule",
+        "scripts/anonymous-circle-identity-v1.js": "NEISAnonymousCircleIdentityModule",
+        "scripts/anonymous-circle-directory-v1.js": "NEISAnonymousCircleDirectoryModule",
+    }
+    staged_assets = {}
+    for relative in ASSETS:
+        source = read_stage("release-files/" + relative)
+        ensure(source.strip(), "STAGED_FRONTEND_ASSET_EMPTY")
+        staged_assets[relative] = source
+        if relative.endswith(".js"):
+            run(["node", "--check", str(STAGE / "release-files" / relative)], timeout=35)
+    for relative, token in module_contracts.items():
+        ensure(token in staged_assets[relative], "ANONYMOUS_FEATURE_MODULE_CONTRACT_FAILED")
+    ensure("neis_anonymous_member_remove" in staged_assets["scripts/anonymous-circle-directory-v1.js"],
+           "ANONYMOUS_MEMBER_DIRECTORY_CONTRACT_FAILED")
+    ensure("neis_anonymous_my_membership" in staged_assets["scripts/anonymous-circle-membership-v1.js"],
+           "ANONYMOUS_MEMBERSHIP_CONTRACT_FAILED")
     ensure("Circle member search" in member_search or member_search.strip(),
            "CIRCLE_MEMBER_SEARCH_SCRIPT_EMPTY")
     ensure("anonymousCircle" in ux, "ANONYMOUS_MEMBER_UX_MISSING")
     ensure(".circle-member-search" in search_css, "CIRCLE_MEMBER_SEARCH_STYLE_MISSING")
+    ensure(".anonymous-circle-member-search-wrap" in staged_assets["styles/anonymous-circle-v1.css"],
+           "ANONYMOUS_MEMBER_SEARCH_STYLE_MISSING")
     for reference in (*SCRIPT_REFS, *CSS_REFS):
         ensure(reference in html, "INDEX_ASSET_REFERENCE_MISSING")
     for filename in MIGRATIONS:
         read_stage("migrations/" + filename)
-
-    run(["node", "--check", str(STAGE / "release-files/scripts/05-social.js")], timeout=35)
-    run(["node", "--check", str(STAGE / "release-files/scripts/circle-member-search-v1.js")], timeout=25)
-    run(["node", "--check", str(STAGE / "release-files/scripts/professional-circle-ux-v1.js")], timeout=25)
     return html, social, ux
 
 
@@ -543,8 +572,9 @@ def build_release(active):
            "IMMUTABLE_RELEASE_ASSET_MISSING")
     ensure("anonymous-" + REVISION in (TEMP_RELEASE / "index.html").read_text(),
            "IMMUTABLE_RELEASE_INDEX_INVALID")
-    run(["node", "--check", str(TEMP_RELEASE / "scripts/05-social.js")], timeout=35)
-    run(["node", "--check", str(TEMP_RELEASE / "scripts/professional-circle-ux-v1.js")], timeout=25)
+    for relative in ASSETS:
+        if relative.endswith(".js"):
+            run(["node", "--check", str(TEMP_RELEASE / relative)], timeout=35)
     TEMP_RELEASE.rename(DEST)
     print("ANONYMOUS_OVH_FRONTEND_RELEASE=BUILT")
 
@@ -569,13 +599,30 @@ def activate_release():
         container = run(COMPOSE + ["ps", "-q", "caddy"], timeout=30).stdout.strip()
         ensure(container, "CADDY_CONTAINER_ID_MISSING")
         live_index = run(DOCKER + ["exec", container, "cat", "/srv/neis-circle/index.html"], timeout=35).stdout
-        live_social = run(DOCKER + ["exec", container, "cat", "/srv/neis-circle/scripts/05-social.js"], timeout=45).stdout
-        live_ux = run(DOCKER + ["exec", container, "cat", "/srv/neis-circle/scripts/professional-circle-ux-v1.js"], timeout=30).stdout
-        live_css = run(DOCKER + ["exec", container, "cat", "/srv/neis-circle/styles/circle-member-search-v1.css"], timeout=30).stdout
+        live_assets = {}
+        for relative in ASSETS:
+            live_assets[relative] = run(
+                DOCKER + ["exec", container, "cat", "/srv/neis-circle/" + relative],
+                timeout=45
+            ).stdout
         ensure("anonymous-" + REVISION in live_index, "LIVE_INDEX_CACHE_VERSION_MISMATCH")
-        ensure("neis_anonymous_chat_read" in live_social and "anonymous_chat_changed" in live_social,
+        for path in (*SCRIPT_REFS, *CSS_REFS):
+            ensure(path + "?v=anonymous-" + REVISION in live_index,
+                   "LIVE_ANONYMOUS_ASSET_REFERENCE_MISSING")
+        ensure("neis_anonymous_chat_read" in live_assets["scripts/05-social.js"]
+               and "anonymous_chat_changed" in live_assets["scripts/05-social.js"],
                "LIVE_ANONYMOUS_CHAT_ASSET_MISMATCH")
-        ensure("anonymousCircle" in live_ux and ".circle-member-search" in live_css,
+        live_contracts = {
+            "scripts/anonymous-circle-members-search-v1.js": "NEISAnonymousCircleMembersSearch",
+            "scripts/anonymous-circle-membership-v1.js": "NEISAnonymousCircleMembershipModule",
+            "scripts/anonymous-circle-info-v1.js": "NEISAnonymousCircleInfoModule",
+            "scripts/anonymous-circle-identity-v1.js": "NEISAnonymousCircleIdentityModule",
+            "scripts/anonymous-circle-directory-v1.js": "NEISAnonymousCircleDirectoryModule",
+        }
+        for relative, token in live_contracts.items():
+            ensure(token in live_assets[relative], "LIVE_ANONYMOUS_FEATURE_MODULE_MISMATCH")
+        ensure(".anonymous-circle-member-search-wrap" in live_assets["styles/anonymous-circle-v1.css"]
+               and ".circle-member-search" in live_assets["styles/circle-member-search-v1.css"],
                "LIVE_ANONYMOUS_MEMBER_UI_MISMATCH")
     except Exception:
         OVERLAY.write_text(original_overlay, encoding="utf-8")
