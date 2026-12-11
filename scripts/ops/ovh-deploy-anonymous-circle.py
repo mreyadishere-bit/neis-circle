@@ -316,7 +316,7 @@ def custom_backup_listing_is_valid(return_code, listing_text):
     return (
         return_code == 0
         and "Archive created at " in listing_text
-        and re.search(r"(?im)^;\\s*Format:\\s*CUSTOM\\s*$", listing_text) is not None
+        and re.search(r"(?im)^;\s*Format:\s*CUSTOM\s*$", listing_text) is not None
     )
 
 
