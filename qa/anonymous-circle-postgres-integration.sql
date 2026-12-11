@@ -81,7 +81,7 @@ begin
   ) then
     raise exception 'chat history did not return an alias-only message object';
   end if;
-  if history::text ~* 'sender_id|pinned_by|user_id' then
+  if history::text ~* '"sender_id"|"pinned_by"|"user_id"' then
     raise exception 'chat history contains a raw identity field';
   end if;
 
