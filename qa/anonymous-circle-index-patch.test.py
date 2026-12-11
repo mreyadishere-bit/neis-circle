@@ -28,6 +28,21 @@ assert "Existing live NEIS Circle shell" in patched
 assert 'id="existing-live-view"' in patched
 assert "scripts/01-core.js?v=old" in patched
 
+anonymous_modules = (
+    "scripts/anonymous-circle-members-search-v1.js",
+    "scripts/anonymous-circle-membership-v1.js",
+    "scripts/anonymous-circle-info-v1.js",
+    "scripts/anonymous-circle-identity-v1.js",
+    "scripts/anonymous-circle-directory-v1.js",
+)
+assert all(path in module.ASSETS for path in anonymous_modules)
+assert "styles/anonymous-circle-v1.css" in module.ASSETS
+assert all(path in module.SCRIPT_REFS for path in anonymous_modules)
+assert "styles/anonymous-circle-v1.css" in module.CSS_REFS
+assert [module.SCRIPT_REFS.index(path) for path in anonymous_modules] == sorted(
+    module.SCRIPT_REFS.index(path) for path in anonymous_modules
+), "Anonymous module dependency order must be deterministic"
+
 for path in module.SCRIPT_REFS:
     matches = list(module.reference_pattern("script", "src", path).finditer(patched))
     assert len(matches) == 1, f"script ref not unique: {path}"
