@@ -61,6 +61,8 @@ assert.doesNotMatch(identityAdapter,/\.rpc\(/);
 assert.match(identity,/client\.rpc\('neis_anonymous_identity_options'\)/);
 assert.match(identity,/client\.rpc\('neis_anonymous_identity_choose'/);
 assert.match(identity,/anonymousIdentityPickerPending=false/);
+assert.match(identity,/catch\(error\)/);
+assert.match(identity,/if\(String\(getUserId\?\.\(\)\|\|''\)!==userId\)/);
 
 const directoryAdapter=section(social,"function loadAnonymousCircleDirectory(","if(!window.__NEISAnonymousMainLookupBound)");
 assert.doesNotMatch(directoryAdapter,/\.rpc\(/);
@@ -69,6 +71,9 @@ assert.match(directory,/client\.rpc\('neis_main_admin_lookup_anonymous_id'/);
 assert.match(directory,/client\.rpc\('neis_anonymous_member_set_role'/);
 assert.match(directory,/client\.rpc\('neis_anonymous_member_remove'/);
 assert.doesNotMatch(directory,/state\.circleMembers/);
+assert.match(directory,/if\(state\.anonymousCircleDirectoryUserId===userId\)state\.anonymousCircleDirectoryLoading=false/);
+assert.match(directory,/catch\(error\)/);
+assert.match(info,/catch\(error\)/);
 
 const tabRenderer=section(social,"function circleTabContent(c,mine,members){","function meetingInviteLink(");
 const anonymousTab=section(tabRenderer,"if(anonymousCircle){","if(state.circleTab==='home')");
