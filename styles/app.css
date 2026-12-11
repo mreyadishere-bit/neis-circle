@@ -4971,7 +4971,7 @@ bdi.username-isolate {
 #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{
   display:grid!important;place-items:center!important;
   width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;
-  border-radius:50%!important;font-size:12px!important;font-weight:850!important;
+  border-radius:50%!important;font-size:14px!important;font-weight:850!important;
   letter-spacing:-.035em!important;line-height:1!important;font-variant-numeric:tabular-nums;
   white-space:nowrap!important;padding:0!important;
 }
@@ -4981,7 +4981,7 @@ bdi.username-isolate {
 @media(max-width:760px){
   #view .anonymous-circle-chat .chat-message>.anonymous-circle-message-avatar{
     width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;
-    border-radius:50%!important;font-size:11px!important;
+    border-radius:50%!important;font-size:12px!important;
   }
 }
 
