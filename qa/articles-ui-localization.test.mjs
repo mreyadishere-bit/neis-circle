@@ -121,6 +121,9 @@ assert.match(cardHtml,/Eyad Ahmed/,'Student name is preserved');
 assert.match(cardHtml,/How can adolescents overcome the dilemma of belonging/,'Student-authored excerpt is not machine-translated');
 
 vm.runInNewContext(featured,context);
+// Refresh the exported references after the feature module wraps the base renderers.
+context.__articles=context.articles;
+context.__articleCard=context.articleCard;
 html=context.__articles();
 assert.match(html,/كل المقالات/,'All Articles filter is Arabic');
 assert.match(html,/أفضل المقالات/,'Best Articles filter is Arabic');
