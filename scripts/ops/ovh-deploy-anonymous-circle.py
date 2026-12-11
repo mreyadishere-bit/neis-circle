@@ -449,7 +449,7 @@ def patch_index(index_html, staged_index_html):
         matches = list(reference_pattern("script", "src", path).finditer(updated))
         ensure(len(matches) == 1, "INDEX_SCRIPT_CACHE_BUST_FAILED")
         script_positions.append(matches[0].start())
-    ensure(script_positions == sorted(script_positions), "ANONYMOUS_SCRIPT_ORDER_INVALID")
+    ensure(script_positions == sorted(script_positions), "ANONYMOUS_SCRIPT_ORDER_INVALID_" + "_".join(str(position) for position in script_positions))
 
     for path in CSS_REFS:
         ensure(
