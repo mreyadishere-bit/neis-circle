@@ -73,15 +73,23 @@ const sharedAssetLegacyWorkflows=[
  '.github/workflows/ovh-mark-all-read-incoming-sound-v7.yml',
  '.github/workflows/ovh-public-pages-i18n-20261204.yml'
 ];
-for(const workflowPath of sharedAssetLegacyWorkflows){
+function workflowPushPaths(workflowPath){
  const workflow=fs.readFileSync(workflowPath,'utf8');
- const push=workflow.match(/^  push:\\r?\\n([\\s\\S]*?)(?=^  workflow_dispatch:|^permissions:|^concurrency:|^jobs:)/m)?.[1]||'';
- assert.doesNotMatch(push,/scripts\\/05-social\\.js/,workflowPath+' must not deploy a shared social-script-only change.');
+ const start=workflow.indexOf('\n  push:');
+ if(start<0)return '';
+ const endings=['\n  workflow_dispatch:','\npermissions:','\nconcurrency:','\njobs:']
+  .map(marker=>workflow.indexOf(marker,start+1))
+  .filter(index=>index>=0);
+ const end=endings.length?Math.min(...endings):workflow.length;
+ return workflow.slice(start,end);
 }
-const languageSharePush=fs.readFileSync('.github/workflows/ovh-language-and-share-quality-20261203.yml','utf8').split('  push:')[1]?.split('  workflow_dispatch:')[0]||'';
-const publicPagesPush=fs.readFileSync('.github/workflows/ovh-public-pages-i18n-20261204.yml','utf8').split('  push:')[1]?.split('  workflow_dispatch:')[0]||'';
-assert.doesNotMatch(languageSharePush,/styles\\/app\\.css/,'Shared app.css edits use the dedicated Circle frontend release.');
-assert.doesNotMatch(publicPagesPush,/styles\\/app\\.css|qa\\/professional-circle-ux-v1\\.test\\.mjs/,'The public-pages release must not run for Circle frontend cache/style QA changes.');
+for(const workflowPath of sharedAssetLegacyWorkflows){
+ const push=workflowPushPaths(workflowPath);
+ assert.equal(push.includes('scripts/05-social.js'),false,workflowPath+' must not deploy a shared social-script-only change.');
+}
+assert.equal(workflowPushPaths('.github/workflows/ovh-language-and-share-quality-20261203.yml').includes('styles/app.css'),false,'Shared app.css edits use the dedicated Circle frontend release.');
+const publicPagesPush=workflowPushPaths('.github/workflows/ovh-public-pages-i18n-20261204.yml');
+assert.equal(publicPagesPush.includes('styles/app.css')||publicPagesPush.includes('qa/professional-circle-ux-v1.test.mjs'),false,'The public-pages release must not run for Circle frontend cache/style QA changes.');
 
 
 console.log('Anonymous Circle UI privacy, unified chat markup, and member search checks passed.');
