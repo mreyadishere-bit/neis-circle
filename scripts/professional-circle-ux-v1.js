@@ -417,6 +417,7 @@
     shell.setAttribute('aria-label', text('Fullscreen Circle Chat', 'دردشة المجتمع بملء الشاشة'));
     const activeCircle=(state.circleRows||[]).find(function(circle){return String(circle.id)===String(state.activeCircleId)});
     const anonymousCircle=String(activeCircle?.name||'').trim().toLocaleLowerCase()==='anonymous';
+    if (anonymousCircle) shell.classList.add('anonymous-circle-chat-fullscreen');
     shell.innerHTML = anonymousCircle
       ? '<div class="circle-chat-fullscreen-main anonymous-fullscreen-chat"></div>'
       : '<aside class="circle-chat-fullscreen-sidebar">' +
