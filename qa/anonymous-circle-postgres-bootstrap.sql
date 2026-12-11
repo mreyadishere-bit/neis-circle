@@ -25,7 +25,9 @@ create table auth.users (
   email text unique,
   deleted_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
-  email_confirmed_at timestamptz
+  email_confirmed_at timestamptz,
+  phone text,
+  phone_confirmed_at timestamptz
 );
 
 create or replace function auth.uid()
