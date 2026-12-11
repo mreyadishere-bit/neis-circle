@@ -3577,10 +3577,6 @@ if(!window.__NEISAnonymousMemberActionsBound){
   });
 }
 
-function anonymousCircleMemberSearchMarkup(placeholder,label,emptyLabel){
- return '<div class="anonymous-circle-member-search-wrap"><form class="anonymous-circle-member-search-form" data-anonymous-circle-member-search-form role="search"><svg class="anonymous-circle-member-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="m16 16 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><input type="search" class="anonymous-circle-member-search" data-anonymous-circle-member-search data-empty-label="'+esc(emptyLabel)+'" autocomplete="off" placeholder="'+esc(placeholder)+'" aria-label="'+esc(label)+'"><button type="submit" class="anonymous-circle-member-search-submit">'+t('Search','بحث')+'</button></form></div>';
-}
-
 function circleTabContent(c,mine,members){
   const anonymousCircle=String(c?.name||'').trim().toLocaleLowerCase()==='anonymous';
   const allPosts=state.posts.filter(p=>same(p.circle_id,c.id)),posts=allPosts,filteredMembers=members;
@@ -3590,7 +3586,7 @@ function circleTabContent(c,mine,members){
     if(state.circleTab==='members'&&canViewAnonymousAdmin){
       if(anonymousManager&&String(state.anonymousCircleDirectoryCircleId||'')!==String(c.id)&&!state.anonymousCircleDirectoryLoading){setTimeout(()=>loadAnonymousCircleDirectory(c.id),0);}
       const rows=anonymousManager&&String(state.anonymousCircleDirectoryCircleId||'')===String(c.id)?(state.anonymousCircleDirectory||[]):[];
-      const anonymousSearchInput=anonymousManager?anonymousCircleMemberSearchMarkup(t('Search by ID…','ابحث بالمعرّف…'),t('Search by ID','ابحث بالمعرّف'),t('No matching ID.','لا يوجد معرّف مطابق.')):'';
+      const anonymousSearchInput=anonymousManager?(window.NEISAnonymousCircleMembersSearch?.markup?.(t('Search by ID…','ابحث بالمعرّف…'),t('Search by ID','ابحث بالمعرّف'),t('No matching ID.','لا يوجد معرّف مطابق.'),t('Search','بحث'))||''):'';
       const list=anonymousManager?(rows.length?rows.map(row=>`<div class="result-row anonymous-circle-member-row"><div class="anonymous-member-id">${esc(row.anonymous_id)}</div><div><h3>${esc(row.anonymous_id)}</h3><p>${esc(row.status||'active')}</p></div><div class="identity-line"><span class="role-pill ${esc(row.role)}">${esc(row.role)}</span>${row.is_protected?'':`<select data-anonymous-member-role="${esc(row.anonymous_id)}"><option value="member" ${row.role==='member'?'selected':''}>Member</option><option value="admin" ${row.role==='admin'?'selected':''}>Admin</option></select><button class="secondary danger" data-anonymous-member-remove="${esc(row.anonymous_id)}">${t('Remove','إزالة')}</button>`}</div></div>`).join(''):state.anonymousCircleDirectoryLoading?blank(t('Loading members…','جارٍ تحميل الأعضاء…'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.')):blank(t('No members found','لا يوجد أعضاء'),t('Only anonymous IDs are shown here.','تظهر المعرّفات المستعارة فقط.'))):'';
       const lookupPanel=isMainAdminUser()?`<section class="anonymous-main-lookup"><h3>${t('Main admin lookup','بحث الأدمن الرئيسي')}</h3><div class="anonymous-main-lookup-form"><input type="text" inputmode="numeric" maxlength="3" data-anonymous-main-lookup-id placeholder="${t('Three-digit ID','المعرّف المكوّن من 3 أرقام')}" aria-label="${t('Anonymous ID','المعرّف المستعار')}"><button class="secondary" data-anonymous-main-lookup>${t('Look up','بحث')}</button></div><div data-anonymous-main-lookup-result></div></section>`:'';
       const anonymousDirectory=anonymousManager?`<section class="anonymous-circle-members-directory" data-anonymous-circle-members-directory>${anonymousSearchInput}<div class="result-list" data-anonymous-circle-member-search-results>${list}</div></section>`:'';
