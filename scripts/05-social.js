@@ -1344,7 +1344,7 @@ async function loadCircleMembershipRows(){
 }
 const coreLoad=loadLiveData;
 let circlesFastPromise=null,circlesFastLoadedAt=0;
-let anonymousCircleInfoPromise=null,anonymousMembershipRequest=null;
+let anonymousCircleInfoPromise=null;
 async function ensureAnonymousCircleInfo(){
   const userId=String(authUser?.id||'');
   if(!sb||!userId)return false;
@@ -1369,52 +1369,25 @@ async function ensureAnonymousCircleInfo(){
   try{return await anonymousCircleInfoPromise}
   finally{anonymousCircleInfoPromise=null}
 }
-async function ensureAnonymousCircleMembership(circleId,force=false){
-  const userId=String(authUser?.id||''),targetId=String(circleId||''),key=userId+'|'+targetId;
-  if(!sb||!userId||!targetId)return false;
-  if(state.anonymousMembershipLoadedFor!==key)state.anonymousCircleMembership=null;
-  if(!force&&state.anonymousMembershipLoadedFor===key)return true;
-  if(anonymousMembershipRequest?.key===key)return anonymousMembershipRequest.promise;
-  const promise=(async()=>{
-    await ensureAnonymousCircleInfo();
-    const [{data:anonymousMembershipData,error:anonymousMembershipError},{data:anonymousCountData,error:anonymousCountError}]=await Promise.all([
-      sb.rpc('neis_anonymous_my_membership'),
-      sb.rpc('neis_anonymous_member_count')
-    ]);
-    if(String(authUser?.id||'')!==userId)return false;
-    if(anonymousMembershipError||anonymousCountError){
-      state.anonymousMembershipError=anonymousMembershipError||anonymousCountError;
-      console.warn('[NEIS Anonymous membership bootstrap]',state.anonymousMembershipError);
-      if(state.view==='circle-detail'&&same(state.activeCircleId,targetId))render();
-      return false;
-    }
-    const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData;
-    if(own?.is_member===true){
-      const row={circle_id:targetId,user_id:userId,role:own.role||'member',status:own.status||'active',joined_at:null,is_pinned:false,pinned_at:null,is_anonymous:true,anonymous_id:own.anonymous_id||null,profile:null};
-      state.anonymousCircleMembership=row;
-      if(own.anonymous_id){
-        state.anonymousIdentityId=String(own.anonymous_id);
-        state.anonymousChatAccessDenied=false;
-        state.anonymousIdentityReadyCircleId=targetId;
-        state.anonymousIdentityReadyUserId=userId;
-      }
-    }else{
-      state.anonymousCircleMembership=null;
-      state.anonymousIdentityId='';
-      state.anonymousIdentityReadyCircleId='';
-      state.anonymousIdentityReadyUserId='';
-      state.anonymousChatAccessDenied=false;
-    }
-    state.anonymousCircleMemberCount=Number(anonymousCountData)||0;
-    state.anonymousMembershipError=null;
-    state.anonymousMembershipLoadedFor=key;
-    if(state.view==='circle-detail'&&same(state.activeCircleId,targetId))render();
-    return true;
-  })();
-  anonymousMembershipRequest={key,promise};
-  try{return await promise}
-  finally{if(anonymousMembershipRequest?.promise===promise)anonymousMembershipRequest=null}
+function ensureAnonymousCircleMembership(circleId,force=false){
+  const membershipModule=window.NEISAnonymousCircleMembershipModule;
+  if(!membershipModule?.ensure){
+    const error=new Error('Anonymous membership module is unavailable.');
+    state.anonymousMembershipError=error;
+    console.error('[NEIS Anonymous membership module]',error);
+    if(state.view==='circle-detail'&&same(state.activeCircleId,circleId))render();
+    return Promise.resolve(false);
+  }
+  return membershipModule.ensure(circleId,{
+    force,state,
+    getClient:()=>sb,
+    getUserId:()=>authUser?.id,
+    ensureInfo:()=>ensureAnonymousCircleInfo(),
+    shouldRender:targetId=>state.view==='circle-detail'&&same(state.activeCircleId,targetId),
+    onRender:()=>render()
+  });
 }
+
 document.addEventListener('click',event=>{
   const retry=event.target?.closest?.('[data-anonymous-context-retry]');
   if(!retry)return;
@@ -3424,7 +3397,7 @@ function circleView(){
     const membershipKey=String(authUser?.id||'')+'|'+String(c.id);
     if(state.anonymousMembershipLoadedFor!==membershipKey){
       if(state.anonymousMembershipError)return '<section class="circle-panel"><b>'+t('Anonymous data could not load','تعذر تحميل بيانات Anonymous')+'</b><button type="button" class="secondary" data-anonymous-context-retry>'+t('Try again','إعادة المحاولة')+'</button></section>';
-      if(!anonymousMembershipRequest)void ensureAnonymousCircleMembership(c.id);
+      void ensureAnonymousCircleMembership(c.id);
       return '<section class="circle-panel"><div class="empty"><b>'+t('Loading Anonymous…','جارٍ تحميل Anonymous…')+'</b><span>'+t('Preparing your private Circle access.','جارٍ تجهيز وصولك الخاص إلى المجتمع.')+'</span></div></section>';
     }
   }
