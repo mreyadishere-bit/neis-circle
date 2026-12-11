@@ -1,5 +1,10 @@
 name: OVH December 9 Baseline Read-only Audit
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ovh-dec09-baseline-audit.yml'
+      - 'scripts/ops/ovh-dec09-baseline-audit.sh'
   pull_request:
     branches: [main]
     paths:
