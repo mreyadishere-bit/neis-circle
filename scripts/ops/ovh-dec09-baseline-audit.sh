@@ -52,13 +52,13 @@ for candidate in "$RELEASES/admin-members-directory-47898014367-1" "$RELEASES/pr
 done
 
 echo "=== PRESERVED STAGING DIRECTORIES FOR RELEASE RECONSTRUCTION ==="
-find /home/ubuntu/neis-backups -mindepth 1 -maxdepth 1 -type d \\
-  | grep -E '/(professional-circle-ux|public-pages-i18n|admin-members-directory|post-like-counter|gallery-visual|circle-message|social-fast)' \\
+find /home/ubuntu/neis-backups -mindepth 1 -maxdepth 1 -type d \
+  | grep -E '/(professional-circle-ux|public-pages-i18n|admin-members-directory|post-like-counter|gallery-visual|circle-message|social-fast)' \
   | sort || true
 for stage in /home/ubuntu/neis-backups/public-pages-i18n-47897466065-1 /home/ubuntu/neis-backups/professional-circle-ux-47844824297-1 /home/ubuntu/neis-backups/professional-circle-ux-47794283724-1; do
   if test -d "$stage"; then
     echo "RECONSTRUCTION_STAGE=$stage"
-    find "$stage" -maxdepth 2 -type f -printf 'STAGED_FILE %P %s bytes\\n' | sort
+    find "$stage" -maxdepth 2 -type f -printf 'STAGED_FILE %P %s bytes\n' | sort
   fi
 done
 
@@ -71,7 +71,6 @@ for backup in /home/ubuntu/neis-backups/anonymous-circle-* /home/ubuntu/neis-bac
   fi
 done
 
-echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
 echo "=== DATABASE MIGRATION METADATA (NO USER DATA) ==="
 "${compose[@]}" exec -T db psql -X -U postgres -d postgres -Atq -c \
   "SELECT table_schema||'.'||table_name FROM information_schema.tables WHERE table_schema ILIKE '%migration%' OR table_name ILIKE '%migration%' ORDER BY 1;" \
