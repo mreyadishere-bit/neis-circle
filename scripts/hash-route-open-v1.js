@@ -29,7 +29,7 @@
   }
   function clearRemembered(){try{sessionStorage.removeItem(REMEMBER)}catch(_){}}
   function apply(){
-    const raw=location.hash.replace(/^#\\/?/,'');
+    const raw=location.hash.replace(/^#\/?/,'');
     const circleMatch=/^circles\/([^/?#]+)\/(home|chat|members|meetings)(?:\?.*)?$/.exec(raw);
     if(circleMatch){
       if(!document.body.classList.contains('app-ready'))return;
