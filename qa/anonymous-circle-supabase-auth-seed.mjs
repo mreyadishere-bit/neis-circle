@@ -6,9 +6,15 @@ for (const key of required) {
 const base = process.env.SUPABASE_URL.replace(/\/$/, "");
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const password = "NEIS-Circle-Local-Test-Password-2026!";
+const adminSql = await (await import("node:fs/promises")).readFile(
+  new URL("../supabase/migrations/20261210120000_anonymous_circle_main_admin_lookup.sql", import.meta.url),
+  "utf8"
+);
+const primaryAdminEmail = adminSql.match(/lower\(u\.email\)='([^']+)'/)?.[1];
+if (!primaryAdminEmail) throw new Error("The primary-admin email contract could not be read from the lookup migration.");
 
 const users = [
-  ["25b556a3-ec6f-49e7-ac6c-1b09720e3bfd", "primary-admin@example.test", "Main Administrator"],
+  ["25b556a3-ec6f-49e7-ac6c-1b09720e3bfd", primaryAdminEmail, "Main Administrator"],
   ["10000000-0000-4000-8000-000000000001", "owner@example.test", "Circle Owner"],
   ["10000000-0000-4000-8000-000000000002", "circle-admin@example.test", "Circle Admin"],
   ["10000000-0000-4000-8000-000000000003", "muted-admin@example.test", "Muted Admin"],
