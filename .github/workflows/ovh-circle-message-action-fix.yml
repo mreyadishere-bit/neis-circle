@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ovh-circle-message-action-fix
+  group: ovh-frontend-caddy-release
   cancel-in-progress: false
 jobs:
   validate:
