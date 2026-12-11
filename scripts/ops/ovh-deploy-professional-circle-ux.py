@@ -32,7 +32,7 @@ HASH_ROUTE_PATH = "scripts/hash-route-open-v1.js"
 HASH_ROUTE_TAG = '<script src="' + HASH_ROUTE_PATH + '?v=20261211-circle-deep-link-v2" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"
 IMAGE_EDITOR_REF = "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1"
-CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261206-mobile-profile-stats-grid-v5">'
+CSS_TAG = '<link rel="stylesheet" href="' + CSS_PATH + '?v=20261212-anonymous-chat-fullscreen-v1">'
 JS_TAG = '<script src="' + JS_PATH + '?v=20261205-fullscreen-member-profiles-v1" defer></script>'
 CORE_PATH = "scripts/01-core.js"
 CORE_TAG = '<script src="scripts/01-core.js?v=159.20-theme-primary-avatars-v1" defer></script>'
