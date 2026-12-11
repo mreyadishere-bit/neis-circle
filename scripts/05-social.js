@@ -376,7 +376,7 @@ let directPostRouteOpenKey='';
 function applyRoute(){
   if(!authUser)return;
   const raw=location.hash.replace(/^#\/?/,'')||'home',[pathPart,queryPart='']=raw.split('?'),parts=pathPart.split('/').map(decodeURIComponent),head=parts[0];
-  if(head!=='post')directPostRouteOpenKey='';
+  if(head!=='post'||new URLSearchParams(queryPart).has('comment'))directPostRouteOpenKey='';
   if(head!=='search'){state.query='';const globalInput=$('#globalSearch');if(globalInput)globalInput.value='';$('[data-global-search-clear]')?.classList.add('hidden');$('#searchSuggestions')?.classList.add('hidden')}
   if(head==='profile'&&parts[1]){if(!same(state.activeProfileId,parts[1]))state.profileTab='posts';state.view='profile-detail';state.activeProfileId=parts[1]}
   else if(head==='messages'){state.view='messages';state.activeConversationId=parts[1]||'';state.notificationMessageTarget=(new URLSearchParams(queryPart).get('message')||'')}
