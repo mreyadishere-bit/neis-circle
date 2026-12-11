@@ -3413,45 +3413,22 @@ function circleView(){
   return `<section class="circle-hero circle-header-card"><div class="circle-header-media">${bannerImage}${bannerControls}</div><div class="circle-hero-copy circle-header-copy"><div class="identity-line"><h1>${esc(c.name)}</h1><span class="role-pill ${esc(role)}">${esc(roleLabel)}</span></div><p class="circle-header-description">${esc(c.description||t('A space for students to connect and share ideas.','مساحة للطلاب للتواصل ومشاركة الأفكار.'))}</p><div class="profile-stats circle-header-meta"><span><b>${visibleMemberCount}</b>${memberWord}</span><span>${esc(c.category)}</span><span>${c.privacy==='private'?t('Private','خاص'):t('Public','عام')}</span></div></div><div class="profile-hero-actions circle-header-actions">${joinedForHeader?(anonymousCircle?'':circlePinControl(c.id)):''}${joinedForHeader?(role==='owner'&&(!anonymousCircle||canManageCircle(c.id))?`<button class="primary" data-circle-tab="members">${t('Manage Circle','إدارة المجتمع')}</button>`:`<button class="secondary" data-v6-circle-leave="${c.id}">${t('Leave','مغادرة')}</button>`):`<button class="primary" data-v6-circle-join="${c.id}">${c.privacy==='private'?t('Join with key','الانضمام بالمفتاح'):t('Join','انضمام')}</button>`}<button class="secondary" data-share-circle="${c.id}">${t('Share','مشاركة')}</button><button class="secondary" data-report-target="circle" data-report-id="${c.id}" aria-label="${t('More options','خيارات إضافية')}" title="${t('More options','خيارات إضافية')}">•••</button></div></section><div class="tabs circle-tabs">${tabs.map(([v,l])=>`<button class="${state.circleTab===v?'active':''}" data-circle-tab="${v}">${l}</button>`).join('')}</div>${circleTabContent(c,mine,members)}`;
 }
 
-let anonymousIdentityPickerCircle='';
-async function openAnonymousIdentityPicker(circleId){
-  if(!circleId||!sb||!authUser)return;
-  if(anonymousIdentityPickerCircle===String(circleId))return;
-  anonymousIdentityPickerCircle=String(circleId);
-  state.anonymousIdentityPickerPending=true;
-  const {data,error}=await sb.rpc('neis_anonymous_identity_options');
-  if(error||!Array.isArray(data)||!data.length){
-    state.anonymousIdentityPickerPending=false;
-    anonymousIdentityPickerCircle='';
-    toast(error?safeError(error,'load anonymous ID choices'):t('No anonymous IDs are available.','لا توجد معرّفات مستعارة متاحة.'));
-    return;
+function openAnonymousIdentityPicker(circleId){
+  const identityModule=window.NEISAnonymousCircleIdentityModule;
+  if(!identityModule?.open){
+    toast(t('Anonymous identity picker is unavailable.','تعذر فتح اختيار المعرّف المستعار.'));
+    return Promise.resolve(false);
   }
-  const choices=data.slice(0,6);
-  const isExisting=choices.length===1;
-  const buttons=choices.map(id=>'<button type="button" class="anonymous-id-choice" data-anonymous-id-choice="'+esc(id)+'"><span>'+esc(id)+'</span></button>').join('');
-  const title=t(isExisting?'Your permanent Anonymous ID':'Choose your Anonymous ID','اختَر معرّفك المستعار');
-  const copy=t(isExisting?'This ID stays yours even if you leave and rejoin.':'Choose one ID. It cannot be changed later, even after leaving and rejoining.','سيظل هذا المعرّف خاصًا بك حتى لو غادرت وعدت للانضمام. ولا يمكن تغييره لاحقًا.');
-  openModal('<div class="modal-head"><div><h2>'+esc(title)+'</h2><p>'+esc(copy)+'</p></div><button class="close" data-anonymous-id-cancel>×</button></div><div class="anonymous-id-choice-grid">'+buttons+'</div>');
-  $$('[data-anonymous-id-cancel]').forEach(button=>button.onclick=()=>{closeModal();state.anonymousIdentityPickerPending=false;anonymousIdentityPickerCircle=''});
-  $$('[data-anonymous-id-choice]').forEach(button=>button.onclick=async()=>{
-    const id=button.getAttribute('data-anonymous-id-choice');
-    $$('[data-anonymous-id-choice]').forEach(item=>item.disabled=true);
-    const {data:chosen,error:chooseError}=await sb.rpc('neis_anonymous_identity_choose',{p_anonymous_id:id});
-    if(chooseError||!chosen){
-      $$('[data-anonymous-id-choice]').forEach(item=>item.disabled=false);
-      toast(chooseError?safeError(chooseError,'save anonymous ID'):t('That ID is no longer available. Refresh your choices.','هذا المعرّف لم يعد متاحًا. حدّث الاختيارات.'));
-      return;
-    }
-    state.anonymousIdentityId=String(chosen);
-    state.anonymousChatAccessDenied=false;
-    state.anonymousIdentityReadyCircleId=String(circleId);
-    state.anonymousIdentityReadyUserId=String(authUser.id);
-    state.anonymousIdentityPickerPending=false;
-    anonymousIdentityPickerCircle='';
-    closeModal();
-    render();
+  return identityModule.open(circleId,{
+    state,
+    getClient:()=>sb,
+    getUserId:()=>authUser?.id,
+    t,esc,safeError,toast,openModal,
+    queryAll:selector=>$$(selector),
+    closeModal,render
   });
 }
+
 document.addEventListener('click',event=>{
   const button=event.target?.closest?.('[data-anonymous-identity-start]');
   if(!button)return;
