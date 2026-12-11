@@ -19,7 +19,9 @@ assert.match(ordinaryMembers, /data-remove-member/);
 assert.doesNotMatch(ordinaryMembers, /circle-member-search|anonymous-circle-member-search/);
 assert.doesNotMatch(social, /data-circle-member-search|circleMemberSearchMarkup|applyCircleMemberDirectorySearch/);
 
-assert.match(social, /function anonymousCircleMemberSearchMarkup\(/);
+assert.ok(!social.includes("function anonymousCircleMemberSearchMarkup("));
+assert.ok(social.includes("NEISAnonymousCircleMembersSearch?.markup?.("));
+assert.match(search, /NEISAnonymousCircleMembersSearch\\.markup/);
 assert.match(social, /data-anonymous-circle-members-directory/);
 assert.match(social, /data-anonymous-circle-member-search-results/);
 assert.match(social, /anonymous-circle-member-row/);
@@ -33,6 +35,7 @@ assert.doesNotMatch(generalBootstrap, /neis_anonymous_my_membership|neis_anonymo
   "Anonymous membership/count RPCs must not be added to the general site bootstrap.");
 
 assert.match(search, /\[data-anonymous-circle-members-directory\]/);
+assert.match(search, /data-anonymous-circle-member-search-form/);
 assert.match(search, /\[data-anonymous-circle-member-search\]/);
 assert.match(search, /\[data-anonymous-circle-member-search-results\]/);
 assert.match(search, /\.anonymous-circle-member-row/);
