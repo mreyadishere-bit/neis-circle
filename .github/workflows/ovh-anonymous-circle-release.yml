@@ -98,8 +98,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           ssh-keygen -F "$HOST" -f ~/.ssh/known_hosts >/dev/null
       - name: Create private OVH staging directory
@@ -178,8 +178,8 @@ jobs:
           set -euo pipefail
           test -n "$HOST" && test -n "$KEY" && test -n "$KNOWN"
           install -d -m 700 ~/.ssh
-          printf '%s\\n' "$KEY" > ~/.ssh/id_ed25519
-          printf '%s\\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Back up OVH database, apply migrations atomically and publish frontend
         env:
