@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/05-social.js'
-      - '.github/workflows/ovh-pwa-chat-realtime-autodeploy.yml'
   workflow_dispatch:
 permissions:
   contents: read
