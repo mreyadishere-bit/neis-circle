@@ -50,23 +50,32 @@
 
   async function lookup(anonymousId,deps={}){
     const client=deps.getClient?.();
-    if(!client||!deps.isMainAdminUser?.())return {data:null,error:new Error('Main administrator access is required.')};
-    return client.rpc('neis_main_admin_lookup_anonymous_id',{p_anonymous_id:String(anonymousId||'')});
+    const userId=String(deps.getUserId?.()||'');
+    if(!client||!userId||!deps.isMainAdminUser?.())return {data:null,error:new Error('Main administrator access is required.')};
+    const result=await client.rpc('neis_main_admin_lookup_anonymous_id',{p_anonymous_id:String(anonymousId||'')});
+    if(String(deps.getUserId?.()||'')!==userId)return {data:null,error:new Error('Session changed while loading this result.')};
+    return result;
   }
 
   async function setRole(anonymousId,role,deps={}){
     const client=deps.getClient?.();
-    if(!client)return {error:new Error('Anonymous Circle client is unavailable.')};
-    return client.rpc('neis_anonymous_member_set_role',{
+    const userId=String(deps.getUserId?.()||'');
+    if(!client||!userId)return {error:new Error('Anonymous Circle client is unavailable.')};
+    const result=await client.rpc('neis_anonymous_member_set_role',{
       p_anonymous_id:String(anonymousId||''),
       p_role:String(role||'member')
     });
+    if(String(deps.getUserId?.()||'')!==userId)return {error:new Error('Session changed while updating this member.')};
+    return result;
   }
 
   async function remove(anonymousId,deps={}){
     const client=deps.getClient?.();
-    if(!client)return {error:new Error('Anonymous Circle client is unavailable.')};
-    return client.rpc('neis_anonymous_member_remove',{p_anonymous_id:String(anonymousId||'')});
+    const userId=String(deps.getUserId?.()||'');
+    if(!client||!userId)return {error:new Error('Anonymous Circle client is unavailable.')};
+    const result=await client.rpc('neis_anonymous_member_remove',{p_anonymous_id:String(anonymousId||'')});
+    if(String(deps.getUserId?.()||'')!==userId)return {error:new Error('Session changed while removing this member.')};
+    return result;
   }
 
   window.NEISAnonymousCircleDirectoryModule={load,refresh,lookup,setRole,remove};
