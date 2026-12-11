@@ -46,7 +46,7 @@ assert.doesNotMatch(anonymousMarkup,/anonymous-message-avatar|anonymous-message-
 const appCss=fs.readFileSync('styles/app.css','utf8');
 assert.ok(appCss.includes('.anonymous-circle-message-avatar') && appCss.includes('font-size:14px!important'),'The anonymous ID must be large and readable in the themed avatar.');
 const anonymousAvatarCss=appCss.slice(appCss.indexOf('v20261211 — Anonymous messages use the exact Circle avatar geometry'),appCss.indexOf('v20261211 — Circle member directories'));
-const anonymousAvatarRule=anonymousAvatarCss.slice(anonymousAvatarCss.indexOf('{')+1,anonymousAvatarCss.indexOf('}'));
+const anonymousAvatarRule=anonymousAvatarCss.slice(anonymousAvatarCss.indexOf('{')+1,anonymousAvatarCss.indexOf('}')).replaceAll('line-height:','');
 assert.ok(!anonymousAvatarRule.includes('width:')&&!anonymousAvatarRule.includes('height:')&&!anonymousAvatarRule.includes('border-radius:'),'Anonymous IDs must inherit the exact dimensions and shape of normal Circle avatars.');
 const mobileCss=fs.readFileSync('styles/mobile-v30.css','utf8');
 assert.ok(mobileCss.includes('.dm-like-circle-chat .chat-message>.avatar{') && mobileCss.includes('width:28px!important;height:28px!important;flex:0 0 28px!important;'),'Anonymous chat must retain the normal Circle mobile avatar size.')
