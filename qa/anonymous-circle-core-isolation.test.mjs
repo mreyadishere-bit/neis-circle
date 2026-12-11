@@ -131,3 +131,4 @@ assert.doesNotMatch(index, /styles\/circle-member-search-v1\.css|scripts\/circle
 console.log("Anonymous Circle isolation and ordinary Circle baseline checks passed.");
 // This test runs on a dedicated validation ref; it never invokes a production deploy workflow.
 // Re-run the complete isolation gate on the dedicated stability ref.
+// Dedicated final validation of isolated Anonymous feature modules.
