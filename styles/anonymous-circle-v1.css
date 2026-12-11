@@ -10,7 +10,7 @@
 #view .anonymous-circle-member-search-submit:active{transform:scale(.98)}
 #view .anonymous-circle-member-search-submit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #view .anonymous-circle-members-directory{min-width:0}
-#view .anonymous-circle-member-search-results>.anonymous-circle-member-row[hidden]{display:none!important}
+#view [data-anonymous-circle-member-search-results]>.anonymous-circle-member-row[hidden]{display:none!important}
 #view .anonymous-circle-member-search-empty{padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
 @media(max-width:520px){#view .anonymous-circle-member-search-wrap{justify-content:stretch}#view .anonymous-circle-member-search-form{width:100%;max-width:none}#view .anonymous-circle-member-search-submit{min-width:68px;padding:0 10px}}
 
