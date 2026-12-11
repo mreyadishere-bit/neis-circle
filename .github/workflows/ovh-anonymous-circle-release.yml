@@ -24,7 +24,6 @@ on:
     paths:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
-      - 'scripts/05-social.js'
       - 'scripts/anonymous-circle-members-search-v1.js'
       - 'scripts/anonymous-circle-membership-v1.js'
       - 'scripts/anonymous-circle-info-v1.js'
