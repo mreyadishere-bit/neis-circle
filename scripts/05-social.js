@@ -1344,31 +1344,23 @@ async function loadCircleMembershipRows(){
 }
 const coreLoad=loadLiveData;
 let circlesFastPromise=null,circlesFastLoadedAt=0;
-let anonymousCircleInfoPromise=null;
-async function ensureAnonymousCircleInfo(){
-  const userId=String(authUser?.id||'');
-  if(!sb||!userId)return false;
-  if(state.anonymousCircleInfoUserId===userId)return true;
-  if(anonymousCircleInfoPromise)return anonymousCircleInfoPromise;
-  anonymousCircleInfoPromise=(async()=>{
-    const {data,error}=await sb.rpc('neis_anonymous_circle_info');
-    if(error){console.warn('[NEIS Anonymous Circle info]',error);return false;}
-    if(String(authUser?.id||'')!==userId)return false;
-    const info=Array.isArray(data)?data[0]:data;
-    state.anonymousCircleInfoUserId=userId;
-    state.anonymousCircleInfoRecord=null;
-    if(info?.id){
-      const safeCircle={id:info.id,name:info.name,description:info.description,category:info.category,privacy:info.privacy,banner_url:info.banner_url,created_at:info.created_at,owner_id:info.is_owner?userId:null,is_anonymous:true,anonymous_member_count:Number(info.member_count)||0};
-      state.anonymousCircleInfoRecord=safeCircle;
-      state.circleRows=(state.circleRows||[]).filter(circle=>!same(circle.id,info.id)).concat(safeCircle);
-      state.anonymousCircleMemberCount=Number(info.member_count)||0;
-    }
-    if(state.view==='circles'||state.view==='circle-detail')render();
-    return true;
-  })();
-  try{return await anonymousCircleInfoPromise}
-  finally{anonymousCircleInfoPromise=null}
+
+function ensureAnonymousCircleInfo(){
+  const infoModule=window.NEISAnonymousCircleInfoModule;
+  if(!infoModule?.ensure){
+    console.error('[NEIS Anonymous Circle info] Feature module is unavailable.');
+    return Promise.resolve(false);
+  }
+  return infoModule.ensure({
+    state,
+    getClient:()=>sb,
+    getUserId:()=>authUser?.id,
+    same,
+    shouldRender:()=>state.view==='circles'||state.view==='circle-detail',
+    onRender:()=>render()
+  });
 }
+
 function ensureAnonymousCircleMembership(circleId,force=false){
   const membershipModule=window.NEISAnonymousCircleMembershipModule;
   if(!membershipModule?.ensure){
