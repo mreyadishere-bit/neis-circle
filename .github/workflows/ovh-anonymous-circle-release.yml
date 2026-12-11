@@ -52,6 +52,7 @@ jobs:
           node --check scripts/circle-member-search-v1.js
           node --check scripts/professional-circle-ux-v1.js
           python3 -m py_compile scripts/ops/ovh-deploy-anonymous-circle.py
+          python3 qa/anonymous-circle-index-patch.test.py
       - name: Validate Anonymous identity, UI and database policies
         run: |
           set -euo pipefail
