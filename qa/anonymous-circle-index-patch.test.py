@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Exercise the OVH release index patch without touching production files."""
+import importlib.util
+import pathlib
+import re
+
+deploy_path = pathlib.Path("scripts/ops/ovh-deploy-anonymous-circle.py")
+spec = importlib.util.spec_from_file_location("ovh_anonymous_release", deploy_path)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module.REVISION = "fixture-revision-20261211"
+
+template = pathlib.Path("index.html").read_text(encoding="utf-8")
+live = """<!doctype html>
+<html lang="en">
+<head><title>Existing live NEIS Circle shell</title></head>
+<body>
+  <main id="existing-live-view"></main>
+  <script src="scripts/01-core.js?v=old" defer></script>
+  <script src="scripts/05-social.js?v=old" defer></script>
+</body>
+</html>
+"""
+
+patched = module.patch_index(live, template)
+assert "Existing live NEIS Circle shell" in patched
+assert 'id="existing-live-view"' in patched
+assert "scripts/01-core.js?v=old" in patched
+
+for path in module.SCRIPT_REFS:
+    matches = list(module.reference_pattern("script", "src", path).finditer(patched))
+    assert len(matches) == 1, f"script ref not unique: {path}"
+    assert "?v=anonymous-fixture-revision-20261211" in matches[0].group(0), path
+
+for path in module.CSS_REFS:
+    matches = list(module.reference_pattern("link", "href", path).finditer(patched))
+    assert len(matches) == 1, f"style ref not unique: {path}"
+    assert "?v=anonymous-fixture-revision-20261211" in matches[0].group(0), path
+
+script_positions = [
+    module.reference_pattern("script", "src", path).search(patched).start()
+    for path in module.SCRIPT_REFS
+]
+assert script_positions == sorted(script_positions), "script dependency order changed"
+assert patched.index("styles/professional-circle-ux-v1.css") < patched.index("</head>")
+assert patched.index("scripts/professional-circle-ux-v1.js") < patched.index("</body>")
+
+try:
+    module.patch_index("<html><head></head><body></body></html>", template)
+except RuntimeError as error:
+    assert str(error) == "ACTIVE_INDEX_BASE_SOCIAL_SCRIPT_MISSING"
+else:
+    raise AssertionError("refusing an active index without the base social runtime must be enforced")
+
+print("ANONYMOUS_OVH_LIVE_INDEX_PATCH=PASS")
