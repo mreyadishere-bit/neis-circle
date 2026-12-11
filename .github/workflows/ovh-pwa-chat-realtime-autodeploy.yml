@@ -2,7 +2,9 @@ name: OVH PWA Chat Realtime Auto Deploy
 on:
   push:
     branches: [main]
-    paths:
+    # This legacy hotfix deploys only 05-social.js and must never race the atomic Circle frontend release.
+    paths-ignore:
+      - '**'
   workflow_dispatch:
 permissions:
   contents: read
