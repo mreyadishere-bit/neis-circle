@@ -97,7 +97,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $broadcast_circle$
 declare site_on boolean; email_on boolean;
 begin
   if coalesce(new.privacy,'public') <> 'public' then
@@ -134,14 +134,14 @@ begin
   end if;
   return new;
 end;
-$;
+$broadcast_circle$;
 
 create or replace function public.broadcast_new_meeting()
 returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $broadcast_meeting$
 declare site_on boolean; email_on boolean; circle_name text;
 begin
   select site_enabled,email_enabled into site_on,email_on
@@ -181,7 +181,7 @@ begin
   end if;
   return new;
 end;
-$;
+$broadcast_meeting$;
 
 revoke all on function public.broadcast_new_post() from public,anon,authenticated;
 revoke all on function public.broadcast_new_circle() from public,anon,authenticated;
