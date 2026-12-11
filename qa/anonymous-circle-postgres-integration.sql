@@ -18,6 +18,41 @@ insert into storage.objects(bucket_id,name,owner_id) values
  ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000001/anon.webm','10000000-0000-4000-8000-000000000004'),
  ('circle-audio','10000000-0000-4000-8000-000000000004/20000000-0000-4000-8000-000000000002/normal.webm','10000000-0000-4000-8000-000000000004');
 
+-- An unauthenticated PostgREST role cannot discover the Anonymous Circle,
+-- its members/messages, or execute any authenticated identity/chat RPC.
+begin;
+set local role anon;
+select set_config('realtime.topic','neis:anonymous-circle:20000000-0000-4000-8000-000000000001',true);
+do $anon_role_privacy$
+begin
+  if exists(select 1 from public.circles where name='Anonymous') then
+    raise exception 'anon role discovered the Anonymous Circle';
+  end if;
+  if exists(select 1 from public.circle_members where circle_id='20000000-0000-4000-8000-000000000001') then
+    raise exception 'anon role discovered Anonymous memberships';
+  end if;
+  if exists(select 1 from public.circle_messages where circle_id='20000000-0000-4000-8000-000000000001') then
+    raise exception 'anon role discovered Anonymous messages';
+  end if;
+  if exists(select 1 from public.posts where circle_id='20000000-0000-4000-8000-000000000001') then
+    raise exception 'anon role discovered Anonymous posts';
+  end if;
+  if has_table_privilege('anon','public.circle_anonymous_identities','SELECT')
+     or has_table_privilege('anon','public.circle_anonymous_identity_options','SELECT') then
+    raise exception 'anon role has direct access to private alias tables';
+  end if;
+  if has_function_privilege('anon','public.neis_anonymous_chat_read(integer)','EXECUTE')
+     or has_function_privilege('anon','public.neis_anonymous_identity_options()','EXECUTE')
+     or has_function_privilege('anon','public.neis_main_admin_lookup_anonymous_id(text)','EXECUTE') then
+    raise exception 'anon role can execute authenticated Anonymous identity/chat RPCs';
+  end if;
+  if exists(select 1 from realtime.messages where topic=realtime.topic()) then
+    raise exception 'anon role read private Anonymous Realtime Broadcast rows';
+  end if;
+end;
+$anon_role_privacy$;
+commit;
+
 -- A member can use the projected API but cannot query UUID-bearing rows directly.
 begin;
 set local role authenticated;
