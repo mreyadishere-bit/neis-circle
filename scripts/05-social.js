@@ -2630,6 +2630,7 @@ function clearAnonymousChatAccess(circleId=state.activeCircleId){
  state.circleMembers=(state.circleMembers||[]).filter(member=>!(same(member.circle_id,targetCircleId)&&same(member.user_id,authUser?.id)));
  state.anonymousChatCanManage=false;
  state.anonymousChatCanModerate=false;
+ state.anonymousChatCanPin=false;
  stopAnonymousChatRealtime();
  if(state.view==='circle-detail'&&same(state.activeCircleId,targetCircleId))setTimeout(()=>render(),0);
 }
@@ -2732,7 +2733,7 @@ function anonymousChatMessageMarkup(m,previous){
  const quote=q?'<div class="message-reply-quote anonymous-message-quote"><b>#'+esc(q.anonymous_id||'???')+'</b><span dir="auto">'+esc(q.deleted_at?t('Message deleted','تم حذف الرسالة'):q.body||'')+'</span></div>':'';
  const reactions=(m.reactions||[]).map(r=>'<button type="button" class="message-reaction-chip '+(r.mine?'mine':'')+'" data-anonymous-chat-react="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'"><span>'+esc(r.emoji)+'</span><b>'+Number(r.count||0)+'</b></button>').join('');
  const anonymousId=String(m.anonymous_id||'???');
- const canDelete=!m.deleted_at&&(mine||!!state.anonymousChatCanModerate),canPin=!m.deleted_at&&!!state.anonymousChatCanManage;
+ const canDelete=!m.deleted_at&&(mine||!!state.anonymousChatCanModerate),canPin=!m.deleted_at&&!!state.anonymousChatCanPin;
  const author=!mine&&!grouped?'<span class="circle-message-author anonymous-message-author">#'+esc(anonymousId)+'</span>':'';
  const avatar='<span class="avatar anonymous-circle-message-avatar" role="img" aria-label="'+esc(t('Anonymous ID','المعرّف المستعار')+' '+anonymousId)+'" title="#'+esc(anonymousId)+'">'+esc(anonymousId)+'</span>';
  return '<div class="chat-message circle-message anonymous-chat-message '+(mine?'mine ':'')+(grouped?'grouped ':'')+(m.deleted_at?'deleted ':'')+(m.pinned_at?'is-pinned':'')+'" data-message-id="'+esc(m.id)+'" data-message-deletable="'+(canDelete?'1':'0')+'" data-message-pinnable="'+(canPin?'1':'0')+'">'+avatar+'<div class="circle-message-stack">'+author+'<span class="bubble '+(mine?'mine':'')+'">'+quote+'<span class="message-text" dir="auto">'+(m.deleted_at?t('Message deleted','تم حذف الرسالة'):safeChatLinks(m.body||''))+'</span><time>'+when(m.created_at)+(m.edited_at?' · '+t('edited','معدلة'):'')+(m.pinned_at?' · 📌 '+t('pinned','مثبتة'):'')+'</time><div class="message-reactions">'+(m.deleted_at?'':reactions)+'</div>'+(m.deleted_at?'':'<button type="button" class="message-actions-trigger" data-message-actions-trigger aria-label="'+t('Message actions','خيارات الرسالة')+'">•••</button>')+'</span></div></div>';
@@ -2781,6 +2782,7 @@ async function loadAnonymousChatHistory(force=false){
 function renderAnonymousChatView(c,mine,members){
  state.anonymousChatCanManage=!!(mine?.status==='active'&&canManageCircle(c.id));
  state.anonymousChatCanModerate=!!(mine?.status==='active'&&canModerateCircle(c.id));
+ state.anonymousChatCanPin=!!(mine?.status==='active'&&['owner','admin'].includes(mine.role));
  const msgs=state.anonymousChatMessages||[],pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
  const pinHtml=pins.map(m=>'<div class="circle-pinned-item anonymous-pinned-item"><span>📌</span><span><b>#'+esc(m.pinned_by_anonymous_id||m.anonymous_id||'???')+'</b><small>'+esc(m.body||'')+'</small></span></div>').join('');
  setTimeout(()=>{loadAnonymousChatHistory().catch(console.warn);startAnonymousChatRealtime()},0);
@@ -2810,7 +2812,7 @@ window.NEISAnonymousChatActionBridge={
   return {
    canDelete:!message.deleted_at&&(!!message.is_mine||!!state.anonymousChatCanModerate),
    canEdit:!message.deleted_at&&!!message.is_mine,
-   canPin:!message.deleted_at&&!!state.anonymousChatCanManage,
+   canPin:!message.deleted_at&&!!state.anonymousChatCanPin,
    isPinned:anonymousChatMessageIsPinned(message),
    isVoice:false
   };
