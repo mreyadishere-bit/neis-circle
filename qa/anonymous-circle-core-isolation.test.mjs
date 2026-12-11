@@ -24,6 +24,8 @@ assert.match(social, /data-anonymous-circle-members-directory/);
 assert.match(social, /data-anonymous-circle-member-search-results/);
 assert.match(social, /anonymous-circle-member-row/);
 assert.match(social, /activeCircleIsKnown/);
+assert.match(social, /window\\.NEISAnonymousChatLifecycle/);
+assert.match(social, /window\\.NEISAnonymousChatActionBridge/);
 
 const loadStart = social.indexOf("loadLiveData=async function(){");
 const loadEnd = social.indexOf("async function refreshCircleMeetingsOnly", loadStart);
