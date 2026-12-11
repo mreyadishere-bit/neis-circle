@@ -191,6 +191,8 @@ def database_verify():
       to_regclass('public.circle_anonymous_identities') IS NOT NULL
       AND to_regclass('public.circle_anonymous_identity_options') IS NOT NULL
       AND to_regprocedure('public.broadcast_new_post()') IS NOT NULL
+      AND to_regprocedure('public.broadcast_new_circle()') IS NOT NULL
+      AND to_regprocedure('public.broadcast_new_meeting()') IS NOT NULL
       AND to_regprocedure('public.neis_anonymous_circle_current_role(uuid)') IS NOT NULL
       AND has_function_privilege('authenticated','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
       AND NOT has_function_privilege('anon','public.neis_anonymous_circle_current_role(uuid)','EXECUTE')
@@ -305,7 +307,7 @@ def preflight():
     validate_stage()
     verify_compose_and_live_mount()
     # Read-only checks only. The disposable PostgreSQL CI job already applies
-    # all 14 migrations; never take DDL locks on the live DB for a dry-run.
+    # all staged migrations; never take DDL locks on the live DB for a dry-run.
     database_shape_preflight()
     print("ANONYMOUS_OVH_DATABASE_SHAPE_PREFLIGHT=PASS")
     print("ANONYMOUS_OVH_FRONTEND_STAGING=PASS")
