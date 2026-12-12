@@ -82,7 +82,8 @@ assert.ok(deepLinks.includes('window.NEISAppNavigation?.navigate')&&deepLinks.in
 const anonymousReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-anonymous-circle-release.yml','utf8');
 const professionalReleaseWorkflow=fs.readFileSync('.github/workflows/ovh-professional-circle-ux.yml','utf8');
 const anonymousPush=anonymousReleaseWorkflow.split('\n  push:\n')[1]?.split('\n  workflow_dispatch:')[0]||'';
-assert.doesNotMatch(anonymousPush,/scripts\/05-social\.js|\.github\/workflows\/ovh-anonymous-circle-release\.yml/,'Frontend-only chat edits must not trigger the DB migration release on push.');
+assert.doesNotMatch(anonymousPush,/scripts\/05-social\.js/,'Frontend-only chat edits must not trigger the DB migration release on push.');
+assert.match(anonymousPush,/\.github\/workflows\/ovh-anonymous-circle-release\.yml/,'Changes to the guarded release workflow itself must rerun its validation.');
 assert.match(professionalReleaseWorkflow,/scripts\/05-social\.js/,'The frontend-only OVH release must publish the updated Circle chat runtime.');
 assert.match(professionalReleaseWorkflow,/styles\/app\.css/,'The dedicated OVH frontend release must publish the updated message and search styles.');
 const sharedAssetLegacyWorkflows=[
