@@ -2630,7 +2630,8 @@ function clearAnonymousChatAccess(circleId=state.activeCircleId){
  state.anonymousIdentityId='';
  state.anonymousIdentityReadyCircleId='';
  state.anonymousIdentityReadyUserId='';
- state.circleMembers=(state.circleMembers||[]).filter(member=>!(same(member.circle_id,targetCircleId)&&same(member.user_id,authUser?.id)));
+ state.anonymousCircleMembership=null;
+ state.anonymousMembershipLoadedFor='';
  state.anonymousChatCanManage=false;
  state.anonymousChatCanModerate=false;
  state.anonymousChatCanPin=false;
@@ -2679,9 +2680,17 @@ async function refreshAnonymousOwnMembership(){
    toast(t('Your Anonymous membership is no longer active.','لم تعد عضويتك في Anonymous نشطة.'));
    return;
   }
-  const local=(state.circleMembers||[]).find(member=>same(member.circle_id,circleId)&&same(member.user_id,userId));
-  if(local&&local.status!==own.status){
-   local.status=own.status;
+  const previous=state.anonymousCircleMembership;
+  state.anonymousCircleMembership={
+   ...(previous||{}),
+   circle_id:circleId,
+   user_id:userId,
+   role:own.role||previous?.role||'member',
+   status:own.status||'active',
+   anonymous_id:own.anonymous_id||alias,
+   is_anonymous:true
+  };
+  if(!previous||previous.status!==state.anonymousCircleMembership.status||previous.role!==state.anonymousCircleMembership.role){
    setTimeout(()=>{if(state.view==='circle-detail'&&same(state.activeCircleId,circleId)&&state.circleTab==='chat')render()},0);
   }
  }finally{anonymousChatMembershipCheckBusy=false}
