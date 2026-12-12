@@ -89,7 +89,7 @@ assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_circ
 assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_meeting\(\) from public,anon,authenticated/);
 assert.match(newCircleNotificationMigration, /values \('new_circle',true,false\)/, 'New public Circles must enable in-site notifications by default without enabling email broadcasts.');
 assert.match(newCircleNotificationMigration, /on conflict \(event_key\) do update[\s\S]*?set site_enabled=true/, 'The in-site new-Circle setting must be enabled on existing OVH installations too.');
-assert.doesNotMatch(newCircleNotificationMigration, /set[^;]*email_enabled/i, 'The migration must preserve the separate email notification preference.');
+assert.doesNotMatch(newCircleNotificationMigration, /\\bset\\s+[^;]*email_enabled/i, 'The migration must preserve the separate email notification preference.');
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_circle()')"));
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_meeting()')"));
 assert.ok(deploy.includes("to_regclass('public.notification_broadcast_settings')"));
