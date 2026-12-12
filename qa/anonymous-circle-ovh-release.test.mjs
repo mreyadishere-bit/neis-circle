@@ -37,9 +37,11 @@ for (const migration of migrations) {
   assert.ok(deploy.includes(`"${migration}"`), `OVH deploy script is missing ${migration}`);
   assert.ok(workflow.includes(migration), `OVH workflow is missing ${migration}`);
 }
-assert.match(
-  workflow,
-  /20261212120000_anonymous_circle_new_circle_notifications\.sql \\\\n\s+"\$target:\$stage\/migrations\//,
+const migrationStageStart=workflow.indexOf('supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql');
+const migrationStageEnd=workflow.indexOf('"$target:$stage/migrations/"',migrationStageStart);
+assert.ok(migrationStageStart>=0&&migrationStageEnd>migrationStageStart,'The OVH migration staging batch must be present.');
+assert.ok(
+  workflow.slice(migrationStageStart,migrationStageEnd).includes('supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql'),
   'The latest new-Circle notification migration must be copied to OVH staging before preflight.'
 );
 
