@@ -14,6 +14,7 @@ on:
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
       - 'qa/anonymous-circle-ui.test.mjs'
+      - 'qa/anonymous-circle-ovh-release.test.mjs'
 
   push:
     branches: [main]
@@ -26,6 +27,7 @@ on:
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
       - 'qa/anonymous-circle-ui.test.mjs'
+      - 'qa/anonymous-circle-ovh-release.test.mjs'
       - '.github/workflows/ovh-anonymous-circle-release.yml'
 
   workflow_dispatch:
