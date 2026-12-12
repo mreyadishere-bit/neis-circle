@@ -65,6 +65,7 @@ MIGRATIONS = [
     "20261210203000_anonymous_circle_membership_notifications.sql",
     "20261211160000_anonymous_circle_membership_and_safe_notifications.sql",
     "20261212120000_anonymous_circle_new_circle_notifications.sql",
+    "20261212130000_anonymous_circle_deleted_messages_hidden.sql",
 ]
 SCRIPT_REF = "scripts/05-social.js"
 CSS_REFS = (
