@@ -50,8 +50,8 @@ assert.ok(
   workflow.slice(migrationStageStart,migrationStageEnd).includes('supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql'),
   'The deleted-message visibility migration must be copied to OVH staging before preflight.'
 );
-assert.match(deletedMessageMigration,/cm\\.deleted_at is null/,'OVH release must stage the migration that filters deleted Anonymous messages from history.');
-assert.match(deletedMessageMigration,/jsonb_build_object\\('id',p_message_id,'deleted',true\\)/,'OVH release must stage the minimal delete acknowledgement contract.');
+assert.match(deletedMessageMigration,/cm\.deleted_at is null/,'OVH release must stage the migration that filters deleted Anonymous messages from history.');
+assert.match(deletedMessageMigration,/jsonb_build_object\('id',p_message_id,'deleted',true\)/,'OVH release must stage the minimal delete acknowledgement contract.');
 
 for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
   assert.match(file, /group: \$\{\{ github\.event_name == 'pull_request' && format\('ovh-release-validation-/);
