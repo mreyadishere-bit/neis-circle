@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/ovh-circle-voice-assets-hotfix.yml'
+      - 'styles/neis-circle-voice-recorder-20261201-v4.css'
+      - 'qa/circle-voice-messages.browser.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +55,12 @@ jobs:
           grep -Fq 'NEISCircleVoiceRecorderV4' scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq 'sendVoiceMessage' scripts/neis-circle-voice-recorder-20261201-v4.js
           grep -Fq '.neis-circle-voice-trigger' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq ':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-trigger{' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq ':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-stop{' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq 'color:#d94349!important;' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq ':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-cancel,' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq ':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-recording{' styles/neis-circle-voice-recorder-20261201-v4.css
+          grep -Fq ':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-preview{' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq '.neis-circle-voice-player' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'width:min(420px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
           grep -Fq 'width:min(460px,calc(100% - 16px))!important;' styles/neis-circle-voice-recorder-20261201-v4.css
@@ -249,7 +257,7 @@ jobs:
               raise SystemExit('ACTIVE_VOICE_SCRIPT_ORDER_INVALID')
           assets=[
             ('CSS','styles/neis-circle-voice-recorder-20261201-v4.css',css_ref,'text/css',
-             ('width:min(420px,calc(100% - 16px))!important;','width:min(460px,calc(100% - 16px))!important;','flex-wrap:nowrap!important;','grid-template-rows:minmax(0,1fr)!important;','display:inline!important;','Sent-message player spacing: waveform above a separate, fine progress rail.')),
+             ('width:min(420px,calc(100% - 16px))!important;','width:min(460px,calc(100% - 16px))!important;','flex-wrap:nowrap!important;','grid-template-rows:minmax(0,1fr)!important;','display:inline!important;',':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-trigger{',':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-stop{','color:#d94349!important;',':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-cancel,',':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-recording{',':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-preview{','Sent-message player spacing: waveform above a separate, fine progress rail.')),
             ('DICTATION','scripts/neis-chat-dictation-external-20261201-v4.js',dictation_ref,'javascript',
              ('const targets=["liveChatInput","magnusInput"]',)),
             ('PLAYER','scripts/circle-voice-messages-v1.js',player_ref,'javascript',

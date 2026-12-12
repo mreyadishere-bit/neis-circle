@@ -79,6 +79,8 @@ jobs:
         run: npm run qa:smoke
       - name: Verify Arabic UI fallback on mobile, tablet and desktop
         run: node qa/language-quality-v1.test.mjs
+      - name: Verify Circle voice controls in normal and fullscreen chat
+        run: node qa/circle-voice-messages.browser.test.mjs
       - name: Print server log on failure
         if: failure()
         run: cat /tmp/neis-http.log || true

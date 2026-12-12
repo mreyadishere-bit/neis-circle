@@ -17,13 +17,13 @@ assert.equal(index.split('scripts/neis-circle-voice-recorder-20261201-v4.js').le
 assert.equal(index.split('scripts/neis-chat-dictation-external-20261201-v4.js').length-1,1);
 assert.equal(index.split('styles/neis-circle-voice-recorder-20261201-v4.css').length-1,1);
 const stylesheetLinks=[...index.matchAll(/<link\b[^>]*>/g)].filter(match=>/rel=["']stylesheet["']/.test(match[0]));
-assert.ok(stylesheetLinks.at(-1)?.[0].includes('styles/neis-circle-voice-recorder-20261201-v4.css'),'recorder CSS must be the last stylesheet in the full document, after mobile and later body stylesheets');
+assert.equal(stylesheetLinks.filter(match=>match[0].includes('styles/neis-circle-voice-recorder-20261201-v4.css')).length,1,'the V4 recorder stylesheet must be loaded exactly once; the guarded OVH hotfix promotes it to the final stylesheet after later body stylesheets');
 assert.ok(legacyV2.includes('function bindForm(form){return;'),'V2 legacy recorder must not mount');
 assert.ok(legacyV3.includes('function bindForm(form){return;'),'V3 legacy recorder must not mount');
 const activeRender=social.slice(social.indexOf('render=function(){'),social.indexOf('function openFullImage',social.indexOf('render=function(){')));
 assert.match(activeRender,/__NEISCircleVoiceBusy===true&&state\.view==='circle-detail'&&state\.circleTab==='chat'/,'same-route rerenders must defer while Circle recording/preview is active');
 assert.ok(social.includes('window.__NEISFlushCircleVoiceRender='));
-assert.match(social,/const msgs=state\.circleMessages\.filter\(m=>same\(m\.circle_id,c\.id\)&&!m\.deleted_at&&match\(/,'full Circle renders must not include deleted messages');
+assert.match(social,/const msgs=state\.circleMessages\.filter\(m=>same\(m\.circle_id,c\.id\)&&!m\.deleted_at\)/,'full Circle renders must not include deleted messages');
 const circleRealtime=social.slice(social.indexOf('async function handleCircleMessageRealtime'),social.indexOf('function handleMessageReactionRealtime',social.indexOf('async function handleCircleMessageRealtime')));
 assert.match(circleRealtime,/event==='UPDATE'&&incoming\.deleted_at/,'soft-delete realtime updates must remove the row from state');
 assert.equal(index.split('scripts/social/conversation-data-v179.js').length-1,1);
@@ -48,27 +48,31 @@ assert.ok(controls.includes('window.NEISCircleVoiceChatBridge.sendVoiceMessage')
 assert.ok(controls.includes('NEISCircleVoiceRecorderV4'));
 assert.ok(css.includes('.neis-circle-voice-trigger'));
 assert.ok(css.includes('.neis-circle-voice-player'));
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('.neis-circle-voice-preview-track')&&css.includes('.neis-circle-voice-seek'));
 assert.ok(!controls.includes('function pauseRecording(')&&!controls.includes('function resumeRecording('));
 assert.ok(!controls.includes('read receipt')&&!controls.includes('checkmark'));
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing'));
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm.neis-circle-voice-composing'));
 assert.ok(css.includes('opacity:0!important')&&css.includes('.neis-circle-voice-preview-track'));
-assert.ok(css.includes('html[data-theme="dark"] #view #circleChatFlow .chat-message.mine'));
-assert.ok(css.includes('#view #circleChatFlow .bubble:has(.neis-circle-voice-player)'));
+assert.ok(css.includes('html[data-theme="dark"] :is(#view,.circle-chat-fullscreen-shell) #circleChatFlow .chat-message.mine'));
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatFlow .bubble:has(.neis-circle-voice-player)'));
 assert.ok(css.includes('transform:translateY(-6px)!important'),'sent waveform bars are raised above the progress rail');
 assert.ok(css.includes('height:50px!important;')&&css.includes('height:32px!important;'),'sent player reserves vertical space between waveform and timeline');
 assert.ok(css.includes('bottom:2px!important;')&&css.includes('height:2px!important;'),'sent player progress rail is separated beneath the waveform');
 assert.ok(css.includes('width:min(420px,calc(100% - 16px))!important;'),'active recording card is capped at 420px and remains responsive');
-assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-recording{'),'active recording has its own dedicated layout rather than inheriting preview sizing');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-recording{'),'active recording has its own dedicated layout rather than inheriting preview sizing');
 assert.ok(css.includes('grid-template-rows:minmax(0,1fr)!important;'),'active recording controls stay on one row');
 assert.ok(css.includes('.neis-circle-voice-live b{')&&css.includes('display:inline!important;'),'the active Recording label remains visible');
-assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{')&&css.includes('width:min(460px,calc(100% - 16px))!important;')&&css.includes('flex-wrap:nowrap!important;'),'stopped preview uses the responsive wide single-row layout');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-preview{')&&css.includes('width:min(460px,calc(100% - 16px))!important;')&&css.includes('flex-wrap:nowrap!important;'),'stopped preview uses the responsive wide single-row layout');
 assert.ok(css.includes('left:50%!important;')&&css.includes('right:auto!important;'),'active recording card is centered rather than docked to an edge');
 assert.ok(css.includes('grid-template-columns:30px max-content minmax(0,1fr) 34px!important;'),'Circle recorder uses one compact horizontal row');
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('background:transparent!important;')&&css.includes('box-shadow:none!important;'),'full-width parent form is visually removed while recording');
-assert.ok(css.includes('#view #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('border:0!important;')&&css.includes('outline:0!important;')&&css.includes('border-radius:0!important;'),'full-width parent form border is removed while recording');
-assert.ok(css.includes('#view #circleChatForm .neis-circle-voice-composer.is-recording{')&&css.includes('#view #circleChatForm .neis-circle-voice-composer.is-preview{'),'recording and preview cards each have dedicated compact layouts');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-stop{'),'Stop control must keep the original visible recording style in fullscreen.');
+assert.ok(css.includes('background:color-mix(in srgb,#dc454b 11%,var(--card,#fff))!important;')&&css.includes('color:#d94349!important;'),'Stop icon must retain its red foreground and contrasting tinted surface.');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-cancel,'),'Discard control must keep its normal bordered surface in fullscreen.');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-recording{')&&css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-preview{'),'Recording and preview layouts apply to fullscreen chats too.');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('background:transparent!important;')&&css.includes('box-shadow:none!important;'),'full-width parent form is visually removed while recording');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm.neis-circle-voice-composing:has(> .neis-circle-voice-composer.is-recording)')&&css.includes('border:0!important;')&&css.includes('outline:0!important;')&&css.includes('border-radius:0!important;'),'full-width parent form border is removed while recording');
+assert.ok(css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-recording{')&&css.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-composer.is-preview{'),'recording and preview cards each have dedicated compact layouts');
 assert.ok(controls.includes('function normalizeLegacyPanel(form){'),'V4 actively adopts the actual legacy sibling recorder panel');
 assert.ok(controls.includes("const currentPanel=form.querySelector('.neis-circle-voice-composer[data-circle-voice-panel]')||form.querySelector('.neis-circle-voice-composer.is-recording,.neis-circle-voice-composer.is-preview')||panel;"),'the microphone resolves the adopted current panel after composer replacement');
 assert.ok(controls.includes("session.panel.className='neis-circle-voice-composer hidden'"),'discarding a preview removes preview-specific CSS state and hides the neutral placeholder');
@@ -495,6 +499,77 @@ try {
  assert.equal(await page.evaluate(()=>window.__sent.length),1,'speech-to-text outside Circle must not send a voice message');
  assert.equal(errors.length,0,errors.join('; '));
  await page.close();
+
+ // Fullscreen moves the chat form outside #view. The same V4 styles must apply.
+ const fullscreenPage=await browser.newPage({viewport:{width:1280,height:900}});
+ const fullscreenErrors=[];
+ fullscreenPage.on('pageerror',error=>fullscreenErrors.push(error.message));
+ await fullscreenPage.setContent(`
+  <!doctype html>
+  <html lang="en" data-theme="light" dir="ltr">
+   <head><meta charset="utf-8"></head>
+   <body>
+    <main class="circle-chat-fullscreen-shell" style="width:100%;padding:36px">
+     <section class="circle-chat-fullscreen-main" style="width:100%;max-width:920px;margin:auto">
+      <section class="circle-panel circle-chat dm-like-circle-chat">
+       <div class="chat-flow" id="circleChatFlow"></div>
+       <form class="chat-form neis-circle-voice-composing" id="circleChatForm" style="width:100%;max-width:850px;margin:16px auto">
+        <button type="button" class="neis-circle-voice-trigger" aria-label="Record a voice message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg></button>
+        <div class="neis-circle-voice-composer is-recording" id="fullscreenRecording">
+         <button type="button" class="neis-circle-voice-cancel"><svg viewBox="0 0 24 24"><path d="M3 6h18"></path></svg></button>
+         <div class="neis-circle-voice-live"><span class="neis-circle-voice-dot"></span><b>Recording</b><time>0:04</time></div>
+         <div class="neis-circle-voice-record-wave"><i></i><i></i><i></i><i></i><i></i></div>
+         <div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-stop"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1"></rect></svg></button></div>
+        </div>
+       </form>
+      </section>
+     </section>
+    </main>
+   </body>
+  </html>`);
+ await fullscreenPage.addStyleTag({path:'styles/app.css'});
+ await fullscreenPage.addStyleTag({path:'styles/mobile-v30.css'});
+ await fullscreenPage.addStyleTag({path:'styles/neis-circle-voice-recorder-20261201-v4.css'});
+ const fullscreenRecording=await fullscreenPage.evaluate(()=>{
+  const form=document.querySelector('#circleChatForm'),mic=form.querySelector('.neis-circle-voice-trigger'),card=form.querySelector('.neis-circle-voice-composer'),stop=form.querySelector('.neis-circle-voice-stop'),cancel=form.querySelector('.neis-circle-voice-cancel');
+  const style=element=>{const s=getComputedStyle(element),r=element.getBoundingClientRect();return {width:r.width,height:r.height,display:s.display,color:s.color,background:s.backgroundColor,borderColor:s.borderColor}};
+  return {mic:style(mic),micSvg:getComputedStyle(mic.querySelector('svg')).stroke,card:style(card),stop:style(stop),cancel:style(cancel),waveAnimation:getComputedStyle(card.querySelector('.neis-circle-voice-record-wave i')).animationName};
+ });
+ assert.equal(fullscreenRecording.mic.width,36,'fullscreen microphone retains the original 36px size');
+ assert.equal(fullscreenRecording.mic.height,36);
+ assert.notEqual(fullscreenRecording.mic.color,'rgb(255, 255, 255)','fullscreen mic must not inherit invisible white send-button color');
+ assert.notEqual(fullscreenRecording.micSvg,'none','fullscreen microphone SVG remains visible');
+ assert.equal(fullscreenRecording.card.display,'grid','fullscreen recording card retains the V4 one-row layout');
+ assert.equal(fullscreenRecording.card.height,56);
+ assert.equal(fullscreenRecording.stop.width,34);
+ assert.equal(fullscreenRecording.stop.height,34);
+ assert.equal(fullscreenRecording.stop.color,'rgb(217, 67, 73)','fullscreen Stop icon keeps its contrasting red color');
+ assert.notEqual(fullscreenRecording.stop.color,fullscreenRecording.stop.background,'fullscreen Stop icon contrasts with its button surface');
+ assert.notEqual(fullscreenRecording.stop.background,'rgba(0, 0, 0, 0)','fullscreen Stop control has its tinted red surface');
+ assert.equal(fullscreenRecording.cancel.width,30);
+ assert.equal(fullscreenRecording.cancel.height,30);
+ assert.notEqual(fullscreenRecording.cancel.background,'rgba(0, 0, 0, 0)','fullscreen discard control keeps its visible soft surface');
+ assert.equal(fullscreenRecording.waveAnimation,'neis-circle-record-bars','fullscreen recording waveform keeps its animation');
+
+ await fullscreenPage.locator('#fullscreenRecording').evaluate(card=>{
+  card.className='neis-circle-voice-composer is-preview';
+  card.innerHTML='<button type="button" class="neis-circle-voice-cancel"><svg viewBox="0 0 24 24"><path d="M3 6h18"></path></svg></button><div class="neis-circle-voice-preview-main"><button type="button" class="neis-circle-voice-preview-play"><svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"></path></svg></button><div class="neis-circle-voice-preview-track"><div class="neis-circle-voice-wave"><i></i><i></i><i></i></div><input class="neis-circle-voice-seek" type="range"></div><time class="neis-circle-voice-preview-time">0:04</time></div><div class="neis-circle-voice-actions"><button type="button" class="neis-circle-voice-redo"><svg viewBox="0 0 24 24"><path d="M5 4v5h5"></path></svg></button><button type="button" class="neis-circle-voice-send"><svg viewBox="0 0 24 24"><path d="m3 11 18-8-7 18-3-7-8-3Z"></path></svg></button></div>';
+ });
+ const fullscreenPreview=await fullscreenPage.evaluate(()=>{
+  const card=document.querySelector('#fullscreenRecording');
+  const style=selector=>{const el=card.querySelector(selector),s=getComputedStyle(el),r=el.getBoundingClientRect();return {width:r.width,height:r.height,display:s.display,color:s.color,background:s.backgroundColor}};
+  return {card:getComputedStyle(card).display,play:style('.neis-circle-voice-preview-play'),redo:style('.neis-circle-voice-redo'),send:style('.neis-circle-voice-send'),cancel:style('.neis-circle-voice-cancel')};
+ });
+ assert.equal(fullscreenPreview.card,'flex','fullscreen preview keeps the compact horizontal layout');
+ assert.equal(fullscreenPreview.play.width,34);
+ assert.equal(fullscreenPreview.redo.width,32);
+ assert.equal(fullscreenPreview.send.width,36);
+ assert.notEqual(fullscreenPreview.send.background,'rgba(0, 0, 0, 0)','fullscreen Send preview control has its accent surface');
+ assert.notEqual(fullscreenPreview.send.color,fullscreenPreview.send.background,'fullscreen Send preview icon contrasts with its accent surface');
+ assert.notEqual(fullscreenPreview.redo.color,'rgb(255, 255, 255)','fullscreen Record again icon is not washed out');
+ assert.equal(fullscreenErrors.length,0,fullscreenErrors.join('; '));
+ await fullscreenPage.close();
+
  console.log('CIRCLE_SINGLE_MICROPHONE_RECORD_ONLY=PASS');
  console.log('CIRCLE_VOICE_NOTE_RECORD_PREVIEW_SEND_AND_PLAYBACK=PASS');
  console.log('CIRCLE_MICROPHONE_SURVIVES_DYNAMIC_FORM_RENDER=PASS');
