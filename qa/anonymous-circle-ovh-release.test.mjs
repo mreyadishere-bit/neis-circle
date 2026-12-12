@@ -37,6 +37,11 @@ for (const migration of migrations) {
   assert.ok(deploy.includes(`"${migration}"`), `OVH deploy script is missing ${migration}`);
   assert.ok(workflow.includes(migration), `OVH workflow is missing ${migration}`);
 }
+assert.match(
+  workflow,
+  /20261212120000_anonymous_circle_new_circle_notifications\.sql \\\\n\s+"\$target:\$stage\/migrations\//,
+  'The latest new-Circle notification migration must be copied to OVH staging before preflight.'
+);
 
 for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
   assert.match(file, /group: \$\{\{ github\.event_name == 'pull_request' && format\('ovh-release-validation-/);
