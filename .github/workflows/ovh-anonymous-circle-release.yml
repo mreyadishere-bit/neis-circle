@@ -8,12 +8,14 @@ on:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
       - 'supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql'
+      - 'supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql'
       - 'scripts/05-social.js'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
       - 'qa/anonymous-circle-ui.test.mjs'
+      - 'qa/anonymous-circle-realtime.test.mjs'
       - 'qa/anonymous-circle-ovh-release.test.mjs'
 
   push:
@@ -22,11 +24,13 @@ on:
       - 'supabase/migrations/20261210*_anonymous_circle_*.sql'
       - 'supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql'
       - 'supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql'
+      - 'supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql'
       - 'scripts/circle-member-search-v1.js'
       - 'styles/circle-member-search-v1.css'
       - 'index.html'
       - 'scripts/ops/ovh-deploy-anonymous-circle.py'
       - 'qa/anonymous-circle-ui.test.mjs'
+      - 'qa/anonymous-circle-realtime.test.mjs'
       - 'qa/anonymous-circle-ovh-release.test.mjs'
       - '.github/workflows/ovh-anonymous-circle-release.yml'
 
@@ -153,6 +157,7 @@ jobs:
             supabase/migrations/20261210203000_anonymous_circle_membership_notifications.sql \
             supabase/migrations/20261211160000_anonymous_circle_membership_and_safe_notifications.sql \
             supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql \
+            supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql \
             "$target:$stage/migrations/"
           scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes \
             scripts/ops/ovh-deploy-anonymous-circle.py "$target:$stage/ovh-deploy-anonymous-circle.py"

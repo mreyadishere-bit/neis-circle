@@ -17,6 +17,8 @@ const notificationGuardPath=pathModule.join(root,'supabase','migrations','202612
 const notificationGuard=fs.readFileSync(notificationGuardPath,'utf8');
 const backfillPath=pathModule.join(root,'supabase','migrations','20261210180000_anonymous_circle_historical_alias_backfill.sql');
 const backfill=fs.readFileSync(backfillPath,'utf8');
+const deletionMigrationPath=pathModule.join(root,'supabase','migrations','20261212130000_anonymous_circle_deleted_messages_hidden.sql');
+const deletionMigration=fs.readFileSync(deletionMigrationPath,'utf8');
 
 assert.match(migration,/to_regclass\('realtime\.messages'\)/,'Migration must verify the managed Realtime table before creating policies.');
 assert.match(migration,/to_regprocedure\('realtime\.send\(jsonb,text,text,boolean\)'\)/,'Migration must verify the expected private Broadcast function signature.');
@@ -66,6 +68,13 @@ assert.match(safeChat,/neis_anonymous_chat_delete[\s\S]*?if not public\.is_admin
 assert.match(safeChat,/neis_anonymous_chat_toggle_reaction[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Reactions require an active member with an assigned alias.');
 assert.match(safeChat,/neis_anonymous_chat_pin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Pin privileges require an active aliased Circle admin.');
 assert.match(safeChat,/neis_anonymous_chat_unpin[\s\S]*?join public\.circle_anonymous_identities i[\s\S]*?cm\.status='active'/i,'Unpin privileges require an active aliased Circle admin.');
+
+assert.match(deletionMigration,/where cm\.circle_id=target_circle[\s\S]*?and cm\.deleted_at is null/i,'Anonymous history must exclude retained deleted-message tombstones before applying its limit.');
+assert.match(deletionMigration,/return jsonb_build_object\('id',p_message_id,'deleted',true\)/i,'Anonymous delete must return only a minimal acknowledgement, not a deleted-message bubble payload.');
+assert.match(deletionMigration,/set body='\[deleted\]',deleted_at=now\(\)/i,'The database may retain the standard internal tombstone while the chat API hides it.');
+assert.doesNotMatch(deletionMigration,/delete from public\.circle_messages/i,'Message deletion must keep the existing retained-row behavior and avoid destructive row removal.');
+assert.match(social,/function removeAnonymousChatActionMessage\(id\)[\s\S]*?state\.anonymousChatMessages=\(state\.anonymousChatMessages\|\|\[\]\)\.filter\(message=>String\(message\.id\)!==key\)/i,'Deleting a message must remove it from local Anonymous chat state.');
+
 
 
 assert.match(membershipGuard,/after insert on public\.circle_members[\s\S]*?when \(not public\.neis_is_anonymous_circle\(new\.circle_id\)\)[\s\S]*?execute function public\.notify_circle_membership_change\(\)/i,'Anonymous membership insert must not generate identity-bearing membership requests.');

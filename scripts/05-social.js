@@ -2790,25 +2790,28 @@ function startAnonymousChatRealtime(){
  // is confirmed, or while the channel is unavailable.
  startAnonymousChatFallbackPolling();
 }
+function visibleAnonymousChatMessages(){
+ return (state.anonymousChatMessages||[]).filter(message=>message&&!message.deleted_at);
+}
 function anonymousChatReplyMarkup(){
- const id=state.anonymousChatReplyTo,m=(state.anonymousChatMessages||[]).find(x=>String(x.id)===String(id));
- return m?'<div class="dm-reply-preview circle-reply-preview anonymous-reply-preview"><div><b>#'+esc(m.anonymous_id||'???')+'</b><span>'+esc(m.deleted_at?t('Message deleted','تم حذف الرسالة'):m.body||'')+'</span></div><button type="button" data-anonymous-chat-cancel-reply>×</button></div>':'';
+ const id=state.anonymousChatReplyTo,m=visibleAnonymousChatMessages().find(x=>String(x.id)===String(id));
+ return m?'<div class="dm-reply-preview circle-reply-preview anonymous-reply-preview"><div><b>#'+esc(m.anonymous_id||'???')+'</b><span>'+esc(m.body||'')+'</span></div><button type="button" data-anonymous-chat-cancel-reply>×</button></div>':'';
 }
 function anonymousChatMessageMarkup(m,previous){
  const mine=!!m.is_mine,grouped=previous&&previous.anonymous_id===m.anonymous_id&&(new Date(m.created_at)-new Date(previous.created_at)<300000);
- const q=m.reply_to_id?(state.anonymousChatMessages||[]).find(x=>String(x.id)===String(m.reply_to_id)):null;
- const quote=q?'<div class="message-reply-quote anonymous-message-quote"><b>#'+esc(q.anonymous_id||'???')+'</b><span dir="auto">'+esc(q.deleted_at?t('Message deleted','تم حذف الرسالة'):q.body||'')+'</span></div>':'';
+ const q=m.reply_to_id?visibleAnonymousChatMessages().find(x=>String(x.id)===String(m.reply_to_id)):null;
+ const quote=q?'<div class="message-reply-quote anonymous-message-quote"><b>#'+esc(q.anonymous_id||'???')+'</b><span dir="auto">'+esc(q.body||'')+'</span></div>':'';
  const reactions=(m.reactions||[]).map(r=>'<button type="button" class="message-reaction-chip '+(r.mine?'mine':'')+'" data-anonymous-chat-react="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'"><span>'+esc(r.emoji)+'</span><b>'+Number(r.count||0)+'</b></button>').join('');
  const anonymousId=String(m.anonymous_id||'???');
- const canDelete=!m.deleted_at&&(mine||!!state.anonymousChatCanModerate),canPin=!m.deleted_at&&!!state.anonymousChatCanPin;
+ const canDelete=mine||!!state.anonymousChatCanModerate,canPin=!!state.anonymousChatCanPin;
  const author=!mine&&!grouped?'<span class="circle-message-author anonymous-message-author">#'+esc(anonymousId)+'</span>':'';
  const avatar='<span class="avatar anonymous-circle-message-avatar" role="img" aria-label="'+esc(t('Anonymous ID','المعرّف المستعار')+' '+anonymousId)+'" title="#'+esc(anonymousId)+'">'+esc(anonymousId)+'</span>';
- return '<div class="chat-message circle-message anonymous-chat-message '+(mine?'mine ':'')+(grouped?'grouped ':'')+(m.deleted_at?'deleted ':'')+(m.pinned_at?'is-pinned':'')+'" data-message-id="'+esc(m.id)+'" data-message-deletable="'+(canDelete?'1':'0')+'" data-message-pinnable="'+(canPin?'1':'0')+'">'+avatar+'<div class="circle-message-stack">'+author+'<span class="bubble '+(mine?'mine':'')+'">'+quote+'<span class="message-text" dir="auto">'+(m.deleted_at?t('Message deleted','تم حذف الرسالة'):safeChatLinks(m.body||''))+'</span><time>'+when(m.created_at)+(m.edited_at?' · '+t('edited','معدلة'):'')+(m.pinned_at?' · 📌 '+t('pinned','مثبتة'):'')+'</time><div class="message-reactions">'+(m.deleted_at?'':reactions)+'</div>'+(m.deleted_at?'':'<button type="button" class="message-actions-trigger" data-message-actions-trigger aria-label="'+t('Message actions','خيارات الرسالة')+'">•••</button>')+'</span></div></div>';
+ return '<div class="chat-message circle-message anonymous-chat-message '+(mine?'mine ':'')+(grouped?'grouped ':'')+(m.pinned_at?'is-pinned':'')+'" data-message-id="'+esc(m.id)+'" data-message-deletable="'+(canDelete?'1':'0')+'" data-message-pinnable="'+(canPin?'1':'0')+'">'+avatar+'<div class="circle-message-stack">'+author+'<span class="bubble '+(mine?'mine':'')+'">'+quote+'<span class="message-text" dir="auto">'+safeChatLinks(m.body||'')+'</span><time>'+when(m.created_at)+(m.edited_at?' · '+t('edited','معدلة'):'')+(m.pinned_at?' · 📌 '+t('pinned','مثبتة'):'')+'</time><div class="message-reactions">'+reactions+'</div><button type="button" class="message-actions-trigger" data-message-actions-trigger aria-label="'+t('Message actions','خيارات الرسالة')+'">•••</button></span></div></div>';
 }
 
 function patchAnonymousChatFlow(forceBottom=false){
  const flow=document.querySelector('#anonymousChatFlow');if(!flow||state.view!=='circle-detail'||state.circleTab!=='chat')return;
- const near=flow.scrollHeight-flow.scrollTop-flow.clientHeight<110,msgs=state.anonymousChatMessages||[];
+ const near=flow.scrollHeight-flow.scrollTop-flow.clientHeight<110,msgs=visibleAnonymousChatMessages();state.anonymousChatMessages=msgs;
  flow.innerHTML=msgs.length?msgs.map((m,i)=>anonymousChatMessageMarkup(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first anonymous message.','أرسل أول رسالة مجهولة.'));
  const panel=document.querySelector('#anonymousPinnedMessages');
  if(panel){
@@ -2835,7 +2838,7 @@ async function loadAnonymousChatHistory(force=false){
    return;
   }
   state.anonymousChatAccessDenied=false;
-  state.anonymousChatMessages=Array.isArray(data)?data:[];
+  state.anonymousChatMessages=Array.isArray(data)?data.filter(message=>message&&!message.deleted_at):[];
   state.anonymousChatLoadedAt=Date.now();
   patchAnonymousChatFlow();
  }finally{
@@ -2850,17 +2853,23 @@ function renderAnonymousChatView(c,mine,members){
  state.anonymousChatCanManage=!!(mine?.status==='active'&&canManageCircle(c.id));
  state.anonymousChatCanModerate=!!(mine?.status==='active'&&canModerateCircle(c.id));
  state.anonymousChatCanPin=!!(mine?.status==='active'&&['owner','admin'].includes(mine.role));
- const msgs=state.anonymousChatMessages||[],pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
+ const msgs=visibleAnonymousChatMessages();state.anonymousChatMessages=msgs;const pins=msgs.filter(m=>m.pinned_at&&(!m.pin_expires_at||new Date(m.pin_expires_at).getTime()>Date.now()));
  const pinHtml=pins.map(m=>'<div class="circle-pinned-item anonymous-pinned-item"><span>📌</span><span><b>#'+esc(m.pinned_by_anonymous_id||m.anonymous_id||'???')+'</b><small>'+esc(m.body||'')+'</small></span></div>').join('');
  setTimeout(()=>{loadAnonymousChatHistory().catch(console.warn);startAnonymousChatRealtime()},0);
  return '<section class="circle-panel circle-chat dm-like-circle-chat anonymous-circle-chat"><div class="chat-head circle-chat-head"><div class="circle-chat-mark">A</div><div class="circle-chat-title"><b>Anonymous</b><small>'+Number(state.anonymousCircleMemberCount||members.length)+' '+t('members','أعضاء')+' · '+t('Your ID','معرّفك')+' #'+esc(state.anonymousIdentityId||'???')+'</small></div></div><div class="circle-pinned-panel '+(pinHtml?'':'hidden')+'" id="anonymousPinnedMessages">'+pinHtml+'</div><div class="chat-flow" id="anonymousChatFlow">'+(msgs.length?msgs.map((m,i)=>anonymousChatMessageMarkup(m,msgs[i-1])).join(''):emptyState(t('No messages yet','لا توجد رسائل بعد'),t('Send the first anonymous message.','أرسل أول رسالة مجهولة.')) )+'</div>'+anonymousChatReplyMarkup()+(mine?.status==='active'?'<form class="chat-form" id="circleChatForm"><textarea id="circleChatInput" rows="1" required maxlength="4000" autocomplete="off" placeholder="'+t('Write anonymously…','اكتب برسالة مجهولة…')+'" dir="auto"></textarea><button type="submit" data-chat-send>→</button></form>':'<div class="empty"><b>'+t('Read-only access','وضع القراءة فقط')+'</b></div>')+'</section>';
 }
 function anonymousChatActionMessage(id){
- return (state.anonymousChatMessages||[]).find(message=>String(message.id)===String(id))||null;
+ return visibleAnonymousChatMessages().find(message=>String(message.id)===String(id))||null;
 }
 function replaceAnonymousChatActionMessage(data){
  if(!data||data.id==null)return;
  state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(message=>String(message.id)===String(data.id)?data:message);
+ patchAnonymousChatFlow();
+}
+function removeAnonymousChatActionMessage(id){
+ const key=String(id);
+ state.anonymousChatMessages=(state.anonymousChatMessages||[]).filter(message=>String(message.id)!==key);
+ if(String(state.anonymousChatReplyTo||'')===key)state.anonymousChatReplyTo=null;
  patchAnonymousChatFlow();
 }
 function anonymousChatMessageIsPinned(message){
@@ -2934,11 +2943,11 @@ window.NEISAnonymousChatActionBridge={
  async deleteMessage(scope,id){
   if(scope!=='anonymous')return;
   const message=anonymousChatActionMessage(id);
-  if(!message||message.deleted_at||(!message.is_mine&&!state.anonymousChatCanModerate))return;
-  if(!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('The message will be replaced with a deleted marker.','سيتم استبدال الرسالة بعلامة توضح أنها حُذفت.')))return;
+  if(!message||(!message.is_mine&&!state.anonymousChatCanModerate))return;
+  if(!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('The message will disappear for everyone.','ستختفي الرسالة لدى الجميع.')))return;
   const {data,error}=await sb.rpc('neis_anonymous_chat_delete',{p_message_id:Number(id)});
-  if(error||!data){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}
-  replaceAnonymousChatActionMessage(data);
+  if(error||data?.deleted!==true||String(data?.id)!==String(id)){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}
+  removeAnonymousChatActionMessage(id);
  },
  async pinMessage(scope,id){
   if(scope!=='anonymous'||!state.anonymousChatCanManage)return;
@@ -2964,7 +2973,7 @@ if(!window.__NEISAnonymousChatActionsBound){
   const reply=e.target?.closest?.('[data-anonymous-chat-reply]');if(reply){state.anonymousChatReplyTo=reply.getAttribute('data-anonymous-chat-reply');const form=document.querySelector('#circleChatForm');if(form){document.querySelector('.anonymous-reply-preview')?.remove();form.insertAdjacentHTML('beforebegin',anonymousChatReplyMarkup())}return}
   const react=e.target?.closest?.('[data-anonymous-chat-react]');if(react){react.disabled=true;const {data,error}=await sb.rpc('neis_anonymous_chat_toggle_reaction',{p_message_id:Number(react.dataset.anonymousChatReact),p_emoji:react.dataset.emoji});if(error)toast(safeError(error,'react to this message'));else{state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(m=>String(m.id)===String(data.id)?data:m);patchAnonymousChatFlow()}return}
   const edit=e.target?.closest?.('[data-anonymous-chat-edit]');if(edit){const id=edit.dataset.anonymousChatEdit,m=(state.anonymousChatMessages||[]).find(x=>String(x.id)===id);if(!m)return;openModal('<div class="modal-head"><h2>'+t('Edit message','تعديل الرسالة')+'</h2><button class="close" data-close>×</button></div><form id="anonymousEditForm"><textarea id="anonymousEditBody" required maxlength="4000">'+esc(m.body||'')+'</textarea><div class="modal-actions"><button class="secondary" type="button" data-close>'+t('Cancel','إلغاء')+'</button><button class="primary">'+t('Save','حفظ')+'</button></div></form>');document.querySelector('#anonymousEditForm').onsubmit=async ev=>{ev.preventDefault();const {data,error}=await sb.rpc('neis_anonymous_chat_edit',{p_message_id:Number(id),p_body:document.querySelector('#anonymousEditBody').value});if(error){toast(safeError(error,'edit this message'));return}state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(m=>String(m.id)===id?data:m);closeModal();patchAnonymousChatFlow()};return}
-  const del=e.target?.closest?.('[data-anonymous-chat-delete]');if(del){const id=del.dataset.anonymousChatDelete;if(!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('The message will be replaced with a deleted marker.','سيتم استبدال الرسالة بعلامة توضح أنها حُذفت.')))return;const {data,error}=await sb.rpc('neis_anonymous_chat_delete',{p_message_id:Number(id)});if(error){toast(safeError(error,'delete this message'));return}state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(m=>String(m.id)===id?data:m);patchAnonymousChatFlow();return}
+  const del=e.target?.closest?.('[data-anonymous-chat-delete]');if(del){const id=del.dataset.anonymousChatDelete;if(!await confirmAction(t('Delete message?','حذف الرسالة؟'),t('The message will disappear for everyone.','ستختفي الرسالة لدى الجميع.')))return;const {data,error}=await sb.rpc('neis_anonymous_chat_delete',{p_message_id:Number(id)});if(error||data?.deleted!==true||String(data?.id)!==String(id)){toast(error?safeError(error,'delete this message'):t('This message could not be deleted.','تعذر حذف هذه الرسالة.'));return}removeAnonymousChatActionMessage(id);return}
   const pin=e.target?.closest?.('[data-anonymous-chat-pin]');if(pin){const id=pin.dataset.anonymousChatPin,unpin=pin.dataset.pinned==='1';const {data,error}=await sb.rpc(unpin?'neis_anonymous_chat_unpin':'neis_anonymous_chat_pin',unpin?{p_message_id:Number(id)}:{p_message_id:Number(id),p_duration_minutes:1440});if(error){toast(safeError(error,'update message pin'));return}state.anonymousChatMessages=(state.anonymousChatMessages||[]).map(m=>String(m.id)===id?data:m);patchAnonymousChatFlow();return}
  });
 }
