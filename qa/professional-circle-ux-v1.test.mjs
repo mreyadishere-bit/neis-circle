@@ -265,7 +265,7 @@ assert.ok(!publicTriggerSection.includes('scripts/professional-circle-ux-v1.js')
 const anonymousFullscreenStyles=css.slice(css.indexOf('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {'));
 assert.ok(anonymousFullscreenStyles.startsWith('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen {') && anonymousFullscreenStyles.slice(0,180).includes('grid-template-columns: minmax(0, 1fr) !important;'), 'Anonymous Fullscreen must use the whole viewport instead of an empty member column.');
 assert.ok(css.includes('.circle-chat-fullscreen-shell.anonymous-circle-chat-fullscreen #circleChatForm .neis-circle-voice-trigger {') && css.includes('width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;flex:0 0 36px !important;') && css.includes('color:var(--muted,#65758a) !important;'), 'Anonymous Fullscreen microphone must reuse the normal Circle recorder appearance.');
-assert.ok(voiceCss.includes('#view #circleChatForm .neis-circle-voice-trigger{'), 'The original Circle microphone rules must remain unchanged outside Fullscreen.');
+assert.ok(voiceCss.includes(':is(#view,.circle-chat-fullscreen-shell) #circleChatForm .neis-circle-voice-trigger{'), 'The original Circle microphone rules must apply unchanged both inside #view and in the fullscreen shell.');
 
 const liveDataBlock=social.slice(social.indexOf('loadLiveData=async function(){'),social.indexOf('async function refreshCircleMeetingsOnly'));
 assert.doesNotMatch(liveDataBlock,/neis_anonymous_(?:circle_info|my_membership|member_count)/,'Anonymous RPCs must not delay Profile, Home, or global user data.');
