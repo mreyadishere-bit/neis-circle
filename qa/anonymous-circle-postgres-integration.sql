@@ -100,6 +100,51 @@ begin
 end;
 $post_broadcast_contract$;
 
+-- A newly created public Circle must notify other users in the site inbox.
+insert into public.circles(id,owner_id,name,description,category,privacy)
+values (
+  '20000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000006',
+  'Notification contract circle',
+  'Public Circle broadcast test',
+  'Community',
+  'public'
+);
+
+do $new_circle_broadcast_contract$
+begin
+  if not exists (
+    select 1 from public.notifications n
+    where n.user_id='10000000-0000-4000-8000-000000000002'
+      and n.type='new_circle'
+      and n.entity_type='circle'
+      and n.entity_id='20000000-0000-4000-8000-000000000003'
+      and n.actor_id='10000000-0000-4000-8000-000000000006'
+      and n.title='New Circle: Notification contract circle'
+      and n.body='Public Circle broadcast test'
+      and n.route='circles/20000000-0000-4000-8000-000000000003/home'
+  ) then
+    raise exception 'new public Circle did not create an in-site notification for other users';
+  end if;
+
+  if exists (
+    select 1 from public.notifications n
+    where n.entity_type='circle'
+      and n.entity_id='20000000-0000-4000-8000-000000000003'
+      and n.user_id='10000000-0000-4000-8000-000000000006'
+  ) then
+    raise exception 'Circle creator received a notification for their own Circle';
+  end if;
+
+  if not exists (
+    select 1 from public.notification_broadcast_settings
+    where event_key='new_circle' and site_enabled=true
+  ) then
+    raise exception 'new Circle in-site broadcasts are disabled';
+  end if;
+end;
+$new_circle_broadcast_contract$;
+
 -- Insert sensitive rows after the privacy policies are installed.
 insert into public.reports(
   id,status,target_type,target_id,reason,details,reporter_id,

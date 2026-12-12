@@ -63,6 +63,15 @@ const membershipMigration=fs.readFileSync('supabase/migrations/20261211160000_an
 assert.ok(membershipMigration.includes('returns jsonb'),'Anonymous self-membership contract must remain a single JSON object.');
 assert.ok(social.includes('const own=Array.isArray(anonymousMembershipData)?anonymousMembershipData[0]:anonymousMembershipData'),'The frontend must read the self-only JSON membership object, not expect circle_id rows.');
 assert.ok(social.includes('own?.is_member===true'),'A joined member is restored regardless of whether their alias has been assigned.');
+assert.ok(social.includes('state.anonymousOwnMembershipRow=row'),'The self-only membership RPC is retained separately from the public Circle membership list.');
+assert.ok(social.includes('const ownAnonymous=state.anonymousOwnMembershipRow'),'The current user’s private Anonymous membership survives normal circleMembers refreshes.');
+assert.ok(social.includes('if(found){Object.assign(found,ownAnonymous);return found}'),'The private Anonymous membership takes precedence over a stale shared-array row.');
+assert.ok(social.includes('state.circleMembers=rows;state.dataErrors.circleMembers=null'),'Ordinary Circle membership hydration remains unchanged; Anonymous access is isolated from it.');
+assert.ok(social.includes('state.anonymousOwnMembershipRow=local'),'Joining Anonymous seeds the isolated private membership state.');
+assert.ok(social.includes('state.anonymousOwnMembershipRow.anonymous_id=String(chosen)'),'Choosing an alias updates the isolated identity state.');
+assert.ok(social.includes('state.anonymousOwnMembershipRow=null'),'Explicit leave/revocation clears the isolated membership state.');
+assert.ok(social.includes('anonymousMembershipChange=ownChange&&String(byId(state.circleRows,circleId)?.name||\'\').trim().toLocaleLowerCase()===\'anonymous\''),'Realtime membership revocation must clear only the affected Anonymous identity.');
+assert.ok(social.includes('const privateMembership=state.anonymousOwnMembershipRow'),'The Anonymous membership heartbeat updates the isolated private row.');
 assert.ok(social.includes("role:own.role||'member'"),'The frontend restores the stored Anonymous Circle role.');
 assert.ok(social.includes("joinedForHeader=anonymousCircle?['active','muted'].includes(mine?.status):mine?.status==='active'"),'Muted Anonymous members are not rendered as visitors.');
 assert.ok(membershipMigration.includes('left join public.circle_anonymous_identities'),'Membership remains valid without an alias row.');

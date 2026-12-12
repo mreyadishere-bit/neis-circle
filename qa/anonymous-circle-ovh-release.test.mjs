@@ -9,6 +9,7 @@ const gameWorkflow = fs.readFileSync(".github/workflows/ovh-external-game-connec
 const roleRepair = fs.readFileSync("supabase/migrations/20261210105000_anonymous_circle_role_helper_repair.sql", "utf8");
 const settingsRepair = fs.readFileSync("supabase/migrations/20261210154000_repair_notification_broadcast_settings.sql", "utf8");
 const broadcastRepair = fs.readFileSync("supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql", "utf8");
+const newCircleNotificationMigration = fs.readFileSync("supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql", "utf8");
 
 const migrations = [
   "20261210105000_anonymous_circle_role_helper_repair.sql",
@@ -28,7 +29,8 @@ const migrations = [
   "20261210201000_anonymous_circle_safe_circle_rpc_guards.sql",
   "20261210202000_anonymous_circle_private_realtime.sql",
   "20261210203000_anonymous_circle_membership_notifications.sql",
-  "20261211160000_anonymous_circle_membership_and_safe_notifications.sql"
+  "20261211160000_anonymous_circle_membership_and_safe_notifications.sql",
+  "20261212120000_anonymous_circle_new_circle_notifications.sql"
 ];
 
 for (const migration of migrations) {
@@ -85,6 +87,9 @@ assert.match(broadcastRepair, /create or replace function public\.broadcast_new_
 assert.match(broadcastRepair, /create or replace function public\.broadcast_new_meeting\(\)/);
 assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_circle\(\) from public,anon,authenticated/);
 assert.match(broadcastRepair, /revoke all on function public\.broadcast_new_meeting\(\) from public,anon,authenticated/);
+assert.match(newCircleNotificationMigration, /values \('new_circle',true,false\)/, 'New public Circles must enable in-site notifications by default without enabling email broadcasts.');
+assert.match(newCircleNotificationMigration, /on conflict \(event_key\) do update[\s\S]*?set site_enabled=true/, 'The in-site new-Circle setting must be enabled on existing OVH installations too.');
+assert.doesNotMatch(newCircleNotificationMigration, /\bset\s+[^;]*email_enabled/i, 'The migration must preserve the separate email notification preference.');
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_circle()')"));
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_meeting()')"));
 assert.ok(deploy.includes("to_regclass('public.notification_broadcast_settings')"));
@@ -92,6 +97,7 @@ assert.ok(deploy.includes("to_regprocedure('public.get_notification_broadcast_se
 assert.ok(deploy.includes("to_regprocedure('public.set_notification_broadcast_setting(text,boolean,boolean)')"));
 assert.ok(deploy.includes("to_regprocedure('public.broadcast_new_post()')"));
 assert.ok(deploy.includes("to_regclass('public.notification_broadcast_settings')"));
+assert.ok(deploy.includes("WHERE event_key='new_circle' AND site_enabled IS TRUE"), 'OVH release verification must confirm in-site new-Circle broadcasts are enabled.');
 assert.doesNotMatch(deploy, /staged_migration_sql\(rollback=/);
 assert.doesNotMatch(deploy, /ROLLBACK;/);
 assert.match(deploy, /COMMIT;\\nNOTIFY pgrst/);

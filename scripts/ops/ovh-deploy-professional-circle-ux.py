@@ -27,7 +27,7 @@ JS_PATH = "scripts/professional-circle-ux-v1.js"
 SOCIAL_PATH = "scripts/05-social.js"
 VIDEO_PATH = "scripts/social/video-embeds-v176.js"
 VIDEO_TAG = '<script src="' + VIDEO_PATH + '?v=176.4-desktop-proximity-load-v1" defer></script>'
-SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261211-direct-post-target-hydration-v1" defer></script>'
+SOCIAL_TAG = '<script src="' + SOCIAL_PATH + '?v=20261212-anonymous-membership-refresh-v1" defer></script>'
 HASH_ROUTE_PATH = "scripts/hash-route-open-v1.js"
 HASH_ROUTE_TAG = '<script src="' + HASH_ROUTE_PATH + '?v=20261211-nested-deep-routes-v1" defer></script>'
 IMAGE_EDITOR_PATH = "scripts/06-image-editor.js"

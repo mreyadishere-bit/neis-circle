@@ -184,7 +184,7 @@ jobs:
               "styles/ui-v14.css?v=20261204-theme-primary-avatars-v1",
               "styles/professional-circle-ux-v1.css?v=20261212-anonymous-chat-fullscreen-v1",
               "scripts/professional-circle-ux-v1.js?v=20261212-anonymous-chat-fullscreen-v1",
-              "scripts/05-social.js?v=20261211-direct-post-target-hydration-v1",
+              "scripts/05-social.js?v=20261212-anonymous-membership-refresh-v1",
               "scripts/hash-route-open-v1.js?v=20261211-nested-deep-routes-v1",
               "scripts/social/video-embeds-v176.js?v=176.4-desktop-proximity-load-v1",
               "scripts/06-image-editor.js?v=20261205-circle-cover-16x9-v1",
