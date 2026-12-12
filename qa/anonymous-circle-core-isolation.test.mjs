@@ -69,7 +69,7 @@ const directoryLoadEnd=social.indexOf("\nfunction refreshAnonymousCircleDirector
 assert.ok(directoryLoadStart>=0&&directoryLoadEnd>directoryLoadStart);
 assert.doesNotMatch(social.slice(directoryLoadStart,directoryLoadEnd),/\.rpc\(/);
 const directoryActionStart=social.indexOf("if(!window.__NEISAnonymousMainLookupBound)");
-const directoryActionEnd=social.indexOf("\nfunction render()",directoryActionStart);
+const directoryActionEnd=social.indexOf("\nfunction circleTabContent(",directoryActionStart);
 assert.ok(directoryActionStart>=0&&directoryActionEnd>directoryActionStart);
 const directoryActions=social.slice(directoryActionStart,directoryActionEnd);
 assert.doesNotMatch(directoryActions,/sb\.rpc\('neis_(?:main_admin_lookup_anonymous_id|anonymous_member_set_role|anonymous_member_remove)'/);
