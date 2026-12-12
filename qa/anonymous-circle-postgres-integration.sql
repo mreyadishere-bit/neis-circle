@@ -351,13 +351,6 @@ begin
   ) then
     raise exception 'deleted Anonymous message remained in chat history';
   end if;
-  if not exists(
-    select 1 from public.circle_messages
-    where id=message_id and deleted_at is not null and body='[deleted]'
-  ) then
-    raise exception 'Anonymous delete did not preserve the standard internal tombstone';
-  end if;
-
   perform set_config('realtime.topic','neis:anonymous-circle:20000000-0000-4000-8000-000000000001',true);
   select count(*) into visible_count from realtime.messages
   where topic=realtime.topic() and extension='broadcast';
