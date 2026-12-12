@@ -23,7 +23,7 @@ assert.ok(legacyV3.includes('function bindForm(form){return;'),'V3 legacy record
 const activeRender=social.slice(social.indexOf('render=function(){'),social.indexOf('function openFullImage',social.indexOf('render=function(){')));
 assert.match(activeRender,/__NEISCircleVoiceBusy===true&&state\.view==='circle-detail'&&state\.circleTab==='chat'/,'same-route rerenders must defer while Circle recording/preview is active');
 assert.ok(social.includes('window.__NEISFlushCircleVoiceRender='));
-assert.match(social,/const msgs=state\.circleMessages\.filter\(m=>same\(m\.circle_id,c\.id\)&&!m\.deleted_at&&match\(/,'full Circle renders must not include deleted messages');
+assert.match(social,/const msgs=state\.circleMessages\.filter\(m=>same\(m\.circle_id,c\.id\)&&!m\.deleted_at\)/,'full Circle renders must not include deleted messages');
 const circleRealtime=social.slice(social.indexOf('async function handleCircleMessageRealtime'),social.indexOf('function handleMessageReactionRealtime',social.indexOf('async function handleCircleMessageRealtime')));
 assert.match(circleRealtime,/event==='UPDATE'&&incoming\.deleted_at/,'soft-delete realtime updates must remove the row from state');
 assert.equal(index.split('scripts/social/conversation-data-v179.js').length-1,1);
