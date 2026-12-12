@@ -104,6 +104,21 @@ assert.match(membershipHandlers, /handleCircleMemberRealtime\(\{eventType:'INSER
 assert.match(membershipHandlers, /handleCircleMemberRealtime\(\{eventType:'DELETE',old:m\}\)/);
 
 assert.ok(social.includes("window.NEISAnonymousChatLifecycle"));
+const clearAccessStart=social.indexOf("function clearAnonymousChatAccess(");
+const clearAccessEnd=social.indexOf("\nfunction stopAnonymousChatRealtime(",clearAccessStart);
+assert.ok(clearAccessStart>=0&&clearAccessEnd>clearAccessStart);
+const clearAccess=social.slice(clearAccessStart,clearAccessEnd);
+assert.match(clearAccess,/state\.anonymousCircleMembership=null/);
+assert.doesNotMatch(clearAccess,/state\.circleMembers/,
+  "Anonymous access revocation must not delete ordinary Circle memberships.");
+
+const anonymousHeartbeatStart=social.indexOf("async function refreshAnonymousOwnMembership(");
+const anonymousHeartbeatEnd=social.indexOf("\nfunction startAnonymousChatMembershipHeartbeat(",anonymousHeartbeatStart);
+assert.ok(anonymousHeartbeatStart>=0&&anonymousHeartbeatEnd>anonymousHeartbeatStart);
+const anonymousHeartbeat=social.slice(anonymousHeartbeatStart,anonymousHeartbeatEnd);
+assert.match(anonymousHeartbeat,/state\.anonymousCircleMembership=/);
+assert.doesNotMatch(anonymousHeartbeat,/state\.circleMembers/,
+  "Anonymous membership heartbeat must not read or mutate ordinary Circle memberships.");
 assert.ok(social.includes("window.NEISAnonymousChatActionBridge"));
 
 const loadStart = social.indexOf("loadLiveData=async function(){");
