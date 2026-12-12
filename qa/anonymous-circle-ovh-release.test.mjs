@@ -10,6 +10,7 @@ const roleRepair = fs.readFileSync("supabase/migrations/20261210105000_anonymous
 const settingsRepair = fs.readFileSync("supabase/migrations/20261210154000_repair_notification_broadcast_settings.sql", "utf8");
 const broadcastRepair = fs.readFileSync("supabase/migrations/20261210155000_repair_missing_post_broadcast_function.sql", "utf8");
 const newCircleNotificationMigration = fs.readFileSync("supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql", "utf8");
+const deletedMessageMigration = fs.readFileSync("supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql", "utf8");
 
 const migrations = [
   "20261210105000_anonymous_circle_role_helper_repair.sql",
@@ -30,7 +31,8 @@ const migrations = [
   "20261210202000_anonymous_circle_private_realtime.sql",
   "20261210203000_anonymous_circle_membership_notifications.sql",
   "20261211160000_anonymous_circle_membership_and_safe_notifications.sql",
-  "20261212120000_anonymous_circle_new_circle_notifications.sql"
+  "20261212120000_anonymous_circle_new_circle_notifications.sql",
+  "20261212130000_anonymous_circle_deleted_messages_hidden.sql"
 ];
 
 for (const migration of migrations) {
@@ -44,6 +46,12 @@ assert.ok(
   workflow.slice(migrationStageStart,migrationStageEnd).includes('supabase/migrations/20261212120000_anonymous_circle_new_circle_notifications.sql'),
   'The latest new-Circle notification migration must be copied to OVH staging before preflight.'
 );
+assert.ok(
+  workflow.slice(migrationStageStart,migrationStageEnd).includes('supabase/migrations/20261212130000_anonymous_circle_deleted_messages_hidden.sql'),
+  'The deleted-message visibility migration must be copied to OVH staging before preflight.'
+);
+assert.match(deletedMessageMigration,/cm\\.deleted_at is null/,'OVH release must stage the migration that filters deleted Anonymous messages from history.');
+assert.match(deletedMessageMigration,/jsonb_build_object\\('id',p_message_id,'deleted',true\\)/,'OVH release must stage the minimal delete acknowledgement contract.');
 
 for (const file of [workflow, socialWorkflow, messageWorkflow, gameWorkflow]) {
   assert.match(file, /group: \$\{\{ github\.event_name == 'pull_request' && format\('ovh-release-validation-/);
